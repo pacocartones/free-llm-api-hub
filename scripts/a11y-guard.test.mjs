@@ -1,6 +1,6 @@
 // a11y-guard.test.mjs — keeps the issue classes found in the November 2026 accessibility pass from coming back.
 //
-// The Lighthouse gate (scripts/lighthouse-gate.mjs) runs axe on twenty-two pages, in one theme and one viewport, and
+// The Lighthouse gate (scripts/lighthouse-gate.mjs) runs axe on twenty-five pages, in one theme and one viewport, and
 // only on the audits Lighthouse scores. These checks read EVERY built page instead, without a browser:
 //   - one <main>, with the page's <h1> inside it (the home page once had its hero, h1 and filters outside every landmark);
 //   - no two landmarks on a page share a name (two tables on /coding-tools/ were both "Comparison of the tools");
