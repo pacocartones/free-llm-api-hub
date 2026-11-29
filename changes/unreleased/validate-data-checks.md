@@ -10,4 +10,4 @@
   `compare-pairs.mjs`), re-exported where they were. The provider-count check
   of `site/index.html` moved to `scripts/site-figures.test.mjs`, and
   `scripts/validate-graph.test.mjs` fails if the validator's imports reach a
-  module that writes HTML. Every built file is unchanged.
+  module that writes HTML. Every built file is unchanged (#1057).
