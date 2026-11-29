@@ -594,6 +594,7 @@
       "best_for": "One key across many providers with a free monthly credit",
       "modalities": ["text"],
       "models_free": ["alibaba/qwen-3-14b", "amazon/nova-2-lite", "anthropic/claude-3-haiku", "arcee-ai/trinity-large-thinking", "bytedance/seed-1.6", "callstack/apex", "cohere/command-a", "deepseek/deepseek-r1"],
+      "models_url": "https://vercel.com/ai-gateway/models",
       "expires": null,
       "docs_url": "https://vercel.com/docs/ai-gateway/pricing",
       "phone_required": null,
