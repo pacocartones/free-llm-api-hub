@@ -1,4 +1,4 @@
-# Free LLM API list: 96 providers, checked 27 Nov 2026
+# Free LLM API list: 96 providers, checked 28 Nov 2026
 
 <div align="center">
 
