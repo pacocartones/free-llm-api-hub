@@ -2,9 +2,7 @@
 // done with the one tracking issue. The workflow itself is checked here too (schedule, permissions, no pull request code).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, chmodSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
-import { makeTmpDir } from './lib/tmp.mjs';
+import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { htmlToText, sha256 } from './lib/page-text.mjs';
@@ -187,24 +185,13 @@ test('one issue for ever: created on the first run, reopened when needed, closed
   assert.equal(ISSUE_TITLE, 'Source watch: quotes to re-check');
 });
 
-// A fake gh on PATH: it logs each call (arguments and stdin) and answers the REST create with an issue, with or without its type.
+// A fake gh: it records each call (arguments and stdin) and answers the REST create with an issue, with or without its type.
 function fakeGh(type) {
-  const dir = makeTmpDir('flah-source-watch-gh-');
-  const log = join(dir, 'calls.jsonl');
-  const bin = join(dir, 'gh');
-  writeFileSync(bin, `#!${process.execPath}
-const fs = require('node:fs');
-const input = fs.readFileSync(0, 'utf8');
-fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ args: process.argv.slice(2), input }) + '\\n');
-if (process.argv[2] === 'api') process.stdout.write(JSON.stringify({ number: 41, type: ${JSON.stringify(type)} }));
-`);
-  chmodSync(bin, 0o755);
+  const calls = [];
   const runGh = (args, input) => {
-    const r = spawnSync('gh', args, { encoding: 'utf8', input, env: { ...process.env, PATH: `${dir}:${process.env.PATH}` } });
-    assert.equal(r.status, 0, r.stderr);
-    return r.stdout.trim();
+    calls.push({ args, input });
+    return args[0] === 'api' ? JSON.stringify({ number: 41, type }) : '';
   };
-  const calls = () => readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   return { runGh, calls };
 }
 
@@ -213,13 +200,13 @@ test('the tracking issue is created through the REST API with the type Task; edi
   const warnings = [];
   const out = publishIssue(created.runGh, { issue: null, report: { clean: false }, body: 'BODY', repo: 'test/repo' }, (m) => warnings.push(m));
   assert.equal(out.number, 41);
-  assert.deepEqual(created.calls(), [{ args: ['api', '-X', 'POST', 'repos/test/repo/issues', '-f', `title=${ISSUE_TITLE}`, '-F', 'body=@-', '-f', 'type=Task'], input: 'BODY' }]);
+  assert.deepEqual(created.calls, [{ args: ['api', '-X', 'POST', 'repos/test/repo/issues', '-f', `title=${ISSUE_TITLE}`, '-F', 'body=@-', '-f', 'type=Task'], input: 'BODY' }]);
   assert.deepEqual(warnings, []);
 
   const existing = fakeGh(null);
   publishIssue(existing.runGh, { issue: { number: 9, state: 'CLOSED' }, report: { clean: false }, body: 'B2', repo: 'test/repo' });
   publishIssue(existing.runGh, { issue: { number: 9, state: 'OPEN' }, report: { clean: true }, body: 'B3', repo: 'test/repo' });
-  assert.deepEqual(existing.calls().map((c) => c.args), [
+  assert.deepEqual(existing.calls.map((c) => c.args), [
     ['issue', 'edit', '9', '--body-file', '-'], ['issue', 'reopen', '9'],
     ['issue', 'edit', '9', '--body-file', '-'], ['issue', 'close', '9', '--reason', 'completed'],
   ]);
