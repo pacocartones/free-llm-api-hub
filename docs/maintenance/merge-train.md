@@ -61,6 +61,8 @@ Merging the originals (instead of the train branch) keeps the history, the pull-
 
 A run then starts a new train from the candidates (oldest first, up to the size limit) if none is in flight. **Shortcut:** when there is exactly one candidate and its head already contains `main`, its own checks already ran on `main` + it, so it is merged directly without a train.
 
+The plan decides from a snapshot, so the manager re-reads each pull request (state, head and labels) just before merging it, as a train member or directly: if it was marked `blocked` or `needs-coordinator`, lost `merge-train` or got new commits in between, it is not merged, nor is anything after it in the train, and the train is closed with that reason (members already merged stay merged).
+
 ### Conflict rules (merging `main` into a branch)
 
 | Path | Rule |

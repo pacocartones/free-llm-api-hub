@@ -4,7 +4,8 @@
 //   node scripts/merge-train.mjs plan   read the state (one GraphQL query + anonymous git fetches), decide, print the
 //                                       decisions; writes `act` and `plan` to $GITHUB_OUTPUT
 //   node scripts/merge-train.mjs act    carry out the plan in $PLAN: labels and comments with GITHUB_TOKEN ($GH_TOKEN),
-//                                       pushes, train pull requests and merges with the App token ($APP_TOKEN)
+//                                       pushes, train pull requests and merges with the App token ($APP_TOKEN);
+//                                       each pull request is read again just before its merge
 //
 // It never runs code from a pull request: it only fetches pull-request commits as git objects and merges them. It
 // installs nothing and imports only Node built-ins and scripts/lib. The decisions are pure functions in
@@ -15,8 +16,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   LABEL, LABELS, NEEDS_COORDINATOR, SOLO, TRAIN_LABEL, TRAIN_PREFIX, checksState, closedByMergeComment, conflictStrategy,
-  formatTrainState, infoAttributes, issuesToClose, lastLabeler, normalizeContexts, parkComment, parseConfig, planRun, resolveStampConflicts,
-  revokeComment, safeBranch, trainBranch,
+  formatTrainState, infoAttributes, issuesToClose, lastLabeler, mergeTrainMembers, normalizeContexts, parkComment, parseConfig, planRun,
+  recheckBeforeMerge, resolveStampConflicts, revokeComment, safeBranch, trainBranch,
 } from './lib/merge-train.mjs';
 
 const env = process.env;
@@ -63,7 +64,7 @@ const QUERY = `query($owner: String!, $name: String!) {
 fragment P on PullRequest {
   number isDraft isCrossRepository headRefName headRefOid mergeable createdAt
   author { login }
-  labels(first: 20) { nodes { name } }
+  labels(first: 100) { nodes { name } }
   reviewThreads(first: 50) { nodes { isResolved } }
   timelineItems(itemTypes: [LABELED_EVENT], last: 10) { nodes { ... on LabeledEvent { actor { login } label { name } } } }
   commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 60) { nodes {
@@ -287,6 +288,23 @@ async function mergePr(number, head) {
   return { ok: false };
 }
 
+const PR_NOW_QUERY = `query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) { pullRequest(number: $number) {
+    state headRefOid labels(first: 100) { nodes { name } }
+  } }
+}`;
+
+/** Pull request `number` as GitHub has it now (state, head, labels), read just before its merge; null when the read
+ * fails, which stops the merge (nothing is merged on a guess). */
+export async function readPrNow(number) {
+  try {
+    const res = await api(env.GH_TOKEN, 'POST', '/graphql', { query: PR_NOW_QUERY, variables: { owner: OWNER, name: NAME, number } });
+    const node = res.ok && !res.data?.errors ? res.data?.data?.repository?.pullRequest : null;
+    if (!node) return null;
+    return { state: node.state, headOid: node.headRefOid, labels: (node.labels?.nodes ?? []).map((l) => l.name) };
+  } catch { return null; }
+}
+
 async function closeTrain(train, reason) {
   await gh('POST', `/issues/${train.number}/comments`, { body: `Closed by the merge manager: ${reason}.` });
   await gh('PATCH', `/pulls/${train.number}`, { state: 'closed' });
@@ -327,18 +345,19 @@ async function doBuildTrain(a) {
 }
 
 async function doMergeTrain(a) {
-  let expected = a.main;
-  if (lsRemote('refs/heads/main') !== expected) return console.log('main moved since the plan; next run');
-  const merged = [];
-  for (const m of a.members) {
-    if (merged.length && lsRemote('refs/heads/main') !== expected) {
-      return closeTrain(a.train, `main moved while merging (after ${merged.map((n) => `#${n}`).join(', ')}); the rest goes in the next train`);
-    }
-    const res = await mergePr(m.number, m.head);
-    if (!res.ok) return closeTrain(a.train, `#${m.number} could not be merged${merged.length ? ` (merged before it: ${merged.map((n) => `#${n}`).join(', ')})` : ''}`);
-    merged.push(m.number); expected = res.sha;
-  }
-  await closeTrain(a.train, `merged ${merged.map((n) => `#${n}`).join(', ')}`);
+  if (lsRemote('refs/heads/main') !== a.main) return console.log('main moved since the plan; next run');
+  const { reason } = await mergeTrainMembers(a.members, {
+    readPr: readPrNow, merge: mergePr, mainAt: async (sha) => lsRemote('refs/heads/main') === sha,
+  });
+  await closeTrain(a.train, reason);
+}
+
+/** The direct merge of the only candidate, read again just before the merge call like a train member. */
+async function doMerge(a) {
+  if (lsRemote('refs/heads/main') !== a.main) return console.log('main moved since the plan; next run');
+  const why = recheckBeforeMerge({ number: a.number, head: a.head }, await readPrNow(a.number));
+  if (why) return console.log(`not merged: ${why}; next run`);
+  await mergePr(a.number, a.head);
 }
 
 async function doApprove(a) {
@@ -374,10 +393,7 @@ async function act() {
         case 'revoke': await removeLabel(a.number, LABEL); await comment(a.number, revokeComment(a.reason)); break;
         case 'sync': await doSync(a); break;
         case 'approve': await doApprove(a); break;
-        case 'merge':
-          if (lsRemote('refs/heads/main') !== a.main) console.log('main moved since the plan; next run');
-          else await mergePr(a.number, a.head);
-          break;
+        case 'merge': await doMerge(a); break;
         case 'build-train': await doBuildTrain(a); break;
         case 'merge-train': await doMergeTrain(a); break;
         default: console.log(`unknown action ${a.type}`);
