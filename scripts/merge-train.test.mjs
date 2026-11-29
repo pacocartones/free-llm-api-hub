@@ -399,6 +399,34 @@ test('the snapshot reads up to 100 labels per pull request, so blocked or needs-
   assert.doesNotMatch(src, /labels\(first: (?!100\))\d+\)/);
 });
 
+test('the snapshot reads up to 100 review threads and whether there are more', () => {
+  const src = readFileSync(join(ROOT, 'scripts/merge-train.mjs'), 'utf8');
+  const fragment = src.split('fragment P on PullRequest {')[1].split('}`;')[0];
+  assert.match(fragment, /reviewThreads\(first: 100\) \{ nodes \{ isResolved \} pageInfo \{ hasNextPage \} \}/);
+  assert.doesNotMatch(src, /reviewThreads\(first: (?!100\))\d+\)/);
+});
+
+test('review threads past the first 100 count as unresolved: the pull request is parked, not a candidate', async () => {
+  const { normalizePr } = await import('./merge-train.mjs');
+  const node = (threads, hasNextPage) => ({
+    number: 10, isDraft: false, isCrossRepository: false, headRefName: 'fix/x', headRefOid: sha('a'), mergeable: 'MERGEABLE',
+    createdAt: '2026-01-01T00:00:00Z', author: { login: 'someone' }, labels: { nodes: [{ name: LABEL }] },
+    reviewThreads: { nodes: threads, pageInfo: { hasNextPage } }, timelineItems: { nodes: [] },
+    commits: { nodes: [{ commit: { oid: sha('a'), statusCheckRollup: { contexts: { nodes: [] } } } }] },
+  });
+  const resolved = Array.from({ length: 100 }, () => ({ isResolved: true }));
+  const more = normalizePr(node(resolved, true));
+  assert.equal(more.unresolvedThreads, 0);
+  assert.equal(more.moreThreads, true);
+  const parked = classifyPr(pr({ unresolvedThreads: more.unresolvedThreads, moreThreads: more.moreThreads }), config);
+  assert.equal(parked.action, 'park');
+  assert.match(parked.reason, /unresolved review thread/);
+  const all = normalizePr(node(resolved, false));
+  assert.deepEqual([all.unresolvedThreads, all.moreThreads], [0, false]);
+  assert.equal(classifyPr(pr({ unresolvedThreads: all.unresolvedThreads, moreThreads: all.moreThreads }), config).action, 'candidate');
+  assert.equal(normalizePr({ ...node([], false), reviewThreads: undefined }).moreThreads, false, 'no threads read is not "more"');
+});
+
 // --- conflicts ---------------------------------------------------------------------------------------------------
 
 test('conflictStrategy: union, stamp, main for generated outputs, manual for the rest', () => {

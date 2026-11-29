@@ -106,6 +106,7 @@ export function lastLabeler(events = [], label = LABEL) {
 /**
  * What to do with one labelled pull request. `pr`:
  *   number, isDraft, isFork, mergeable ('MERGEABLE'|'CONFLICTING'|'UNKNOWN'), labels [names], unresolvedThreads,
+ *   moreThreads (the snapshot did not read every review thread: treated as unresolved),
  *   checks (checksState), labeledBy (login|null), upToDate (head contains main: true|false|null when unknown),
  *   touchesWorkflows (bool), inTrain (member of the train in flight)
  * Returns { action, reason } with action one of:
@@ -130,6 +131,9 @@ export function classifyPr(pr, config) {
   if (pr.isDraft) return { action: 'wait', reason: 'draft' };
   if (pr.touchesWorkflows) {
     return { action: 'park', reason: 'it changes .github/workflows/, which the App token cannot push or merge (no `workflows` permission); merge it by hand' };
+  }
+  if (pr.moreThreads) {
+    return { action: 'park', reason: 'unresolved review thread(s): more review threads than the snapshot reads, so the unread ones count as unresolved' };
   }
   if (pr.unresolvedThreads > 0) return { action: 'park', reason: `${pr.unresolvedThreads} unresolved review thread(s)` };
   if (pr.mergeable === 'CONFLICTING') {
