@@ -316,7 +316,7 @@ Each entry of `providers`:
 | Field | Type | Meaning |
 |---|---|---|
 | `last_verified` | date or null | the day the entry was last verified against the provider's own docs; `null` if never |
-| `oldest_field_check` | date or null | the oldest `checked` day among the entry's `field_checks`; `null` when it has none |
+| `oldest_field_check` | date or null | the oldest `checked` day among the entry's `field_checks`; `null` when it has none. It may be later than `last_verified`: a single field re-checked after the last full verification |
 | `freshness` | string | `fresh` (verified at most `due_after_days` before `generated_at`), `due` (up to `stale_after_days`), `stale` (older: the SLA is breached) or `unverified` (never verified) |
 | `free_now` | boolean or null | `true`: verified, and the last probe did not report the free tier gone; `false`: the last probe reported `tier-ended`; `null`: not verified, so not stated. It is not a live check |
 | `last_change` | date or null | the day of the entry's newest field-level change, the changes of `changes.json` over the whole history rather than its last 12 weeks; `null` when none is recorded |
