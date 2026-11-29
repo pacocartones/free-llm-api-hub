@@ -64,7 +64,7 @@ const report = buildReport(rows, parseState(issue && issue.body), { ranAt: new D
 const body = renderIssue(report);
 console.log(body);
 const s = report.summary;
-console.error(`source-watch: ${s.total} quotes on ${s.urls} pages — present ${s.present}, changed page ${s.changed}, missing ${s.missing}, fetch error ${s.fetch_error} (flagged ${s.flagged_fetch_errors})`);
+console.error(`source-watch: ${s.total} quotes on ${s.urls} pages — present ${s.present}, changed page ${s.changed}, missing ${s.missing}, read in a browser ${s.browser_read}, fetch error ${s.fetch_error} (flagged ${s.flagged_fetch_errors})`);
 if (jsonOut) writeFileSync(jsonOut, JSON.stringify(report, null, 1) + '\n');
 
 if (publish) {
