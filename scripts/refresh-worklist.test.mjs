@@ -5,7 +5,11 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { stalenessWorklist } from './staleness.mjs';
-import { worklistIssueBody, updateWorklistIssue } from './refresh-worklist.mjs';
+import {
+  worklistIssueBody, updateWorklistIssue, quoteDriftSection, readQuoteDrift, trackerStatusBlock, replaceStatusBlock, updateTrackerIssue,
+  markedBlock, TRACKERS, STATUS_START, STATUS_END,
+} from './refresh-worklist.mjs';
+import { renderIssue, buildReport, ISSUE_TITLE } from './lib/source-watch.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = join(ROOT, 'scripts/refresh-worklist.mjs');
@@ -204,14 +208,188 @@ test('write CLI bounds subprocesses and keeps child diagnostics private', () => 
       }
       assert.equal(command, 'gh');
       ghCalls++;
+      if (ghCalls === 1) assert.deepEqual(args.slice(0, 4), ['api', '--method', 'GET', 'search/issues'], 'the source-watch search comes first');
       throw new Error('fake-secret-token in child diagnostic');
     };
     syncBuiltinESMExports();
     process.argv = [process.execPath, ${JSON.stringify(CLI)}, '--write'];
     await import(pathToFileURL(process.argv[1]));
-    assert.equal(ghCalls, 1);
+    assert.equal(ghCalls, 2, 'a failed source-watch search does not stop the worklist; the failed #4 GET does');
   `], { cwd: ROOT, encoding: 'utf8', stdio: 'pipe' });
   assert.equal(output.status, 1);
   assert.equal(output.stdout, '');
   assert.equal(output.stderr, 'Worklist refresh failed. Check arguments, git HEAD, and access to open issue #4.\n');
+});
+
+// --- Quote drift (issue #4) ---------------------------------------------------------------------------------------------------------
+
+const watchRows = [
+  { id: 'beta.card_required.sentence', slug: 'beta', kind: 'field_sentence', source_url: 'https://b.example/p', read_on: '2026-11-26', status: 'missing' },
+  { id: 'alpha.sentence', slug: 'alpha', kind: 'sentence', source_url: 'https://a.example/t', read_on: '2026-11-26', status: 'missing' },
+  { id: 'alpha.commercial_ok.sentence', slug: 'alpha', kind: 'field_sentence', source_url: 'https://a.example/t', read_on: '2026-11-26', status: 'missing' },
+  { id: 'horde.commercial_ok.sentence', slug: 'horde', kind: 'field_sentence', source_url: 'https://h.example/faq', read_on: '2026-11-29', status: 'browser_read' },
+  { id: 'gamma.sentence', slug: 'gamma', kind: 'sentence', source_url: 'https://g.example/x', read_on: '2026-11-26', status: 'fetch_error', http: 403, reason: 'HTTP 403' },
+];
+const watchBody = (rows, previous = null) => renderIssue(buildReport(rows, previous, { ranAt: '2026-12-07T06:41:00Z' }));
+const search = (...items) => JSON.stringify({ total_count: items.length, items });
+const watchIssue = (fields) => ({ number: 1128, title: ISSUE_TITLE, state: 'open', ...fields });
+
+test('drift, open issue: providers and quotes no longer found, a checklist line per provider, fetch errors of two runs', () => {
+  const body = watchBody(watchRows, { fetch_errors: { 'https://g.example/x': 1 } });
+  const calls = [];
+  const drift = readQuoteDrift((args, input) => { calls.push({ args, input }); return search(watchIssue({ body })); });
+  assert.equal(calls.length, 1, 'one search call');
+  assert.deepEqual(calls[0].args, ['api', '--method', 'GET', 'search/issues', '-f', `q=repo:pacocartones/free-llm-api-hub is:issue in:title "${ISSUE_TITLE}"`, '-f', 'per_page=20']);
+  assert.deepEqual(drift.missing, [{ slug: 'alpha', ids: ['alpha.sentence', 'alpha.commercial_ok.sentence'] }, { slug: 'beta', ids: ['beta.card_required.sentence'] }]);
+  assert.equal(drift.flaggedTwoRuns, 1);
+  assert.equal(drift.browserRead, 1);
+  const section = quoteDriftSection(drift);
+  assert.match(section, /\*\*2 providers\*\* with \*\*3 quotes\*\* no longer found · \*\*1 fetch error\*\* lasting two runs in a row · 1 quote read in a browser, not checkable by the job\./);
+  assert.match(section, /^- \[ \] `alpha` — 2 quotes \(\[#1128\]\(https:\/\/github\.com\/pacocartones\/free-llm-api-hub\/issues\/1128\)\)$/m);
+  assert.match(section, /^- \[ \] `beta` — 1 quote \(\[#1128\]/m);
+  assert.doesNotMatch(section, /horde|gamma/, 'browser-read quotes and fetch errors get no checklist line');
+  const full = worklistIssueBody([], NOW, SHA, drift);
+  assert.ok(full.includes(section) && full.endsWith(`${stalenessWorklist([], NOW)}\n`));
+});
+
+test('drift, closed issue: no quote drift in the last source watch, with its date', () => {
+  const drift = readQuoteDrift(() => search(watchIssue({ state: 'closed', body: watchBody(watchRows.slice(3, 4)), closed_at: '2026-12-08T00:00:00Z' })));
+  assert.equal(quoteDriftSection(drift), '### 🔎 Quote drift\nNo quote drift in the last source watch (2026-12-07).');
+});
+
+test('drift, absent or unreadable issue: "Source watch has not reported yet", never a failed worklist', () => {
+  const replies = [
+    () => search(), () => search({ ...watchIssue({ body: 'x' }), title: `${ISSUE_TITLE} (old)` }),
+    () => search({ ...watchIssue({ body: 'x' }), pull_request: {} }), () => 'not JSON', () => 'null', () => '{"items":"x"}',
+    () => { throw new Error('HTTP 403 rate limited, token fake-secret'); },
+  ];
+  for (const reply of replies) {
+    const drift = readQuoteDrift(reply);
+    assert.deepEqual(drift, { state: 'absent' });
+    assert.equal(quoteDriftSection(drift), '### 🔎 Quote drift\n_Source watch has not reported yet._');
+  }
+  assert.match(worklistIssueBody([], NOW, SHA), /Source watch has not reported yet/, 'the default when no drift is passed');
+});
+
+test('drift keeps only our ids and slugs, never page text', () => {
+  const body = [
+    `Automated weekly source watch, run of 2026-12-07.`, '', '## Missing quotes, per provider', '', 'Provider prose here.', '',
+    '### alpha', '', '| Quote id | Kind | Source | Read on |', '|---|---|---|---|',
+    '| `alpha.sentence` | sentence | https://a.example/ | 2026-11-01 |', '| `Free tier: 1,000 requests per day` | x | y | z |',
+    '', '### <img src=x onerror=alert(1)>', '', '| `evil.sentence` | sentence | https://e.example/ | 2026-11-01 |',
+  ].join('\n');
+  const drift = readQuoteDrift(() => search(watchIssue({ body })));
+  assert.deepEqual(drift.missing, [{ slug: 'alpha', ids: ['alpha.sentence'] }]);
+  assert.doesNotMatch(quoteDriftSection(drift), /Free tier|img|evil|prose/);
+});
+
+test('drift reads the lowest-numbered issue with the exact title, like the source watch', () => {
+  const drift = readQuoteDrift(() => search(watchIssue({ number: 2000, state: 'closed', body: 'run of 2026-12-07' }), watchIssue({ number: 1128, state: 'closed', body: 'run of 2026-11-30' })));
+  assert.deepEqual(drift, { state: 'closed', number: 1128, ranOn: '2026-11-30' });
+});
+
+// --- Tracker status blocks (#7, #8, #455) -------------------------------------------------------------------------------------------
+
+const check = (status, quote) => ({ status, checked: '2026-11-20', sources: ['https://x.example/'], ...(quote ? { quote } : {}) });
+const DATASET = [
+  { slug: 'b-true', is_text_llm: true, verified: true, models_free: ['m1'], phone_required: true, commercial_ok: true,
+    field_checks: { phone_required: check('stated', 'We ask for a phone.'), commercial_ok: check('stated', 'Commercial use is allowed.') } },
+  { slug: 'a-false', is_text_llm: true, verified: true, models_free: null, phone_required: false, commercial_ok: false,
+    field_checks: { phone_required: check('stated', 'No phone.') } },
+  { slug: 'c-cond', is_text_llm: true, verified: true, models_free: [], phone_required: null, commercial_ok: 'conditional',
+    field_checks: { phone_required: check('source_silent'), commercial_ok: check('stated', 'Allowed if you credit us.') } },
+  { slug: 'd-null', is_text_llm: true, verified: false, phone_required: null, commercial_ok: null,
+    field_checks: { phone_required: check('needs_account'), commercial_ok: check('sources_disagree') } },
+  { slug: 'e-image', is_text_llm: false, verified: true, models_free: null, phone_required: null, commercial_ok: null },
+];
+
+test('tracker blocks on a fixed small dataset: counts, nulls per reason, values without a quote, missing samples', () => {
+  const before = JSON.stringify(DATASET);
+  const [phone, commercial, models] = TRACKERS.map((t) => trackerStatusBlock(t, DATASET, NOW, SHA));
+  const first = `_Status at main [\`0123456\`](https://github.com/pacocartones/free-llm-api-hub/commit/${SHA}) (2026-11-14 UTC), generated from \`data/providers.json\` by \`scripts/refresh-worklist.mjs\`. This block is replaced on each weekly refresh; write outside the markers._`;
+  assert.equal(phone, [first, '',
+    '- **5** providers: **1** `true`, **1** `false`, **3** `null`.',
+    '- `null` by reason (`field_checks.phone_required`): 1 `source_silent`, 1 `needs_account`, 0 `sources_disagree`.',
+    '- `null` with no recorded reason (expected: none): `e-image`.',
+    '- A value with no registered quote: none.'].join('\n'));
+  assert.equal(commercial, [first, '',
+    '- **5** providers: **1** `true`, **1** `false`, **1** `"conditional"`, **2** `null`.',
+    '- `null` by reason (`field_checks.commercial_ok`): 0 `source_silent`, 0 `needs_account`, 1 `sources_disagree`.',
+    '- `null` with no recorded reason (expected: none): `e-image`.',
+    '- A value with no registered quote: `a-false`.'].join('\n'));
+  assert.equal(models, [first, '', '**2** active text-LLM providers (`is_text_llm` and `verified`) have no `models_free` sample:', '', '- [ ] `a-false`', '- [ ] `c-cond`'].join('\n'));
+  assert.equal(JSON.stringify(DATASET), before);
+  assert.deepEqual(TRACKERS.map((t) => t.number), [7, 8, 455]);
+});
+
+test('only the block between the markers is replaced; anything else keeps the issue untouched', () => {
+  const human = `Intro by a person.\r\n\r\n${STATUS_START}\nold\n${STATUS_END}\r\n\r\n## Rules\r\nKeep this.`;
+  assert.equal(replaceStatusBlock(human, 'new'), `Intro by a person.\r\n\r\n${STATUS_START}\nnew\n${STATUS_END}\r\n\r\n## Rules\r\nKeep this.`);
+  for (const body of ['No markers at all.', `${STATUS_START} only`, `${STATUS_END} then ${STATUS_START}`, `${STATUS_START}${STATUS_END}${STATUS_START}${STATUS_END}`]) {
+    assert.equal(replaceStatusBlock(body, 'new'), null);
+  }
+  assert.equal(markedBlock('b'), `${STATUS_START}\nb\n${STATUS_END}`);
+});
+
+const tracker = (number, body, fields = {}) => JSON.stringify({ number, state: 'open', body, ...fields });
+
+test('no markers: the tracker is read but not edited', () => {
+  const calls = [];
+  assert.equal(updateTrackerIssue(7, 'block', (args, input) => { calls.push({ args, input }); return tracker(7, 'Written by people.'); }), 'no-markers');
+  assert.deepEqual(calls, [{ args: ['api', 'repos/pacocartones/free-llm-api-hub/issues/7'], input: undefined }]);
+});
+
+test('unchanged block: no PATCH; changed block: PATCH through stdin with the rest of the body kept', () => {
+  const current = `Top.\n${markedBlock('block')}\nBottom.`;
+  const calls = [];
+  assert.equal(updateTrackerIssue(455, 'block', (args, input) => { calls.push({ args, input }); return tracker(455, current); }), 'unchanged');
+  assert.equal(calls.length, 1);
+  const next = `Top.\n${markedBlock('new $(never-run)')}\nBottom.`;
+  const writes = [];
+  assert.equal(updateTrackerIssue(455, 'new $(never-run)', (args, input) => { writes.push({ args, input }); return writes.length === 1 ? tracker(455, current) : tracker(455, next); }), 'updated');
+  assert.deepEqual(writes[1].args, ['api', '--method', 'PATCH', 'repos/pacocartones/free-llm-api-hub/issues/455', '--input', '-']);
+  assert.deepEqual(JSON.parse(writes[1].input), { body: next });
+});
+
+test('a closed, wrong, malformed or pull-request tracker fails closed, and a mismatched PATCH is not success', () => {
+  const marked = markedBlock('old');
+  for (const reply of [tracker(8, marked, { state: 'closed' }), tracker(9, marked), tracker(8, null), tracker(8, marked, { pull_request: {} }), '{}', 'not JSON']) {
+    let calls = 0;
+    assert.throws(() => updateTrackerIssue(8, 'new', () => { calls++; return reply; }));
+    assert.equal(calls, 1);
+  }
+  let calls = 0;
+  assert.throws(() => updateTrackerIssue(8, 'new', () => (++calls === 1 ? tracker(8, marked) : tracker(8, 'wrong'))), /PATCH response/);
+  assert.equal(calls, 2);
+});
+
+test('write CLI: drift goes into #4, then each tracker; a tracker with no markers is printed, not edited', () => {
+  const output = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    import assert from 'node:assert/strict';
+    import childProcess from 'node:child_process';
+    import { syncBuiltinESMExports } from 'node:module';
+    import { pathToFileURL } from 'node:url';
+    const seen = [];
+    childProcess.execFileSync = (command, args, options) => {
+      if (command === 'git') return ${JSON.stringify(SHA)} + '\\n';
+      seen.push(args.join(' '));
+      if (args.includes('search/issues')) return JSON.stringify({ items: [{ number: 1128, title: ${JSON.stringify(ISSUE_TITLE)}, state: 'closed', body: 'run of 2026-12-07' }] });
+      const n = Number(args.find((a) => a.startsWith('repos/')).split('/').pop());
+      if (args.includes('PATCH')) {
+        const { body } = JSON.parse(options.input);
+        if (n === 4) assert.match(body, /No quote drift in the last source watch \\(2026-12-07\\)/);
+        return JSON.stringify({ number: n, state: 'open', body });
+      }
+      return JSON.stringify({ number: n, state: 'open', body: n === 8 ? 'Kept.\\n<!-- AUTOGEN:status:start -->\\nold\\n<!-- AUTOGEN:status:end -->' : 'No markers.' });
+    };
+    syncBuiltinESMExports();
+    process.argv = [process.execPath, ${JSON.stringify(CLI)}, '--write'];
+    await import(pathToFileURL(process.argv[1]));
+    assert.deepEqual(seen.filter((s) => s.includes('PATCH')).map((s) => s.split(' ')[3]), ['repos/pacocartones/free-llm-api-hub/issues/4', 'repos/pacocartones/free-llm-api-hub/issues/8']);
+  `], { cwd: ROOT, encoding: 'utf8', stdio: 'pipe' });
+  assert.equal(output.status, 0, output.stderr);
+  assert.match(output.stdout, /Updated issue #4 worklist\./);
+  assert.match(output.stdout, /Issue #7 has no AUTOGEN:status markers; not edited\. A maintainer would place once:\n\n<!-- AUTOGEN:status:start -->\n_Status at main/);
+  assert.match(output.stdout, /Updated issue #8 status block\./);
+  assert.match(output.stdout, /Issue #455 has no AUTOGEN:status markers; not edited\./);
 });

@@ -4,10 +4,12 @@
 // normalisation, same judgement in page-text.mjs), so "present" here means what "ok" means there. It only REPORTS: it never edits the
 // register or the data, and it never copies page text into its output — only our own ids, URLs, dates and HTTP statuses.
 //
-// Four statuses per quote:
+// Five statuses per quote:
 //   present      the quoted text is on the page and the page text hashes to the recorded page_sha256;
 //   changed      the quoted text is still on the page, but the page text changed (the hash differs): low priority, nothing to fix;
 //   missing      a page came, in the recorded language, and the quoted text is no longer in it: a person re-checks the quote;
+//   browser_read the quoted text was not found, but the quote was read in a browser (page_sha256: null) because the page renders it only
+//                with scripts: a plain fetch can never find it, so this job cannot check it. Counted apart, never "missing".
 //   fetch_error  no usable page came (HTTP error, timeout, a page that needs scripts, another language). From a GitHub runner many CDNs
 //                answer 403, so a fetch error is a lead, not a verdict: it is only flagged after FLAG_AFTER_RUNS runs in a row
 //                (404 and 410 are flagged at once: the page is gone).
@@ -16,7 +18,7 @@
 import { verifyEntries } from './quotes-report.mjs';
 
 export const ISSUE_TITLE = 'Source watch: quotes to re-check';
-export const STATUSES = ['present', 'changed', 'missing', 'fetch_error'];
+export const STATUSES = ['present', 'changed', 'missing', 'browser_read', 'fetch_error'];
 export const FLAG_AFTER_RUNS = 2;
 export const GONE_STATUSES = new Set([404, 410]);
 export const DEFAULT_CONCURRENCY = 4;
@@ -28,6 +30,7 @@ export const VOLATILE_PAGES = new Set([
   'https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account', // a 32-hex token changes on every request (2026-11-25)
 ]);
 const STATE_RE = /<!-- source-watch-state: (\{.*?\}) -->/s;
+export const BROWSER_READ_LABEL = 'read in a browser, not checkable by this job';
 const MAX_ROWS = 300; // an issue body is capped at 65,536 characters; far more rows than the register has today
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -79,7 +82,8 @@ export async function judge(entries, pages) {
     const e = byId.get(r.id);
     const row = { id: e.id, slug: e.slug, kind: e.kind, source_url: e.source_url, read_on: e.read_on };
     if (r.result === 'ok') return { ...row, status: r.page_changed && !VOLATILE_PAGES.has(e.source_url) ? 'changed' : 'present' };
-    if (r.result === 'expired') return { ...row, status: 'missing' };
+    // A quote read in a browser has no page hash (page_sha256: null): its text is not in the fetched page, which says nothing about drift.
+    if (r.result === 'expired') return { ...row, status: e.page_sha256 === null ? 'browser_read' : 'missing' };
     const reading = pages.get(`${e.lang}\0${e.source_url}`);
     return { ...row, status: 'fetch_error', ...(Number.isInteger(reading?.status) ? { http: reading.status } : {}), reason: fetchReason(reading, r.result) };
   });
@@ -134,6 +138,7 @@ export function renderIssue(report) {
   const flagged = report.results.filter((r) => r.flagged);
   const pending = report.results.filter((r) => r.status === 'fetch_error' && !r.flagged);
   const changed = report.results.filter((r) => r.status === 'changed');
+  const browser = report.results.filter((r) => r.status === 'browser_read');
   const out = [
     `Automated weekly source watch, run of ${report.ran_at.slice(0, 10)}${report.run_url ? ` ([workflow run](${report.run_url}))` : ''}. ` +
       'It re-reads every page cited in `data/quotes.json` the way `npm run quotes:add` does and checks that each quoted text is still there. ' +
@@ -165,6 +170,7 @@ export function renderIssue(report) {
     table(flagged, ['| Provider | Quote id | Source | Why | Runs in a row |', '|---|---|---|---|---|'], (r) => `| ${cell(r.slug)} | \`${cell(r.id)}\` | ${cell(r.source_url)} | ${cell(r.reason)} | ${r.runs_in_a_row} |`);
   }
   if (pending.length) out.push('', `<details><summary>${pending.length} fetch error${pending.length === 1 ? '' : 's'} on the first run (not flagged yet)</summary>`, '', ...[...new Set(pending.map((r) => r.source_url))].sort().map((u) => `- ${u}`), '', '</details>');
+  if (browser.length) out.push('', `<details><summary>${browser.length} quote${browser.length === 1 ? '' : 's'} ${BROWSER_READ_LABEL}</summary>`, '', 'Recorded from a browser (`page_sha256: null`) because the page shows the text only with scripts, so a plain fetch cannot find it. Re-check these in a browser when the claim is re-verified.', '', ...bySlug(browser).map(([slug, rows]) => `- ${slug}: ${rows.map((r) => `\`${r.id}\``).join(', ')}`), '', '</details>');
   if (changed.length) out.push('', `<details><summary>${changed.length} quote${changed.length === 1 ? '' : 's'} still present on a changed page (low priority, nothing to fix)</summary>`, '', ...bySlug(changed).map(([slug, rows]) => `- ${slug}: ${rows.map((r) => `\`${r.id}\``).join(', ')}`), '', '</details>');
   out.push('', '_This body is replaced on every run; keep discussion in comments. The hidden line below is the memory of the next run._', '', `<!-- source-watch-state: ${JSON.stringify(report.state)} -->`);
   return out.join('\n');
@@ -180,4 +186,45 @@ export function plan(issue, report) {
   if (!issue) return { create: true, close: report.clean };
   const open = String(issue.state).toUpperCase() === 'OPEN';
   return { edit: issue.number, reopen: !open && !report.clean, close: open && report.clean };
+}
+
+// What the weekly worklist (scripts/refresh-worklist.mjs) shows of this issue in issue #4. Only our own slugs, ids and counts are kept:
+// every slug and id must look like one, so no page text can travel from this body into another issue.
+const ID_RE = /^[a-z0-9][a-z0-9._-]{0,160}$/;
+const MISSING_HEAD = '## Missing quotes, per provider';
+
+/**
+ * The quote drift reported by the tracking issue, read back from its body.
+ * @param {{number: number, state: string, body?: string, closed_at?: string} | null} issue the issue found by its exact title
+ * @returns {{state: 'absent'} | {state: 'closed', number: number, ranOn: string|null}
+ *   | {state: 'open', number: number, ranOn: string|null, missing: Array<{slug: string, ids: string[]}>, flaggedTwoRuns: number, browserRead: number}}
+ */
+export function driftSummary(issue) {
+  if (!issue || typeof issue !== 'object' || !Number.isInteger(issue.number) || issue.number < 1) return { state: 'absent' };
+  const state = String(issue.state || '').toLowerCase();
+  const body = typeof issue.body === 'string' ? issue.body.replace(/\r\n/g, '\n') : '';
+  const ranOn = /run of (\d{4}-\d{2}-\d{2})/.exec(body)?.[1] || (/^\d{4}-\d{2}-\d{2}/.exec(String(issue.closed_at || ''))?.[0] ?? null);
+  if (state === 'closed') return { state: 'closed', number: issue.number, ranOn };
+  if (state !== 'open' || !body) return { state: 'absent' };
+  const missing = new Map();
+  const lines = body.split('\n');
+  const start = lines.indexOf(MISSING_HEAD);
+  if (start >= 0) {
+    let slug = null;
+    for (const line of lines.slice(start + 1)) {
+      if (/^## /.test(line) || /^<details>/.test(line) || /^_This body is replaced/.test(line)) break;
+      if (line.startsWith('### ')) { const name = line.slice(4); slug = ID_RE.test(name) ? name : null; continue; }
+      const row = /^\| `([^`]+)` \|/.exec(line);
+      if (slug && row && ID_RE.test(row[1])) {
+        if (!missing.has(slug)) missing.set(slug, []);
+        missing.get(slug).push(row[1]);
+      }
+    }
+  }
+  const flaggedTwoRuns = Object.values(parseState(body).fetch_errors).filter((n) => n >= FLAG_AFTER_RUNS).length;
+  const browserRead = Number(new RegExp(`<summary>(\\d+) quotes? ${BROWSER_READ_LABEL}</summary>`).exec(body)?.[1] || 0);
+  return {
+    state: 'open', number: issue.number, ranOn, flaggedTwoRuns, browserRead,
+    missing: [...missing.entries()].sort(([a], [b]) => a.localeCompare(b, 'en')).map(([slug, ids]) => ({ slug, ids })),
+  };
 }
