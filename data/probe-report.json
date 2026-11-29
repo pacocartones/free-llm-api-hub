@@ -1,7 +1,7 @@
 {
   "probed_at": "2026-08-02",
   "auth_only": true,
-  "count": 57,
+  "count": 56,
   "results": [
     {
       "slug": "google-gemini",
@@ -78,12 +78,6 @@
     {
       "slug": "baseten",
       "env_key": "BASETEN_API_KEY",
-      "key_present": false,
-      "status": "skipped-no-key"
-    },
-    {
-      "slug": "novita",
-      "env_key": "NOVITA_API_KEY",
       "key_present": false,
       "status": "skipped-no-key"
     },
