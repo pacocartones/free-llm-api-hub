@@ -1,7 +1,7 @@
 // merge-train.mjs — the pure decisions of the merge manager (scripts/merge-train.mjs, .github/workflows/merge-train.yml).
 //
-// Nothing here touches the network, git or the clock: every function takes plain data and returns plain data, so the
-// whole state machine is unit-tested (scripts/merge-train.test.mjs). The design is in docs/maintenance/merge-train.md.
+// Nothing here touches the network, git or the clock: every function takes plain data and returns plain data (the one
+// async helper, mergeTrainMembers, only calls the functions it is given), so the whole state machine is unit-tested (scripts/merge-train.test.mjs). The design is in docs/maintenance/merge-train.md.
 //
 // Vocabulary:
 //   candidate  an open pull request a maintainer approved with the `merge-train` label, green and mergeable
@@ -222,6 +222,52 @@ export function evaluateTrain({ train, members, mainOk, now, botLogin }) {
 export const blameFailedTrain = (state, reason) => (state.members.length === 1
   ? { park: [{ number: state.members[0].number, reason: `its merge train failed (${reason})` }], solo: [] }
   : { park: [], solo: state.members.map((m) => m.number) });
+
+// --- just before each merge --------------------------------------------------------------------------------------
+
+/**
+ * Why pull request `expected` ({ number, head }) must not be merged now, from what GitHub says about it right before
+ * the merge call (`current`: { state, headOid, labels } or null when it could not be read); null when it may be
+ * merged. The plan decided from a snapshot: a person may have added `blocked` or `needs-coordinator`, removed
+ * `merge-train` or pushed since.
+ */
+export function recheckBeforeMerge(expected, current) {
+  const n = `#${expected.number}`;
+  if (!current) return `${n} could not be read again before its merge`;
+  if (current.state && current.state !== 'OPEN') return `${n} was ${String(current.state).toLowerCase()} before its merge`;
+  const labels = new Set(current.labels ?? []);
+  if (labels.has(BLOCKED)) return `${n} was marked ${BLOCKED} before its merge`;
+  if (labels.has(NEEDS_COORDINATOR)) return `${n} was handed to the coordinator before its merge`;
+  if (!labels.has(LABEL)) return `${n} lost the ${LABEL} label before its merge`;
+  if (current.headOid !== expected.head) return `${n} has new commits since the plan`;
+  return null;
+}
+
+/**
+ * Merge the members of a green train in order. No I/O of its own: the executor passes
+ *   readPr(number)        -> { state, headOid, labels } as GitHub has it now, or null
+ *   merge(number, head)   -> { ok, sha }
+ *   mainAt(expected)      -> true while main is still `expected` (where the previous merge left it)
+ * Before each merge, main must be where the previous merge left it and the member is read again
+ * (recheckBeforeMerge); the first member that fails stops the train, and nothing after it is merged. Members merged
+ * before it stay merged. Returns { merged: [numbers], reason } with the reason to close the train with.
+ */
+export async function mergeTrainMembers(members, { readPr, merge, mainAt }) {
+  const merged = [];
+  let expected = null;
+  const before = () => (merged.length ? ` (merged before it: ${merged.map((n) => `#${n}`).join(', ')})` : '');
+  for (const m of members) {
+    if (merged.length && !(await mainAt(expected))) {
+      return { merged, reason: `main moved while merging (after ${merged.map((n) => `#${n}`).join(', ')}); the rest goes in the next train` };
+    }
+    const why = recheckBeforeMerge(m, await readPr(m.number));
+    if (why) return { merged, reason: `${why}${before()}` };
+    const res = await merge(m.number, m.head);
+    if (!res.ok) return { merged, reason: `#${m.number} could not be merged${before()}` };
+    merged.push(m.number); expected = res.sha;
+  }
+  return { merged, reason: `merged ${merged.map((n) => `#${n}`).join(', ')}` };
+}
 
 // --- the whole run -----------------------------------------------------------------------------------------------
 
