@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  DEFAULT_REQUIRED_CHECKS, LABEL, NEEDS_COORDINATOR, SOLO, TRAIN_PREFIX, TRAIN_TIMEOUT_MS, blameFailedTrain,
+  BLOCKED, DEFAULT_REQUIRED_CHECKS, LABEL, LABELS, NEEDS_COORDINATOR, SOLO, TRAIN_PREFIX, TRAIN_TIMEOUT_MS, blameFailedTrain,
   checksState, classifyPr, closedByMergeComment, conflictStrategy, evaluateTrain, issuesToClose, formatTrainState, infoAttributes, lastLabeler,
   movedOnlyByBot, normalizeContexts, parseConfig, parseMode, parseTrainState, pickTrain, planRun,
   resolveStampConflicts, safeBranch, trainBranch,
@@ -88,6 +88,16 @@ test('classifyPr: parked, in the train, draft or still computing means hands off
   assert.equal(classifyPr(pr({ isDraft: true }), config).action, 'wait');
   assert.equal(classifyPr(pr({ mergeable: 'UNKNOWN' }), config).action, 'wait');
   assert.equal(classifyPr(pr({ labeledBy: null }), config).action, 'wait');
+});
+
+test('classifyPr: a pull request labelled blocked is skipped, never revoked or parked', () => {
+  const blocked = (over) => classifyPr(pr({ labels: [LABEL, BLOCKED], ...over }), config);
+  assert.deepEqual(blocked(), { action: 'skip', reason: 'labelled blocked' });
+  assert.deepEqual(blocked({ labeledBy: 'stranger' }), { action: 'skip', reason: 'labelled blocked' }, 'not revoked even if a stranger added merge-train');
+  assert.equal(blocked({ unresolvedThreads: 2, touchesWorkflows: true }).action, 'skip', 'not parked either');
+  assert.deepEqual(classifyPr(pr({ labels: [LABEL, NEEDS_COORDINATOR], labeledBy: 'stranger' }), config), { action: 'skip', reason: 'labelled needs-coordinator' });
+  assert.equal(classifyPr(pr({ labels: [LABEL] }), config).action, 'candidate', 'removing blocked puts it back');
+  assert.ok(!(BLOCKED in LABELS), 'the manager does not create the label: people manage it');
 });
 
 test('classifyPr: a label from someone outside MERGE_TRAIN_LABELERS is revoked', () => {
@@ -181,6 +191,12 @@ test('evaluateTrain: a moved head, a lost label, a parked member, main moved or 
   assert.equal(ev({ train: trainOf({ state: null }) }).action, 'abandon');
 });
 
+test('evaluateTrain: a member marked blocked abandons the train; needs-coordinator keeps its reason', () => {
+  const ev = (labels) => evaluateTrain({ train: trainOf(), members: membersMap({ labels }), mainOk: true, now: NOW, botLogin: BOT });
+  assert.deepEqual(ev([LABEL, BLOCKED]), { action: 'abandon', reason: '#5 was marked blocked' });
+  assert.deepEqual(ev([LABEL, NEEDS_COORDINATOR]), { action: 'abandon', reason: '#5 was handed to the coordinator' });
+});
+
 test('evaluateTrain: red fails, pending waits until the timeout', () => {
   const red = checksState([{ name: 'Dataset integrity', result: 'fail', at: '1' }], DEFAULT_REQUIRED_CHECKS);
   const pending = checksState([], DEFAULT_REQUIRED_CHECKS);
@@ -257,6 +273,17 @@ test('planRun: a red train of one parks its member and starts nothing with it', 
   const plan = planRun(snap({ prs: [pr({ number: 3, headOid: sha('c') })], trains: [train] }), config, NOW);
   assert.deepEqual(types(plan), ['close-train']);
   assert.deepEqual(plan.actions[0].park.map((p) => p.number), [3]);
+});
+
+test('planRun: a blocked member closes the train, the next one is built without it, and the log says why', () => {
+  const train = { number: 50, branch: 'ci/merge-train-1', author: BOT, createdAt: '2026-11-27T10:30:00Z', body: formatTrainState(STATE), checks: GREEN };
+  const prs = [pr({ number: 3, headOid: sha('c') }), pr({ number: 5, headOid: sha('d'), labels: [LABEL, BLOCKED], labeledBy: 'stranger' })];
+  const plan = planRun(snap({ prs, trains: [train] }), config, NOW);
+  assert.deepEqual(types(plan), ['close-train', 'merge']);
+  assert.equal(plan.actions[0].reason, '#5 was marked blocked');
+  assert.deepEqual(plan.actions[0].park, []);
+  assert.equal(plan.actions[1].number, 3);
+  assert.ok(plan.log.includes('#5: skip (labelled blocked)'));
 });
 
 test('planRun: parks, revokes and fork approvals become actions; waiting pull requests only reach the log', () => {
