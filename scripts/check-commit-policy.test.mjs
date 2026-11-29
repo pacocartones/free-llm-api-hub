@@ -95,11 +95,11 @@ test('automation branch names never exempt maintainer authors or committers', { 
   }
 });
 
-test('existing branch formats remain accepted and unrelated namespaces stay rejected', { skip: skipPr }, () => {
-  for (const branch of ['fix/network', 'ci/policy', 'bot/update/data']) {
+test('the common branch rule of pacocartones/.github is accepted and unrelated namespaces stay rejected', { skip: skipPr }, () => {
+  for (const branch of ['fix/network', 'ci/policy', 'bot/update/data', 'chore/release-v2.15.0', 'release/v2.15.0', 'changeset-release/main', 'gh-pages']) {
     assert.equal(run({ ...securityPr, branch }), 0, branch);
   }
-  for (const branch of ['security/arp_00371f6ee1ab016ea8e88228b993552b', 'feature/network', 'fix/Network', 'changeset-release/main']) {
+  for (const branch of ['security/arp_00371f6ee1ab016ea8e88228b993552b', 'feature/network', 'fix/Network', 'claude/zen-albattani-22a5d9', 'release/2.15.0']) {
     assert.equal(run({ ...securityPr, branch }), 1, branch);
   }
 });
