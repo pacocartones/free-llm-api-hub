@@ -44,6 +44,7 @@ How **Free LLM API Hub** works — how entries are verified, what earns a spot, 
 | Doc | What it covers |
 |---|---|
 | [Router data contracts: evidence (2026-12)](research/router-contracts-2026-12.md) | Verbatim provider sentences for the proposed v2.17 fields `applies_per`, `reset`, `auth` and `key_sharing_forbidden` |
+| [N1: `field_checks` for `data_policy` and `free_limits` (2026-12)](research/n1-field-checks-2026-12.md) | Design for v2.17: recording why a missing `data_policy` or `free_limits` is missing (shape, validator rules, backfill plan, public impact) |
 
 ## Project & community
 
