@@ -225,7 +225,7 @@ AI-assisted contributions are welcome. Please read [AI_POLICY.md](AI_POLICY.md):
 
 Replies in this repository's issues, pull requests and discussions are prepared by an AI agent working under the supervision of the repository owner.
 
-Commit messages: AI-assisted contributions are welcome when you have verified the change (see above). Contributors outside the maintainer identity rules below may use their own email addresses; declare AI help with `Assisted-by:` rather than listing a tool in `Co-authored-by:`. Commits by either maintainer (as author or committer) must use a documented name/email pair and carry no AI attribution trailers; `scripts/check-commit-policy.sh` checks new non-merge commits in the PR range. See [Branch names and commit identity](#branch-names-and-commit-identity). Only @pacocartones and @LeonMAG hold maintenance roles and permissions; external contributions do not grant or offer those roles. When we squash-merge, we drop AI `Co-authored-by` lines from the final message so `main` stays clean; your authorship stays.
+Commit messages: AI-assisted contributions are welcome when you have verified the change (see above). Contributors outside the maintainer identity rules below may use their own email addresses; declare AI help with `Assisted-by:` rather than listing a tool in `Co-authored-by:`. Commits by either maintainer (as author or committer) must use a documented name/email pair and carry no AI attribution trailers; `scripts/check-commit-policy.sh` checks new non-merge commits in the PR range. See [Branch names and commit identity](#branch-names-and-commit-identity). Only the [maintainers](MAINTAINERS.md) hold maintenance roles and permissions; external contributions do not grant or offer those roles. The merge queue merges each pull request with a merge commit and keeps its commits as they are, so remove an AI `Co-authored-by` line before you push ([AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai)); your authorship stays.
 
 ## Review
 
@@ -237,7 +237,7 @@ Contributions here are voluntary. We don't pay for comments, reviews or other wo
 
 ### Required checks
 
-The five required checks on `main` (branch protection, updated 2026-11-19) are:
+The five required checks on `main` (the `main merge gate` ruleset) are:
 
 - `Dataset integrity`
 - `Windows tests`

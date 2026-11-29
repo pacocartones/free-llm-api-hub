@@ -35,7 +35,7 @@ publication process (rule 4).
    English. Every pull request that changes something for users is cited by number; related ones
    may share a line. An entry for an outside contributor ends with
    `Thanks @user`; the contributor is the author of the merged pull request, not the committer
-   (in a squash merge the committer is GitHub).
+   (the merge queue's merge commits are authored by the regeneration App and committed by GitHub).
 6. **Attribution:** no AI attribution or AI co-author trailers in the title, the notes or the tags.
 7. **Pre-releases:** none today. A release candidate would be `vX.Y.Z-rc.N`, marked as a
    pre-release on GitHub.
