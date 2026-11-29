@@ -1,7 +1,6 @@
 name: 🔌 Report from an integration
 description: A router, gateway or tool that reads this dataset saw a provider fail in production.
 title: "[integration] "
-labels: ["data"]
 type: Data
 body:
   - type: markdown

@@ -15,7 +15,7 @@ const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five'];
 
 // Runs the workflow's own shell with a local gh double: `gh issue list` answers OPEN (the commenter's open assigned issues),
 // and every gh call is logged. No GitHub calls.
-function run(body, { labels = [], assignees = [], open = 0, author = 'newcomer' } = {}) {
+function run(body, { labels = [], type = '', assignees = [], open = 0, author = 'newcomer' } = {}) {
   const dir = makeTmpDir('assign-workflow-');
   const log = join(dir, 'calls');
   writeFileSync(join(dir, 'gh'), [
@@ -27,7 +27,7 @@ function run(body, { labels = [], assignees = [], open = 0, author = 'newcomer' 
   const result = spawnSync('bash', ['-c', script], { encoding: 'utf8', env: {
     ...process.env, PATH: `${dir}:${process.env.PATH}`, CALL_LOG: log, OPEN: String(open),
     GH_TOKEN: '', REPO: 'test/repo', ISSUE: '7', AUTHOR: author, BODY: body,
-    LABELS: JSON.stringify(labels), ASSIGNEES: JSON.stringify(assignees),
+    LABELS: JSON.stringify(labels), ISSUE_TYPE: type, ASSIGNEES: JSON.stringify(assignees),
     MAX_OPEN: String(MAX_OPEN), RULES: 'https://example.test/rules',
   } });
   assert.equal(result.status, 0, result.stdout + result.stderr);
@@ -55,10 +55,12 @@ test('/take refuses at the limit and says what the limit is', { skip }, () => {
   assert.match(log, new RegExp(`the limit is ${MAX_OPEN} per person`));
 });
 
-test('/take never assigns a data good first issue or an issue that already has an assignee', { skip }, () => {
-  const data = run('/take', { labels: ['good first issue', 'data'] });
+test('/take never assigns a good first issue of type Data or an issue that already has an assignee', { skip }, () => {
+  const data = run('/take', { labels: ['good first issue'], type: 'Data' });
   assert.doesNotMatch(data, /--add-assignee|issue list/);
   assert.match(data, /first correct, sourced PR is merged/);
+  assert.match(run('/take', { labels: ['good first issue', 'data'] }), /--add-assignee newcomer/, 'the old data label no longer decides');
+  assert.match(run('/take', { labels: ['help wanted'], type: 'Data' }), /--add-assignee newcomer/, 'a Data issue that is not a good first issue is claimed');
   const taken = run('/take', { assignees: ['someone'] });
   assert.doesNotMatch(taken, /--add-assignee/);
   assert.match(taken, /already assigned to @someone/);
@@ -69,4 +71,9 @@ test('/release unassigns only the commenter, and other comments do nothing', { s
   assert.match(run('/release', { assignees: ['newcomer'] }), /--remove-assignee newcomer/);
   assert.equal(run('/release', { assignees: ['someone'] }), '');
   assert.equal(run('thanks, I will /take a look'), '', 'the command must be the first word');
+});
+
+test('the issue type reaches the script through the environment, never interpolated into it', () => {
+  assert.match(workflow, /^ {10}ISSUE_TYPE: \$\{\{ github\.event\.issue\.type\.name \}\}$/m);
+  assert.doesNotMatch(script, /\$\{\{/);
 });
