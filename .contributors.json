@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "standard": "dasousa-contributors/v1",
+  "standard": "pacocartones-contributors/v1",
   "repository": "pacocartones/free-llm-api-hub",
   "maintainers": ["pacocartones"],
   "response": {"target_business_days": 3, "best_effort": true},
