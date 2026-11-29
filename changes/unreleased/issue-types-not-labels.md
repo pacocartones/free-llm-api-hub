@@ -6,4 +6,4 @@
   opened through the REST API with their type and only the labels that stay, and warn when GitHub
   drops the type; `/take` and the first-merge suggestions read the Data type (a merged pull request
   counts as data when it changes `data/`). `.contributors.json` moves to the shared v2 label set,
-  and `.github/labels.extra.tsv` lists the repository's own labels (#PR).
+  and `.github/labels.extra.tsv` lists the repository's own labels (#1154).
