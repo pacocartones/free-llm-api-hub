@@ -1,4 +1,5 @@
 // smoke-live.mjs — every URL in the PUBLISHED sitemap, /.well-known/security.txt and /favicon.ico must answer HTTP 200.
+// security.txt's Expires must also be one RFC 3339 date at least 30 days ahead (lib/security-txt-expiry.mjs).
 //
 // Run after a Pages deploy:
 //   node scripts/smoke-live.mjs            # default: freellmapihub.com
@@ -21,6 +22,7 @@
 // pages.yml sets them; see lib/live-retry.mjs.
 import { retryConfig, retryFailing } from './lib/live-retry.mjs';
 import { makeLiveFetch } from './lib/live-fetch.mjs';
+import { checkSecurityTxtExpiry } from './lib/security-txt-expiry.mjs';
 
 const CANONICAL = 'https://freellmapihub.com';
 const originArg = process.argv.indexOf('--origin');
@@ -74,6 +76,27 @@ async function checkUrls(urls) {
   return results;
 }
 
+// security.txt must not go stale (RFC 9116): its Expires field must be a single date at least MIN_DAYS ahead.
+async function checkSecurityTxt() {
+  const url = `${SITE}/.well-known/security.txt`;
+  let text;
+  try {
+    const res = await fetchWithTimeout(url);
+    if (!res.ok) { console.error(`✗ security.txt: could not read Expires (HTTP ${res.status})  ${url}`); return false; }
+    text = await res.text();
+  } catch (e) {
+    console.error(`✗ security.txt: could not read Expires (${e.name === 'AbortError' ? 'timeout' : e.message})  ${url}`);
+    return false;
+  }
+  const r = checkSecurityTxtExpiry(text);
+  if (!r.ok) {
+    console.error(`✗ security.txt: ${r.error}; renew it: move SECURITY_TXT_ISSUED in scripts/lib/security-txt.mjs to today and rebuild`);
+    return false;
+  }
+  console.log(`✓ security.txt expires ${r.expires} (${r.daysLeft} days left).`);
+  return true;
+}
+
 async function main() {
   if (USAGE_ERROR) {
     console.error('usage: node scripts/smoke-live.mjs [--origin https://<host>]');
@@ -107,13 +130,14 @@ async function main() {
   const bad = results.filter((r) => !r.ok);
   if (!bad.length) {
     console.log(`✓ all ${results.length} URLs answered 200.`);
-    return;
+  } else {
+    for (const r of bad) {
+      console.error(`✗ ${r.status ? 'HTTP ' + r.status : r.error}  ${r.url}`);
+    }
+    console.error(`✗ ${bad.length}/${results.length} URLs did not answer 200${RETRY.attempts > 1 ? ` after ${RETRY.attempts} attempts` : ''}.`);
+    process.exitCode = 1;
   }
-  for (const r of bad) {
-    console.error(`✗ ${r.status ? 'HTTP ' + r.status : r.error}  ${r.url}`);
-  }
-  console.error(`✗ ${bad.length}/${results.length} URLs did not answer 200${RETRY.attempts > 1 ? ` after ${RETRY.attempts} attempts` : ''}.`);
-  process.exitCode = 1;
+  if (!(await checkSecurityTxt())) process.exitCode = 1;
 }
 
 await main();

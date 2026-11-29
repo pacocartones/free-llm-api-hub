@@ -1,7 +1,7 @@
 // Changelog fragments (changes/unreleased/*.md) and the release preparation that collects them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
@@ -15,6 +15,18 @@ const frag = (name, text) => ({ name, text });
 test('every committed fragment is valid', () => {
   const errors = readFragments(ROOT).flatMap((f) => fragmentErrors(f.name, f.text));
   assert.deepEqual(errors, []);
+});
+
+// RELEASING.md rule 5: every entry cites its pull request. Split the way the release rehearsal does
+// (docs/releases/v2.15.0-checklist.md): an entry starts at a line beginning with "- ".
+const uncitedEntries = (name, text) => text.split(/\n(?=- )/).filter((b) => b.startsWith('- ')).filter((b) => !/#\d{3,4}/.test(b))
+  .map((b) => `${name}: ${b.slice(2).trim().split(/\s+/).slice(0, 8).join(' ')}…`);
+
+test('every fragment entry cites its pull request (#NNN, RELEASING.md rule 5)', () => {
+  const dir = join(ROOT, FRAGMENT_DIR);
+  const uncited = readdirSync(dir).filter((n) => n.endsWith('.md')).sort().flatMap((n) => uncitedEntries(n, readFileSync(join(dir, n), 'utf8')));
+  assert.deepEqual(uncited, [], 'add the pull request number, e.g. (#1234), to each of these entries');
+  assert.deepEqual(uncitedEntries('x.md', '### Added\n\n- Cited (#688).\n- Not cited at all.\n'), ['x.md: Not cited at all.…'], 'an entry without #NNN fails');
 });
 
 test('fragment rules: a known ### section with "- " entries, and a plain file name', () => {
