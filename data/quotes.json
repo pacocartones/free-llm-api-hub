@@ -3006,6 +3006,18 @@
    "page_sha256": "ac845708e00735faade9e2d64afa3e5e3ce95e1f66d9f66601b26c714bdfeb20"
   },
   {
+   "id": "gonka-broker.phone_required.sentence",
+   "slug": "gonka-broker",
+   "kind": "field_sentence",
+   "field": "phone_required",
+   "text": "If you choose to activate the free tier, we ask you to verify a mobile phone number.",
+   "source_url": "https://app.gonkabroker.com/privacy-policy",
+   "read_on": "2026-11-29",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
+  },
+  {
    "id": "gonka-broker.card_required.sentence",
    "slug": "gonka-broker",
    "kind": "field_sentence",
