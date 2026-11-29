@@ -96,10 +96,10 @@ test('automation branch names never exempt maintainer authors or committers', { 
 });
 
 test('existing branch formats remain accepted and unrelated namespaces stay rejected', { skip: skipPr }, () => {
-  for (const branch of ['fix/network', 'ci/policy', 'changeset-release/main', 'bot/update/data']) {
+  for (const branch of ['fix/network', 'ci/policy', 'bot/update/data']) {
     assert.equal(run({ ...securityPr, branch }), 0, branch);
   }
-  for (const branch of ['security/arp_00371f6ee1ab016ea8e88228b993552b', 'feature/network', 'fix/Network']) {
+  for (const branch of ['security/arp_00371f6ee1ab016ea8e88228b993552b', 'feature/network', 'fix/Network', 'changeset-release/main']) {
     assert.equal(run({ ...securityPr, branch }), 1, branch);
   }
 });
