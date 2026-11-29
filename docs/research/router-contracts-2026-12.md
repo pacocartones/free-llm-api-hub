@@ -13,6 +13,8 @@ address that answered HTTP 404, is reported as "not read" with the reason; no wo
 
 A value is "stated" only when a sentence on the page says it. A value was never inferred from silence or from a general clause.
 
+Inside « », the characters `<` and `>` of a quote are written as `&lt;` and `&gt;` so that Markdown shows them instead of reading them as HTML tags; the rendered text is the page text.
+
 ## Summary
 
 | Provider | `applies_per` | `reset` | `auth` (header) | `key_sharing_forbidden` |
@@ -21,7 +23,7 @@ A value is "stated" only when a sentence on the page says it. A value was never 
 | Groq (`groq`) | stated: organization | not stated | stated: Authorization: Bearer | stated (true) |
 | OpenRouter (`openrouter`) | stated: account | stated: utc_day | stated: Authorization: Bearer (also x-api-key for Anthropic-SDK clients) | stated (true) |
 | Cloudflare Workers AI (`cloudflare-workers-ai`) | not stated | stated: utc_day | stated: Authorization: Bearer | stated (true) |
-| Cohere (`cohere`) | not stated | stated: monthly | stated: Authorization: Bearer | stated (true) |
+| Cohere (`cohere`) | not stated | stated: monthly | stated: Authorization: Bearer | not stated |
 | IBM watsonx.ai (Lite plan) (`ibm-watsonx`) | stated: other: plan ID | stated: monthly | not stated | not read |
 | OVHcloud AI Endpoints (`ovhcloud-ai-endpoints`) | stated: ip (anonymous); project (with a key) | not stated | not stated | not read |
 | SambaNova Cloud (`sambanova`) | stated: other: user | not stated | stated: Authorization: Bearer | stated (true) |
@@ -31,7 +33,7 @@ A value is "stated" only when a sentence on the page says it. A value was never 
 | Aion Labs (`aion-labs`) | stated: account | not stated | stated: Authorization: Bearer (or Authorization: Api-Key) | stated (true) |
 | MegaNova AI (`meganova`) | stated: account | stated: utc_day | stated: Authorization: Bearer | not stated |
 | SEA-LION API (AI Singapore) (`sea-lion`) | stated: other: user | not stated | stated: Authorization: Bearer | stated (true) |
-| Bytez (`bytez`) | not stated | stated: other: every 4 weeks | stated: Authorization: &lt;key&gt; (no Bearer prefix) | not read |
+| Bytez (`bytez`) | not stated | stated: other: every 4 weeks | stated: `Authorization: <key>` (no Bearer prefix) | not read |
 | PLaMo API (Preferred Networks) (`plamo`) | stated: key | not stated | stated: Authorization: Bearer | stated (true) |
 | Requesty (`requesty`) | stated: organization | stated: unknown (daily, time zone not stated) | stated: Authorization: Bearer | stated (true) |
 | Experiential Labs (`experiential-labs`) | not stated | stated: utc_day | stated: Authorization: Bearer | stated (true) |
@@ -48,7 +50,7 @@ Values outside the proposed enums are written `other: …` (for example `other: 
 | `applies_per` | 14 | 6 | 1 | 67% |
 | `reset` | 12 | 8 | 1 | 57% |
 | `auth` | 17 | 2 | 2 | 81% |
-| `key_sharing_forbidden` | 13 | 1 | 7 | 62% |
+| `key_sharing_forbidden` | 12 | 2 | 7 | 57% |
 | `auth`: environment variable named by the provider's own docs | 7 | 12 | 2 | 33% |
 
 ### Recommendation
@@ -62,8 +64,8 @@ Values outside the proposed enums are written `other: …` (for example `other: 
   zone, which is `unknown` under the proposal. Bytez refreshes every 4 weeks, which no proposed value covers.
 - **`auth`: ship in v2.17 as a nullable field.** The header is stated by 17 of 21. The environment-variable name is stated by only 7, so it should be
   a nullable sub-field; it does not replace the internal `env_key`.
-- **`key_sharing_forbidden`: not yet.** 13 of 21 terms forbid something (none allow it), but 7 were not read and the stated clauses are of
-  two kinds: sharing an account, its credentials or its keys (Cohere, Typhoon, Aion Labs, SEA-LION, PLaMo, Experiential Labs, Synap) and
+- **`key_sharing_forbidden`: not yet.** 12 of 21 terms forbid something (none allow it), but 7 were not read and the stated clauses are of
+  two kinds: sharing an account, its credentials or its keys (Typhoon, Aion Labs, SEA-LION, PLaMo, Experiential Labs, Synap) and
   reselling, leasing or sublicensing access (Groq, OpenRouter, Cloudflare, SambaNova, Moondream, Requesty). One boolean would merge them.
 
 ### `auth` environment variable versus `env_key`
@@ -166,16 +168,16 @@ On 2026-11-29 it prints **21** (not more than 30, so no provider was left out): 
 
 - **`applies_per`**: not stated.
   - https://docs.cohere.com/docs/rate-limits, read 2026-11-29: «Trial keys (and prod keys on newer Chat model variants) are limited to 1,000 API calls a month.»
-  - Note: the sentence names the kind of key, not whether the count is per key or per account.
+  - Note: the sentence ties the limit to the kind of key (trial or production), not to each key; it does not say whether several trial keys of one account share the 1,000 calls. Re-read on 2026-11-29: no other sentence on the page names the unit.
 - **`reset`**: stated, `monthly`.
   - https://docs.cohere.com/docs/rate-limits, read 2026-11-29: «Trial keys (and prod keys on newer Chat model variants) are limited to 1,000 API calls a month.»
   - Note: a monthly quota; the page does not say when the month starts.
 - **`auth`**: stated, `Authorization: Bearer`; environment variable: not stated.
   - https://docs.cohere.com/reference/about, read 2026-11-29: «The content of Authorization should be in the shape of BEARER [API_KEY] .»
   - Note: the OpenAI compatibility page passes the literal string " COHERE_API_KEY " as api_key (a placeholder value, not an environment variable read); no quickstart sentence names an environment variable.
-- **`key_sharing_forbidden`**: stated, `true`.
+- **`key_sharing_forbidden`**: not stated.
   - https://cohere.com/terms-of-use, read 2026-11-29: «If you select a User ID, you will keep your User ID secure and will not grant access to or otherwise share your User ID with any other person.»
-  - Note: the User ID is defined on the same page as the username and password login credentials; the sentence does not mention API keys.
+  - Note: this rule is about the User ID, which the same page defines as the account's username and password login credentials. It says nothing about API keys or about reselling access, so it does not settle this contract.
 
 ### IBM watsonx.ai (Lite plan) (`ibm-watsonx`)
 
@@ -250,7 +252,7 @@ On 2026-11-29 it prints **21** (not more than 30, so no provider was left out): 
   - https://docs.opentyphoon.ai/en/rate-limits/, read 2026-11-29: no sentence found.
 - **`auth`**: stated, `Authorization: Bearer`; environment variable: not stated.
   - https://docs.opentyphoon.ai/en/quickstart/, read 2026-11-29: «--header ' Authorization: Bearer &lt;YOUR_API_KEY&gt; '»
-  - Note: the quickstart uses the placeholder &lt;YOUR_API_KEY&gt;; the only environment variable named, TYPHOON_OCR_API_KEY, belongs to the OCR package.
+  - Note: the quickstart uses the placeholder `<YOUR_API_KEY>`; the only environment variable named, TYPHOON_OCR_API_KEY, belongs to the OCR package.
 - **`key_sharing_forbidden`**: stated, `true`.
   - https://opentyphoon.ai/tac, read 2026-11-29: «allowing any third party to use the Services under the Applicant's account or in any other method without written permission from the Company.»
 
