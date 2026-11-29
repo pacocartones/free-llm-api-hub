@@ -787,6 +787,7 @@
       "best_for": "Free daily calls to many open models (Alibaba Cloud real-name verification required)",
       "modalities": ["text", "vision"],
       "models_free": ["MiniMax/MiniMax-M3", "PaddlePaddle/ERNIE-4.5-0.3B-PT", "Qwen/Qwen-Image-Edit", "Qwen/Qwen3.5-397B-A17B", "Shanghai_AI_Laboratory/Intern-S1", "ZhipuAI/GLM-5.2", "deepseek-ai/DeepSeek-V4-Flash-0731", "deepseek-ai/DeepSeek-V4-Pro"],
+      "models_url": "https://modelscope.cn/models?filter=inference_type&tabKey=task",
       "expires": null,
       "docs_url": "https://www.modelscope.cn/docs/model-service/API-Inference/intro",
       "phone_required": true,
