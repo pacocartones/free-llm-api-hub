@@ -16,6 +16,7 @@
 //
 // The run-to-run memory (how many runs in a row each URL has failed) lives in a hidden comment of the tracking issue, never in the repo.
 import { verifyEntries } from './quotes-report.mjs';
+import { openIssue } from './open-issue.mjs';
 
 export const ISSUE_TITLE = 'Source watch: quotes to re-check';
 export const STATUSES = ['present', 'changed', 'missing', 'browser_read', 'fetch_error'];
@@ -186,6 +187,19 @@ export function plan(issue, report) {
   if (!issue) return { create: true, close: report.clean };
   const open = String(issue.state).toUpperCase() === 'OPEN';
   return { edit: issue.number, reopen: !open && !report.clean, close: open && report.clean };
+}
+
+/** Carries out plan() with runGh (gh's arguments, stdin → stdout). A new issue is opened through the REST API with the type Task
+ * (openIssue); editing, reopening and closing go through `gh issue`. Returns the issue number. */
+export function publishIssue(runGh, { issue, report, body, repo }, warn = console.warn) {
+  const todo = plan(issue, report);
+  let number = todo.edit;
+  if (todo.create) number = openIssue(runGh, { repo, title: ISSUE_TITLE, body }, warn);
+  else runGh(['issue', 'edit', String(number), '--body-file', '-'], body);
+  if (!Number.isInteger(number)) throw new Error('could not read the number of the issue just created');
+  if (todo.reopen) runGh(['issue', 'reopen', String(number)]);
+  if (todo.close) runGh(['issue', 'close', String(number), '--reason', 'completed']);
+  return { number, ...todo };
 }
 
 // What the weekly worklist (scripts/refresh-worklist.mjs) shows of this issue in issue #4. Only our own slugs, ids and counts are kept:
