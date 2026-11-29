@@ -8,7 +8,7 @@ Free API tiers that go beyond text: vision, image, audio/speech, embeddings and 
 
 Free tiers that reach **beyond plain text** — vision, image, audio/speech, embeddings or rerank on the free plan.
 
-**67 of 95 tracked providers** match.
+**67 of 96 tracked providers** match.
 
 | Provider | Type | What's free | The catch | Verified |
 |---|---|---|---|---|
