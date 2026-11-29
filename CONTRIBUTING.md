@@ -346,7 +346,7 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
   like. They are for the maintainers' branches in this repository.
 - **Maintainers' branch names:** `<type>/<short-slug>`, lower case with hyphens, where the type is
   the conventional-commit type: `feat/`, `fix/`, `docs/`, `data/`, `test/`, `ci/`, `chore/` or `refactor/`. Example: `fix/sitemap-canonical`. Branch names
-  describe the change, not who made it or an internal ticket. Reserved: `main`, `changeset-release/main` and `bot/*`.
+  describe the change, not who made it or an internal ticket. Reserved: `main` and `bot/*`.
 - **Codex Security branches:** the generated format `codex-security/arp_<32 lowercase hexadecimal characters>`
   is accepted for branches in this repository. Other `codex-security/*` names must follow the normal
   naming rule instead. This is a branch-name exception only: it does not authenticate the tool or author,

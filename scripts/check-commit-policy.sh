@@ -28,7 +28,7 @@ paco_email='253313177+pacocartones@users.noreply.github.com'
 leon_name='Leon Marcos'
 leon_email='leonaniagomez@gmail.com'
 leon_noreply='261010486+LeonMAG@users.noreply.github.com'
-branch_pattern='^((feat|fix|docs|data|test|ci|chore|refactor)/[a-z0-9][a-z0-9-]*|changeset-release/main|bot/[a-z0-9][a-z0-9/-]*|codex-security/arp_[0-9a-f]{32})$'
+branch_pattern='^((feat|fix|docs|data|test|ci|chore|refactor)/[a-z0-9][a-z0-9-]*|bot/[a-z0-9][a-z0-9/-]*|codex-security/arp_[0-9a-f]{32})$'
 
 fail=0
 while IFS= read -r sha; do
