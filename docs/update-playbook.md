@@ -78,7 +78,14 @@ For each provider on the worklist (`npm run worklist`, or just the reverify batc
    - **Re-read `data_policy`:** when the provider's official page states at least one policy detail, set `data_policy.checked` to today whenever the policy information is re-read, even if its value is unchanged. If the page states neither policy detail, leave `data_policy` as `null`; do not guess `false` or record `source` and `checked`. This date records when the policy was checked, separately from `last_verified`, which tracks core-fact verification. If the quoted sentence changes, run `npm run quotes:add -- <slug>`; `npm run verify-quotes` re-reads the quoted pages to confirm the sentences are still present (see [`docs/quotes.md`](quotes.md)).
    - Confirmed → set the current numbers, `verified: true`, `last_verified` = today.
    - Changed → correct the numbers, same as above.
-   - Gone → remove the entry (note it in a changelog fragment, `changes/unreleased/<short-name>.md`, see [CONTRIBUTING.md](../CONTRIBUTING.md)) or, if the free tier ended, add it to [`data/not-free.json`](../data/not-free.json), the source of the README's "Notably NOT free" section and of the `/not-free/` page.
+   - Gone → remove the entry (note it in a changelog fragment, `changes/unreleased/<short-name>.md`, see [CONTRIBUTING.md](../CONTRIBUTING.md)) or, if the free tier ended, add it to [`data/not-free.json`](../data/not-free.json), the source of the README's "Notably NOT free" section and of the `/not-free/` page. A removal can also touch, by slug:
+     - [`data/quotes.json`](../data/quotes.json): the entry's quotes;
+     - [`data/editorial.json`](../data/editorial.json): its score;
+     - [`data/provider-summaries.json`](../data/provider-summaries.json): its summary;
+     - [`data/probe-report.json`](../data/probe-report.json): its result and the `count`;
+     - [`data/redirects.json`](../data/redirects.json): `/p/<slug>` to its `/not-free/` anchor, so old links still land;
+     - [`scripts/lib/long-guides.mjs`](../scripts/lib/long-guides.mjs): any slug list that names it (such as `NO_FREE_MODEL_CALLS`);
+     - [`scripts/lib/key-hosts.mjs`](../scripts/lib/key-hosts.mjs): its `env_key`, unless another entry still uses it.
    - Couldn't confirm → `verified: false`, `last_verified: null`, explain in `notes`.
    - **Leave `generated` alone.** It is the release date (top of `data/providers.json`) and moves only with `version` in a release pull request (`npm run release:prepare`, see [RELEASING.md](../RELEASING.md)); the integrity gate fails a data pull request that moves it. Dates after today in UTC are rejected.
 4. **Regenerate and check:**
