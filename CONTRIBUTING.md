@@ -9,7 +9,7 @@ Thanks for helping. Here's how it works.
 Start with one small task and keep your pull request focused on its acceptance criteria.
 
 1. **Choose:** browse [unassigned good first issues](https://github.com/pacocartones/free-llm-api-hub/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22good+first+issue%22). Read the files, evidence and check named in the issue; check its latest comments and linked pull requests before starting. No assignee does not always mean nobody is working on it. If the scope or check is unclear, ask in that issue first.
-2. **Coordinate:** for a `good first issue` also labelled `data`, do not claim it; the first correct, sourced PR is merged. For other tasks, comment `/take` and check that the bot assigned you before starting. See [Claiming an issue](#claiming-an-issue), including how to release it.
+2. **Coordinate:** for a `good first issue` of type Data, do not claim it; the first correct, sourced PR is merged. For other tasks, comment `/take` and check that the bot assigned you before starting. See [Claiming an issue](#claiming-an-issue), including how to release it.
 3. **Prepare:** follow [Quick start](#quick-start) to fork, clone and create your own branch. If the task verifies a provider fact (in data or docs), read the provider's official page, copy the supporting sentence and note the day you read it (UTC). Otherwise, inspect the behavior and files named in the issue.
 4. **Change and check:** edit the source files named in the issue and run its named check. Use [Which checks to run](#which-checks-to-run) for the baseline commands. If the official source does not answer the question, leave the data unchanged and report the link, date and what remains unknown in the issue.
 5. **Submit:** open a pull request against `main`, link the issue, explain the change and include the exact check commands and results. Use a draft PR if you need feedback on unfinished work; say what is missing. If a check cannot run, report the error instead of marking it passed.
@@ -24,8 +24,8 @@ Use the same claim, source and validation rules. Keep one task in progress while
 
 Some work comes back on a schedule, so there is always something open. These lists carry the `tracker` label: you don't `/take` a tracker, you comment on it or take the task it links to.
 
-- **Free tier changes — *Month YYYY*** (labels `data`, `help wanted`, `tracker`), opened on the 1st by [`monthly-issues.yml`](.github/workflows/monthly-issues.yml). It lists what changed in the dataset the month before (providers added and removed, limit and flag changes, from the same history as the [What changed](https://freellmapihub.com/changes/) page). Comment with a change we missed: the provider, what changed, a link to the provider's own page and the UTC day you read it. A comment is enough.
-- **New provider candidates — *Month YYYY*** (labels `data`, `help wanted`, `tracker`), opened the same day. Propose one provider per comment under [docs/inclusion-criteria.md](docs/inclusion-criteria.md); the issue states the current non-text share against the 35% guardrail. It is not a `good first issue`: adding a provider touches more than two files.
+- **Free tier changes — *Month YYYY*** (type Data, labels `help wanted` and `tracker`), opened on the 1st by [`monthly-issues.yml`](.github/workflows/monthly-issues.yml). It lists what changed in the dataset the month before (providers added and removed, limit and flag changes, from the same history as the [What changed](https://freellmapihub.com/changes/) page). Comment with a change we missed: the provider, what changed, a link to the provider's own page and the UTC day you read it. A comment is enough.
+- **New provider candidates — *Month YYYY*** (type Data, labels `help wanted` and `tracker`), opened the same day. Propose one provider per comment under [docs/inclusion-criteria.md](docs/inclusion-criteria.md); the issue states the current non-text share against the 35% guardrail. It is not a `good first issue`: adding a provider touches more than two files.
 - **[#4](https://github.com/pacocartones/free-llm-api-hub/issues/4) weekly re-verification worklist**, refreshed every Monday: the entries whose verification is oldest.
 - **Monthly source check** and **Source watch** issues, opened only when a cited link or quote stops matching its page: each line is a lead to re-check from a normal connection.
 - **"Pick one provider" good first issues**: each lists several providers; one provider is a complete pull request, and the list is refreshed as entries are done.
@@ -47,7 +47,7 @@ Fixing a rate limit means editing one field (plus, outside push mode, the files 
 
 **Describe your change in a changelog fragment, not in `CHANGELOG.md`.** Add one small file, `changes/unreleased/<short-name>.md` (lowercase letters, digits and hyphens), in the changelog's own format: a section heading line such as `### Changed and fixed`, a blank line, then one entry per line such as `- Modal re-verified: the Starter plan's monthly credit is still not settled for commercial use (#688).` (see [changes/README.md](changes/README.md)).
 
-Use one or more of the sections `### Added`, `### Changed and fixed`, `### Removed`, `### Breaking changes and upgrade` and `### Security`, each with entries starting with `- `. Write the PR number if you know it; the maintainer adds it and the `Thanks @user` credit otherwise. The release moves every fragment into `CHANGELOG.md` (`npm run release:prepare`), so no two pull requests edit the same lines. A change users would not notice (docs, tests, CI) needs no fragment. `npm test` checks the format.
+Use one or more of the sections `### Added`, `### Changed and fixed`, `### Removed`, `### Breaking changes and upgrade` and `### Security`, each with entries starting with `- `. End each entry with the pull request number, for example `(#1234)`, once you have opened the pull request. If you leave it out, a maintainer adds it before the release (`npm run release:prepare` refuses an entry without one), together with the `Thanks @user` credit. The release moves every fragment into `CHANGELOG.md` (`npm run release:prepare`), so no two pull requests edit the same lines. A change users would not notice (docs, tests, CI) needs no fragment. `npm test` checks the format.
 
 **Adding a provider.** Run `npm run add-provider -- <slug> "<Name>"`. The first run writes an intentionally invalid local draft under `.freebuff/provider-drafts/` and separates the core fields that must be completed from tri-state facts that may legitimately remain unknown; it does not change `data/providers.json`. Fill the draft from the provider's own docs, keeping `verified: false` and `last_verified: null` until the evidence is complete, then run the same command again. The command serializes `added` as the installation day (UTC), leaves `generated` (the release stamp) as it is, appending the row only after the full validator accepts it, including category/free-type and cross-dataset slug checks. A repository-local lock prevents two invocations from replacing the dataset concurrently.
 
@@ -80,8 +80,17 @@ Run these commands from the repository root after installing dependencies. Follo
 | Hand-written docs or issue/PR template text | `npm run links`, then preview the changed Markdown or form and open its links. The link checker checks local paths in tracked and non-ignored new Markdown files, including nested docs and package READMEs. Absolute paths and paths escaping the repository are rejected; it does not validate GitHub forms, external issue searches or heading anchors. |
 | Provider data or build inputs (including `CONTRIBUTING.md`, which generates the site's contributing page) | `npm run build && npm test`. **In push mode** commit only your source changes, not the files the build rewrote (once your changes are committed, `git restore .` discards them). `npm run check` runs CI's push-mode gate there, against the merge base with `origin/main` (fetch it first): it passes when the only stale derived files are ones the bot regenerates, and fails on a derived file your branch edited that does not match the build. **In any other mode** commit your changes and the regenerated files, then run `npm run check` (it must find no drift), and run `npm run og` too if the OG check flags drift. See [For provider data, edit the source](#for-provider-data-edit-the-source). |
 | Code | `npm test`, plus the focused check named in the issue. If the change affects generated output, also follow the build-input row above. |
+| A quote you added or changed (`data_policy`, `field_checks` or `published_speed`) | `npm run verify-quotes -- --only <slug>` for that provider, and paste the result. CI only checks quotes offline; this re-reads the page and reports `ok`, `expired`, `unreachable` or `other_language`. See [docs/quotes.md](docs/quotes.md). |
 
 CI runs the full integrity suite on every PR, including docs-only changes. Paste your local commands and their results in the PR; a focused check is useful evidence, and a check you could not run needs an explanation. See [the first-fork checks note](#your-first-pr-from-a-fork-the-checks-may-wait) if CI is waiting for approval.
+
+### Running one test file
+
+`node --test scripts/<name>.test.mjs` runs a single test file the same way `npm test` runs all of them (`scripts/run-tests.mjs`); any `scripts/*.test.mjs` file is picked up automatically, so a new test needs no list update (`scripts/lib/test-files.mjs`).
+
+Some tests read the built site, so they need `npm run build` first; others only import `scripts/lib/*.mjs` and run on their own in a second. For example, `scripts/find.test.mjs` reads the built `site/explorer.js`, while `scripts/readme-tldr.test.mjs` tests `shortenProse` from `scripts/lib/short-text.mjs` directly. If every test fails at once, check the CRLF note `run-tests.mjs` prints and see [Windows and WSL](#windows-and-wsl).
+
+Tests that read git history (the `/changes/` table, a provider's change history) fail on a shallow clone with "this test reads git history: run `git fetch --unshallow`"; run that and try again.
 
 ### Updating your branch from main
 
@@ -148,6 +157,7 @@ A `data_policy` row also needs its entries in `data/quotes.json` (the sentence, 
 
 - **Something's outdated or wrong:** the [structured issue form](../../issues/new?template=inaccuracy.yml) takes under a minute.
 - **A new provider to add:** the [new-provider form](../../issues/new?template=new-provider.yml).
+- **A failure seen by a router, gateway or tool that reads the dataset:** the [integration report form](../../issues/new?template=integration-report.yml); a maintainer re-checks the provider's pages before any change.
 - The PR link check (`check-links.mjs`) validates repository-local targets only. If the on-demand external check (`npm run check-sources`) or a manual visit finds a broken provider source, feel free to comment on the PR or open an [inaccuracy issue](../../issues/new?template=inaccuracy.yml).
 
 ## Style
@@ -192,7 +202,7 @@ if grep -l -- "$profile" /proc/[0-9]*/cmdline 2>/dev/null | grep -qv "/proc/$$/"
 
 There are two kinds of issue:
 
-- **Labelled both `good first issue` and `data`** (a data question answered from the provider's own page): don't claim it, open a pull request when it's ready. The first correct, sourced PR is merged. If you found something useful but won't open a PR, post it in the issue with the link and the date; the PR that uses it credits you.
+- **A `good first issue` of type Data** (a data question answered from the provider's own page): don't claim it, open a pull request when it's ready. The first correct, sourced PR is merged. If you found something useful but won't open a PR, post it in the issue with the link and the date; the PR that uses it credits you.
 - **Everything else:** comment `/take` on its own as the first line of an issue comment. A bot assigns it to you if nobody has it and you have fewer than two open issues assigned. Check the assignee and bot reply; if there is no reply, ask in the issue before starting duplicate work. If you can't continue, comment `/release` on its own as the first line; that's completely fine. Check that your assignment was removed so someone else can take it. Share any useful findings or draft PR link when handing it back. An assigned issue with no activity for two weeks may be offered to another contributor, after a ping (7 days during a program, see [Programs](#programs-social-winter-of-code-and-similar)). A pull request for an issue assigned to someone else waits for them.
 
 We aim to give issues, pull requests and `/take` requests a real reply within **3 business days**. This is a best-effort goal, not a guarantee (security reports follow [SECURITY.md](SECURITY.md)). A reply is a real answer (a review, a question or an assignment), not an acknowledgement. During a program, the faster times in [Reviews and response times](#reviews-and-response-times) apply.
@@ -218,7 +228,7 @@ AI-assisted contributions are welcome. Please read [AI_POLICY.md](AI_POLICY.md):
 
 Replies in this repository's issues, pull requests and discussions are prepared by an AI agent working under the supervision of the repository owner.
 
-Commit messages: AI-assisted contributions are welcome when you have verified the change (see above). Contributors outside the maintainer identity rules below may use their own email addresses; declare AI help with `Assisted-by:` rather than listing a tool in `Co-authored-by:`. Commits by either maintainer (as author or committer) must use a documented name/email pair and carry no AI attribution trailers; `scripts/check-commit-policy.sh` checks new non-merge commits in the PR range. See [Branch names and commit identity](#branch-names-and-commit-identity). Only @pacocartones and @LeonMAG hold maintenance roles and permissions; external contributions do not grant or offer those roles. When we squash-merge, we drop AI `Co-authored-by` lines from the final message so `main` stays clean; your authorship stays.
+Commit messages: AI-assisted contributions are welcome when you have verified the change (see above). Contributors outside the maintainer identity rules below may use their own email addresses; declare AI help with `Assisted-by:` rather than listing a tool in `Co-authored-by:`. Commits by either maintainer (as author or committer) must use a documented name/email pair and carry no AI attribution trailers; `scripts/check-commit-policy.sh` checks new non-merge commits in the PR range. See [Branch names and commit identity](#branch-names-and-commit-identity). Only the [maintainers](MAINTAINERS.md) hold maintenance roles and permissions; external contributions do not grant or offer those roles. The merge queue merges each pull request with a merge commit and keeps its commits as they are, so remove an AI `Co-authored-by` line before you push ([AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai)); your authorship stays.
 
 ## Review
 
@@ -230,7 +240,7 @@ Contributions here are voluntary. We don't pay for comments, reviews or other wo
 
 ### Required checks
 
-The five required checks on `main` (branch protection, updated 2026-11-19) are:
+The five required checks on `main` (the `main merge gate` ruleset) are:
 
 - `Dataset integrity`
 - `Windows tests`
@@ -268,7 +278,7 @@ Below, "the program label" and "a level label" mean the labels in this table, an
 ### Picking and taking an issue
 
 - **Pick an open issue with the program label and a level label.** Read the whole issue, its latest comments and its linked pull requests first.
-- **Data issues labelled `good first issue` and `data` are not assigned**, as for everyone else: open a pull request when it is ready, and the first correct, sourced PR is merged. If a second correct PR arrives later, we thank you and point you to another open issue.
+- **A `good first issue` of type Data is not assigned**, as for everyone else: open a pull request when it is ready, and the first correct, sourced PR is merged. If a second correct PR arrives later, we thank you and point you to another open issue.
 - **For every other issue, comment `/take`** on its own as the first line of a comment, and wait for the bot to assign you before starting (see [Claiming an issue](#claiming-an-issue)). You can hold **at most two open assigned issues** at a time; the bot refuses a third. Comment `/release` when you stop, so someone else can take it.
 - **No hoarding.** Take an issue only when you are about to work on it, not to reserve it. Asking for several issues at once, or taking issues you don't work on, means we stop assigning to you for that day. During the program, an assigned issue with no activity for **7 days** is released after a ping on day 5 (outside programs it is two weeks).
 - **At most two Easy merges per person.** Two merged pull requests are enough for the SWoC certificate. After that, please pick Medium or Hard issues so the next newcomer has an easy one.
@@ -339,7 +349,7 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
   like. They are for the maintainers' branches in this repository.
 - **Maintainers' branch names:** `<type>/<short-slug>`, lower case with hyphens, where the type is
   the conventional-commit type: `feat/`, `fix/`, `docs/`, `data/`, `test/`, `ci/`, `chore/` or `refactor/`. Example: `fix/sitemap-canonical`. Branch names
-  describe the change, not who made it or an internal ticket. Reserved: `main`, `changeset-release/main` and `bot/*`.
+  describe the change, not who made it or an internal ticket. Reserved: `main` and `bot/*`.
 - **Codex Security branches:** the generated format `codex-security/arp_<32 lowercase hexadecimal characters>`
   is accepted for branches in this repository. Other `codex-security/*` names must follow the normal
   naming rule instead. This is a branch-name exception only: it does not authenticate the tool or author,

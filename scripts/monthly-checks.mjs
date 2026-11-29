@@ -46,6 +46,19 @@ export function renderReport(results, { month, runUrl } = {}) {
   return out.join('\n');
 }
 
+/**
+ * Opens the routine issue with the issue type Task. `gh issue create` cannot set a type, so this goes through the
+ * REST API; GitHub drops `type` silently when the token has no push access, which only prints a warning.
+ */
+export function openIssue(runGh, { repo, title, body }, warn = console.warn) {
+  const out = runGh(['api', '-X', 'POST', `repos/${repo}/issues`, '-f', `title=${title}`, '-F', 'body=@-', '-f', 'type=Task'], body);
+  let created;
+  try { created = JSON.parse(out); } catch { created = null; }
+  if (!created || !Number.isInteger(created.number)) throw new Error('Issue create returned no issue number');
+  if (!created.type || created.type.name !== 'Task') warn(`Warning: issue #${created.number} (${title}) was opened without the type Task; the token may not be allowed to set issue types.`);
+  return created.number;
+}
+
 const gh = (args, input) => {
   const r = spawnSync('gh', args, { encoding: 'utf8', input });
   if (r.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(' ')} failed: ${(r.stderr || '').trim()}`);
@@ -70,7 +83,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       gh(['issue', 'comment', String(open[0].number), '--body-file', '-'], body);
       if (!failed) gh(['issue', 'close', String(open[0].number), '--reason', 'completed']);
     } else if (failed) {
-      gh(['issue', 'create', '--title', `${TITLE_PREFIX}: ${month}`, '--label', 'chore', '--body-file', '-'], body);
+      openIssue(gh, { repo: GITHUB_REPOSITORY || 'pacocartones/free-llm-api-hub', title: `${TITLE_PREFIX}: ${month}`, body });
     }
   }
 }

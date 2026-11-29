@@ -190,6 +190,23 @@
       "faq": "Is there a free Mistral API?"
     },
     {
+      "id": "novita",
+      "name": "Novita AI",
+      "group": "removed",
+      "slug": null,
+      "modalities": ["text"],
+      "expectation": "It was listed here with $100 promotional credits for its Agent Sandbox.",
+      "summary": "The sandbox pricing doc no longer mentions the $100 promotional Sandbox credits, no official page read states a free credit amount or a free tier for the Model API, and every LLM on the pricing page is priced above $0. Removed from the dataset in 2.15.0.",
+      "short": "no published free credit or free tier for the Model API; every LLM is priced above $0",
+      "quotes": [],
+      "sources": [
+        { "label": "Sandbox pricing", "url": "https://docs.novita.ai/guides/sandbox-pricing" },
+        { "label": "Pricing", "url": "https://novita.ai/pricing" }
+      ],
+      "checked": "2026-11-29",
+      "faq": null
+    },
+    {
       "id": "github-models",
       "name": "GitHub Models",
       "group": "removed",

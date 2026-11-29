@@ -38,7 +38,7 @@ Merging the originals (instead of the train branch) keeps the history, the pull-
 
 | Situation (checked in this order) | Decision |
 |---|---|
-| Labelled `needs-coordinator`, or a member of the train in flight | leave it |
+| Labelled `needs-coordinator` or `blocked`, or a member of the train in flight | leave it |
 | Label added by someone not allowed | remove the label, comment |
 | Draft; mergeability not computed yet; who labelled it unknown | wait |
 | Changes CI workflow files | park (the App token cannot push or merge them; merge by hand) |
@@ -52,7 +52,7 @@ Merging the originals (instead of the train branch) keeps the history, the pull-
 
 | Situation | Decision |
 |---|---|
-| A member closed, lost its label, got new commits or was parked | abandon: close the train; the rest go into the next one |
+| A member closed, lost its label, got new commits, was parked or was labelled `blocked` | abandon: close the train; the rest go into the next one |
 | Not opened by the manager's App, or no readable state block | abandon |
 | A required check failed | one member: park it. Several: close, mark every member "solo" so each goes alone in the next trains (a cheap bisection that also absorbs a flaky check) |
 | Checks running | wait (abandon after 4 hours) |
@@ -60,6 +60,8 @@ Merging the originals (instead of the train branch) keeps the history, the pull-
 | Green and `main` unchanged (or bot-only) | merge each member with its tested head, in order; stop at the first refusal (park that one); check before each merge that `main` is where the previous merge left it; close the train |
 
 A run then starts a new train from the candidates (oldest first, up to the size limit) if none is in flight. **Shortcut:** when there is exactly one candidate and its head already contains `main`, its own checks already ran on `main` + it, so it is merged directly without a train.
+
+The plan decides from a snapshot, so the manager re-reads each pull request (state, head and labels) just before merging it, as a train member or directly: if it was marked `blocked` or `needs-coordinator`, lost `merge-train` or got new commits in between, it is not merged, nor is anything after it in the train, and the train is closed with that reason (members already merged stay merged).
 
 ### Conflict rules (merging `main` into a branch)
 
@@ -86,7 +88,7 @@ If the App is in a ruleset bypass list, GitHub does not re-check the required ch
 |---|---|
 | A kick is dropped (concurrency, outage) | the schedule (every 30 min) catches up |
 | A run dies mid-train | the next run sees a train whose members are partly merged: merged members are no longer open, so it abandons the train; the unmerged ones go into a new train on the new `main` (which now contains the merged ones) |
-| Someone pushes to a member during the train | its head no longer matches: the merge API refuses (`sha` mismatch), the train is abandoned, nothing untested is merged |
+| Someone pushes to a member during the train | the manager reads each member again just before its merge and stops the train first, with a clear reason ("has new commits since the plan"); if a push still lands after that read, the merge API refuses (`sha` mismatch). Either way the train is abandoned and nothing untested is merged |
 | Someone merges by hand during the train | `main` moved: the train is abandoned and rebuilt |
 | A check is flaky | a multi-member train goes solo; a solo train that fails parks the pull request for a human to re-run |
 | CI never reports | the train is abandoned after 4 hours and rebuilt |
@@ -117,10 +119,11 @@ Free on a public repository (Actions minutes are free). Per run: one GraphQL que
 |---|---|---|
 | `merge-train` | a maintainer or the coordinator (accounts in `MERGE_TRAIN_LABELERS`, default the repository owner) | approved: merge when green |
 | `needs-coordinator` | the manager | it stopped; a human must look. Remove it to put the pull request back in the queue |
+| `blocked` | a person | waiting on something outside the pull request; the queue leaves it alone (never merged, parked, revoked or commented on) and abandons a train it is in. Remove it to put the pull request back |
 | `merge-train-solo` | the manager | a train with this pull request failed: it goes alone next |
 | `merge-train-run` | the manager | marks the train pull requests |
 
-The manager creates missing labels on its first acting run.
+The manager creates missing labels on its first acting run, except `blocked`, which people manage.
 
 ### Variables (Settings → Secrets and variables → Actions → Variables)
 

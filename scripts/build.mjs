@@ -19,6 +19,7 @@ import { dirname, join, relative } from 'node:path';
 import { recScore, intentRank, recommendedCmp, FREE_TYPE_RANK, freeTypeRank, FLAG_PAIRS, SLA_DAYS, DUE_SOON_DAYS, ageInDays, freshnessColor, freshnessBadge, freshnessStatus } from './lib/rules.mjs';
 import * as rows from './lib/rows.mjs';
 import { escapeAttr, escapeText } from './lib/html.mjs';
+import { updatesRss } from './lib/updates-feed.mjs';
 import * as sortLib from './lib/sort.mjs';
 import { esc, stripTags } from './lib/escape.mjs';
 import { mineHistoryAndSnapshots, HISTORY_FIELDS } from './lib/history.mjs';
@@ -46,6 +47,7 @@ import { quotesReportHtml } from './lib/quotes-report.mjs';
 import { SCORE_WEIGHTS, EDITORIAL_WEIGHT, EDITORIAL_DEFAULT, MATH_INPUTS, MIN_CONFIRMED, TOP_SIZE, EDITORIAL_NOTE_THRESHOLD, STABILITY_MIN_DAYS, STABILITY_MIN_SAMPLES, rankProviders, editorialRating, inputFractions, stabilityFromProbe } from './lib/score.mjs';
 import { scoreBlockHtml } from './lib/score-bar.mjs';
 import { publishableClientConfigs } from './lib/client-config.mjs';
+import { opencodeFiles } from './lib/opencode-config.mjs';
 import { COLLECTIONS as SHARED_COLLECTIONS } from './lib/collections.mjs';
 import * as compareLib from './lib/compare.mjs';
 import { redirectErrors, redirectEntries, redirectFile } from './lib/redirects.mjs';
@@ -1719,13 +1721,8 @@ if (commits.length) {
     }));
   }
 
-  const rssItems = commits.slice(0, UPDATES_PER_PAGE)
-    .map((c) => `    <item><title>${escapeAttr(c.subject)}</title><link>${REPO}/commit/${c.hash}</link><guid isPermaLink="true">${REPO}/commit/${c.hash}</guid><pubDate>${new Date(c.date + 'T00:00:00Z').toUTCString()}</pubDate></item>`)
-    .join('\n');
-  const rss =
-    `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>\n` +
-    `    <title>Free LLM API Hub — updates</title>\n    <link>${SITE}/</link>\n    <atom:link href="${SITE}/feed.xml" rel="self" type="application/rss+xml"/>\n    <description>Changes to the continuously-verified free LLM &amp; AI-model API dataset.</description>\n` +
-    `${rssItems}\n</channel></rss>\n`;
+  // feed.xml leaves out maintenance commits (lib/updates-feed.mjs); the item ids stay the commit URLs.
+  const rss = updatesRss(commits, { site: SITE, repo: REPO, limit: UPDATES_PER_PAGE });
   writeFileSync(join(ROOT, 'site/feed.xml'), rss);
 }
 
@@ -2247,6 +2244,10 @@ try {
 const clientList = clientConfigs.clients;
 writeApi('openai-clients.json', { ...apiBase, description: 'Base URL, API-key env var name and sampled free models for every verified OpenAI-compatible provider. Plug into any OpenAI SDK; confirm free-tier terms in docs_url first.', count: clientList.length, clients: clientList });
 writeFileSync(join(ROOT, 'site/api/v1/litellm.yaml'), clientConfigs.yaml);
+// OpenCode fragment for the same providers (published only once publishableClientConfigs accepted their hosts).
+const opencode = opencodeFiles({ version: data.version, generated: ASOF, providers });
+writeFileSync(join(ROOT, 'site/api/v1/opencode.json'), opencode.config);
+writeFileSync(join(ROOT, 'site/api/v1/opencode.meta.json'), opencode.meta);
 const canonicalProviderSchema = JSON.parse(readFileSync(join(ROOT, 'data/schema.json'), 'utf8'));
 writeApi('schema.json', apiV1ProviderSchema(canonicalProviderSchema));
 const apiEndpoints = {
@@ -2268,6 +2269,8 @@ const apiEndpoints = {
   schema: 'v1/schema.json',
   'openai-clients': 'v1/openai-clients.json',
   litellm: 'v1/litellm.yaml',
+  opencode: 'v1/opencode.json',
+  'opencode-meta': 'v1/opencode.meta.json',
   slices: Object.fromEntries(Object.keys(API_SLICES).map((s) => [s, `v1/${s}.json`])),
   modality: Object.fromEntries(API_MODS.map((m) => [m, `v1/modality/${m}.json`])),
 };
@@ -2297,7 +2300,7 @@ reply = client.chat.completions.create(
 print(reply.choices[0].message.content)`;
 const clientConfigDocs = !exampleClient ? '' :
   `<h2>Client configs</h2>` +
-  `<p>Two generated files turn the dataset into working client configuration for the <strong>${clientList.length} providers</strong> that are verified, OpenAI-compatible and have a known base URL and key variable. Both carry the <em>name</em> of the environment variable for your own key (for example <code>${escapeAttr(exampleClient.env_key)}</code>), never a key. Free-tier terms change without notice: check each provider's <code>docs_url</code> before you depend on it.</p>` +
+  `<p>Generated files turn the dataset into working client configuration for the <strong>${clientList.length} providers</strong> that are verified, OpenAI-compatible and have a known base URL and key variable. They carry the <em>name</em> of the environment variable for your own key (for example <code>${escapeAttr(exampleClient.env_key)}</code>), never a key. Free-tier terms change without notice: check each provider's <code>docs_url</code> before you depend on it.</p>` +
   `<h3><code>openai-clients.json</code></h3>` +
   `<p>One record per provider: <code>slug</code>, <code>name</code>, <code>base_url</code>, <code>env_key</code>, <code>models_free</code> (a sample, may be <code>null</code>), <code>docs_url</code>, <code>last_verified</code>. With the OpenAI Python SDK:</p>` +
   `<pre><code>${escapeText(clientConfigPython)}</code></pre>` +
@@ -2306,7 +2309,9 @@ const clientConfigDocs = !exampleClient ? '' :
   `<pre><code>curl -sO ${SITE}/api/v1/litellm.yaml
 export ${escapeAttr(exampleClient.env_key)}=...
 litellm --config litellm.yaml</code></pre>` +
-  `<p>Point any OpenAI client at the proxy (<code>base_url="http://0.0.0.0:4000"</code>) and request a model by its <code>model_name</code>, e.g. <code>${escapeAttr(`${exampleClient.slug}/${exampleModel}`)}</code>.</p>`;
+  `<p>Point any OpenAI client at the proxy (<code>base_url="http://0.0.0.0:4000"</code>) and request a model by its <code>model_name</code>, e.g. <code>${escapeAttr(`${exampleClient.slug}/${exampleModel}`)}</code>.</p>` +
+  `<h3><code>opencode.json</code></h3>` +
+  `<p>An <a href="https://opencode.ai/docs/providers/" rel="noopener">OpenCode</a> config fragment: a <code>providers</code> block with one custom OpenAI-compatible provider per entry, keyed <code>fllmh-&lt;slug&gt;</code> so it never collides with a provider OpenCode ships, named "&lt;name&gt; (free tier)", with the sampled free models. The key is read with OpenCode's <code>{env:&lt;ENV_KEY&gt;}</code> syntax. Merge the providers you have a key for into your own <code>opencode.json</code>, then select e.g. <code>${escapeAttr(`fllmh-${exampleClient.slug}/${exampleModel}`)}</code> with <code>/models</code>. OpenCode's schema accepts no extra fields, so the dataset version and each provider's <code>docs_url</code> are in <a href="v1/opencode.meta.json"><code>opencode.meta.json</code></a>.</p>`;
 const apiDocMain =
   pageHero({ crumbs: `<a href="../">Home</a> / API`, h1: `Static JSON API`, lede: `The whole dataset as versioned, machine-readable JSON at stable URLs — no server, no query params, no auth, no rate limits. CORS-open, so you can <code>fetch()</code> it straight from the browser with a plain <code>GET</code>; send no custom headers, because the host answers the <code>OPTIONS</code> preflight they trigger with 405. Regenerated on every dataset change (currently v${data.version}).` }) +
   `<main id="main"><div class="wrap prose">` +
@@ -2329,6 +2334,8 @@ const apiDocMain =
   apiRow('JSON Schema of API v1 provider-list payloads', 'schema.json', null) +
   apiRow('OpenAI SDK settings per verified OpenAI-compatible provider', 'openai-clients.json', clientList.length) +
   apiRow('LiteLLM proxy config (model_list) for the same providers', 'litellm.yaml', clientList.length) +
+  apiRow('OpenCode config fragment (providers) for the same providers', 'opencode.json', clientList.length) +
+  apiRow('Dataset version and docs_url per provider of opencode.json', 'opencode.meta.json', clientList.length) +
   `</tbody></table>` +
   `<h2>Slices (by constraint)</h2><table class="model-table api-endpoints"><thead><tr><th>Endpoint</th><th>Contents</th><th>Count</th><th>curl example</th></tr></thead><tbody>` +
   Object.entries(API_SLICES).map(([n, fn]) => apiRow(`Providers where ${n.replace(/-/g, ' ')}`, `${n}.json`, publicProviders.filter(fn).length)).join('') +

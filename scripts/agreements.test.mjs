@@ -72,6 +72,16 @@ test('the table is computed from the rows: empty says so in those words, a row a
   assert.equal(inForce(f, '2026-09-30').map((a) => a.id).includes('past'), true, 'the last day counts');
 });
 
+test('the agreements table is a focusable, named scroll region, like every other wide table (#885)', () => {
+  const html = agreementsTableHtml(file({ agreements: [block()] }), DAY);
+  const tag = html.match(/<div class="table-scroll"[^>]*>/)?.[0];
+  assert.ok(tag, 'the table sits in a .table-scroll wrapper');
+  assert.match(tag, /\srole="region"/);
+  assert.match(tag, /\saria-label="Agreements in force"/);
+  assert.match(tag, /\stabindex="0"/);
+  assert.ok(html.indexOf(tag) < html.indexOf('<table class="agreements">'), 'the wrapper holds the table');
+});
+
 test('a sponsored block says in text that it is paid, outside the ranking, that the company did not edit the data and who wrote the text', () => {
   const h = sponsoredBlockHtml(block());
   assert.match(h, /<strong>Sponsored<\/strong> Paid placement\. Not part of the ranking and not affected by it\./);

@@ -8,10 +8,10 @@ import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  DEFAULT_REQUIRED_CHECKS, LABEL, NEEDS_COORDINATOR, SOLO, TRAIN_PREFIX, TRAIN_TIMEOUT_MS, blameFailedTrain,
+  BLOCKED, DEFAULT_REQUIRED_CHECKS, LABEL, LABELS, NEEDS_COORDINATOR, SOLO, TRAIN_PREFIX, TRAIN_TIMEOUT_MS, blameFailedTrain,
   checksState, classifyPr, closedByMergeComment, conflictStrategy, evaluateTrain, issuesToClose, formatTrainState, infoAttributes, lastLabeler,
-  movedOnlyByBot, normalizeContexts, parseConfig, parseMode, parseTrainState, pickTrain, planRun,
-  resolveStampConflicts, safeBranch, trainBranch,
+  mergeTrainMembers, movedOnlyByBot, normalizeContexts, parseConfig, parseMode, parseTrainState, pickTrain, planRun,
+  recheckBeforeMerge, resolveStampConflicts, safeBranch, trainBranch,
 } from './lib/merge-train.mjs';
 import { loopGuard, pagesDeploy } from './lib/regenerate.mjs';
 import { makeTmpDir } from './lib/tmp.mjs';
@@ -88,6 +88,16 @@ test('classifyPr: parked, in the train, draft or still computing means hands off
   assert.equal(classifyPr(pr({ isDraft: true }), config).action, 'wait');
   assert.equal(classifyPr(pr({ mergeable: 'UNKNOWN' }), config).action, 'wait');
   assert.equal(classifyPr(pr({ labeledBy: null }), config).action, 'wait');
+});
+
+test('classifyPr: a pull request labelled blocked is skipped, never revoked or parked', () => {
+  const blocked = (over) => classifyPr(pr({ labels: [LABEL, BLOCKED], ...over }), config);
+  assert.deepEqual(blocked(), { action: 'skip', reason: 'labelled blocked' });
+  assert.deepEqual(blocked({ labeledBy: 'stranger' }), { action: 'skip', reason: 'labelled blocked' }, 'not revoked even if a stranger added merge-train');
+  assert.equal(blocked({ unresolvedThreads: 2, touchesWorkflows: true }).action, 'skip', 'not parked either');
+  assert.deepEqual(classifyPr(pr({ labels: [LABEL, NEEDS_COORDINATOR], labeledBy: 'stranger' }), config), { action: 'skip', reason: 'labelled needs-coordinator' });
+  assert.equal(classifyPr(pr({ labels: [LABEL] }), config).action, 'candidate', 'removing blocked puts it back');
+  assert.ok(!(BLOCKED in LABELS), 'the manager does not create the label: people manage it');
 });
 
 test('classifyPr: a label from someone outside MERGE_TRAIN_LABELERS is revoked', () => {
@@ -181,6 +191,12 @@ test('evaluateTrain: a moved head, a lost label, a parked member, main moved or 
   assert.equal(ev({ train: trainOf({ state: null }) }).action, 'abandon');
 });
 
+test('evaluateTrain: a member marked blocked abandons the train; needs-coordinator keeps its reason', () => {
+  const ev = (labels) => evaluateTrain({ train: trainOf(), members: membersMap({ labels }), mainOk: true, now: NOW, botLogin: BOT });
+  assert.deepEqual(ev([LABEL, BLOCKED]), { action: 'abandon', reason: '#5 was marked blocked' });
+  assert.deepEqual(ev([LABEL, NEEDS_COORDINATOR]), { action: 'abandon', reason: '#5 was handed to the coordinator' });
+});
+
 test('evaluateTrain: red fails, pending waits until the timeout', () => {
   const red = checksState([{ name: 'Dataset integrity', result: 'fail', at: '1' }], DEFAULT_REQUIRED_CHECKS);
   const pending = checksState([], DEFAULT_REQUIRED_CHECKS);
@@ -259,11 +275,156 @@ test('planRun: a red train of one parks its member and starts nothing with it', 
   assert.deepEqual(plan.actions[0].park.map((p) => p.number), [3]);
 });
 
+test('planRun: a blocked member closes the train, the next one is built without it, and the log says why', () => {
+  const train = { number: 50, branch: 'ci/merge-train-1', author: BOT, createdAt: '2026-11-27T10:30:00Z', body: formatTrainState(STATE), checks: GREEN };
+  const prs = [pr({ number: 3, headOid: sha('c') }), pr({ number: 5, headOid: sha('d'), labels: [LABEL, BLOCKED], labeledBy: 'stranger' })];
+  const plan = planRun(snap({ prs, trains: [train] }), config, NOW);
+  assert.deepEqual(types(plan), ['close-train', 'merge']);
+  assert.equal(plan.actions[0].reason, '#5 was marked blocked');
+  assert.deepEqual(plan.actions[0].park, []);
+  assert.equal(plan.actions[1].number, 3);
+  assert.ok(plan.log.includes('#5: skip (labelled blocked)'));
+});
+
 test('planRun: parks, revokes and fork approvals become actions; waiting pull requests only reach the log', () => {
   const prs = [pr({ number: 1, unresolvedThreads: 1 }), pr({ number: 2, labeledBy: 'x' }), pr({ number: 3, isFork: true, checks: checksState([], DEFAULT_REQUIRED_CHECKS), actionRequired: true }), pr({ number: 4, isDraft: true })];
   const plan = planRun(snap({ prs }), config, NOW);
   assert.deepEqual(types(plan), ['park', 'revoke', 'approve']);
   assert.ok(plan.log.some((l) => l.startsWith('#4: wait')));
+});
+
+// --- re-read just before each merge (scripts/merge-train.mjs act) -----------------------------------------------
+
+// A mock of what the act job reaches: `now` is what GitHub says about each pull request when it is read again (the
+// plan saw every member open, labelled merge-train only, at its train head); `merge` records the merge calls.
+const actClient = (now = {}) => {
+  const calls = { read: [], merge: [] };
+  let main = sha('b');
+  const client = {
+    readPr: async (number) => { calls.read.push(number); return number in now ? now[number] : { state: 'OPEN', headOid: STATE3.members.find((m) => m.number === number).head, labels: [LABEL] }; },
+    merge: async (number, head) => { calls.merge.push([number, head]); main = sha(String(number % 10)); return { ok: true, sha: main }; },
+    mainAt: async (expected) => main === expected,
+  };
+  return { client, calls };
+};
+const STATE3 = { base: sha('b'), members: [{ number: 3, head: sha('c') }, { number: 5, head: sha('d') }, { number: 7, head: sha('e') }] };
+
+test('recheckBeforeMerge: a clean member may merge; blocked, needs-coordinator, a lost label, a moved head or a closed one may not', () => {
+  const m = { number: 5, head: sha('d') };
+  const now = (over = {}) => ({ state: 'OPEN', headOid: sha('d'), labels: [LABEL], ...over });
+  assert.equal(recheckBeforeMerge(m, now()), null);
+  assert.equal(recheckBeforeMerge(m, now({ labels: [LABEL, BLOCKED] })), '#5 was marked blocked before its merge');
+  assert.equal(recheckBeforeMerge(m, now({ labels: [LABEL, NEEDS_COORDINATOR] })), '#5 was handed to the coordinator before its merge');
+  assert.equal(recheckBeforeMerge(m, now({ labels: [] })), '#5 lost the merge-train label before its merge');
+  assert.equal(recheckBeforeMerge(m, now({ headOid: sha('f') })), '#5 has new commits since the plan');
+  assert.equal(recheckBeforeMerge(m, now({ state: 'CLOSED' })), '#5 was closed before its merge');
+  assert.equal(recheckBeforeMerge(m, null), '#5 could not be read again before its merge', 'a failed read merges nothing');
+});
+
+test('act: a clean train re-reads each member just before its merge and merges them all', async () => {
+  const { client, calls } = actClient();
+  const res = await mergeTrainMembers(STATE3.members, client);
+  assert.deepEqual(res, { merged: [3, 5, 7], reason: 'merged #3, #5, #7' });
+  assert.deepEqual(calls.read, [3, 5, 7]);
+  assert.deepEqual(calls.merge, STATE3.members.map((m) => [m.number, m.head]));
+});
+
+test('act: a member marked blocked between plan and act is not merged, nor the members after it; the train closes with that reason', async () => {
+  const { client, calls } = actClient({ 5: { state: 'OPEN', headOid: sha('d'), labels: [LABEL, BLOCKED] } });
+  const res = await mergeTrainMembers(STATE3.members, client);
+  assert.deepEqual(calls.merge.map(([n]) => n), [3], '#3 stays merged; #5 and #7 are not merged');
+  assert.deepEqual(calls.read, [3, 5], '#7 is not even read');
+  assert.deepEqual(res, { merged: [3], reason: '#5 was marked blocked before its merge (merged before it: #3)' });
+});
+
+test('act: the same for a member handed to the coordinator between plan and act', async () => {
+  const { client, calls } = actClient({ 3: { state: 'OPEN', headOid: sha('c'), labels: [LABEL, NEEDS_COORDINATOR] } });
+  const res = await mergeTrainMembers(STATE3.members, client);
+  assert.deepEqual(calls.merge, [], 'nothing is merged');
+  assert.deepEqual(res, { merged: [], reason: '#3 was handed to the coordinator before its merge' });
+});
+
+test('act: the same for a member whose head moved, or that lost merge-train, between plan and act', async () => {
+  const moved = actClient({ 7: { state: 'OPEN', headOid: sha('f'), labels: [LABEL] } });
+  const res = await mergeTrainMembers(STATE3.members, moved.client);
+  assert.deepEqual(moved.calls.merge.map(([n]) => n), [3, 5]);
+  assert.deepEqual(res, { merged: [3, 5], reason: '#7 has new commits since the plan (merged before it: #3, #5)' });
+  const unlabelled = actClient({ 5: { state: 'OPEN', headOid: sha('d'), labels: [] } });
+  assert.equal((await mergeTrainMembers(STATE3.members, unlabelled.client)).reason, '#5 lost the merge-train label before its merge (merged before it: #3)');
+  assert.deepEqual(unlabelled.calls.merge.map(([n]) => n), [3]);
+});
+
+test('act: a refused merge or main moving still stops the train as before', async () => {
+  const refused = actClient();
+  refused.client.merge = async (number) => { refused.calls.merge.push([number]); return { ok: false }; };
+  assert.deepEqual(await mergeTrainMembers(STATE3.members, refused.client), { merged: [], reason: '#3 could not be merged' });
+  const moved = actClient();
+  moved.client.mainAt = async () => false;
+  assert.deepEqual(await mergeTrainMembers(STATE3.members, moved.client), { merged: [3], reason: 'main moved while merging (after #3); the rest goes in the next train' });
+  assert.deepEqual(moved.calls.read, [3], 'main is checked before the member is read');
+});
+
+test('act: the executor reads one pull request with a small GraphQL query and uses the re-check for trains and direct merges', async () => {
+  const { readPrNow } = await import('./merge-train.mjs');
+  const realFetch = globalThis.fetch;
+  const sent = [];
+  try {
+    globalThis.fetch = async (url, init) => {
+      sent.push({ url, body: JSON.parse(init.body) });
+      return new Response(JSON.stringify({ data: { repository: { pullRequest: { state: 'OPEN', headRefOid: sha('d'), labels: { nodes: [{ name: LABEL }, { name: BLOCKED }] } } } } }));
+    };
+    assert.deepEqual(await readPrNow(5), { state: 'OPEN', headOid: sha('d'), labels: [LABEL, BLOCKED] });
+    assert.equal(sent.length, 1, 'one query per pull request');
+    assert.match(sent[0].url, /\/graphql$/);
+    assert.equal(sent[0].body.variables.number, 5);
+    assert.match(sent[0].body.query, /pullRequest\(number: \$number\)[\s\S]*state headRefOid labels\(first: 100\)/);
+    globalThis.fetch = async () => new Response(JSON.stringify({ errors: [{ message: 'x' }] }));
+    assert.equal(await readPrNow(5), null, 'a failed read is null, so nothing is merged');
+    globalThis.fetch = async () => { throw new Error('network'); };
+    assert.equal(await readPrNow(5), null);
+  } finally { globalThis.fetch = realFetch; }
+  const src = readFileSync(join(ROOT, 'scripts/merge-train.mjs'), 'utf8');
+  const train = src.split('async function doMergeTrain(')[1].split('\n}\n')[0];
+  assert.match(train, /mergeTrainMembers\(a\.members, \{[\s\S]*readPr: readPrNow, merge: mergePr/);
+  assert.match(train, /await closeTrain\(a\.train, reason\)/);
+  const direct = src.split('async function doMerge(')[1].split('\n}\n')[0];
+  assert.match(direct, /recheckBeforeMerge\(\{ number: a\.number, head: a\.head \}, await readPrNow\(a\.number\)\)[\s\S]*if \(why\) return[\s\S]*await mergePr/);
+  assert.match(src, /case 'merge': await doMerge\(a\); break;/);
+});
+
+test('the snapshot reads up to 100 labels per pull request, so blocked or needs-coordinator cannot be cut off', () => {
+  const src = readFileSync(join(ROOT, 'scripts/merge-train.mjs'), 'utf8');
+  const fragment = src.split('fragment P on PullRequest {')[1].split('}`;')[0];
+  assert.match(fragment, /labels\(first: 100\) \{ nodes \{ name \} \}/);
+  assert.doesNotMatch(src, /labels\(first: (?!100\))\d+\)/);
+});
+
+test('the snapshot reads up to 100 review threads and whether there are more', () => {
+  const src = readFileSync(join(ROOT, 'scripts/merge-train.mjs'), 'utf8');
+  const fragment = src.split('fragment P on PullRequest {')[1].split('}`;')[0];
+  assert.match(fragment, /reviewThreads\(first: 100\) \{ nodes \{ isResolved \} pageInfo \{ hasNextPage \} \}/);
+  assert.doesNotMatch(src, /reviewThreads\(first: (?!100\))\d+\)/);
+});
+
+test('review threads past the first 100 count as unresolved: the pull request is parked, not a candidate', async () => {
+  const { normalizePr } = await import('./merge-train.mjs');
+  const node = (threads, hasNextPage) => ({
+    number: 10, isDraft: false, isCrossRepository: false, headRefName: 'fix/x', headRefOid: sha('a'), mergeable: 'MERGEABLE',
+    createdAt: '2026-01-01T00:00:00Z', author: { login: 'someone' }, labels: { nodes: [{ name: LABEL }] },
+    reviewThreads: { nodes: threads, pageInfo: { hasNextPage } }, timelineItems: { nodes: [] },
+    commits: { nodes: [{ commit: { oid: sha('a'), statusCheckRollup: { contexts: { nodes: [] } } } }] },
+  });
+  const resolved = Array.from({ length: 100 }, () => ({ isResolved: true }));
+  const more = normalizePr(node(resolved, true));
+  assert.equal(more.unresolvedThreads, 0);
+  assert.equal(more.moreThreads, true);
+  const parked = classifyPr(pr({ unresolvedThreads: more.unresolvedThreads, moreThreads: more.moreThreads }), config);
+  assert.equal(parked.action, 'park');
+  assert.match(parked.reason, /unresolved review thread/);
+  const all = normalizePr(node(resolved, false));
+  assert.deepEqual([all.unresolvedThreads, all.moreThreads], [0, false]);
+  assert.equal(classifyPr(pr({ unresolvedThreads: all.unresolvedThreads, moreThreads: all.moreThreads }), config).action, 'candidate');
+  assert.equal(normalizePr({ ...node([], false), reviewThreads: undefined }).moreThreads, false, 'no threads read is not "more"');
 });
 
 // --- conflicts ---------------------------------------------------------------------------------------------------

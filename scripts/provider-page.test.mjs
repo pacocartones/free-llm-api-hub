@@ -19,6 +19,10 @@ import { privateTree } from './lib/private-tree.mjs';
 // copy of the tree, as in build.test.mjs, so it never races the other test files' builds.
 const ROOT = privateTree(join(import.meta.dirname, '..'));
 before(() => { execFileSync(process.execPath, [join(ROOT, 'scripts/build.mjs')], { cwd: ROOT, stdio: 'pipe' }); });
+// A shallow clone has too little history for the change-history check below. Checked once; that assertion then fails with
+// the cause and the fix instead of a bare "false == true".
+const SHALLOW = (() => { try { return execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: join(import.meta.dirname, '..'), encoding: 'utf8' }).trim() === 'true'; } catch { return false; } })();
+const needsHistory = (what) => (SHALLOW ? `${what}; this clone is shallow and this test reads git history: run \`git fetch --unshallow\`` : what);
 
 const base = { slug: 'acme', name: 'Acme', free_tier: 'Free', rate_limits: '10 RPM', notes: 'n0', free_type: 'renewing-quota', commercial_ok: true, card_required: false, phone_required: null, openai_compatible: true };
 const rev = (date, over) => ({ date, parsed: { providers: [{ ...base, ...over }] } });
@@ -60,9 +64,9 @@ test('the built Groq page: one history entry per day, and its limits change show
   const html = readFileSync(join(ROOT, 'site/p/groq.html'), 'utf8');
   const list = html.slice(html.indexOf('<h2>Change history</h2>'));
   const dates = [...list.matchAll(/<li class="upd"><span class="upd-date"><time datetime="(\d{4}-\d{2}-\d{2})">\d{1,2} [A-Z][a-z]{2} \d{4}<\/time><\/span>/g)].map((m) => m[1]);
-  assert.ok(dates.length > 1);
+  assert.ok(dates.length > 1, needsHistory(`more than one day in the Groq change history, got ${dates.length}`));
   assert.equal(new Set(dates).size, dates.length, 'no day appears twice');
-  assert.match(list, /<ul class="upd-diff"><li><span class="upd-field">rate limits:<\/span> <del>[^<]+<\/del> → <ins>[^<]+<\/ins><\/li>/);
+  assert.match(list, /<ul class="upd-diff"><li><span class="upd-field">rate limits:<\/span> <del>[^<]+<\/del> → <ins>[^<]+<\/ins><\/li>/, needsHistory('the Groq change history shows a rate limits change as before → after'));
 });
 
 test('the owner\'s order: What\'s free, a free key and the base URL, the quickstart, then limits, cards and a one-line score', () => {

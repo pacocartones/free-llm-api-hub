@@ -1,0 +1,10 @@
+# Repository-specific labels on top of the shared label set (.contributors.json "labels").
+# One label per line: name, color and description, separated by tabs. Lines starting with # are comments.
+# The four merge-train rows must match LABELS in scripts/lib/merge-train.mjs: the merge manager creates them with those values.
+merge-train	0e8a16	Approved: the merge manager may merge this pull request (maintainers only)
+merge-train-run	c5def5	A merge-train pull request opened by the merge manager
+merge-train-solo	fbca04	Merge manager: test this pull request alone in the next train
+needs-coordinator	d93f0b	The merge manager stopped: a human must look at this pull request
+area:mcp	0052cc	The MCP server package (packages/mcp)
+area:site	0052cc	The website and explorer (site/, build output)
+area:ci	0052cc	Workflows, checks and release tooling

@@ -6,4 +6,4 @@
   Extraction API publishes no number. The other 32 providers in the second half
   of the backfill list publish no free-tier number in a unit the schema
   records, or are trial-credit offers, which carry no `free_limits`; they stay
-  not stated.
+  not stated (#1039).

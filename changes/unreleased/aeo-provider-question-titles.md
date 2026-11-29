@@ -14,4 +14,4 @@
   same words. The answer under the h1 for a trial credit now opens with "No."
   (it was "Not permanently."), and the MCP server's `is_free` answer follows.
   URLs and canonicals are unchanged. Pinned in
-  `scripts/aeo-provider-titles.test.mjs`.
+  `scripts/aeo-provider-titles.test.mjs` (#1034).

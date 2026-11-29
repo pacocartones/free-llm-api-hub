@@ -107,7 +107,7 @@ test('a 403 or 5xx is only flagged on the second run in a row; a 404 at once; a 
 test('the summary counts and "clean" means no missing quote and no flagged fetch error', async () => {
   const { rows } = await run();
   const report = buildReport(rows, null, { ranAt: '2026-11-30T06:00:00Z' });
-  assert.deepEqual(report.summary, { present: 2, changed: 1, missing: 1, fetch_error: 2, total: 6, flagged_fetch_errors: 1, urls: 5 });
+  assert.deepEqual(report.summary, { present: 2, changed: 1, missing: 1, browser_read: 0, fetch_error: 2, total: 6, flagged_fetch_errors: 1, urls: 5 });
   assert.equal(report.clean, false);
   const onlyFirstRun403 = buildReport(rows.filter((r) => r.status !== 'missing' && r.id !== 'epsilon.sentence'), null, { ranAt: '2026-11-30T06:00:00Z' });
   assert.equal(onlyFirstRun403.clean, true, 'a first-run 403 alone does not keep the issue open');
@@ -138,6 +138,28 @@ test('a volatile page never reports "changed", but a missing quote on it is stil
   const entries = [entry('v.sentence', url, 'All you need is a phone number.', page('All you need is a phone number. token ffff0000')), entry('v.other', url, 'Not on the page.', html)];
   const { rows } = await run(entries, { [url]: { status: 200, html } });
   assert.deepEqual(rows.map((r) => r.status), ['present', 'missing']);
+});
+
+test('a quote read in a browser (page_sha256: null) is never "missing": it is its own group, and real drift stays missing', async () => {
+  const js = page('<div id="faq"></div>'); // the answer is rendered by scripts, so a plain fetch never has it
+  const entries = [
+    entry('horde.commercial_ok.sentence', 'https://h.example/faq', 'Commercial use is allowed.', null, { page_sha256: null }),
+    entry('horde.phone_required.sentence', 'https://h.example/faq', 'This paragraph is padding', null, { page_sha256: null }),
+    entry('berget.card_required.sentence', 'https://b.example/limits', 'No card needed.', B_HTML),
+  ];
+  const { rows } = await run(entries, { 'https://h.example/faq': { status: 200, html: js }, 'https://b.example/limits': { status: 200, html: B_HTML } });
+  assert.deepEqual(rows.map((r) => r.status), ['browser_read', 'present', 'missing'], 'found on the page: present, even when read in a browser');
+  const report = buildReport(rows, null, { ranAt: '2026-12-07T06:41:00Z' });
+  assert.equal(report.summary.browser_read, 1);
+  assert.equal(report.summary.missing, 1);
+  assert.equal(report.clean, false, 'the real missing quote still needs a person');
+  const body = renderIssue(report);
+  assert.match(body, /\*\*1 quote missing and 0 flagged/);
+  assert.match(body, /### berget\n/);
+  assert.doesNotMatch(body, /### horde/);
+  assert.match(body, /<details><summary>1 quote read in a browser, not checkable by this job<\/summary>[\s\S]*- horde: `horde\.commercial_ok\.sentence`\n/);
+  const onlyBrowser = buildReport(rows.slice(0, 2), null, { ranAt: '2026-12-07T06:41:00Z' });
+  assert.equal(onlyBrowser.clean, true, 'a browser-read quote alone does not keep the issue open');
 });
 
 test('table cells escape backslashes before pipes, so a value cannot break out of its cell', () => {

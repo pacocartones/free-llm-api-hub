@@ -45,7 +45,7 @@ Two quick checks before touching anything:
 grep -i "ai21" data/providers.json
 ```
 
-If AI21 appears in the results, that's expected because it is already tracked. For your contribution, replace `ai21` in the search command with the slug of the provider you want to add. If that provider is already tracked, the more valuable contribution is fixing a `null` flag or a stale number — see [the "confirming a single unknown field" note in CONTRIBUTING](../CONTRIBUTING.md).
+If AI21 appears in the results, that's expected because it is already tracked. For your contribution, replace `ai21` in the search command with the slug of the provider you want to add. If that provider is already tracked, the more valuable contribution is fixing a `null` flag or a stale number — see [Confirming a single field that is not stated](../CONTRIBUTING.md#confirming-a-single-field-that-is-not-stated) in CONTRIBUTING.
 
 Not ready to do the work yet? File the one-minute [new-provider issue form](https://github.com/pacocartones/free-llm-api-hub/issues/new?template=new-provider.yml) instead and someone else can pick it up.
 
@@ -130,6 +130,28 @@ A few rules trip people up:
 4. **At least one of the two must be stated.** A `data_policy` whose `trains_on_prompts` and `retention` are both `null` records nothing, so the validator refuses it (`data_policy must state trains_on_prompts or retention (an all-null policy records nothing)`). If the page says neither, leave `data_policy` out of the entry — or set it to `null` — rather than writing an all-`null` object.
 5. **If your `data_policy` has a `quote` or a `note` with passages in «...», register them in `data/quotes.json`.** After editing the row, run `npm run quotes:add -- <slug>`; the command writes the `sentence` entry for a `quote`, and a `note_passage` entry for each passage in «...». Commit the resulting `data/quotes.json`. See [`docs/quotes.md`](quotes.md).
 6. **Build, but commit only the data**: run `npm run build && npm test` to check the entry renders, then commit the data change without the regenerated files (see [Step 6](#step-6--commit-and-open-the-pr)).
+
+#### Worked example: registering the quote
+
+Take the AI21 row shown above. After editing it, register its quote with:
+
+```bash
+npm run quotes:add -- ai21
+```
+
+The command reads the policy page and writes AI21's entries in `data/quotes.json`: the `sentence` for the quote, a `note_passage` for each phrase between «...», and the `absence_check` for the whole-page note. Then check that only AI21 changed:
+
+```bash
+git diff -- data/quotes.json
+```
+
+The diff should touch only entries whose id starts with `ai21.` — if another provider changed, something else edited the register; leave it alone and ask in the pull request. Finally, validate:
+
+```bash
+npm run validate && npm test
+```
+
+See [docs/quotes.md](quotes.md) for what each entry holds and what CI checks offline.
 
 The full definition — `source`, `checked`, `quote`, `note` and `plan_named` included — is the `data_policy` entry in [`data/schema.json`](../data/schema.json).
 

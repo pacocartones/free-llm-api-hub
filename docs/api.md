@@ -316,7 +316,7 @@ Each entry of `providers`:
 | Field | Type | Meaning |
 |---|---|---|
 | `last_verified` | date or null | the day the entry was last verified against the provider's own docs; `null` if never |
-| `oldest_field_check` | date or null | the oldest `checked` day among the entry's `field_checks`; `null` when it has none |
+| `oldest_field_check` | date or null | the oldest `checked` day among the entry's `field_checks`; `null` when it has none. It may be later than `last_verified`: a single field re-checked after the last full verification |
 | `freshness` | string | `fresh` (verified at most `due_after_days` before `generated_at`), `due` (up to `stale_after_days`), `stale` (older: the SLA is breached) or `unverified` (never verified) |
 | `free_now` | boolean or null | `true`: verified, and the last probe did not report the free tier gone; `false`: the last probe reported `tier-ended`; `null`: not verified, so not stated. It is not a live check |
 | `last_change` | date or null | the day of the entry's newest field-level change, the changes of `changes.json` over the whole history rather than its last 12 weeks; `null` when none is recorded |
@@ -448,7 +448,9 @@ A claim has `state`, which is `stated` or `not_stated`, and `quotes`, a list of 
 
 ### Generated client configs
 
-`/api/v1/openai-clients.json` and `/api/v1/litellm.yaml` follow the same rules. Their *contents* follow the data: a provider enters or leaves them when it becomes, or stops being, verified and OpenAI-compatible with a known base URL and key variable. They carry `env_key`, the **name** of the environment variable for your own API key (for example `GROQ_API_KEY`), never a key value. The other API files do not carry `env_key`.
+`/api/v1/openai-clients.json`, `/api/v1/litellm.yaml` and `/api/v1/opencode.json` (with its companion `/api/v1/opencode.meta.json`) follow the same rules. Their *contents* follow the data: a provider enters or leaves them when it becomes, or stops being, verified and OpenAI-compatible with a known base URL and key variable. They carry `env_key`, the **name** of the environment variable for your own API key (for example `GROQ_API_KEY`), never a key value. The other API files do not carry `env_key`.
+
+[`/api/v1/opencode.json`](https://freellmapihub.com/api/v1/opencode.json) is an [OpenCode](https://opencode.ai/docs/providers/) configuration fragment for the same providers, in the format of OpenCode's docs ("Custom" providers) and its schema `https://opencode.ai/config.json`. It has `$schema` and a `providers` object with one entry per provider, keyed `fllmh-<slug>` so it never collides with a provider OpenCode ships. Each entry has `name` ("<name> (free tier)"), `env` (`[<env_key>]`), `package` (`@opencode/ai/providers/openai-compatible`), `settings.baseURL`, `settings.apiKey` (`{env:<env_key>}`, OpenCode's variable syntax) and `models`, the provider's sampled `models_free` keyed by model id (empty when the dataset has no sample). Merge the entries you have a key for into your own `opencode.json` and select a model as `fllmh-<slug>/<model>`. OpenCode's schema rejects unknown fields, so the dataset `version`, each provider's `docs_url` and `last_verified`, and whether its base URL contains a `{placeholder}` to replace are in [`/api/v1/opencode.meta.json`](https://freellmapihub.com/api/v1/opencode.meta.json), keyed by the same IDs. Like `litellm.yaml`, it is a convenience, not a statement of current terms: free-tier terms change without notice, so check each provider's `docs_url` before you rely on it.
 
 ## `version` in the data and the API path
 

@@ -30,7 +30,6 @@ jobs:
       AUTHOR: ${{ github.event.pull_request.user.login }}
       AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
       NUMBER: ${{ github.event.pull_request.number }}
-      PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
     steps:
       - name: Comment on the first merged pull request of an outside contributor
         run: |
@@ -47,14 +46,16 @@ jobs:
             echo "skipped: $AUTHOR has $merged merged pull requests"; exit 0
           fi
           list="https://github.com/$REPO/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee"
-          # A data pull request is labelled `data`; suggest issues of the other kind first.
-          if printf '%s' "${PR_LABELS:-[]}" | jq -e 'index("data")' >/dev/null 2>&1; then want=other; else want=data; fi
+          # A pull request has no issue type: it is a data change when it touches a file under data/.
+          # Suggest issues of the other kind first. A failed lookup only loses that order.
+          files="$(gh api "repos/$REPO/pulls/$NUMBER/files?per_page=100" --jq '.[].filename' 2>/dev/null)" || files=""
+          case $'\n'"$files" in *$'\n'data/*) want=other ;; *) want=data ;; esac
           # Open, unassigned, not blocked good first issues (the API also lists pull requests; drop them).
           # A failed lookup only loses the suggestions: the comment then links the filtered list.
           picks="$(gh api "repos/$REPO/issues?state=open&labels=good%20first%20issue&per_page=100" 2>/dev/null \
             | jq -r --arg want "$want" '[.[] | select(.pull_request == null and (.assignees | length) == 0)
-                | ([.labels[].name]) as $l | select($l | index("blocked") | not)
-                | {number, rank: (if (($l | index("data")) != null) == ($want == "data") then 0 else 1 end)}]
+                | select([.labels[].name] | index("blocked") | not)
+                | {number, rank: (if (.type.name == "Data") == ($want == "data") then 0 else 1 end)}]
                 | sort_by(.rank) | .[:2] | .[] | "- #\(.number)"' 2>/dev/null)" || picks=""
           thanks='Merged, thank you! You will be listed in CONTRIBUTORS.md and thanked in the next release notes.'
           if [ -n "$picks" ]; then
