@@ -26,6 +26,18 @@
    "page_sha256": "c2e65f691948a01f9abdf12423ecb72703e9066255fa8da5335d9f83ba347bf9"
   },
   {
+   "id": "google-gemini.commercial_ok.sentence",
+   "slug": "google-gemini",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "You may use only Paid Services when making API Clients available to users in the European Economic Area, Switzerland, or the United Kingdom.",
+   "source_url": "https://aistudio.google.com/docs/terms",
+   "read_on": "2026-11-29",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
+  },
+  {
    "id": "groq.sentence",
    "slug": "groq",
    "kind": "sentence",
@@ -1238,6 +1250,18 @@
    "page_sha256": "4bcd0f15d268bd1cff7848da9f2cfc167bd296a263fc38ed8f44bd953b479d41"
   },
   {
+   "id": "ai-horde.commercial_ok.sentence",
+   "slug": "ai-horde",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "Due to the voluntary nature of the AI Horde, you must give back to the AI Horde at least as much as you take out to make a profit.",
+   "source_url": "https://aihorde.net/faq",
+   "read_on": "2026-11-29",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
+  },
+  {
    "id": "modelscope.commercial_ok.sentence",
    "slug": "modelscope",
    "kind": "field_sentence",
@@ -1318,6 +1342,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "ca8175c99de855875520885dbbeff08c0a38d83a9a35b1bad6b44aaf0b44e4f0"
+  },
+  {
+   "id": "pollinations.commercial_ok.sentence",
+   "slug": "pollinations",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "Model licences vary; verify before commercial use.",
+   "source_url": "https://pollinations.ai/terms",
+   "read_on": "2026-11-29",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
   },
   {
    "id": "runware.sentence",
@@ -1746,6 +1782,18 @@
    "lang": "zh",
    "method": "html-text-v1: page requested with Accept-Language zh, tags removed, character references decoded, white space collapsed",
    "page_sha256": "2cfb735a1d4be3d445b282d1fc0bfb1d6de3c717516fedd998afbae927c48222"
+  },
+  {
+   "id": "tencent-hunyuan.phone_required.sentence",
+   "slug": "tencent-hunyuan",
+   "kind": "field_sentence",
+   "field": "phone_required",
+   "text": "输入未绑定腾讯云账号的邮箱地址，设置密码，填写您常用的手机号码和验证码，勾选我已阅读并同意服务协议、隐私声明和账号协议，单击注册。",
+   "source_url": "https://cloud.tencent.com/document/product/378/17985",
+   "read_on": "2026-11-29",
+   "lang": "zh",
+   "method": "html-text-v1: page requested with Accept-Language zh, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
   },
   {
    "id": "voyage-ai.sentence",
