@@ -554,41 +554,6 @@
    "page_sha256": "47389a80d1eecb5ef11d0d11c89520a0752d2ecc2de72a065cda39d4dffcee58"
   },
   {
-   "id": "novita.sentence",
-   "slug": "novita",
-   "kind": "sentence",
-   "text": "By Default, Novita AI will not use your Content to train our own models or to improve the Services.",
-   "source_url": "https://novita.ai/legal/terms-of-service",
-   "read_on": "2026-11-26",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "98414c14ebd7b5778d66cf24485c1aa8acce396b597f7ac067e893c041e02ab4"
-  },
-  {
-   "id": "novita.card_required.sentence",
-   "slug": "novita",
-   "kind": "field_sentence",
-   "field": "card_required",
-   "text": "No credit card is required.",
-   "source_url": "https://docs.novita.ai/guides/sandbox-pricing",
-   "read_on": "2026-11-26",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "5f1a0c8030fdba8a9e1a63ab425e177df565d7385efcd9f648c664d32907c75f"
-  },
-  {
-   "id": "novita.commercial_ok.sentence",
-   "slug": "novita",
-   "kind": "field_sentence",
-   "field": "commercial_ok",
-   "text": "exploited for any commercial purpose whatsoever, without our express prior written permission",
-   "source_url": "https://novita.ai/legal/terms-of-service",
-   "read_on": "2026-11-26",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "98414c14ebd7b5778d66cf24485c1aa8acce396b597f7ac067e893c041e02ab4"
-  },
-  {
    "id": "ai21.sentence",
    "slug": "ai21",
    "kind": "sentence",
@@ -1226,6 +1191,18 @@
    "page_sha256": "4bcd0f15d268bd1cff7848da9f2cfc167bd296a263fc38ed8f44bd953b479d41"
   },
   {
+   "id": "ai-horde.commercial_ok.sentence",
+   "slug": "ai-horde",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "Due to the voluntary nature of the AI Horde, you must give back to the AI Horde at least as much as you take out to make a profit.",
+   "source_url": "https://aihorde.net/faq",
+   "read_on": "2026-11-29",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
+  },
+  {
    "id": "ai-horde.openai_compatible.sentence",
    "slug": "ai-horde",
    "kind": "field_sentence",
@@ -1248,18 +1225,6 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "4bcd0f15d268bd1cff7848da9f2cfc167bd296a263fc38ed8f44bd953b479d41"
-  },
-  {
-   "id": "ai-horde.commercial_ok.sentence",
-   "slug": "ai-horde",
-   "kind": "field_sentence",
-   "field": "commercial_ok",
-   "text": "Due to the voluntary nature of the AI Horde, you must give back to the AI Horde at least as much as you take out to make a profit.",
-   "source_url": "https://aihorde.net/faq",
-   "read_on": "2026-11-29",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
   },
   {
    "id": "modelscope.commercial_ok.sentence",
@@ -1332,18 +1297,6 @@
    "page_sha256": "ca8175c99de855875520885dbbeff08c0a38d83a9a35b1bad6b44aaf0b44e4f0"
   },
   {
-   "id": "pollinations.openai_compatible.sentence",
-   "slug": "pollinations",
-   "kind": "field_sentence",
-   "field": "openai_compatible",
-   "text": "then call it through the same OpenAI-compatible API as any other model.",
-   "source_url": "https://raw.githubusercontent.com/pollinations/pollinations/main/README.md",
-   "read_on": "2026-11-27",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "ca8175c99de855875520885dbbeff08c0a38d83a9a35b1bad6b44aaf0b44e4f0"
-  },
-  {
    "id": "pollinations.commercial_ok.sentence",
    "slug": "pollinations",
    "kind": "field_sentence",
@@ -1354,6 +1307,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": null
+  },
+  {
+   "id": "pollinations.openai_compatible.sentence",
+   "slug": "pollinations",
+   "kind": "field_sentence",
+   "field": "openai_compatible",
+   "text": "then call it through the same OpenAI-compatible API as any other model.",
+   "source_url": "https://raw.githubusercontent.com/pollinations/pollinations/main/README.md",
+   "read_on": "2026-11-27",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "ca8175c99de855875520885dbbeff08c0a38d83a9a35b1bad6b44aaf0b44e4f0"
   },
   {
    "id": "runware.sentence",
@@ -2695,22 +2660,10 @@
    "kind": "sentence",
    "text": "No data retention, no training on your data, and new models within days of release.",
    "source_url": "https://berget.ai/en/serverless-inference",
-   "read_on": "2026-11-26",
+   "read_on": "2026-11-29",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "f361b079a6eb3569e2fb7ffe02532f753d66e12aa8db8f23143256da15631bbd"
-  },
-  {
-   "id": "berget-ai.card_required.sentence",
-   "slug": "berget-ai",
-   "kind": "field_sentence",
-   "field": "card_required",
-   "text": "The Trial plan includes €5 in starting credits so you can try the API without a subscription — a card is required at signup to prevent abuse, but nothing is charged.",
-   "source_url": "https://berget.ai/en/pricing",
-   "read_on": "2026-11-26",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "6fdce1bd991263af58b5808cf8a0cf3811ec09fd218c80ebe7304cc6e8e3e8ef"
+   "page_sha256": "6643c26e59545aa8c028bb8dd878fde043ff4759e4d7b196e97f9bfe5f1433cc"
   },
   {
    "id": "berget-ai.openai_compatible.sentence",
@@ -2719,10 +2672,10 @@
    "field": "openai_compatible",
    "text": "OpenAI-compatible API for leading open models.",
    "source_url": "https://berget.ai/en/serverless-inference",
-   "read_on": "2026-11-26",
+   "read_on": "2026-11-29",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "f361b079a6eb3569e2fb7ffe02532f753d66e12aa8db8f23143256da15631bbd"
+   "page_sha256": "6643c26e59545aa8c028bb8dd878fde043ff4759e4d7b196e97f9bfe5f1433cc"
   },
   {
    "id": "netlify-ai-gateway.sentence",

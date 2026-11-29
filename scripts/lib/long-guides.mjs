@@ -244,9 +244,9 @@ export const exampleChatModel = (x) => (x.models_free || []).find((m) => !NON_CH
 
 // ---------- the sets each guide is built from ----------
 // OpenAI-compatible providers that are in the dataset for something other than free model calls. Their own entries
-// say so (Hugging Face: no included Inference Providers credit on the Free plan; Novita: no LLM priced at $0). The
+// say so (Hugging Face: no included Inference Providers credit on the Free plan). The
 // guide names them, with the sentence from their entry, instead of listing them as chat alternatives.
-export const NO_FREE_MODEL_CALLS = ['huggingface', 'novita'];
+export const NO_FREE_MODEL_CALLS = ['huggingface'];
 
 export function alternativesSets(providers) {
   const compat = providers.filter((x) => x.verified === true && x.openai_compatible === true);
