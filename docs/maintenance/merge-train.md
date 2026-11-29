@@ -38,7 +38,7 @@ Merging the originals (instead of the train branch) keeps the history, the pull-
 
 | Situation (checked in this order) | Decision |
 |---|---|
-| Labelled `needs-coordinator`, or a member of the train in flight | leave it |
+| Labelled `needs-coordinator` or `blocked`, or a member of the train in flight | leave it |
 | Label added by someone not allowed | remove the label, comment |
 | Draft; mergeability not computed yet; who labelled it unknown | wait |
 | Changes CI workflow files | park (the App token cannot push or merge them; merge by hand) |
@@ -52,7 +52,7 @@ Merging the originals (instead of the train branch) keeps the history, the pull-
 
 | Situation | Decision |
 |---|---|
-| A member closed, lost its label, got new commits or was parked | abandon: close the train; the rest go into the next one |
+| A member closed, lost its label, got new commits, was parked or was labelled `blocked` | abandon: close the train; the rest go into the next one |
 | Not opened by the manager's App, or no readable state block | abandon |
 | A required check failed | one member: park it. Several: close, mark every member "solo" so each goes alone in the next trains (a cheap bisection that also absorbs a flaky check) |
 | Checks running | wait (abandon after 4 hours) |
@@ -117,10 +117,11 @@ Free on a public repository (Actions minutes are free). Per run: one GraphQL que
 |---|---|---|
 | `merge-train` | a maintainer or the coordinator (accounts in `MERGE_TRAIN_LABELERS`, default the repository owner) | approved: merge when green |
 | `needs-coordinator` | the manager | it stopped; a human must look. Remove it to put the pull request back in the queue |
+| `blocked` | a person | waiting on something outside the pull request; the queue leaves it alone (never merged, parked, revoked or commented on) and abandons a train it is in. Remove it to put the pull request back |
 | `merge-train-solo` | the manager | a train with this pull request failed: it goes alone next |
 | `merge-train-run` | the manager | marks the train pull requests |
 
-The manager creates missing labels on its first acting run.
+The manager creates missing labels on its first acting run, except `blocked`, which people manage.
 
 ### Variables (Settings → Secrets and variables → Actions → Variables)
 

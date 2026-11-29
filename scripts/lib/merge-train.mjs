@@ -13,6 +13,9 @@ import { isGeneratedOutput } from '../generated-targets.mjs';
 
 export const LABEL = 'merge-train';
 export const NEEDS_COORDINATOR = 'needs-coordinator';
+// Set by a person when a pull request waits on something outside it; never merged, never touched. Not in LABELS: the
+// manager does not create or remove it.
+export const BLOCKED = 'blocked';
 export const SOLO = 'merge-train-solo';
 export const TRAIN_LABEL = 'merge-train-run';
 export const TRAIN_PREFIX = 'ci/merge-train-';
@@ -106,7 +109,7 @@ export function lastLabeler(events = [], label = LABEL) {
  *   checks (checksState), labeledBy (login|null), upToDate (head contains main: true|false|null when unknown),
  *   touchesWorkflows (bool), inTrain (member of the train in flight)
  * Returns { action, reason } with action one of:
- *   skip      parked already, or a member of the train in flight: nothing to do
+ *   skip      parked already, labelled `blocked`, or a member of the train in flight: nothing to do
  *   wait      draft, mergeability being computed, checks running
  *   revoke    the label was not added by an allowed maintainer: remove it
  *   park      needs a human (conflict outside the auto-resolvable files, red on an up-to-date head, review threads…)
@@ -117,6 +120,8 @@ export function lastLabeler(events = [], label = LABEL) {
 export function classifyPr(pr, config) {
   const labels = new Set(pr.labels ?? []);
   if (labels.has(NEEDS_COORDINATOR)) return { action: 'skip', reason: `labelled ${NEEDS_COORDINATOR}` };
+  // A person set it, and removing it puts the pull request back: never parked, revoked or commented on.
+  if (labels.has(BLOCKED)) return { action: 'skip', reason: `labelled ${BLOCKED}` };
   if (pr.inTrain) return { action: 'skip', reason: 'in the train in flight' };
   if (pr.labeledBy === null || pr.labeledBy === undefined) return { action: 'wait', reason: 'who added the label is not known yet' };
   if (!config.labelers.includes(pr.labeledBy)) {
@@ -201,6 +206,7 @@ export function evaluateTrain({ train, members, mainOk, now, botLogin }) {
     if (!pr) return { action: 'abandon', reason: `#${m.number} closed or lost the ${LABEL} label` };
     if (pr.headOid !== m.head) return { action: 'abandon', reason: `#${m.number} has new commits` };
     if ((pr.labels ?? []).includes(NEEDS_COORDINATOR)) return { action: 'abandon', reason: `#${m.number} was handed to the coordinator` };
+    if ((pr.labels ?? []).includes(BLOCKED)) return { action: 'abandon', reason: `#${m.number} was marked ${BLOCKED}` };
   }
   if (train.checks.state === 'red') return { action: 'fail', reason: `failing: ${train.checks.failing.join(', ')}` };
   if (train.checks.state === 'pending') {
