@@ -90,6 +90,8 @@ CI runs the full integrity suite on every PR, including docs-only changes. Paste
 
 Some tests read the built site, so they need `npm run build` first; others only import `scripts/lib/*.mjs` and run on their own in a second. For example, `scripts/find.test.mjs` reads the built `site/explorer.js`, while `scripts/readme-tldr.test.mjs` tests `shortenProse` from `scripts/lib/short-text.mjs` directly. If every test fails at once, check the CRLF note `run-tests.mjs` prints and see [Windows and WSL](#windows-and-wsl).
 
+Tests that read git history (the `/changes/` table, a provider's change history) fail on a shallow clone with "this test reads git history: run `git fetch --unshallow`"; run that and try again.
+
 ### Updating your branch from main
 
 Commit all your work first, including new files, and check that `origin` names the repository whose `main` you intend to merge. Run `npm run sync-main` from your full clone on an attached branch. It fetches `origin/main` and merges it; conflicts confined to the shared generated-file list are rebuilt and committed locally. Any source or OG conflict aborts the merge with the conflicting files listed and restores your original local state. Already-current branches, fast-forwards and clean merges need no automatic rebuild. The helper never pushes.

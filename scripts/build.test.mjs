@@ -44,6 +44,10 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 // The builds of this file run in a private copy of the tree (see lib/private-tree.mjs): `node --test` runs the test
 // files in parallel and two builds on the same tree race on site/p.
 const ROOT = privateTree(REPO);
+// A shallow clone (`git clone --depth N`, the default of many CI checkouts) has too little history for the tests that read it.
+// Checked once; those assertions then fail with the cause and the fix instead of a bare "false == true".
+const SHALLOW = (() => { try { return execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: REPO, encoding: 'utf8' }).trim() === 'true'; } catch { return false; } })();
+const needsHistory = (what) => (SHALLOW ? `${what}; this clone is shallow and this test reads git history: run \`git fetch --unshallow\`` : what);
 const slash = (value) => value.replaceAll('\\', '/');
 const DATA = join(ROOT, 'data/providers.json');
 // Retired URLs (data/redirects.json) are meta-refresh stubs under site/p/ and site/compare/, not pages.
@@ -1447,7 +1451,7 @@ test('/changes/ is one table by year and month with every month in a row; each m
   const table = page.slice(page.indexOf('<table class="model-table months-table">'), page.indexOf('</table>', page.indexOf('months-table')));
   // Every month between the first and the last is a row, newest first, with no gap: each month is the one before the one above it.
   const months = [...table.matchAll(/href="\.\.\/state\/(\d{4}-\d{2})\/"/g)].map((m) => m[1]);
-  assert.ok(months.length >= 2);
+  assert.ok(months.length >= 2, needsHistory(`at least two months in the /changes/ table, got ${months.length}`));
   const before = (mo) => { const [y, n] = mo.split('-').map(Number); return n === 1 ? `${y - 1}-12` : `${y}-${String(n - 1).padStart(2, '0')}`; };
   for (let i = 1; i < months.length; i++) assert.equal(months[i], before(months[i - 1]), `no month missing or out of order after ${months[i - 1]}`);
   // The year is a group cell that spans exactly the months of that year.
