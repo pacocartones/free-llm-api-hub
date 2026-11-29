@@ -19,6 +19,7 @@ import { dirname, join, relative } from 'node:path';
 import { recScore, intentRank, recommendedCmp, FREE_TYPE_RANK, freeTypeRank, FLAG_PAIRS, SLA_DAYS, DUE_SOON_DAYS, ageInDays, freshnessColor, freshnessBadge, freshnessStatus } from './lib/rules.mjs';
 import * as rows from './lib/rows.mjs';
 import { escapeAttr, escapeText } from './lib/html.mjs';
+import { updatesRss } from './lib/updates-feed.mjs';
 import * as sortLib from './lib/sort.mjs';
 import { esc, stripTags } from './lib/escape.mjs';
 import { mineHistoryAndSnapshots, HISTORY_FIELDS } from './lib/history.mjs';
@@ -1719,13 +1720,8 @@ if (commits.length) {
     }));
   }
 
-  const rssItems = commits.slice(0, UPDATES_PER_PAGE)
-    .map((c) => `    <item><title>${escapeAttr(c.subject)}</title><link>${REPO}/commit/${c.hash}</link><guid isPermaLink="true">${REPO}/commit/${c.hash}</guid><pubDate>${new Date(c.date + 'T00:00:00Z').toUTCString()}</pubDate></item>`)
-    .join('\n');
-  const rss =
-    `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>\n` +
-    `    <title>Free LLM API Hub — updates</title>\n    <link>${SITE}/</link>\n    <atom:link href="${SITE}/feed.xml" rel="self" type="application/rss+xml"/>\n    <description>Changes to the continuously-verified free LLM &amp; AI-model API dataset.</description>\n` +
-    `${rssItems}\n</channel></rss>\n`;
+  // feed.xml leaves out maintenance commits (lib/updates-feed.mjs); the item ids stay the commit URLs.
+  const rss = updatesRss(commits, { site: SITE, repo: REPO, limit: UPDATES_PER_PAGE });
   writeFileSync(join(ROOT, 'site/feed.xml'), rss);
 }
 
