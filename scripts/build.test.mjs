@@ -2126,10 +2126,9 @@ test('models_url is an optional public HTTPS URL', () => {
 
 test('active providers retain models_url from their official catalogues', () => {
   const { providers } = JSON.parse(readFileSync(DATA, 'utf8'));
-  // Compared by slug, not by file order: each contributor PR appends one row, and merged rows land in any order.
-  const bySlug = (x, y) => x[0].localeCompare(y[0]);
-  const seeded = providers.filter((p) => Object.hasOwn(p, 'models_url')).map((p) => [p.slug, p.models_url]).sort(bySlug);
-  assert.deepEqual(seeded, [
+  // Every pinned pair must still be there with the same URL: no pinned provider loses or changes its link. A provider that gains a
+  // models_url (issue #795: contributor PRs change only data/providers.json) passes without editing this list. Compared by slug.
+  const pinned = [
     ['google-gemini', 'https://ai.google.dev/gemini-api/docs/models'],
     ['groq', 'https://console.groq.com/docs/models'],
     ['openrouter', 'https://openrouter.ai/models'],
@@ -2170,7 +2169,23 @@ test('active providers retain models_url from their official catalogues', () => 
     ['synap', 'https://synap402.com/models.html'],
     ['byteplus-modelark', 'https://ai.byteplus.com/ark/region:ap-southeast-1/docs/model-list'],
     ['modelscope', 'https://modelscope.cn/models?filter=inference_type&tabKey=task'],
-  ].sort(bySlug));
+  ];
+  const lostOrChanged = (rows) => {
+    const urls = new Map(rows.filter((p) => Object.hasOwn(p, 'models_url')).map((p) => [p.slug, p.models_url]));
+    return pinned.filter(([slug, url]) => urls.get(slug) !== url).map(([slug, url]) => `${slug}: expected ${url}, found ${urls.get(slug) ?? 'no models_url'}`);
+  };
+  assert.deepEqual(lostOrChanged(providers), [], 'every pinned provider keeps its models_url');
+  const copy = structuredClone(providers);
+  delete copy.find((p) => p.slug === 'groq').models_url;
+  copy.find((p) => p.slug === 'cohere').models_url = 'https://example.com/models';
+  assert.deepEqual(lostOrChanged(copy), [
+    'groq: expected https://console.groq.com/docs/models, found no models_url',
+    'cohere: expected https://docs.cohere.com/docs/models, found https://example.com/models',
+  ], 'a removed or changed pinned URL fails');
+  const gained = structuredClone(providers);
+  const newcomer = gained.find((p) => !Object.hasOwn(p, 'models_url'));
+  if (newcomer) newcomer.models_url = 'https://example.com/models';
+  assert.deepEqual(lostOrChanged(gained), [], 'a provider that gains a models_url passes');
 });
 
 // A `generated` after today in UTC is what a contributor in a time zone ahead of UTC writes at the end of their day (2026-10-16 when it is still
