@@ -97,12 +97,6 @@
       "of": 6,
       "rank": 6
     },
-    "gonka-broker": {
-      "total": 37,
-      "confirmed": 3,
-      "of": 6,
-      "rank": null
-    },
     "ai-horde": {
       "total": 36.5,
       "confirmed": 2,
@@ -130,6 +124,12 @@
     "sarvam-ai": {
       "total": 34.5,
       "confirmed": 2,
+      "of": 6,
+      "rank": null
+    },
+    "gonka-broker": {
+      "total": 34.4,
+      "confirmed": 3,
       "of": 6,
       "rank": null
     },
