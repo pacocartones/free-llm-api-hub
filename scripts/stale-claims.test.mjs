@@ -58,7 +58,7 @@ test('staleClaimErrors: unknown provider, missing text, bad or future date, and 
   const unverified = PROVIDERS.find((p) => p.verified !== true);
   if (unverified) assert.ok(one({ slug: unverified.slug, evidence: [{ field: 'rate_limits' }] }).some((e) => /not verified/.test(e)));
   assert.deepEqual(staleClaimErrors({}, ctx), ['stale-claims.json: claims must be an array']);
-  assert.match(one({ seen_date: '2026-05-01' })[0], /needs seen_url/);
+  assert.match(one({ seen_date: '2026-05-01' })[0], /seen_date is not allowed.*seen_in/);
   assert.ok(one({ seen_url: 'https://example.com/list', seen_date: 'May 2026' }).some((e) => /seen_date must be YYYY-MM-DD/.test(e)));
   assert.ok(one({ seen_url: 'https://example.com/list', seen_date: '2026-11-28', noted: '2026-11-27' }).some((e) => /after noted/.test(e)));
 });
@@ -136,6 +136,7 @@ test('staleClaimErrors rejects third-party links and named pages with the claim 
   const base = { slug: 'groq', claim: 'x', seen_in: 'a third-party GitHub list, page dated March 2026', noted: '2026-11-27', evidence: [{ field: 'free_limits' }] };
   const one = (patch) => staleClaimErrors({ claims: [{ ...clone(base), ...patch }] }, { ...ctx, today: '2026-11-27' });
   assert.deepEqual(one({}), []);
+  assert.deepEqual(one({ seen_in: 'a third-party list updated 24/7 and/or weekly' }), []);
 
   const withUrl = one({ seen_url: 'https://example.com/list' });
   assert.equal(withUrl.length, 1);
