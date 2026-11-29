@@ -65,7 +65,7 @@ fragment P on PullRequest {
   number isDraft isCrossRepository headRefName headRefOid mergeable createdAt
   author { login }
   labels(first: 100) { nodes { name } }
-  reviewThreads(first: 50) { nodes { isResolved } }
+  reviewThreads(first: 100) { nodes { isResolved } pageInfo { hasNextPage } }
   timelineItems(itemTypes: [LABELED_EVENT], last: 10) { nodes { ... on LabeledEvent { actor { login } label { name } } } }
   commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 60) { nodes {
     __typename
@@ -112,7 +112,8 @@ function mainCommitsSince(base) {
 
 // --- plan --------------------------------------------------------------------------------------------------------
 
-function normalizePr(node) {
+/** One pull-request node of the snapshot as classifyPr's input (exported for the tests). */
+export function normalizePr(node) {
   const head = node.commits?.nodes?.[0]?.commit;
   const contexts = normalizeContexts(head?.statusCheckRollup?.contexts?.nodes ?? []);
   return {
@@ -120,6 +121,8 @@ function normalizePr(node) {
     headOid: node.headRefOid, mergeable: node.mergeable, createdAt: node.createdAt, author: node.author?.login ?? '',
     labels: (node.labels?.nodes ?? []).map((l) => l.name),
     unresolvedThreads: (node.reviewThreads?.nodes ?? []).filter((t) => !t.isResolved).length,
+    // Threads past the first 100 are not read: any of them could be unresolved, so classifyPr parks the pull request.
+    moreThreads: Boolean(node.reviewThreads?.pageInfo?.hasNextPage),
     labeledBy: lastLabeler(node.timelineItems?.nodes ?? []),
     checks: checksState(head?.oid === node.headRefOid ? contexts : [], config.requiredChecks),
     body: node.body,

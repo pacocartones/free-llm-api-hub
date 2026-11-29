@@ -88,7 +88,7 @@ If the App is in a ruleset bypass list, GitHub does not re-check the required ch
 |---|---|
 | A kick is dropped (concurrency, outage) | the schedule (every 30 min) catches up |
 | A run dies mid-train | the next run sees a train whose members are partly merged: merged members are no longer open, so it abandons the train; the unmerged ones go into a new train on the new `main` (which now contains the merged ones) |
-| Someone pushes to a member during the train | its head no longer matches: the merge API refuses (`sha` mismatch), the train is abandoned, nothing untested is merged |
+| Someone pushes to a member during the train | the manager reads each member again just before its merge and stops the train first, with a clear reason ("has new commits since the plan"); if a push still lands after that read, the merge API refuses (`sha` mismatch). Either way the train is abandoned and nothing untested is merged |
 | Someone merges by hand during the train | `main` moved: the train is abandoned and rebuilt |
 | A check is flaky | a multi-member train goes solo; a solo train that fails parks the pull request for a human to re-run |
 | CI never reports | the train is abandoned after 4 hours and rebuilt |
