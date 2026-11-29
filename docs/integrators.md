@@ -13,7 +13,9 @@ All four are static files under `https://freellmapihub.com/api/v1/`. There is no
 | [`openai-clients.json`](https://freellmapihub.com/api/v1/openai-clients.json) | Base URL, the **name** of the API-key environment variable (`env_key`) and sampled free models, for every verified OpenAI-compatible provider. Never a key value. | No JSON Schema is published; the rules are in [api.md](api.md#generated-client-configs) |
 | [`litellm.yaml`](https://freellmapihub.com/api/v1/litellm.yaml) | A ready LiteLLM proxy config for the same providers, with `os.environ/<env_key>` references. | No schema; a YAML config file ([api.md](api.md#generated-client-configs)) |
 
-A provider enters or leaves the two client configs when it becomes, or stops being, verified and OpenAI-compatible with a known base URL and key variable. The full list of v1 files is in [`index.json`](https://freellmapihub.com/api/v1/index.json) under `endpoints`.
+For OpenCode users, [`opencode.json`](https://freellmapihub.com/api/v1/opencode.json) is a ready config fragment (a `providers` block, IDs `fllmh-<slug>`, keys as `{env:<env_key>}`) for the same providers, and [`opencode.meta.json`](https://freellmapihub.com/api/v1/opencode.meta.json) carries the dataset version and each provider's `docs_url`, which OpenCode's schema does not accept ([api.md](api.md#generated-client-configs)). Free-tier terms change without notice: check each provider's docs before you rely on it.
+
+A provider enters or leaves the client configs when it becomes, or stops being, verified and OpenAI-compatible with a known base URL and key variable. The full list of v1 files is in [`index.json`](https://freellmapihub.com/api/v1/index.json) under `endpoints`.
 
 ## Fetching: cache, send a User-Agent
 

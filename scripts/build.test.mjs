@@ -1224,6 +1224,11 @@ test('the built client configs match the dataset, are registered, and publish th
   const index = JSON.parse(readFileSync(join(v1, 'index.json'), 'utf8'));
   assert.equal(index.endpoints.litellm, 'v1/litellm.yaml');
   assert.equal(index.endpoints['openai-clients'], 'v1/openai-clients.json');
+  assert.equal(index.endpoints.opencode, 'v1/opencode.json');
+  assert.equal(index.endpoints['opencode-meta'], 'v1/opencode.meta.json');
+  const opencode = JSON.parse(readFileSync(join(v1, 'opencode.json'), 'utf8'));
+  assert.deepEqual(Object.keys(opencode.providers), eligible.map((p) => `fllmh-${p.slug}`));
+  assert.equal(JSON.parse(readFileSync(join(v1, 'opencode.meta.json'), 'utf8')).version, data.version);
   assert.equal(index.endpoints.schema, 'v1/schema.json');
 
   const apiSchema = JSON.parse(readFileSync(join(v1, 'schema.json'), 'utf8'));
@@ -1231,7 +1236,7 @@ test('the built client configs match the dataset, are registered, and publish th
   assert.deepEqual(apiSchema.$defs.provider.properties.commercial_ok, { $ref: '#/$defs/tristate' });
 
   const page = readFileSync(join(ROOT, 'site/api/index.html'), 'utf8');
-  for (const needle of ['v1/litellm.yaml', 'v1/openai-clients.json', 'v1/schema.json', 'docs/api.md', 'from openai import OpenAI']) {
+  for (const needle of ['v1/litellm.yaml', 'v1/opencode.json', 'v1/openai-clients.json', 'v1/schema.json', 'docs/api.md', 'from openai import OpenAI']) {
     assert.ok(page.includes(needle), `API page mentions ${needle}`);
   }
 });
