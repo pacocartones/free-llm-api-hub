@@ -5,7 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFi
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
-import { collectFragments, fragmentErrors, readFragments, FRAGMENT_DIR } from './lib/changelog-fragments.mjs';
+import { collectFragments, fragmentErrors, readFragments, uncitedEntries, FRAGMENT_DIR } from './lib/changelog-fragments.mjs';
 import { prepareRelease, collectOnly, semverGreater } from './release-prepare.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -15,18 +15,6 @@ const frag = (name, text) => ({ name, text });
 test('every committed fragment is valid', () => {
   const errors = readFragments(ROOT).flatMap((f) => fragmentErrors(f.name, f.text));
   assert.deepEqual(errors, []);
-});
-
-// RELEASING.md rule 5: every entry cites its pull request. Split the way the release rehearsal does
-// (docs/releases/v2.15.0-checklist.md): an entry starts at a line beginning with "- ".
-const uncitedEntries = (name, text) => text.split(/\n(?=- )/).filter((b) => b.startsWith('- ')).filter((b) => !/#\d{3,4}/.test(b))
-  .map((b) => `${name}: ${b.slice(2).trim().split(/\s+/).slice(0, 8).join(' ')}…`);
-
-test('every fragment entry cites its pull request (#NNN, RELEASING.md rule 5)', () => {
-  const dir = join(ROOT, FRAGMENT_DIR);
-  const uncited = readdirSync(dir).filter((n) => n.endsWith('.md')).sort().flatMap((n) => uncitedEntries(n, readFileSync(join(dir, n), 'utf8')));
-  assert.deepEqual(uncited, [], 'add the pull request number, e.g. (#1234), to each of these entries');
-  assert.deepEqual(uncitedEntries('x.md', '### Added\n\n- Cited (#688).\n- Not cited at all.\n'), ['x.md: Not cited at all.…'], 'an entry without #NNN fails');
 });
 
 test('fragment rules: a known ### section with "- " entries, and a plain file name', () => {
@@ -95,6 +83,23 @@ test('release:prepare sets version and stamp everywhere and collects the fragmen
   assert.ok(log.includes(`## [Unreleased]\n\n## [${next}] — ${today}\n\n### Changed and fixed\n\n- Existing entry (#1).\n- A fix (#9).\n`), log);
   assert.equal(existsSync(join(dir, FRAGMENT_DIR, 'some-fix.md')), false, 'collected fragments are removed');
   assert.equal(existsSync(join(dir, FRAGMENT_DIR, '.gitkeep')), true);
+});
+
+test('uncitedEntries lists the entries of a fragment that cite no pull request (RELEASING.md rule 5)', () => {
+  assert.deepEqual(uncitedEntries('x.md', '### Added\n\n- Cited (#688).\n- Not cited at all.\n'), ['x.md: Not cited at all.…']);
+  assert.deepEqual(uncitedEntries('y.md', '### Changed and fixed\n\n- A long entry\n  continued (#1234).\n'), [], 'a number on a continuation line counts');
+});
+
+test('release:prepare refuses a fragment entry that cites no pull request, writing nothing', () => {
+  const dir = tree();
+  writeFileSync(join(dir, FRAGMENT_DIR, 'no-number.md'), '### Added\n\n- Something new.\n');
+  const data = readFileSync(join(dir, 'data/providers.json'), 'utf8');
+  const { version } = JSON.parse(data);
+  const [maj, min] = version.split('.').map(Number);
+  const today = new Date().toISOString().slice(0, 10);
+  assert.throws(() => prepareRelease(`${maj}.${min + 1}.0`, { root: dir, date: today }), /must cite its pull request[\s\S]*no-number\.md: Something new/);
+  assert.equal(readFileSync(join(dir, 'data/providers.json'), 'utf8'), data);
+  assert.ok(existsSync(join(dir, FRAGMENT_DIR, 'no-number.md')));
 });
 
 test('release:prepare refuses a version that does not grow or a stamp older than the data, writing nothing', () => {
