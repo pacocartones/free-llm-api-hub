@@ -39,6 +39,12 @@ How **Free LLM API Hub** works — how entries are verified, what earns a spot, 
 | [Self-hosting on free compute](self-hosting-on-free-compute.md) | Free GPU/compute for running your own model when no hosted API fits |
 | [Credit programs (apply to get)](credit-programs.md) | Startup and student/research credit programs — the "free" you apply for |
 
+## Research notes
+
+| Doc | What it covers |
+|---|---|
+| [Router data contracts: evidence (2026-12)](research/router-contracts-2026-12.md) | Verbatim provider sentences for the proposed v2.17 fields `applies_per`, `reset`, `auth` and `key_sharing_forbidden` |
+
 ## Project & community
 
 [Release runbook](../RELEASING.md) · [Contributing](../CONTRIBUTING.md) · [Governance](../GOVERNANCE.md) · [Security](../SECURITY.md) · [Code of Conduct](../CODE_OF_CONDUCT.md) · [Changelog](../CHANGELOG.md)
