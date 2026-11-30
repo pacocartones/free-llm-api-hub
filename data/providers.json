@@ -844,6 +844,7 @@
       "best_for": "Free embeddings + rerank for RAG (5M tokens/mo per model)",
       "modalities": ["embeddings", "rerank"],
       "models_free": ["llama-text-embed-v2", "multilingual-e5-large", "pinecone-sparse-english-v0", "text-embedding-3-small", "text-embedding-3-large", "bge-reranker-v2-m3"],
+      "models_url": "https://docs.pinecone.io/models/overview",
       "expires": null,
       "docs_url": "https://www.pinecone.io/pricing/",
       "phone_required": null,
