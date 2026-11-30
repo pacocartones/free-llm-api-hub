@@ -29,6 +29,8 @@ function stripInlineMarkdown(text) {
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]*)\]\[[^\]]*\]/g, '$1')
     .replace(/<[^>]+>/g, '')
+    // A nested tag such as `<scr<script>ipt>` leaves brackets behind after one pass.
+    .replace(/[<>]/g, '')
     .replace(/~~([^~]+)~~/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/\*([^*]+)\*/g, '$1')
