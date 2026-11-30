@@ -16,7 +16,7 @@ import { quoteErrors } from './lib/quotes.mjs';
 import { readHeaders } from './lib/page-text.mjs';
 import { fetchPublicUrl } from './lib/public-fetch.mjs';
 import { isPdf, pdfToText, responseBytes } from './lib/pdf-text.mjs';
-import { ISSUE_TITLE, DEFAULT_CONCURRENCY, readAll, judge, parseState, buildReport, renderIssue, plan } from './lib/source-watch.mjs';
+import { ISSUE_TITLE, DEFAULT_CONCURRENCY, readAll, judge, parseState, buildReport, renderIssue, publishIssue } from './lib/source-watch.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -68,12 +68,6 @@ console.error(`source-watch: ${s.total} quotes on ${s.urls} pages — present ${
 if (jsonOut) writeFileSync(jsonOut, JSON.stringify(report, null, 1) + '\n');
 
 if (publish) {
-  const todo = plan(issue, report);
-  let number = todo.edit;
-  if (todo.create) number = Number(gh(['issue', 'create', '--title', ISSUE_TITLE, '--body-file', '-'], body).match(/\/issues\/(\d+)\s*$/)?.[1]);
-  else gh(['issue', 'edit', String(number), '--body-file', '-'], body);
-  if (!Number.isInteger(number)) throw new Error('could not read the number of the issue just created');
-  if (todo.reopen) gh(['issue', 'reopen', String(number)]);
-  if (todo.close) gh(['issue', 'close', String(number), '--reason', 'completed']);
-  console.error(`issue #${number}: ${todo.create ? 'created' : 'updated'}${todo.reopen ? ', reopened' : ''}${todo.close ? ', closed (clean)' : ''}`);
+  const todo = publishIssue(gh, { issue, report, body, repo: GITHUB_REPOSITORY || 'pacocartones/free-llm-api-hub' });
+  console.error(`issue #${todo.number}: ${todo.create ? 'created' : 'updated'}${todo.reopen ? ', reopened' : ''}${todo.close ? ', closed (clean)' : ''}`);
 }
