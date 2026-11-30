@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { htmlToText, sha256 } from './lib/page-text.mjs';
-import { ISSUE_TITLE, FLAG_AFTER_RUNS, VOLATILE_PAGES, readAll, judge, parseState, buildReport, renderIssue, plan, fetchReason } from './lib/source-watch.mjs';
+import { ISSUE_TITLE, FLAG_AFTER_RUNS, VOLATILE_PAGES, readAll, judge, parseState, buildReport, renderIssue, plan, publishIssue, fetchReason } from './lib/source-watch.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FILLER = ' This paragraph is padding so that the page has enough text to count as a real page that was read.'.repeat(4);
@@ -183,6 +183,41 @@ test('one issue for ever: created on the first run, reopened when needed, closed
   assert.deepEqual(plan({ number: 9, state: 'CLOSED' }, dirty), { edit: 9, reopen: true, close: false });
   assert.deepEqual(plan({ number: 9, state: 'CLOSED' }, clean), { edit: 9, reopen: false, close: false });
   assert.equal(ISSUE_TITLE, 'Source watch: quotes to re-check');
+});
+
+// A fake gh: it records each call (arguments and stdin) and answers the REST create with an issue, with or without its type.
+function fakeGh(type) {
+  const calls = [];
+  const runGh = (args, input) => {
+    calls.push({ args, input });
+    return args[0] === 'api' ? JSON.stringify({ number: 41, type }) : '';
+  };
+  return { runGh, calls };
+}
+
+test('the tracking issue is created through the REST API with the type Task; edit, reopen and close stay gh issue', () => {
+  const created = fakeGh({ name: 'Task' });
+  const warnings = [];
+  const out = publishIssue(created.runGh, { issue: null, report: { clean: false }, body: 'BODY', repo: 'test/repo' }, (m) => warnings.push(m));
+  assert.equal(out.number, 41);
+  assert.deepEqual(created.calls, [{ args: ['api', '-X', 'POST', 'repos/test/repo/issues', '-f', `title=${ISSUE_TITLE}`, '-F', 'body=@-', '-f', 'type=Task'], input: 'BODY' }]);
+  assert.deepEqual(warnings, []);
+
+  const existing = fakeGh(null);
+  publishIssue(existing.runGh, { issue: { number: 9, state: 'CLOSED' }, report: { clean: false }, body: 'B2', repo: 'test/repo' });
+  publishIssue(existing.runGh, { issue: { number: 9, state: 'OPEN' }, report: { clean: true }, body: 'B3', repo: 'test/repo' });
+  assert.deepEqual(existing.calls.map((c) => c.args), [
+    ['issue', 'edit', '9', '--body-file', '-'], ['issue', 'reopen', '9'],
+    ['issue', 'edit', '9', '--body-file', '-'], ['issue', 'close', '9', '--reason', 'completed'],
+  ]);
+});
+
+test('a tracking issue created without its type is a warning naming the issue, not a failure', () => {
+  const { runGh } = fakeGh(null);
+  const warnings = [];
+  assert.equal(publishIssue(runGh, { issue: null, report: { clean: true }, body: 'B', repo: 'test/repo' }, (m) => warnings.push(m)).number, 41);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], new RegExp(`#41 \\(${ISSUE_TITLE}\\) was opened without the type Task`));
 });
 
 test('the workflow is weekly and dispatchable, least-privilege, reads main only and publishes through the script', () => {

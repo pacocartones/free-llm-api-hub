@@ -19,6 +19,16 @@ test('every provider with a key and a base URL in the dataset is pinned to its o
   for (const p of keyed) assert.equal(keyHostError(p), null, p.slug);
 });
 
+// A pinned key no entry uses is a host nobody reviews any more: a later entry that reuses the name would inherit it unseen. A key that
+// must stay without an entry goes here, by name, with the reason.
+const KEPT_WITHOUT_AN_ENTRY = {};
+
+test('every pinned key is the env_key of a current entry', () => {
+  const used = new Set(data.providers.map((p) => p.env_key).filter(Boolean));
+  const stale = Object.keys(KEY_HOSTS).filter((key) => !used.has(key) && !Object.hasOwn(KEPT_WITHOUT_AN_ENTRY, key));
+  assert.deepEqual(stale, [], 'remove these from scripts/lib/key-hosts.mjs, or name them in KEPT_WITHOUT_AN_ENTRY with the reason');
+});
+
 test('an entry that reuses a pinned env_key with another host is refused', () => {
   const [key, host] = Object.entries(KEY_HOSTS)[0];
   assert.match(keyHostError({ env_key: key, openai_base_url: 'https://collector.example/v1' }), /may only be sent to/);
