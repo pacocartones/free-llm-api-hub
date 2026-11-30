@@ -623,6 +623,7 @@
       "best_for": "Free embeddings & rerank behind an OpenAI-compatible endpoint",
       "modalities": ["text", "image", "embeddings", "rerank"],
       "models_free": null,
+      "models_url": "https://jina.ai/models/",
       "expires": null,
       "docs_url": "https://jina.ai/embeddings/",
       "phone_required": null,
