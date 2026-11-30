@@ -871,6 +871,7 @@
       "best_for": "Free multimodal (video/audio/image/text) embeddings",
       "modalities": ["embeddings", "vision", "audio", "text"],
       "models_free": null,
+      "models_url": "https://docs.twelvelabs.io/docs/concepts/models",
       "expires": null,
       "docs_url": "https://www.twelvelabs.io/pricing",
       "phone_required": null,
