@@ -1,6 +1,6 @@
 // test-tools.mjs — when a test that runs a shell script can run on this machine.
 //
-// A few tests run a real shell script (the run: block of a workflow) and those scripts call
+// A few tests run a real shell script (check-commit-policy.sh, the run: block of a workflow) and those scripts call
 // tools that GitHub's runners have but a contributor's machine may not: a fresh WSL or Ubuntu install has bash but no
 // jq. Without the tool every one of those tests fails with "jq: command not found", which looks like a broken suite.
 // On such a machine the tests are skipped instead, with a message naming the tool and how to install it.

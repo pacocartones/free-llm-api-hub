@@ -346,6 +346,11 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
 
 ### Branch names and commit identity
 
+- **Where these rules are checked:** the `commits / Commit policy` check runs the shared reusable
+  workflow `.github/workflows/commit-policy.yml` of [pacocartones/.github](https://github.com/pacocartones/.github)
+  (pinned by full sha in this repository's `.github/workflows/commit-policy.yml`), the same branch,
+  identity and attribution rules as the other pacocartones repositories; it also checks the title of
+  a pull request opened by the maintainer account (a Conventional Commits header).
 - **If you contribute from a fork, none of the branch rules apply to you:** name your branch as you
   like. They are for the maintainers' branches in this repository.
 - **Maintainers' branch names:** `<type>/<short-slug>`, lower case with hyphens, where the type is
@@ -374,7 +379,8 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
   The bare `LeonMAG@users.noreply.github.com` address is not admitted without evidence.
   The repository mailbox guard allows Leon's exact historical address only in the commit-policy
   workflow (`.github/workflows/commit-policy.yml`, which passes both pairs to the shared reusable
-  workflow of [pacocartones/.github](https://github.com/pacocartones/.github)), the mailbox test
+  workflow of [pacocartones/.github](https://github.com/pacocartones/.github)), the old policy
+  script `scripts/check-commit-policy.sh` and its test, which stay for now, the mailbox test
   and this document/generated page; contributor records remain login-only.
   These are name/email **pairs**: mixing one maintainer's name with the other's address fails.
   Both author and committer are checked. Recognized account aliases, tool names and internal
@@ -383,8 +389,3 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
   exceptions do not bypass it. Other contributors keep their own identity and attribution choices.
   Git metadata checks enforce consistency, not authentication or authorization: the role roster is
   [GOVERNANCE.md](GOVERNANCE.md), and a human maintainer still reviews every merge.
-- **Where these rules are checked:** the `commits / Commit policy` check runs the shared reusable
-  workflow `.github/workflows/commit-policy.yml` of [pacocartones/.github](https://github.com/pacocartones/.github)
-  (pinned by full sha in this repository's `.github/workflows/commit-policy.yml`), the same branch,
-  identity and attribution rules as the other pacocartones repositories; it also checks the title of
-  a pull request opened by the maintainer account (a Conventional Commits header).
