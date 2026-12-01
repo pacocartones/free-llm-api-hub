@@ -10,10 +10,11 @@
 - Gladia: the docs now give free accounts (the one-time €50 credit) 3 concurrent
   pre-recorded jobs and 1 live session. The 25 async / 30 real-time figures are
   the paid Self-serve defaults (#1199).
-- ElevenLabs: three claims no official page states are removed from `notes`: a
-  personal email address for non-commercial use, no credit card at sign-up, and
-  API access on the free plan. The last is now "the models page lists API
-  concurrency limits for the Free plan" (#1199).
+- ElevenLabs: "No credit card to sign up" is removed from `notes`, because no
+  official page read states it. `notes` also says that the models page lists API
+  concurrency limits for the Free plan (#1199).
+- Inception: the `commercial_ok` check now quotes the terms' clause limiting use
+  to "your own internal, personal use"; the value stays `null` (#1199).
 - Google Gemini keeps its 2026-11-25 verification: its ai.google.dev docs now
   redirect to aistudio.google.com/docs, which renders only with JavaScript. Its
   stored values are kept, and the affected `field_checks` say why (#1199).
