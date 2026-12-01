@@ -240,15 +240,16 @@ Contributions here are voluntary. We don't pay for comments, reviews or other wo
 
 ### Required checks
 
-The five required checks on `main` (the `main merge gate` ruleset) are:
+The six required checks on `main` (the `main merge gate` ruleset) are:
 
 - `Dataset integrity`
 - `Windows tests`
 - `commits / Commit policy`
+- `not-blocked / Not blocked` (fails while the pull request is labelled `blocked`)
 - `Lighthouse accessibility and performance` (on pull requests it checks accessibility and SEO; performance runs on `main` and nightly)
 - `Analyze (javascript-typescript)` (CodeQL)
 
-All five report on every PR without path filters. CodeQL also runs weekly and
+All six report on every PR without path filters. CodeQL also runs weekly and
 manually. It scans JavaScript/TypeScript code, not Actions
 workflow YAML. There is no push trigger, avoiding a second scan when a PR merges.
 `mcp tests (node 22)`, `mcp tests (node 24)` and `mcp tests (node 26)` run only when the MCP package or its
