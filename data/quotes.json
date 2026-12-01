@@ -494,7 +494,7 @@
    "kind": "sentence",
    "text": "For enterprises and developers using API Services, we will not use your User Content for developing or improving Services unless you explicitly agree to such use.",
    "source_url": "https://docs.z.ai/legal-agreement/terms-of-use",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "f5d2dd21f39c0eb00e91089dca2c2d3a5b1f6cb8635a8189bfbb3e422fe8327a"
@@ -506,7 +506,7 @@
    "field": "commercial_ok",
    "text": "These terms of use (“Terms”) form an agreement between JINGSHENG HENGXING TECHNOLOGY PTE.LTD (“we”, “our”, or “us”) and you (“you”) as a user of the Z.ai accessible via z.ai/model-api (“Services”), governing your access and use of Z.ai for services or tools for your own purposes, internal organizational use, or for the benefit of end users.",
    "source_url": "https://docs.z.ai/legal-agreement/terms-of-use",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "f5d2dd21f39c0eb00e91089dca2c2d3a5b1f6cb8635a8189bfbb3e422fe8327a"
@@ -518,7 +518,7 @@
    "field": "openai_compatible",
    "text": "Z.AI provides interfaces compatible with OpenAI API, which means you can use existing OpenAI SDK code and seamlessly switch to Z.AI’s model services by simply modifying the API key and base URL.",
    "source_url": "https://docs.z.ai/guides/develop/openai/python",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "498f0f62ee908a7784ae7e1b09d815a05b7065342b91f6c6837d55ac6d6e0ff2"
@@ -2771,7 +2771,7 @@
    "kind": "sentence",
    "text": "CoreWeave does not use Inference Content to train models.",
    "source_url": "https://docs.coreweave.com/products/inference/serverless/privacy-and-security",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "1548ca23c669294dff7b31bd3f63b42702d769f7b49a22ee01993d8329a834f1"
@@ -2783,10 +2783,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "Using manual or electronic means to avoid any use limitations placed on a System, such as access limits and storage restrictions;",
    "source_url": "https://docs.coreweave.com/policies/terms-of-service/acceptable-use-policy",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "9bad90fe4c7f39c14673851993b6e2ab533a52ab3043f9d54b2abe4bcbe3317d"
   },
   {
    "id": "wandb-inference.openai_compatible.sentence",
@@ -2795,7 +2795,7 @@
    "field": "openai_compatible",
    "text": "Serverless Inference gives you access to leading open-source foundation models through an OpenAI-compatible API.",
    "source_url": "https://docs.coreweave.com/products/inference/serverless",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "4da73ad90978af8a6eec047dd3edf7fd59ac91befcda7319135c4036882c5053"
