@@ -2,6 +2,7 @@ name: 🌱 Prepared task (maintainers)
 description: For maintainers. A task a newcomer can finish from the issue alone, for good first issues, help wanted and programs.
 title: "<type>: "
 labels: ["help wanted"]
+type: Task
 body:
   - type: markdown
     attributes:
@@ -9,7 +10,7 @@ body:
         **For maintainers.** Contributors: please pick an existing task instead (see [Your first contribution](https://github.com/pacocartones/free-llm-api-hub/blob/main/CONTRIBUTING.md#your-first-contribution-step-by-step)). To report wrong data, use the "Report an outdated or incorrect entry" form.
 
         After opening it, add:
-        - ONE type label (`bug`, `feature`, `docs`, `data` or `chore`) and the matching issue type (Bug, Feature, Docs, Data or Task);
+        - the issue type: the form sets Task; change it to Bug, Feature, Docs or Data when that fits better (no type label);
         - `good first issue` only if it meets [every condition](https://github.com/pacocartones/free-llm-api-hub/blob/main/CONTRIBUTING.md#good-first-issues);
         - during a program, the program label and ONE level label from the table in [CONTRIBUTING.md › Programs](https://github.com/pacocartones/free-llm-api-hub/blob/main/CONTRIBUTING.md#programs-social-winter-of-code-and-similar).
 
@@ -78,7 +79,7 @@ body:
       label: For contributors
       description: Keep this text; it ends every prepared task.
       value: |
-        To take it, comment `/take` and the bot assigns it to you (see `CONTRIBUTING.md` › Claiming an issue). Tasks labelled both `good first issue` and `data` are not assigned: the first correct, sourced pull request is merged.
+        To take it, comment `/take` and the bot assigns it to you (see `CONTRIBUTING.md` › Claiming an issue). A `good first issue` of type Data is not assigned: the first correct, sourced pull request is merged.
         Questions are welcome here before you start. AI-assisted work is welcome and must follow `AI_POLICY.md`. A partial answer is useful: tell us what you did and what you could not confirm.
     validations:
       required: true

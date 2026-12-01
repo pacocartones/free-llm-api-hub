@@ -14,7 +14,7 @@
   that has sourced `free_limits` and at least four of five sourced facts.
   Otherwise there is no page and no sitemap entry. A provider with a
   `keys_url` gets the same "Get a free key" button as on its provider page.
-  31 pages today.
+  31 pages today (#775).
 - Free alternatives pages, `/alternatives/<provider>/`, with an index at
   `/alternatives/`, for a fixed list of providers that people look for
   alternatives to. The alternatives are verified providers with the same
@@ -26,11 +26,11 @@
   (Cerebras, Mistral, Together AI today) gets no page here: the index links
   its Not free entry, which already lists the closest free alternatives.
   OpenAI has no free API tier: the index links its Not free entry and the
-  free OpenAI API alternatives guide. 7 pages today.
+  free OpenAI API alternatives guide. 7 pages today (#775).
 - Provider pages get a "Hit the limit?" block that links their limits and
   alternatives pages when they exist, plus up to three similar providers.
   Every footer links both indexes. The new pages carry `WebPage` or
   `CollectionPage` + `ItemList` structured data with the same publisher and
   creator as the rest of the site. They have their own social images, are
   measured by the Lighthouse gate, and a test fails when two pages of the same
-  template overlap more than 80 % (agent-assisted).
+  template overlap more than 80 % (agent-assisted, #775).

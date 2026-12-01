@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { serialize, roundTripError } from './_serialize.mjs';
-import { collectFragments, readFragments, FRAGMENT_DIR } from './lib/changelog-fragments.mjs';
+import { collectFragments, readFragments, uncitedEntries, FRAGMENT_DIR } from './lib/changelog-fragments.mjs';
 import { newestProviderDate, utcToday, DATE_RE } from './lib/release-stamp.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -54,6 +54,8 @@ export function prepareRelease(version, { root = ROOT, date = utcToday(process.e
 
   const changelogPath = join(root, 'CHANGELOG.md');
   const fragments = readFragments(root);
+  const uncited = fragments.flatMap((f) => uncitedEntries(f.name, f.text));
+  if (uncited.length) throw new Error(`every changelog entry must cite its pull request (RELEASING.md rule 5); add (#NNN) to: ${uncited.join('; ')}`);
   const changelog = collectFragments(readFileSync(changelogPath, 'utf8'), fragments, { version, date });
 
   const pkgPath = join(root, 'package.json');

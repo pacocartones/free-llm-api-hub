@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { CHECKS, renderReport, TITLE_PREFIX } from './monthly-checks.mjs';
+import { CHECKS, openIssue, renderReport, TITLE_PREFIX } from './monthly-checks.mjs';
 
 const FENCE = '`'.repeat(3);
 
@@ -35,4 +35,25 @@ test('the workflow runs the routine monthly with the least permissions it needs'
   assert.doesNotMatch(wf, /contents: write|pull-requests: write/);
   assert.match(wf, /node scripts\/monthly-checks\.mjs --publish/);
   assert.ok(TITLE_PREFIX.length > 5);
+});
+
+test('the routine issue is opened through the API with the type Task and no type label', () => {
+  const calls = [];
+  const warnings = [];
+  const runGh = (args, input) => { calls.push({ args, input }); return JSON.stringify({ number: 77, type: { name: 'Task' } }); };
+  assert.equal(openIssue(runGh, { repo: 'test/repo', title: `${TITLE_PREFIX}: 2026-12`, body: 'BODY' }, (m) => warnings.push(m)), 77);
+  assert.deepEqual(calls, [{ args: ['api', '-X', 'POST', 'repos/test/repo/issues', '-f', `title=${TITLE_PREFIX}: 2026-12`, '-F', 'body=@-', '-f', 'type=Task'], input: 'BODY' }]);
+  assert.deepEqual(warnings, []);
+  const src = readFileSync(new URL('./monthly-checks.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /'--label'/);
+});
+
+test('a dropped issue type is a warning naming the issue, not a failure', () => {
+  for (const answer of [{ number: 78, type: null }, { number: 78 }]) {
+    const warnings = [];
+    assert.equal(openIssue(() => JSON.stringify(answer), { repo: 'test/repo', title: 't', body: 'b' }, (m) => warnings.push(m)), 78);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /#78 \(t\) was opened without the type Task/);
+  }
+  assert.throws(() => openIssue(() => 'nope', { repo: 'test/repo', title: 't', body: 'b' }), /no issue number/);
 });

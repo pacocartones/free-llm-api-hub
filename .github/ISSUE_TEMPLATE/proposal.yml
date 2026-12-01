@@ -1,7 +1,6 @@
 name: 🧭 Proposal (before you implement)
 description: Agree the scope of a change before writing code.
 title: "[proposal] "
-labels: ["feature"]
 type: Feature
 body:
   - type: markdown

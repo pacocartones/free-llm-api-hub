@@ -208,7 +208,9 @@ jobs:
               fi
             else
               # A closed issue is not reused: this creates the next failure episode.
-              gh issue create --title "$title" --label bug --label area:site --body-file "$body"
+              # gh issue create cannot set an issue type; the REST API can, and drops it silently without push access.
+              created=$(gh api -X POST "repos/$GH_REPO/issues" -f title="$title" -F body=@"$body" -f type=Bug -f 'labels[]=area:site' --jq '"\(.number) \(.type.name // "")"')
+              [ "${created#* }" = Bug ] || echo "::warning title=Issue type not set::Issue #${created%% *} ($title) was opened without the type Bug; GITHUB_TOKEN may not be allowed to set issue types."
             fi
           elif [ -n "$number" ]; then
             timestamp=$(date -u '+%Y-%m-%d %H:%M:%S UTC')

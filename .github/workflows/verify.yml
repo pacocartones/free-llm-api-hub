@@ -321,7 +321,9 @@ jobs:
             if [ -n "$number" ]; then
               gh issue comment "$number" --body-file "$body"
             else
-              gh issue create --title "$title" --label chore --body-file "$body"
+              # gh issue create cannot set an issue type; the REST API can, and drops it silently without push access.
+              created=$(gh api -X POST "repos/$GH_REPO/issues" -f title="$title" -F body=@"$body" -f type=Task --jq '"\(.number) \(.type.name // "")"')
+              [ "${created#* }" = Task ] || echo "::warning title=Issue type not set::Issue #${created%% *} ($title) was opened without the type Task; GITHUB_TOKEN may not be allowed to set issue types."
             fi
           elif [ -n "$number" ]; then
             printf 'Verify passes again on `%s`.\n\nRun: %s\n' "$COMMIT" "$RUN_URL" > "$body"

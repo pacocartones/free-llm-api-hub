@@ -1,6 +1,6 @@
 # Live testing
 
-> **Estado (2026-08-14): depriorizada a fase 2 (opcional).** No es un gate de lanzamiento ni de distribución; la señal principal de confianza sigue siendo la verificación fechada contra los docs + el badge de frescura, y el early-warning sin keys lo cubre el backfill local de `/models` (`npm run models`). El harness está escrito y testeado, y `.env.example` queda listo si un día se quiere el badge "live-tested".
+> **Status (2026-08-14): deprioritized to phase 2 (optional).** It is not a launch or distribution gate; the main trust signal remains dated verification against the docs plus the freshness badge, and the keyless early warning is covered by the local `/models` backfill (`npm run models`). The harness is written and tested, and `.env.example` is ready if the "live-tested" badge is ever wanted.
 
 A second, stronger axis of trust on top of doc-verification: **actually calling each provider's free tier with a real key and recording that it answered.** `verified` says "confirmed against the provider's docs on `last_verified`". `last_probed` / `probe_status` say "we made a real API call and here's what happened."
 
@@ -65,8 +65,9 @@ node --env-file=.env scripts/probe.mjs --write
 less data/probe-report.json
 git status          # data/providers.json + data/probe-report.json changed
 
-# 6. Build and commit, then let CI verify
-npm run build
+# 6. Check, then commit your source changes only (push mode: the bot regenerates
+#    the derived files, data/probe-report.json included, after the merge)
+npm test && npm run check
 ```
 
 To probe a single provider at a time: `node --env-file=.env scripts/probe.mjs --only=groq`.
@@ -103,7 +104,7 @@ Everything on the code side is built, tested and committed (harness, fields, bad
 
 **First real run:**
 - [ ] Dry run to see who's reachable: `infisical run --projectId <id> --env prod --path /free-llm-api-hub -- npm run probe`
-- [ ] Persist it: same command with `node scripts/probe.mjs --write`, then `npm run build`, review the diff, commit.
+- [ ] Persist it: same command with `node scripts/probe.mjs --write`, then `npm test && npm run check`, review the diff, and commit `data/providers.json` only; in push mode the bot regenerates the rest after the merge ([CONTRIBUTING](../CONTRIBUTING.md#for-provider-data-edit-the-source)).
 - [ ] Wire the cron (see `scripts/probe-cron.sh`) once the deploy decision is made.
 
 **Then (phase 2, all in [backlog.md](backlog.md)):** provider-specific adapters for the non-OpenAI APIs; render `data/probe-report.json` as a live-tested badge (N of the providers that declare an `env_key`) + a *measured* "fastest free APIs" collection; auto-flag `tier-ended` results onto the re-verification worklist.
