@@ -130,6 +130,7 @@ The script writes nothing to the repository and is not part of `npm test` or CI,
 | missing | the page came, in the recorded language, and the quoted text is no longer in it | re-check the claim and the quote (below) |
 | read in a browser | the quoted text is not in the fetched page, but the quote was recorded from a browser (`page_sha256: null`) because the page renders it only with JavaScript | nothing from this job, which cannot check it; re-check it in a browser when the claim is re-verified |
 | fetch error | HTTP error, timeout, a page that needs scripts, or another language | only flagged after **2 runs in a row** (404/410 at once), because CDNs often block GitHub runners |
+| person only | the page was not requested: its site's `robots.txt` does not let this job read it | a person reads it ([below](#person-only-sources)); it never opens, reopens or closes the issue by itself |
 
 A quote recorded from a browser (`page_sha256: null`, for example `ai-horde.commercial_ok.sentence`, whose FAQ answer renders only with JavaScript) can never be found by a plain fetch. It is therefore counted in its own folded group, "read in a browser, not checkable by this job", with its count. It is never counted as missing and does not keep the issue open. A quote with a recorded page hash that is no longer found is still missing.
 
@@ -145,6 +146,17 @@ When a quote is **missing**: open the source page from a normal connection. If t
 node scripts/source-watch.mjs                  # whole register; add --only <slug> for one provider
 node scripts/source-watch.mjs --json report.json
 ```
+
+### Person-only sources
+
+Every script that reads provider pages (`source-watch`, `verify-quotes`, `quotes:add`, `check-sources`, `reverify`) asks the site's `robots.txt` first, once per site and run, under its own name, and does not request a page it may not read. It reports that page as `person_only`, with the rule that applies (for example "robots.txt answered HTTP 403" or "robots.txt has a group that names claudebot and disallows this path"). `person_only` is never a missing quote, a dead link or a fetch error: `check-sources` lists it apart and does not fail or ask the Wayback Machine for it, `verify-quotes` records it in its report, `quotes:add` says why and writes nothing, `reverify` writes a dossier that says the page was not read, and the source watch lists it in its issue. The two modes are described in [docs/quotes.md](quotes.md#robotstxt).
+
+What a person does with a `person_only` source:
+
+- **Read it yourself**, in your own browser, as a person; then update the data as for any other source. For a quote, record it from the browser (`page_sha256: null`), as for a page that needs scripts.
+- **Or change the source**: if the same statement is published on a page the scripts may read, cite that page instead.
+
+Nothing is removed and no row is marked unverified because a source is `person_only`: it only means the scripts did not read it.
 
 ### Optional: live probe
 

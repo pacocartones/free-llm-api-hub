@@ -53,6 +53,18 @@ one space. The entry records the method `pdf-text-v1` instead of `html-text-v1`,
 PDF entries are English-only for now, because a PDF declares no language the way a page does. A scanned PDF (an image with no text
 layer) cannot be read and is reported as such.
 
+### robots.txt
+
+Before a page is requested, the scripts read the site's `robots.txt` (once per site and run, through the same transport and with the same
+user-agent as the page) under their own name, and a redirect is followed only if the next page is allowed too. There are two modes, one
+implementation (`scripts/lib/robots.mjs`). `source-watch` and the unattended monthly routine (which runs `verify-quotes` and
+`check-sources` with `--robots=rfc9309`) follow RFC 9309 under their own names: they pass no page text to a model, so the rules for
+their own user-agent, or for `*`, are what applies. The same scripts run by a person or an agent (`quotes:add` and `reverify` always,
+`verify-quotes` and `check-sources` without the option) are stricter: a `robots.txt` they cannot read cleanly (any answer but a plain-text
+2xx, a 404 or a 410), a group that names an AI assistant's or a generic client's user-agent and disallows the page, or a `Content-Signal`
+with `ai-input=no` for it, means the page is not requested. Either way such a page is `person_only`: what the scripts do not read is read
+by a person ([docs/update-playbook.md](update-playbook.md#person-only-sources)).
+
 ## Adding or changing a row: `npm run quotes:add`
 
 Write the `data_policy` of the provider in `data/providers.json` (its `quote`, `source`, `checked` and, if you have one, a `note`), then run

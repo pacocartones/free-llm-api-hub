@@ -62,20 +62,23 @@ test('mergeRegistry: only the entries of that provider change, the order is the 
   const replaced = mergeRegistry(out, data, 'c', [e('c', 'sentence')]);
   assert.deepEqual(replaced.entries.filter((x) => x.slug === 'c').map((x) => x.id), ['c.sentence'], 'the old entries of the provider are replaced, not added to');
 });
+// Tests of reading that are not about robots.txt: a gate that requests every page as asked (robots.txt is tested in robots-readers.test.mjs).
+const noRobots = (fetchImpl) => ({ robots: { fetch: (url, options) => fetchImpl(url, options) } });
+const readEn = (url, fetchImpl) => readText(url, fetchImpl, 'en', noRobots(fetchImpl));
 test('readText: refuses a page in another language, a page with no text and an error status; accepts an English one', async () => {
   const res = (status, body, lang = '') => async () => new Response(body, { status, headers: lang ? { 'Content-Language': lang } : {} });
   const html = (lang, t) => `<html lang="${lang}"><body><p>${t} ${filler}</p></body></html>`;
-  assert.equal((await readText('https://x.example', res(200, html('en', 'We do not train.')))).ok, true);
-  assert.match((await readText('https://x.example', res(200, html('es-419', 'No entrenamos.')))).why, /not en/);
-  assert.match((await readText('https://x.example', res(200, '<html><div id="root"></div></html>'))).why, /needs scripts/);
-  assert.match((await readText('https://x.example', res(403, 'no'))).why, /HTTP 403/);
-  assert.match((await readText('https://x.example', async () => { throw new Error('ECONNRESET'); })).why, /ECONNRESET/);
+  assert.equal((await readEn('https://x.example', res(200, html('en', 'We do not train.')))).ok, true);
+  assert.match((await readEn('https://x.example', res(200, html('es-419', 'No entrenamos.')))).why, /not en/);
+  assert.match((await readEn('https://x.example', res(200, '<html><div id="root"></div></html>'))).why, /needs scripts/);
+  assert.match((await readEn('https://x.example', res(403, 'no'))).why, /HTTP 403/);
+  assert.match((await readEn('https://x.example', async () => { throw new Error('ECONNRESET'); })).why, /ECONNRESET/);
 });
 test('readText and entriesFor: a requested non-English language keeps the bounded transport options and is recorded', async () => {
   const html = `<html lang="zh"><body><p>我们不会使用客户内容训练模型。 ${filler}</p></body></html>`;
   const seen = [];
   const read = async (url, options) => { seen.push({ url, options }); return new Response(html, { status: 200 }); };
-  const page = await readText('https://x.example/zh', read, 'zh');
+  const page = await readText('https://x.example/zh', read, 'zh', noRobots(read));
   assert.equal(page.ok, true);
   assert.deepEqual(seen, [{ url: 'https://x.example/zh', options: { headers: readHeaders('zh'), timeoutMs: 30000 } }]);
   const { entries, problems } = await entriesFor('acme', { source: 'https://x.example/zh', quote: '我们不会使用客户内容训练模型。', note: '' }, async () => page, { today: '2026-10-15', lang: 'zh' });
@@ -84,7 +87,7 @@ test('readText and entriesFor: a requested non-English language keeps the bounde
   assert.equal(entries[0].method, methodFor('zh'));
 });
 test('readText: a bounded-body or encoding failure remains a per-page read error', async () => {
-  const result = await readText('https://x.example', async () => ({
+  const result = await readEn('https://x.example', async () => ({
     ok: true,
     status: 200,
     headers: new Headers(),
@@ -100,7 +103,7 @@ test('readText: an HTTP failure cancels its still-open response body', async () 
   const response = new Response(new ReadableStream({
     cancel() { cancelled = true; },
   }), { status: 403 });
-  const result = await readText('https://x.example', async () => response);
+  const result = await readEn('https://x.example', async () => response);
   assert.deepEqual(result, { ok: false, why: 'https://x.example answered HTTP 403' });
   assert.equal(cancelled, true);
 });
@@ -131,4 +134,25 @@ test('the command: usage errors do not touch the register', () => {
 });
 test('the real register agrees with the data', () => {
   assert.deepEqual(quoteErrors(JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8')), JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8'))), []);
+});
+
+test('quotes:add is strict about robots.txt: a page it may not request is not requested, the reason is said and nothing is made', async () => {
+  for (const [robots, detail] of [
+    [new Response('', { status: 403 }), 'robots.txt answered HTTP 403'],
+    [new Response('', { status: 429 }), 'robots.txt answered HTTP 429'],
+    [new Response('<html><body>hi</body></html>', { status: 200, headers: { 'content-type': 'text/html' } }), 'robots.txt is an HTML page'],
+    [new Response('User-agent: Claude-Web\nDisallow: /terms\n', { status: 200 }), 'robots.txt has a group that names claude-web and disallows this path'],
+  ]) {
+    const asked = [];
+    const fetchImpl = async (url) => { asked.push(url); if (url.endsWith('/robots.txt')) return robots.clone(); throw new Error('the page must not be requested'); };
+    const page = await readText('https://acme.example/terms', fetchImpl);
+    assert.equal(page.ok, false); assert.equal(page.status, 'person_only');
+    assert.match(page.why, new RegExp(`person_only: ${detail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+    assert.deepEqual(asked, ['https://acme.example/robots.txt']);
+    const { entries, problems } = await entriesFor('acme', { source: 'https://acme.example/terms', quote: 'We do not train.', note: '' }, (u) => readText(u, fetchImpl), { today: '2026-12-01' });
+    assert.deepEqual(entries, []);
+    assert.match(problems[0], /was not requested \(person_only/);
+  }
+  const fetchImpl = async (url) => url.endsWith('/robots.txt') ? new Response('', { status: 404 }) : new Response(`<html lang="en"><body><p>We do not train. ${filler}</p></body></html>`, { status: 200 });
+  assert.equal((await readText('https://acme.example/terms', fetchImpl)).ok, true, 'a 404 robots.txt means no rules');
 });

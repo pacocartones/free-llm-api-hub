@@ -89,7 +89,7 @@ test('buildReport: a streak counts only the same non-ok result in a row; ok and 
   const entries = [E('a.sentence', 'a'), E('b.sentence', 'b'), E('c.sentence', 'c')];
   const run = (results, previous) => buildReport({ ranAt: '2026-10-19T12:00:00Z', results: results.map(([id, result]) => ({ id, result, page_changed: null })), entries, previous });
   const r1 = run([['a.sentence', 'unreachable'], ['b.sentence', 'expired'], ['c.sentence', 'ok']]);
-  assert.deepEqual(r1.results.map((r) => r.runs_in_a_row), [1, 1, 0]); assert.deepEqual(r1.summary, { ok: 1, expired: 1, unreachable: 1, other_language: 0, total: 3 });
+  assert.deepEqual(r1.results.map((r) => r.runs_in_a_row), [1, 1, 0]); assert.deepEqual(r1.summary, { ok: 1, expired: 1, unreachable: 1, other_language: 0, person_only: 0, total: 3 });
   const r2 = run([['a.sentence', 'unreachable'], ['b.sentence', 'unreachable'], ['c.sentence', 'ok']], r1);
   assert.deepEqual(r2.results.map((r) => r.runs_in_a_row), [2, 1, 0], 'a changed result is run 1 again');
   const r3 = run([['a.sentence', 'unreachable'], ['b.sentence', 'ok'], ['c.sentence', 'unreachable']], r2);
@@ -114,7 +114,7 @@ test('reportErrors: a good report passes and every broken one is caught', () => 
   assert.match(bad((r) => { r.summary.total = 5; }), /summary\.total/);
   assert.match(bad((r) => { r.results[0].source_url = 'http://x'; }), /https/);
   assert.match(reportErrors(null, registry).join(), /version 1/);
-  assert.deepEqual(RESULTS, ['ok', 'expired', 'unreachable', 'other_language']);
+  assert.deepEqual(RESULTS, ['ok', 'expired', 'unreachable', 'other_language', 'person_only']);
 });
 test('age of the report: ok until 7 days, amber from 8, red from 15, "none" without a report', () => {
   const at = (d) => reportAge({ ran_at: '2026-10-01T12:00:00Z' }, Date.parse('2026-10-01T12:00:00Z') + d * 86400000 + 3600000);
@@ -167,4 +167,25 @@ test('coverage: what the register gained or lost since the run is said, not reje
   assert.doesNotMatch(quotesReportHtml(full, registry, Date.parse('2026-10-20T12:00:00Z')), /added after that run/);
   const gone = quotesReportHtml(full, { entries: [registry.entries[0]] }, Date.parse('2026-10-20T12:00:00Z'));
   assert.doesNotMatch(gone, /<th scope="row">b<\/th>/, 'the result of an entry that is no longer in the register is not listed');
+});
+
+test('person_only: verifyEntries reports a page robots.txt does not let it read, and the report and its checks accept it', async () => {
+  const entries = [{ ...E('a.sentence', 'a'), text: 'x', lang: 'en', page_sha256: null }, { ...E('b.absence_check', 'b'), kind: 'absence_check', lang: 'en' }];
+  const results = await verifyEntries(entries, async () => ({ person_only: 'robots.txt answered HTTP 403' }));
+  assert.deepEqual(results, [
+    { id: 'a.sentence', result: 'person_only', page_changed: null, detail: 'robots.txt answered HTTP 403' },
+    { id: 'b.absence_check', result: 'person_only', page_changed: null, detail: 'robots.txt answered HTTP 403' },
+  ]);
+  const reg = { entries };
+  const report = buildReport({ ranAt: '2026-12-01T12:00:00Z', results, entries });
+  assert.equal(report.summary.person_only, 2);
+  assert.equal(report.results[0].detail, 'robots.txt answered HTTP 403');
+  assert.deepEqual(reportErrors(report, reg), []);
+  const noDetail = structuredClone(report); delete noDetail.results[0].detail;
+  assert.match(reportErrors(noDetail, reg).join('\n'), /detail/);
+  const stray = structuredClone(report); stray.results[1].result = 'unreachable'; stray.summary.person_only = 1; stray.summary.unreachable = 1;
+  assert.match(reportErrors(stray, reg).join('\n'), /b\.absence_check: a detail/);
+  const old = goodReport(); delete old.summary.person_only;
+  assert.deepEqual(reportErrors(old, registry), [], 'a report written before person_only existed is still valid');
+  assert.match(quotesReportHtml(report, reg, Date.parse('2026-12-02T12:00:00Z')), /robots\.txt does not let this reader request the page/);
 });

@@ -7,7 +7,8 @@ import { judgeReading, readingText, absenceHits, sha256, METHOD } from './page-t
 import { totalHits } from './quotes.mjs';
 import { escapeHtml } from './html.mjs';
 
-export const RESULTS = ['ok', 'expired', 'unreachable', 'other_language'];
+// person_only: robots.txt does not let this reader request the page (scripts/lib/robots-gate.mjs); a person reads it. Never a missing quote.
+export const RESULTS = ['ok', 'expired', 'unreachable', 'other_language', 'person_only'];
 export const AMBER_DAYS = 8;
 export const RED_DAYS = 15;
 export const PERSISTENT_RUNS = 3;
@@ -16,14 +17,16 @@ const STAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 /** Reads every source once (many entries share a page) and judges each entry against it.
  * @param {Array} entries the entries of data/quotes.json
- * @param {(url: string, lang: string) => Promise<{status?: number, html?: string, contentLanguage?: string, error?: string}>} readPage
- * @returns {Promise<Array<{id: string, result: string, page_changed: boolean|null}>>} */
+ * @param {(url: string, lang: string) => Promise<{status?: number, html?: string, contentLanguage?: string, error?: string, person_only?: string}>} readPage
+ *   a reading with person_only (the rule that applies) was not requested: robots.txt does not let this reader read the page
+ * @returns {Promise<Array<{id: string, result: string, page_changed: boolean|null, detail?: string}>>} */
 export async function verifyEntries(entries, readPage) {
   const pages = new Map();
   const read = async (url, lang) => { const key = `${lang}\0${url}`; if (!pages.has(key)) pages.set(key, await readPage(url, lang)); return pages.get(key); };
   const out = [];
   for (const e of entries) {
     const reading = await read(e.source_url, e.lang);
+    if (reading && typeof reading.person_only === 'string') { out.push({ id: e.id, result: 'person_only', page_changed: null, detail: reading.person_only }); continue; }
     if (e.kind === 'absence_check') {
       // the claim "the page has none of the four words" holds only while the count is zero in a page that was really read
       const judged = judgeReading(reading, '', e.lang);
@@ -45,7 +48,7 @@ export function buildReport({ ranAt, runner = 'server', results, entries, previo
   const rows = results.map((r) => {
     const e = byId.get(r.id); const before = prev.get(r.id);
     const runs = r.result === 'ok' ? 0 : (before && before.result === r.result ? (before.runs_in_a_row || 0) + 1 : 1);
-    return { id: r.id, slug: e.slug, kind: e.kind, source_url: e.source_url, read_on: e.read_on, result: r.result, runs_in_a_row: runs, page_changed: r.page_changed };
+    return { id: r.id, slug: e.slug, kind: e.kind, source_url: e.source_url, read_on: e.read_on, result: r.result, runs_in_a_row: runs, page_changed: r.page_changed, ...(r.result === 'person_only' ? { detail: r.detail } : {}) };
   });
   const summary = Object.fromEntries(RESULTS.map((k) => [k, rows.filter((r) => r.result === k).length])); summary.total = rows.length;
   return { version: 1, ran_at: ranAt, runner, summary, results: rows };
@@ -67,9 +70,11 @@ export function reportErrors(report, registry) {
     if (!Number.isInteger(r.runs_in_a_row) || r.runs_in_a_row < 0 || (r.result === 'ok') !== (r.runs_in_a_row === 0)) fail(`${r.id}: runs_in_a_row is 0 exactly when the result is ok`);
     if (!/^https:\/\//.test(r.source_url || '')) fail(`${r.id}: source_url must be https`);
     if (!DATE_RE.test(r.read_on || '')) fail(`${r.id}: read_on must be a date`);
+    if (r.result === 'person_only' ? !(typeof r.detail === 'string' && r.detail) : r.detail !== undefined) fail(`${r.id}: a detail (the robots.txt rule that applies) is given exactly when the result is person_only`);
   }
   const s = report.summary || {};
-  for (const k of RESULTS) if (s[k] !== report.results.filter((r) => r.result === k).length) fail(`summary.${k} does not match the results`);
+  // A report written before person_only existed has no count for it: that is a count of zero.
+  for (const k of RESULTS) if ((k === 'person_only' ? s[k] ?? 0 : s[k]) !== report.results.filter((r) => r.result === k).length) fail(`summary.${k} does not match the results`);
   if (s.total !== report.results.length) fail('summary.total does not match the results');
   return errors;
 }
@@ -91,6 +96,7 @@ const RESULT_TEXT = {
   expired: 'not found: the page was read in its recorded language and the passage is no longer in it. A person decides what changes',
   unreachable: 'not read from the server: no page came (an error, a block, or a page that needs scripts)',
   other_language: 'not compared: the page came in another language',
+  person_only: 'not requested from the server: robots.txt does not let this reader request the page, so a person reads it in a browser',
 };
 const LEVEL_TEXT = { none: 'No report has been recorded yet.', ok: 'The report is up to date.', amber: 'The report has not been renewed for more than a week.', red: 'The report has not been renewed for more than two weeks.' };
 

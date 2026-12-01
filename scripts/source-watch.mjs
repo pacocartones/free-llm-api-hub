@@ -8,14 +8,17 @@
 //   --concurrency <n>                                 hosts read at the same time (default 4; always one request at a time per host)
 //
 // It only reads and reports: it never edits the data or the register, and exits 0 whatever it finds (a missing quote is for a person).
+// It runs unattended and passes no page text to a model, so it reads robots.txt as RFC 9309 says, under its own name (mode rfc9309 of
+// scripts/lib/robots.mjs): a page robots.txt does not let it request is not requested, and is listed as person_only.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { quoteErrors } from './lib/quotes.mjs';
-import { readHeaders } from './lib/page-text.mjs';
+import { readHeaders, READ_HEADERS } from './lib/page-text.mjs';
 import { fetchPublicUrl } from './lib/public-fetch.mjs';
 import { isPdf, pdfToText, responseBytes } from './lib/pdf-text.mjs';
+import { createRobotsGate, isRobotsBlocked, RFC9309 } from './lib/robots-gate.mjs';
 import { ISSUE_TITLE, DEFAULT_CONCURRENCY, readAll, judge, parseState, buildReport, renderIssue, publishIssue } from './lib/source-watch.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -32,14 +35,19 @@ const registry = JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8')
 const errors = quoteErrors(data, registry);
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
+const robots = createRobotsGate({ userAgent: READ_HEADERS['User-Agent'], mode: RFC9309, fetchImpl: fetchPublicUrl });
+
 /** One page, read as quotes:add and verify-quotes read it (same headers, PDF through unpdf). Never throws. */
 async function readPage(url, lang = 'en') {
   try {
-    const res = await fetchPublicUrl(url, { headers: readHeaders(lang), timeoutMs: 30000 });
+    const res = await robots.fetch(url, { headers: readHeaders(lang), timeoutMs: 30000 });
     if (res.ok && isPdf(res.headers.get('content-type'), url)) return { status: res.status, pdfText: await pdfToText(await responseBytes(res)) };
     if (!res.ok) { try { res.body?.cancel()?.catch(() => {}); } catch { /* abandoned */ } return { status: res.status }; }
     return { status: res.status, html: await res.text(), contentLanguage: res.headers.get('content-language') || '' };
-  } catch (e) { return { error: String((e && e.message) || e).slice(0, 80) }; }
+  } catch (e) {
+    if (isRobotsBlocked(e)) return { person_only: e.detail };
+    return { error: String((e && e.message) || e).slice(0, 80) };
+  }
 }
 
 const gh = (ghArgs, input) => {
@@ -64,7 +72,7 @@ const report = buildReport(rows, parseState(issue && issue.body), { ranAt: new D
 const body = renderIssue(report);
 console.log(body);
 const s = report.summary;
-console.error(`source-watch: ${s.total} quotes on ${s.urls} pages — present ${s.present}, changed page ${s.changed}, missing ${s.missing}, read in a browser ${s.browser_read}, fetch error ${s.fetch_error} (flagged ${s.flagged_fetch_errors})`);
+console.error(`source-watch: ${s.total} quotes on ${s.urls} pages — present ${s.present}, changed page ${s.changed}, missing ${s.missing}, read in a browser ${s.browser_read}, fetch error ${s.fetch_error} (flagged ${s.flagged_fetch_errors}), person only ${s.person_only} (robots.txt)`);
 if (jsonOut) writeFileSync(jsonOut, JSON.stringify(report, null, 1) + '\n');
 
 if (publish) {

@@ -16,10 +16,13 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const TITLE_PREFIX = 'Monthly source check';
 const MAX_LINES = 80;
 
+// The routine runs unattended, so the two readers of provider pages read robots.txt as RFC 9309 says, under their own names
+// (--robots=rfc9309). A page they may not request is person_only and does not make a check fail.
+export const ROBOTS_RFC9309 = '--robots=rfc9309';
 export const CHECKS = [
-  { name: 'Internal links', script: 'scripts/check-links.mjs' },
-  { name: 'Source URLs (check-sources)', script: 'scripts/check-sources.mjs' },
-  { name: 'Quoted passages (verify-quotes)', script: 'scripts/verify-quotes.mjs' },
+  { name: 'Internal links', script: 'scripts/check-links.mjs', args: [] },
+  { name: 'Source URLs (check-sources)', script: 'scripts/check-sources.mjs', args: [ROBOTS_RFC9309] },
+  { name: 'Quoted passages (verify-quotes)', script: 'scripts/verify-quotes.mjs', args: [ROBOTS_RFC9309] },
 ];
 
 const FENCE = '`'.repeat(3);
@@ -56,8 +59,8 @@ const gh = (args, input) => {
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const results = CHECKS.map(({ name, script }) => {
-    const r = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, VERIFY_RUNNER: 'github-actions' } });
+  const results = CHECKS.map(({ name, script, args }) => {
+    const r = spawnSync(process.execPath, [script, ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, VERIFY_RUNNER: 'github-actions' } });
     return { name, ok: r.status === 0, output: `${r.stdout || ''}${r.stderr || ''}` };
   });
   const month = new Date().toISOString().slice(0, 7);
