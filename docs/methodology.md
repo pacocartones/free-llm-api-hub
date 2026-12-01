@@ -36,7 +36,7 @@ When a claim can't be confirmed against an accessible official source — the co
 3. **The freshness badge is computed, not written.** It reports the age of the **oldest** verification in the list, straight from the data, and is graded on the same three buckets as the re-verification worklist: green while every entry is under 60 days old (and at least 70% of rows are verified at all — see [freshness-sla.md](freshness-sla.md) for the coverage override), 🟡 amber once any entry is due soon (>60d), 🔴 red once any entry is overdue (>90d, the SLA). It cannot lie about how current the list is. The public [data quality page](https://freellmapihub.com/quality/) shows the same freshness by week, the verified share and how many answers are known, unknown with a recorded reason or not checked, all computed from the data on each build.
 
    It used to report the *share* of entries inside the 90-day SLA, which sounds equivalent and is not. Because the dataset is re-verified in sweeps rather than one row at a time, that number could not leave bright green until roughly a third of the dataset had gone overdue — about four months of complete silence. It measured whether the project was still alive, not whether the data was fresh. The worst entry moves the day maintenance stops, and it is also the number a reader actually needs: the staleness of the row they are about to trust.
-4. **Re-verification is continuous.** Reported changes and link-check issues drive re-checks; each updates the entry's `last_verified`.
+4. **Re-verification is continuous.** Reported changes and link-check issues drive re-checks; a completed review of the entry's core facts updates its `last_verified`, a partial field correction does not ([update playbook](update-playbook.md#layer-2--the-weekly-pass)).
 
 ## Sourcing rules
 
@@ -46,7 +46,7 @@ When a claim can't be confirmed against an accessible official source — the co
 
 ## Corrections
 
-Found something wrong or stale? The [inaccuracy form](../../issues/new?template=inaccuracy.yml) is the fastest path, and PRs editing `data/providers.json` are welcome. See [CONTRIBUTING.md](../CONTRIBUTING.md).
+Found something wrong or stale? The [inaccuracy form](https://github.com/pacocartones/free-llm-api-hub/issues/new?template=inaccuracy.yml) is the fastest path, and PRs editing `data/providers.json` are welcome. See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ---
 
@@ -56,7 +56,7 @@ _[← Docs index](README.md) · [Main README](../README.md)_
 
 `model_tier` (0-4) says how a provider's best *free* model is rated by people, not how capable it is. It is derived, never typed:
 
-- **Source:** the LMArena [Arena Leaderboard Dataset](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset) (CC-BY-4.0), config `text_style_control`, category `overall`. Style control discounts the effect of answer length and formatting on votes. Attribution: *Model quality data: LMArena Arena Leaderboard Dataset (CC-BY-4.0), snapshot 2026-10-02.*
+- **Source:** the LMArena [Arena Leaderboard Dataset](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), config `text_style_control`, category `overall`. Style control discounts the effect of answer length and formatting on votes. Attribution: *Model quality data: LMArena Arena Leaderboard Dataset (CC-BY-4.0), snapshot 2026-10-02.* Changes made here: each Arena row is mapped by hand to a provider's free model, and its rating is turned into a 0–4 tier with the thresholds below; the rating, interval, votes and snapshot date are kept as published.
 - **Mapping:** each id in a provider's `models_free` is matched by hand to one exact Arena `model_name` (`exact` = same id, `variant` = same model with a serving suffix such as `:free` or a quantisation). No match means no tier: a similar model is never substituted. A row counts only with at least 1,000 votes.
 - **Thresholds** (an editorial choice, public, independent of any provider): 4 at a rating of 1450 or more, 3 at 1400, 2 at 1330, 1 at 1250, 0 below. `boundary: true` marks a tier that could change at the next snapshot: the row's 95% interval (`ci`) crosses a threshold or comes within 5 rating points of one (derived and checked by `validate.mjs`). Changing a threshold changes published tiers. A tier can also change when the snapshot is refreshed, with or without that flag.
 - **Provider tier** = the highest tier among its rated free models. `null` (no source) scores zero and is never estimated; 0 means "sourced and below the lowest threshold".

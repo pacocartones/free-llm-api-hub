@@ -21,6 +21,10 @@ If a relevant check could not run, include the error and why it is blocked. -->
 
 <!-- Optional: use a draft PR for unfinished work. Say what is missing or where you need feedback; delete this section if ready for review. -->
 
+## Follow-ups noticed
+
+<!-- Optional; delete it if there is nothing. Things you noticed outside this PR's scope and did not fix here (a bug, a stale doc, a missing test, a risk): one bullet each with what it is, where (file:line or URL) and the smallest follow-up you propose. Report security problems privately as SECURITY.md says, not here. -->
+
 ## Checklist
 
 <!-- Remove items that do not apply. Leave a check you could not run unchecked and explain above. -->
@@ -36,7 +40,9 @@ If a relevant check could not run, include the error and why it is blocked. -->
 - [ ] **Data changes:** anything I couldn't confirm against the provider's own docs stays `null` or `verified: false`, with a note saying what's unconfirmed.
 - [ ] **`data_policy` changes:** I ran `npm run quotes:add -- <slug>` when required by `docs/quotes.md`.
 - [ ] **`field_checks` or `published_speed` changes:** I ran `npm run quotes:add -- <slug> --field <flag>` for each `stated` entry with a `quote`, or `npm run quotes:add -- <slug> --speed`.
-- [ ] (Optional) I used AI tools for part of this change, and I have read and tested it myself.
+- [ ] **If I used AI tools:** I added an `Assisted-by: <tool>/<model>` line below, listed no tool as a co-author, and I have read and tested the change myself.
+
+Assisted-by: <!-- tool/model, or leave empty if you used none -->
 
 <!-- Taking part in a program such as Social Winter of Code? Link the program issue with `Closes #123`. A maintainer adds the level label when merging. -->
 

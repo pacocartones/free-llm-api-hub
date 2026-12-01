@@ -57,6 +57,22 @@ test('freeNow is false when the probe reported the tier gone, null when unverifi
   assert.equal(freeNow({ verified: false }), null);
 });
 
+// Intended meaning (docs/api.md, methodology.md, update-playbook.md): a single field re-checked after the last full
+// verification moves its `checked` day, not `last_verified`, so oldest_field_check may be later than last_verified.
+// The value is reported as it is, never clamped to last_verified, and freshness is still graded on last_verified.
+test('oldest_field_check may be later than last_verified: a field re-checked after the last full verification', () => {
+  const p = {
+    slug: 'later', verified: true, last_verified: '2026-11-25',
+    field_checks: { card_required: { checked: '2026-11-27' }, phone_required: { checked: '2026-11-28' } },
+  };
+  assert.equal(oldestFieldCheck(p), '2026-11-27');
+  const s = statusPayload({ base: {}, asOf: '2026-11-29', providers: [p], changes: [], schemaUrl: 'https://example.test/s.json' }).providers.later;
+  assert.equal(s.last_verified, '2026-11-25');
+  assert.equal(s.oldest_field_check, '2026-11-27');
+  assert.ok(s.oldest_field_check > s.last_verified);
+  assert.equal(s.freshness, freshnessAt({ ...p, field_checks: {} }, '2026-11-29'), 'a later field check does not change freshness');
+});
+
 test('lastChangeBySlug keeps the newest date per slug', () => {
   const m = lastChangeBySlug([
     { slug: 'a', date: '2026-10-01' }, { slug: 'a', date: '2026-11-03' }, { slug: 'a', date: '2026-09-01' }, { slug: 'b', date: '2026-08-08' },

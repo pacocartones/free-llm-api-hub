@@ -758,24 +758,6 @@
       ]
     },
     {
-      "id": "novita",
-      "what": "Provides 200+ model APIs, custom deployment, GPU instances and serverless GPUs.",
-      "good_for": "Accessing 200+ AI models with one API and launching agent sandboxes and GPU instances; the page says it is built for developers and priced for startups.",
-      "operator": "",
-      "owner": "",
-      "origin": "",
-      "sources": [
-        {
-          "url": "https://novita.ai/",
-          "fetched_at": "2026-10-19T19:02Z",
-          "supports": [
-            "what",
-            "good_for"
-          ]
-        }
-      ]
-    },
-    {
       "id": "nutrient",
       "what": "Turns knowledge trapped in documents into action with AI data extraction, document tools and controls for agentic workflows.",
       "good_for": "Extracting data from documents and running document workflows.",
