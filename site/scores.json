@@ -151,12 +151,6 @@
       "of": 6,
       "rank": null
     },
-    "veryfi": {
-      "total": 34.4,
-      "confirmed": 3,
-      "of": 6,
-      "rank": null
-    },
     "amazon-bedrock": {
       "total": 33.9,
       "confirmed": 2,
@@ -370,6 +364,12 @@
     "unstructured": {
       "total": 29.9,
       "confirmed": 1,
+      "of": 6,
+      "rank": null
+    },
+    "veryfi": {
+      "total": 29.9,
+      "confirmed": 2,
       "of": 6,
       "rank": null
     },
