@@ -36,6 +36,9 @@ export const OPENCODE_URL_PLACEHOLDERS = Object.freeze({
 });
 const opencodeBaseURL = (p) =>
   Object.entries(OPENCODE_URL_PLACEHOLDERS[p.slug] ?? {}).reduce((url, [from, to]) => url.replaceAll(from, to), p.openai_base_url);
+// True when the base URL opencode.json publishes still has a placeholder the user must fill by hand, i.e. one
+// left after removing the {env:…} and {file:…} references OpenCode substitutes itself.
+const hasUnsubstitutedPlaceholder = (url) => /[{}]/.test(url.replace(/\{(?:env|file):[^{}]+\}/g, ''));
 
 const freeModels = (p) => (Array.isArray(p.models_free) ? p.models_free.filter((m) => typeof m === 'string' && m !== '') : []);
 
@@ -65,7 +68,7 @@ export function opencodeMeta({ version, generated, providers }) {
       docs_url: p.docs_url ?? null,
       last_verified: p.last_verified ?? null,
       models_sampled: freeModels(p).length > 0,
-      base_url_has_placeholder: /[{}]/.test(p.openai_base_url),
+      base_url_has_placeholder: hasUnsubstitutedPlaceholder(opencodeBaseURL(p)),
     };
   }
   return {

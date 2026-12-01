@@ -101,3 +101,25 @@ test('the Cloudflare {account_id} becomes {env:CLOUDFLARE_ACCOUNT_ID} in opencod
   assert.match(real['fllmh-cloudflare-workers-ai'].settings.baseURL, /\/accounts\/\{env:CLOUDFLARE_ACCOUNT_ID\}\/ai\/v1$/);
   for (const [id, p] of Object.entries(real)) assert.doesNotMatch(p.settings.baseURL.replace(/\{(?:env|file):[^}]+\}/g, ''), /[{}]/, id);
 });
+
+test('base_url_has_placeholder looks at the published base URL and ignores {env:…} and {file:…}', () => {
+  const cf = { ...ccBase, slug: 'cloudflare-workers-ai', name: 'Cloudflare', openai_base_url: 'https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1', env_key: 'CLOUDFLARE_API_TOKEN', models_free: [] };
+  const delta = { ...ccBase, slug: 'delta', name: 'Delta', openai_base_url: 'https://{file:~/.delta-host}/v1/{env:DELTA_REGION}', env_key: 'DELTA_KEY', models_free: [] };
+  const epsilon = { ...ccBase, slug: 'epsilon', name: 'Epsilon', openai_base_url: 'https://{env:EPS_HOST}/v1/{project}', env_key: 'EPS_KEY', models_free: [] };
+  const meta = opencodeMeta({ ...input, providers: [...fixture, cf, delta, epsilon] }).providers;
+  assert.equal(meta['fllmh-cloudflare-workers-ai'].base_url_has_placeholder, false);
+  assert.equal(meta['fllmh-delta'].base_url_has_placeholder, false);
+  // A placeholder OpenCode does not substitute keeps the flag, also next to an {env:…}.
+  assert.equal(meta['fllmh-gamma'].base_url_has_placeholder, true);
+  assert.equal(meta['fllmh-epsilon'].base_url_has_placeholder, true);
+  assert.equal(meta['fllmh-alpha'].base_url_has_placeholder, false);
+  // The real dataset: the flag matches what opencode.json publishes, and Cloudflare is false.
+  const data = JSON.parse(readFileSync(new URL('../data/providers.json', import.meta.url), 'utf8'));
+  const real = opencodeMeta(data).providers;
+  const published = opencodeConfig(data).providers;
+  assert.equal(real['fllmh-cloudflare-workers-ai'].base_url_has_placeholder, false);
+  for (const [id, p] of Object.entries(published)) {
+    const left = /[{}]/.test(p.settings.baseURL.replace(/\{(?:env|file):[^{}]+\}/g, ''));
+    assert.equal(real[id].base_url_has_placeholder, left, id);
+  }
+});
