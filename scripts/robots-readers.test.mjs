@@ -503,7 +503,7 @@ test('the gate: an answer that came and cannot be used stays person_only, unless
       const what = `${mode} ${JSON.stringify(route)}`;
       if (kind === 'blocked') await assert.rejects(gate.fetch('https://a.example/docs'), (e) => isRobotsBlocked(e) && e.detail === detail, what);
       else await assert.rejects(gate.fetch('https://a.example/docs'), (e) => isRobotsUnreadable(e) && !('status' in e) && (detail === null ? /^robots\.txt could not be read \(/.test(e.detail) : e.detail === detail), what);
-      assert.ok(!t.requested.includes('https://a.example/docs'), `${what}: the page is not requested`);
+      assert.deepEqual(t.requested.filter((u) => u === 'https://a.example/docs'), [], `${what}: the page is not requested`);
     }
   }
 });

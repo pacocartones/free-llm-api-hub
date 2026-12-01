@@ -391,7 +391,8 @@ test('checkSources: a robots.txt that does not answer or answers 5xx makes the s
         assert.deepEqual([results[0].ok, results[0].status, results[0].error], [false, 0, detail], what);
         assert.equal(isDead(results[0]), true, `${what}: dead`);
         assert.equal(results[0].wayback, 'https://web.archive.org/web/2026/https://guarded.example/docs', `${what}: the Wayback Machine is asked`);
-        assert.ok(!calls.includes(redirect ? 'https://moved.example/docs' : 'https://guarded.example/docs'), `${what}: the page is not requested`);
+        const page = redirect ? 'https://moved.example/docs' : 'https://guarded.example/docs';
+        assert.deepEqual(calls.filter((c) => c === page), [], `${what}: the page is not requested`);
         const report = formatReport(results);
         assert.match(report, /1 dead or unreachable source/, what);
         assert.doesNotMatch(report, /person_only/, what);
@@ -425,7 +426,7 @@ test('checkSources: a robots.txt too large or with an unsupported encoding stays
       assert.equal(results[0].status, personOnly ? 'person_only' : 0, what);
       assert.equal(isDead(results[0]), !personOnly, what);
       if (!personOnly) assert.equal(results[0].error, `robots.txt answered HTTP ${error.status}`, what);
-      assert.ok(!calls.includes('https://guarded.example/docs'), `${what}: the page is not requested`);
+      assert.deepEqual(calls.filter((c) => c === 'https://guarded.example/docs'), [], `${what}: the page is not requested`);
     }
   }
 });
