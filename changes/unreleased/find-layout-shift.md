@@ -5,4 +5,4 @@
   page down (layout shift 0.49 on a phone, performance 0.79 against the 0.80
   budget, the only page under it). They are now in the page from the first
   paint; without JavaScript the form is hidden by CSS and the no-script links
-  show as before (#874).
+  show as before (#943, issue #874).

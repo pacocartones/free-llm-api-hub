@@ -11,6 +11,3 @@
   privacy policy says API prompts and completions are not retained or used for
   training. Commercial use is not stated in the terms. Checked 2026-11-27,
   agent-assisted (#1035, issue #694). Thanks @weare-linkrra.
-
-With this addition, 30 of 95 providers (31.6%) list no `text` modality, under
-the 35% non-text guardrail.
