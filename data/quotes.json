@@ -1626,7 +1626,7 @@
    "kind": "sentence",
    "text": "Runware will not use your Customer Material to train, fine-tune or develop Runware's own models or services or those of any third party.",
    "source_url": "https://runware.ai/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "4c5ee4c48cb741d9ef1025b4ce33fa7d94023992d68fcd842d2157d973da730e"
@@ -1637,7 +1637,7 @@
    "kind": "note_passage",
    "text": "aggregated or de-identified operational data",
    "source_url": "https://runware.ai/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "4c5ee4c48cb741d9ef1025b4ce33fa7d94023992d68fcd842d2157d973da730e"
@@ -1648,7 +1648,7 @@
    "kind": "note_passage",
    "text": "may be free of charge",
    "source_url": "https://runware.ai/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "4c5ee4c48cb741d9ef1025b4ce33fa7d94023992d68fcd842d2157d973da730e"
@@ -1660,10 +1660,10 @@
    "field": "card_required",
    "text": "Pricing is usage-based with free test credits ($2 with a business email signup, no credit card required).",
    "source_url": "https://runware.ai/llms.txt",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "ee0f4f09a9b0c526c992e98a0adea954672a034aef19ef7bc5edde396842cb3d"
+   "page_sha256": "c14bd667fd7ffae77c3572ebe3c24563bf497b5c0a962015e0eace7e479c06a2"
   },
   {
    "id": "runware.commercial_ok.sentence",
@@ -1672,7 +1672,7 @@
    "field": "commercial_ok",
    "text": "You may use the Services for lawful commercial purposes, including generating Outputs for commercial use, except you may not: (i) resell or provide the Services on a standalone basis (e.g. as a competing API/service) without Runware’s written permission, (ii) use the Services to violate any Model Licence,",
    "source_url": "https://runware.ai/terms",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "4c5ee4c48cb741d9ef1025b4ce33fa7d94023992d68fcd842d2157d973da730e"
@@ -1684,10 +1684,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "Consume resources in a way designed to evade metering, billing, scaling limits or Runware's security controls.",
    "source_url": "https://runware.ai/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "4c5ee4c48cb741d9ef1025b4ce33fa7d94023992d68fcd842d2157d973da730e"
   },
   {
    "id": "runware.openai_compatible.sentence",
@@ -1696,7 +1696,7 @@
    "field": "openai_compatible",
    "text": "The API speaks the OpenAI Chat Completions format and, for Claude models, the Anthropic Messages format.",
    "source_url": "https://runware.ai/llm-api",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "458bbfb6814a4c0918549a72df3e4a1be0142a2ee7e27980ff03106c44eefb3d"
@@ -2057,10 +2057,10 @@
    "kind": "sentence",
    "text": "Until an Owner sets a retention period, your workspace’s data is retained indefinitely.",
    "source_url": "https://docs.sarvam.ai/api/platform/data-retention",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "0b77eeab4230d717b0d5948629a3e931c4f83efcc065ae6f858de3bf3e29900d"
+   "page_sha256": "1d0195d04b4331ddf5c6c39c71b4099181fdfe94b4b7a5dc524f6ed14f7d4310"
   },
   {
    "id": "sarvam-ai.absence_check",
@@ -2079,10 +2079,10 @@
     "plan": 0
    },
    "source_url": "https://docs.sarvam.ai/api/platform/data-retention",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "0b77eeab4230d717b0d5948629a3e931c4f83efcc065ae6f858de3bf3e29900d"
+   "page_sha256": "1d0195d04b4331ddf5c6c39c71b4099181fdfe94b4b7a5dc524f6ed14f7d4310"
   },
   {
    "id": "sarvam-ai.commercial_ok.sentence",
@@ -2091,10 +2091,10 @@
    "field": "commercial_ok",
    "text": "These credits are not limited to evaluation-only or non-commercial use.",
    "source_url": "https://docs.sarvam.ai/api/getting-started/commercial-licensing",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "bd7a4a3ef99f9d8826647b5027f0b7adda9ee72b46470fda5388250c311a2416"
+   "page_sha256": "e0a2353ed73ec8a599f12aaa2dcf5cb223b3384893bed18d1b00fa09e95c9cb7"
   },
   {
    "id": "sarvam-ai.limit_circumvention_forbidden.sentence",
@@ -2103,10 +2103,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "exceed, circumvent or manipulate any rate limits, quotas, credits or usage-based metering, or create multiple accounts to exploit free plans or evade enforcement of these Terms;",
    "source_url": "https://www.sarvam.ai/terms-of-service",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "3ec33865f7b9955fa0844a600d970a7490ea247183943c79c0289b95dd13ed1b"
   },
   {
    "id": "sarvam-ai.multi_account_forbidden.sentence",
@@ -2115,10 +2115,10 @@
    "field": "multi_account_forbidden",
    "text": "exceed, circumvent or manipulate any rate limits, quotas, credits or usage-based metering, or create multiple accounts to exploit free plans or evade enforcement of these Terms;",
    "source_url": "https://www.sarvam.ai/terms-of-service",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "3ec33865f7b9955fa0844a600d970a7490ea247183943c79c0289b95dd13ed1b"
   },
   {
    "id": "sarvam-ai.openai_compatible.sentence",
@@ -2127,10 +2127,10 @@
    "field": "openai_compatible",
    "text": "Run leading open-weight models on Sarvam infrastructure through the same OpenAI-compatible /v2 API, with your existing Sarvam API key and credits.",
    "source_url": "https://docs.sarvam.ai/api/token-factory/models",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "f920302b19d8a09fd45ea4144b4139234876f8123ae6c8ae3cc4846f5ad84c48"
+   "page_sha256": "eda4fef9448b7473dd8b045b2d173d928b602b5d95c195231b58415e3561172c"
   },
   {
    "id": "sarvam-ai.speed.deepseekv4.1-flash-1017.output_tokens_per_second",
@@ -2140,10 +2140,10 @@
    "metric": "output_tokens_per_second",
    "text": "It generates more than 200 output tokens per second , against about 80 on deepseekv4.1-flash-1017",
    "source_url": "https://docs.sarvam.ai/api/token-factory/models/deepseek-v4.1-flash-1017",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "111e4ae255c3139b488489ef97e06fdf9663b187aed9e7edcea0d3abde7854a8"
+   "page_sha256": "ec396329d2fddac4cf842b98c2481fff9b461f03b12526dd4959e27032a33096"
   },
   {
    "id": "gladia.sentence",
@@ -2187,7 +2187,7 @@
    "field": "card_required",
    "text": "Every account starts with $50 of usage free every month, across every Rime model, with no card required.",
    "source_url": "https://www.rime.ai/pricing",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "316133d3bd5d13f90b870d332e64c3ce887c7b963b6fb7e4a3b5547da7875db6"
@@ -2199,10 +2199,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "bypass the measures Rime uses to prevent or restrict access to the Services, including features that enforce usage limits or Plan entitlements, or create multiple Accounts to obtain additional free usage",
    "source_url": "https://www.rime.ai/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "a2978b0788bbdeee71a37efc013095d48984ec3eff7528ff15d339dae64c6dc5"
   },
   {
    "id": "rime.multi_account_forbidden.sentence",
@@ -2211,10 +2211,10 @@
    "field": "multi_account_forbidden",
    "text": "bypass the measures Rime uses to prevent or restrict access to the Services, including features that enforce usage limits or Plan entitlements, or create multiple Accounts to obtain additional free usage",
    "source_url": "https://www.rime.ai/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "a2978b0788bbdeee71a37efc013095d48984ec3eff7528ff15d339dae64c6dc5"
   },
   {
    "id": "tencent-hunyuan.limit_circumvention_forbidden.sentence",
@@ -2410,10 +2410,10 @@
    "kind": "sentence",
    "text": "If you subscribe to any of Rev’s speech-to-text services, your Customer Content will be analyzed by our ASR models and other Rev artificial intelligence models and may be used for continuous training of those models.",
    "source_url": "https://www.rev.com/legal/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "6190c213053e17b7ef6165ea85dbc13089102985bb0328e69743661d4b9150aa"
+   "page_sha256": "2e134aef791e5fc7dc3d428eb0cf860cb866cdfb25685932ee4a5f307390e487"
   },
   {
    "id": "rev-ai.note_passage.1",
@@ -2421,10 +2421,10 @@
    "kind": "note_passage",
    "text": "Customer Content will not be used for any generative AI model training.",
    "source_url": "https://www.rev.com/legal/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "6190c213053e17b7ef6165ea85dbc13089102985bb0328e69743661d4b9150aa"
+   "page_sha256": "2e134aef791e5fc7dc3d428eb0cf860cb866cdfb25685932ee4a5f307390e487"
   },
   {
    "id": "unstructured.card_required.sentence",
@@ -2701,7 +2701,7 @@
    "kind": "sentence",
    "text": "If you do not opt-out of recording, you give Retell AI permission to record calls made using the Service and process communication data (“Communications”) and User Content for offering AI-powered analytics and the development, training, and improvement of artificial intelligence and machine learning models that are included in the Service.",
    "source_url": "https://www.retellai.com/terms-of-service",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "995e5ceb6cd99abda073901f9a35ca4f13ed10577189aecc093250b46d1a06af"
@@ -2713,10 +2713,10 @@
    "field": "card_required",
    "text": "New accounts start with $10 in free trial credits, no payment method required.",
    "source_url": "https://docs.retellai.com/get-started/quick-start",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "bf56c16475842677e1cfe66598a8cfc5c089df15c4c8a92e709782a4b7c3fce8"
+   "page_sha256": "a76d3ae916fe01d49e6db8865e34722d68328cd3fe445a6cdbd621a9dee8a922"
   },
   {
    "id": "retell-ai.limit_circumvention_forbidden.sentence",
@@ -2725,10 +2725,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "You may not reverse engineer the Product, bypass safeguards or service limits, attempt to evade detection or enforcement mechanisms, interfere with platform integrity, conduct vulnerability testing without authorization, or use the Product to develop competing services.",
    "source_url": "https://www.retellai.com/legal/prohibited-use-policy",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "839792380290813f6858c51c5cebdbc59931687b023a8dd85ab802f42d7d9995"
   },
   {
    "id": "datalab.sentence",
@@ -3521,7 +3521,7 @@
    "kind": "sentence",
    "text": "Requesty's own use of content for training is limited to free plan accounts, and an administrator can exclude those models for a whole organisation using Approved Models.",
    "source_url": "https://www.requesty.ai/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "20cd31efe459617421cccb6907eef59a3f4f5fd3172651f3afa6ae4511261ff8"
@@ -3533,10 +3533,10 @@
    "field": "card_required",
    "text": "You can start for free: free models need no credit card.",
    "source_url": "https://docs.requesty.ai/quickstart",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "a27875bb14a80a9a9a5e99f4e9d340bcf2ac288ddc11885263007b4e0d9a0f6b"
+   "page_sha256": "d7697c158a1c69a43ecf9aaf3fec6bcb4309c37a2a0333c1db4d29fb0e74df3c"
   },
   {
    "id": "requesty.openai_compatible.sentence",
@@ -3545,10 +3545,34 @@
    "field": "openai_compatible",
    "text": "One API. 600+ models. OpenAI-compatible.",
    "source_url": "https://docs.requesty.ai/quickstart",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "a27875bb14a80a9a9a5e99f4e9d340bcf2ac288ddc11885263007b4e0d9a0f6b"
+   "page_sha256": "d7697c158a1c69a43ecf9aaf3fec6bcb4309c37a2a0333c1db4d29fb0e74df3c"
+  },
+  {
+   "id": "requesty.limit_circumvention_forbidden.sentence",
+   "slug": "requesty",
+   "kind": "field_sentence",
+   "field": "limit_circumvention_forbidden",
+   "text": "create multiple accounts or provide false information to circumvent usage limits or obtain additional promotional benefits;",
+   "source_url": "https://www.requesty.ai/terms",
+   "read_on": "2026-12-01",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "20cd31efe459617421cccb6907eef59a3f4f5fd3172651f3afa6ae4511261ff8"
+  },
+  {
+   "id": "requesty.multi_account_forbidden.sentence",
+   "slug": "requesty",
+   "kind": "field_sentence",
+   "field": "multi_account_forbidden",
+   "text": "You may maintain only one account per individual or legal entity.",
+   "source_url": "https://www.requesty.ai/terms",
+   "read_on": "2026-12-01",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "20cd31efe459617421cccb6907eef59a3f4f5fd3172651f3afa6ae4511261ff8"
   },
   {
    "id": "kilo-gateway.sentence",

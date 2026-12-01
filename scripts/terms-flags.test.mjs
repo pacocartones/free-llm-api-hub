@@ -103,14 +103,14 @@ test('validate: a recorded value carries its check, a check carries its value, a
 // neither flag, so their pages read "Not stated". A provider added to main later can join the list when its terms cannot be
 // read; recording a provider's flags means removing it here.
 const TERMS_PENDING = new Set([
-  'requesty', 'kilo-gateway', 'experiential-labs', 'amazon-bedrock', 'oci-generative-ai', 'reducto', 'lightning-ai',
+  'kilo-gateway', 'experiential-labs', 'amazon-bedrock', 'oci-generative-ai', 'reducto', 'lightning-ai',
   'azure-document-intelligence', 'nscale', 'gonka-broker', 'moark', 'morph', 'synap', 'byteplus-modelark',
 ]);
 
 test('the dataset: every researched provider carries both flags with a check; nulls are source_silent; stated quotes are registered', () => {
   const slugs = new Set(DATA.providers.map((p) => p.slug));
   for (const s of TERMS_PENDING) assert.ok(slugs.has(s), `TERMS_PENDING ${s}: no provider has that slug, so remove it`);
-  assert.equal(DATA.providers.filter((p) => !TERMS_PENDING.has(p.slug)).length, 81, 'the 79 providers of the research and the three Google Cloud APIs read on 2026-11-27, less Novita, which left the dataset on 2026-11-29');
+  assert.equal(DATA.providers.filter((p) => !TERMS_PENDING.has(p.slug)).length, 82, 'the 79 providers of the research and the three Google Cloud APIs read on 2026-11-27, less Novita, which left the dataset on 2026-11-29, plus Requesty, whose terms were read on 2026-12-01');
   for (const p of DATA.providers) {
     if (TERMS_PENDING.has(p.slug)) {
       for (const f of TERMS_FLAG_FIELDS) assert.ok(!(f in p) && !p.field_checks?.[f], `${p.slug}: ${f} is recorded now, so remove it from TERMS_PENDING`);
