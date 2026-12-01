@@ -2039,18 +2039,6 @@
    "page_sha256": "8c1823842993dbf89809e385dac8eb4fb7daf7b6f38ca2291464d754af354ddd"
   },
   {
-   "id": "veryfi.commercial_ok.sentence",
-   "slug": "veryfi",
-   "kind": "field_sentence",
-   "field": "commercial_ok",
-   "text": "Offer as part of your commercial product (B2B2C is fine!)",
-   "source_url": "https://www.veryfi.com/terms-api-starter/",
-   "read_on": "2026-11-26",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "8ac7a3d3f094b2470b39c6b8c6571ef8ca632c9aea601f0ca7bf677b121bbd72"
-  },
-  {
    "id": "voicegain.sentence",
    "slug": "voicegain",
    "kind": "sentence",
