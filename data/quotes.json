@@ -26,6 +26,18 @@
    "page_sha256": "c2e65f691948a01f9abdf12423ecb72703e9066255fa8da5335d9f83ba347bf9"
   },
   {
+   "id": "google-gemini.commercial_ok.sentence",
+   "slug": "google-gemini",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "You may use only Paid Services when making API Clients available to users in the European Economic Area, Switzerland, or the United Kingdom.",
+   "source_url": "https://aistudio.google.com/docs/terms",
+   "read_on": "2026-11-29",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
+  },
+  {
    "id": "groq.sentence",
    "slug": "groq",
    "kind": "sentence",
@@ -542,41 +554,6 @@
    "page_sha256": "47389a80d1eecb5ef11d0d11c89520a0752d2ecc2de72a065cda39d4dffcee58"
   },
   {
-   "id": "novita.sentence",
-   "slug": "novita",
-   "kind": "sentence",
-   "text": "By Default, Novita AI will not use your Content to train our own models or to improve the Services.",
-   "source_url": "https://novita.ai/legal/terms-of-service",
-   "read_on": "2026-11-26",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "98414c14ebd7b5778d66cf24485c1aa8acce396b597f7ac067e893c041e02ab4"
-  },
-  {
-   "id": "novita.card_required.sentence",
-   "slug": "novita",
-   "kind": "field_sentence",
-   "field": "card_required",
-   "text": "No credit card is required.",
-   "source_url": "https://docs.novita.ai/guides/sandbox-pricing",
-   "read_on": "2026-11-26",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "5f1a0c8030fdba8a9e1a63ab425e177df565d7385efcd9f648c664d32907c75f"
-  },
-  {
-   "id": "novita.commercial_ok.sentence",
-   "slug": "novita",
-   "kind": "field_sentence",
-   "field": "commercial_ok",
-   "text": "exploited for any commercial purpose whatsoever, without our express prior written permission",
-   "source_url": "https://novita.ai/legal/terms-of-service",
-   "read_on": "2026-11-26",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "98414c14ebd7b5778d66cf24485c1aa8acce396b597f7ac067e893c041e02ab4"
-  },
-  {
    "id": "ai21.sentence",
    "slug": "ai21",
    "kind": "sentence",
@@ -676,6 +653,30 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "f1171ac6eebcc2d603b61a68252db7717397255318c726cfe2b3d3f34ac6a85c"
+  },
+  {
+   "id": "nlpcloud.card_required.sentence",
+   "slug": "nlpcloud",
+   "kind": "field_sentence",
+   "field": "card_required",
+   "text": "A credit card is needed for this plan, but you automatically get an initial $15 credit for your tests.",
+   "source_url": "https://nlpcloud.com/",
+   "read_on": "2026-11-27",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
+  },
+  {
+   "id": "nlpcloud.commercial_ok.sentence",
+   "slug": "nlpcloud",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "We grant you a personal, limited, non-exclusive, revocable, non-transferable license, without the right to sublicense, to electronically access and use the Service for your personal or commercial purposes.",
+   "source_url": "https://nlpcloud.com/tos.html",
+   "read_on": "2026-11-27",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
   },
   {
    "id": "alibaba-model-studio.sentence",
@@ -791,6 +792,39 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "276878f7ae603451f58b0b2b595bb6cee43ac47f0f84ff32d86e8f4d8fb1c80b"
+  },
+  {
+   "id": "sambanova.sentence",
+   "slug": "sambanova",
+   "kind": "sentence",
+   "text": "Subject to the terms of this Agreement, you hereby grant to SambaNova and its Affiliates a non-exclusive, worldwide, royalty-free right to access, store and/or process the Customer Content during the Term solely to the extent necessary to provide the Service to you or as may be required by law, and for no other purposes.",
+   "source_url": "https://sambanova.ai/cloud-end-user-license-agreement",
+   "read_on": "2026-11-26",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "36871dd2544bcb509129cc7416492e879549f7785f31516430bf50bbc6d02897"
+  },
+  {
+   "id": "sambanova.note_passage.1",
+   "slug": "sambanova",
+   "kind": "note_passage",
+   "text": "but not Customer Content",
+   "source_url": "https://sambanova.ai/cloud-end-user-license-agreement",
+   "read_on": "2026-11-26",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "36871dd2544bcb509129cc7416492e879549f7785f31516430bf50bbc6d02897"
+  },
+  {
+   "id": "sambanova.note_passage.2",
+   "slug": "sambanova",
+   "kind": "note_passage",
+   "text": "develop, improve, support, and operate",
+   "source_url": "https://sambanova.ai/cloud-end-user-license-agreement",
+   "read_on": "2026-11-26",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "36871dd2544bcb509129cc7416492e879549f7785f31516430bf50bbc6d02897"
   },
   {
    "id": "sambanova.commercial_ok.sentence",
@@ -1069,7 +1103,7 @@
    "kind": "sentence",
    "text": "(iii) to train AssemblyAI’s artificial intelligence and machine learning models.",
    "source_url": "https://www.assemblyai.com/legal/terms-of-service",
-   "read_on": "2026-11-27",
+   "read_on": "2026-11-29",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "eab8ec47640829ac8d707658a51e5b88f13413ce21003350d61aae7507296a94"
@@ -1080,7 +1114,7 @@
    "kind": "note_passage",
    "text": "Free users do not have the ability to opt out of the model improvement program.",
    "source_url": "https://www.assemblyai.com/docs/faq/how-to-opt-out-of-data-sharing-for-our-model-improvement-program",
-   "read_on": "2026-11-27",
+   "read_on": "2026-11-29",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "3b92cf904bf2e93a25f5ec0b16023f3d88cd1a4edfb7696e49cfc4855e2f238e"
@@ -1157,6 +1191,18 @@
    "page_sha256": "4bcd0f15d268bd1cff7848da9f2cfc167bd296a263fc38ed8f44bd953b479d41"
   },
   {
+   "id": "ai-horde.commercial_ok.sentence",
+   "slug": "ai-horde",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "Due to the voluntary nature of the AI Horde, you must give back to the AI Horde at least as much as you take out to make a profit.",
+   "source_url": "https://aihorde.net/faq",
+   "read_on": "2026-11-29",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
+  },
+  {
    "id": "ai-horde.openai_compatible.sentence",
    "slug": "ai-horde",
    "kind": "field_sentence",
@@ -1217,6 +1263,28 @@
    "page_sha256": "5b10efa2a31d278d8f8722551330f5ff8b74e4d8d95b3f210960bf8ffcb9ece6"
   },
   {
+   "id": "pollinations.sentence",
+   "slug": "pollinations",
+   "kind": "sentence",
+   "text": "Pollinations does not use your prompts or outputs to train or fine-tune models without explicit opt-in.",
+   "source_url": "https://pollinations.ai/privacy",
+   "read_on": "2026-11-27",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "33553f070f132033d3653c05cef57fedcd97d37b64c137168fe6162ab7be69d4"
+  },
+  {
+   "id": "pollinations.note_passage.1",
+   "slug": "pollinations",
+   "kind": "note_passage",
+   "text": "Community providers may follow different practices under their own policies",
+   "source_url": "https://pollinations.ai/privacy",
+   "read_on": "2026-11-27",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "33553f070f132033d3653c05cef57fedcd97d37b64c137168fe6162ab7be69d4"
+  },
+  {
    "id": "pollinations.card_required.sentence",
    "slug": "pollinations",
    "kind": "field_sentence",
@@ -1227,6 +1295,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "ca8175c99de855875520885dbbeff08c0a38d83a9a35b1bad6b44aaf0b44e4f0"
+  },
+  {
+   "id": "pollinations.commercial_ok.sentence",
+   "slug": "pollinations",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "Model licences vary; verify before commercial use.",
+   "source_url": "https://pollinations.ai/terms",
+   "read_on": "2026-11-29",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
   },
   {
    "id": "pollinations.openai_compatible.sentence",
@@ -1667,6 +1747,18 @@
    "lang": "zh",
    "method": "html-text-v1: page requested with Accept-Language zh, tags removed, character references decoded, white space collapsed",
    "page_sha256": "2cfb735a1d4be3d445b282d1fc0bfb1d6de3c717516fedd998afbae927c48222"
+  },
+  {
+   "id": "tencent-hunyuan.phone_required.sentence",
+   "slug": "tencent-hunyuan",
+   "kind": "field_sentence",
+   "field": "phone_required",
+   "text": "输入未绑定腾讯云账号的邮箱地址，设置密码，填写您常用的手机号码和验证码，勾选我已阅读并同意服务协议、隐私声明和账号协议，单击注册。",
+   "source_url": "https://cloud.tencent.com/document/product/378/17985",
+   "read_on": "2026-11-29",
+   "lang": "zh",
+   "method": "html-text-v1: page requested with Accept-Language zh, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
   },
   {
    "id": "voyage-ai.sentence",
@@ -2423,6 +2515,17 @@
    "page_sha256": "567e264be4616a1ebc34cb01b6f2ef414f2b3daad41119b523c56a5a3d79552f"
   },
   {
+   "id": "public-ai.sentence",
+   "slug": "public-ai",
+   "kind": "sentence",
+   "text": "Deleted chats are removed from active systems within 30 days, subject to legal holds (duration of legal proceedings plus 1 year).",
+   "source_url": "https://publicai.co/tc",
+   "read_on": "2026-11-28",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "382f2ce203424666795e5672e832a9bdc076cb3ea62bf100f79538f4de700902"
+  },
+  {
    "id": "public-ai.openai_compatible.sentence",
    "slug": "public-ai",
    "kind": "field_sentence",
@@ -2568,22 +2671,10 @@
    "kind": "sentence",
    "text": "No data retention, no training on your data, and new models within days of release.",
    "source_url": "https://berget.ai/en/serverless-inference",
-   "read_on": "2026-11-26",
+   "read_on": "2026-11-29",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "f361b079a6eb3569e2fb7ffe02532f753d66e12aa8db8f23143256da15631bbd"
-  },
-  {
-   "id": "berget-ai.card_required.sentence",
-   "slug": "berget-ai",
-   "kind": "field_sentence",
-   "field": "card_required",
-   "text": "The Trial plan includes €5 in starting credits so you can try the API without a subscription — a card is required at signup to prevent abuse, but nothing is charged.",
-   "source_url": "https://berget.ai/en/pricing",
-   "read_on": "2026-11-26",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "6fdce1bd991263af58b5808cf8a0cf3811ec09fd218c80ebe7304cc6e8e3e8ef"
+   "page_sha256": "6643c26e59545aa8c028bb8dd878fde043ff4759e4d7b196e97f9bfe5f1433cc"
   },
   {
    "id": "berget-ai.openai_compatible.sentence",
@@ -2592,10 +2683,10 @@
    "field": "openai_compatible",
    "text": "OpenAI-compatible API for leading open models.",
    "source_url": "https://berget.ai/en/serverless-inference",
-   "read_on": "2026-11-26",
+   "read_on": "2026-11-29",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "f361b079a6eb3569e2fb7ffe02532f753d66e12aa8db8f23143256da15631bbd"
+   "page_sha256": "6643c26e59545aa8c028bb8dd878fde043ff4759e4d7b196e97f9bfe5f1433cc"
   },
   {
    "id": "netlify-ai-gateway.sentence",
@@ -2915,6 +3006,18 @@
    "page_sha256": "ac845708e00735faade9e2d64afa3e5e3ce95e1f66d9f66601b26c714bdfeb20"
   },
   {
+   "id": "gonka-broker.phone_required.sentence",
+   "slug": "gonka-broker",
+   "kind": "field_sentence",
+   "field": "phone_required",
+   "text": "If you choose to activate the free tier, we ask you to verify a mobile phone number.",
+   "source_url": "https://app.gonkabroker.com/privacy-policy",
+   "read_on": "2026-11-29",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
+  },
+  {
    "id": "gonka-broker.card_required.sentence",
    "slug": "gonka-broker",
    "kind": "field_sentence",
@@ -2986,28 +3089,16 @@
    "page_sha256": "0892dad97c845e1dd89a48358486fb4254fa703bd13797d4389013ac342663bb"
   },
   {
-   "id": "nlpcloud.card_required.sentence",
-   "slug": "nlpcloud",
+   "id": "byteplus-modelark.openai_compatible.sentence",
+   "slug": "byteplus-modelark",
    "kind": "field_sentence",
-   "field": "card_required",
-   "text": "A credit card is needed for this plan, but you automatically get an initial $15 credit for your tests.",
-   "source_url": "https://nlpcloud.com/",
+   "field": "openai_compatible",
+   "text": "ModelArk model APIs are largely compatible with the OpenAI SDK.",
+   "source_url": "https://ai.byteplus.com/ark/region:ap-southeast-1/docs/compatible-with-openai-sdk",
    "read_on": "2026-11-27",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
-  },
-  {
-   "id": "nlpcloud.commercial_ok.sentence",
-   "slug": "nlpcloud",
-   "kind": "field_sentence",
-   "field": "commercial_ok",
-   "text": "We grant you a personal, limited, non-exclusive, revocable, non-transferable license, without the right to sublicense, to electronically access and use the Service for your personal or commercial purposes.",
-   "source_url": "https://nlpcloud.com/tos.html",
-   "read_on": "2026-11-27",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "a55ce6f244889ab6e1e8c2ce457906f5416118078b5604bd817affb9afd4e087"
   }
  ]
 }

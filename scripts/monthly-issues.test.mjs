@@ -68,7 +68,8 @@ test('the changes issue lists additions, removals and field changes, with labels
   const c = monthChanges({ month: '2026-11', historyBySlug, monthEnd });
   const issue = changesIssue(c, { current: new Set(['alpha', 'gamma', 'delta']), sourceSha: SHA });
   assert.equal(issue.title, 'Free tier changes — November 2026');
-  assert.deepEqual(issue.labels, ['data', 'help wanted', 'tracker']);
+  assert.equal(issue.type, 'Data');
+  assert.deepEqual(issue.labels, ['help wanted', 'tracker']);
   assert.match(issue.body, /1 provider added, 1 provider removed, 4 field changes across 3 providers/);
   assert.match(issue.body, /- \[Delta\]\(https:\/\/freellmapihub\.com\/p\/delta\) \(`delta`\)/);
   assert.match(issue.body, /## Removed\n\n- Beta \(`beta`\)/);
@@ -104,7 +105,8 @@ test('non-text share and the room left under the 35% guardrail', () => {
 test('the candidates issue links the criteria and form, states the cap, and is not a good first issue', () => {
   const full = candidatesIssue('2026-12', [...Array.from({ length: 46 }, (_, i) => prov(`t${i}`, 'T')), ...Array.from({ length: 24 }, (_, i) => prov(`n${i}`, 'N', ['ocr']))]);
   assert.equal(full.title, 'New provider candidates — December 2026');
-  assert.deepEqual(full.labels, ['data', 'help wanted', 'tracker']);
+  assert.equal(full.type, 'Data');
+  assert.deepEqual(full.labels, ['help wanted', 'tracker']);
   assert.ok(!full.labels.includes('good first issue'));
   assert.match(full.body, /docs\/inclusion-criteria\.md/);
   assert.match(full.body, /template=new-provider\.yml/);
@@ -122,26 +124,42 @@ test('monthlyIssues reports the month before and invites candidates for the run 
   assert.equal(candidates.title, 'New provider candidates — December 2026');
 });
 
-function fakeGh(existing) {
+function fakeGh(existing, created = { number: 901, type: { name: 'Data' } }) {
   const calls = [];
   const runGh = (args, input) => {
     calls.push({ args, input });
     if (args[1] === 'list') return JSON.stringify(existing);
-    if (args[1] === 'create') return 'https://github.com/pacocartones/free-llm-api-hub/issues/901\n';
+    if (args[0] === 'api' && args.includes('POST')) return JSON.stringify(created);
     throw new Error(`unexpected gh ${args.join(' ')}`);
   };
   return { calls, runGh };
 }
 
-test('publishIssue opens the issue with its labels and the body on stdin', () => {
+const ISSUE = { title: 'Free tier changes — November 2026', type: 'Data', labels: ['help wanted', 'tracker'], body: 'BODY' };
+
+test('publishIssue opens the issue through the API with its type, its labels and the body on stdin', () => {
   const { calls, runGh } = fakeGh([{ number: 12, title: 'Free tier changes — October 2026', state: 'closed' }]);
-  const r = publishIssue({ title: 'Free tier changes — November 2026', labels: ['data', 'help wanted'], body: 'BODY' }, runGh);
+  const warnings = [];
+  const r = publishIssue(ISSUE, runGh, (m) => warnings.push(m));
   assert.deepEqual(r, { created: true, number: 901 });
-  const create = calls.find((c) => c.args[1] === 'create');
+  const create = calls.find((c) => c.args[0] === 'api');
   assert.equal(create.input, 'BODY');
-  assert.deepEqual(create.args.slice(create.args.indexOf('--label')), ['--label', 'data', '--label', 'help wanted']);
-  assert.ok(create.args.includes('--repo'));
+  assert.deepEqual(create.args, ['api', '-X', 'POST', 'repos/pacocartones/free-llm-api-hub/issues',
+    '-f', 'title=Free tier changes — November 2026', '-F', 'body=@-', '-f', 'type=Data',
+    '-f', 'labels[]=help wanted', '-f', 'labels[]=tracker']);
+  assert.ok(!create.args.includes('--label'), 'no type label');
+  assert.deepEqual(warnings, []);
   assert.ok(calls[0].args.includes('all'), 'searches open and closed issues');
+});
+
+test('publishIssue warns, without failing, when GitHub drops the type', () => {
+  for (const created of [{ number: 902, type: null }, { number: 902 }, { number: 902, type: { name: 'Task' } }]) {
+    const { runGh } = fakeGh([], created);
+    const warnings = [];
+    assert.deepEqual(publishIssue(ISSUE, runGh, (m) => warnings.push(m)), { created: true, number: 902 });
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /#902 \(Free tier changes — November 2026\) was opened without the type Data/);
+  }
 });
 
 test('publishIssue is idempotent: an issue with the same title, even closed, is not opened again', () => {
@@ -152,8 +170,8 @@ test('publishIssue is idempotent: an issue with the same title, even closed, is 
 
 test('publishIssue fails on an unexpected gh answer instead of guessing', () => {
   assert.throws(() => publishIssue({ title: 't', labels: [], body: 'b' }, () => '{}'), /Unexpected issue list/);
-  const runGh = (args) => (args[1] === 'list' ? '[]' : 'not a url');
-  assert.throws(() => publishIssue({ title: 't', labels: [], body: 'b' }, runGh), /no issue URL/);
+  const runGh = (args) => (args[1] === 'list' ? '[]' : 'not json');
+  assert.throws(() => publishIssue({ title: 't', type: 'Data', labels: [], body: 'b' }, runGh), /no issue number/);
 });
 
 test('the workflow runs monthly from main with full history and the least permissions it needs', () => {

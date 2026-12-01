@@ -1,11 +1,11 @@
 // Changelog fragments (changes/unreleased/*.md) and the release preparation that collects them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
-import { collectFragments, fragmentErrors, readFragments, FRAGMENT_DIR } from './lib/changelog-fragments.mjs';
+import { collectFragments, fragmentErrors, readFragments, uncitedEntries, FRAGMENT_DIR } from './lib/changelog-fragments.mjs';
 import { prepareRelease, collectOnly, semverGreater } from './release-prepare.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -83,6 +83,23 @@ test('release:prepare sets version and stamp everywhere and collects the fragmen
   assert.ok(log.includes(`## [Unreleased]\n\n## [${next}] — ${today}\n\n### Changed and fixed\n\n- Existing entry (#1).\n- A fix (#9).\n`), log);
   assert.equal(existsSync(join(dir, FRAGMENT_DIR, 'some-fix.md')), false, 'collected fragments are removed');
   assert.equal(existsSync(join(dir, FRAGMENT_DIR, '.gitkeep')), true);
+});
+
+test('uncitedEntries lists the entries of a fragment that cite no pull request (RELEASING.md rule 5)', () => {
+  assert.deepEqual(uncitedEntries('x.md', '### Added\n\n- Cited (#688).\n- Not cited at all.\n'), ['x.md: Not cited at all.…']);
+  assert.deepEqual(uncitedEntries('y.md', '### Changed and fixed\n\n- A long entry\n  continued (#1234).\n'), [], 'a number on a continuation line counts');
+});
+
+test('release:prepare refuses a fragment entry that cites no pull request, writing nothing', () => {
+  const dir = tree();
+  writeFileSync(join(dir, FRAGMENT_DIR, 'no-number.md'), '### Added\n\n- Something new.\n');
+  const data = readFileSync(join(dir, 'data/providers.json'), 'utf8');
+  const { version } = JSON.parse(data);
+  const [maj, min] = version.split('.').map(Number);
+  const today = new Date().toISOString().slice(0, 10);
+  assert.throws(() => prepareRelease(`${maj}.${min + 1}.0`, { root: dir, date: today }), /must cite its pull request[\s\S]*no-number\.md: Something new/);
+  assert.equal(readFileSync(join(dir, 'data/providers.json'), 'utf8'), data);
+  assert.ok(existsSync(join(dir, FRAGMENT_DIR, 'no-number.md')));
 });
 
 test('release:prepare refuses a version that does not grow or a stamp older than the data, writing nothing', () => {

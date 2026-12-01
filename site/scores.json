@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-27",
+  "generated": "2026-11-29",
   "scores": {
     "google-gemini": {
       "total": 68.4,
@@ -97,12 +97,6 @@
       "of": 6,
       "rank": 6
     },
-    "gonka-broker": {
-      "total": 37,
-      "confirmed": 3,
-      "of": 6,
-      "rank": null
-    },
     "ai-horde": {
       "total": 36.5,
       "confirmed": 2,
@@ -130,6 +124,12 @@
     "sarvam-ai": {
       "total": 34.5,
       "confirmed": 2,
+      "of": 6,
+      "rank": null
+    },
+    "gonka-broker": {
+      "total": 34.4,
+      "confirmed": 3,
       "of": 6,
       "rank": null
     },
@@ -265,6 +265,18 @@
       "of": 6,
       "rank": null
     },
+    "berget-ai": {
+      "total": 30,
+      "confirmed": 1,
+      "of": 6,
+      "rank": null
+    },
+    "byteplus-modelark": {
+      "total": 30,
+      "confirmed": 1,
+      "of": 6,
+      "rank": null
+    },
     "bytez": {
       "total": 30,
       "confirmed": 1,
@@ -391,12 +403,6 @@
       "of": 6,
       "rank": null
     },
-    "berget-ai": {
-      "total": 26.1,
-      "confirmed": 2,
-      "of": 6,
-      "rank": null
-    },
     "entrim": {
       "total": 26.1,
       "confirmed": 2,
@@ -488,12 +494,6 @@
       "rank": null
     },
     "ai21": {
-      "total": 25.4,
-      "confirmed": 2,
-      "of": 6,
-      "rank": null
-    },
-    "novita": {
       "total": 25.4,
       "confirmed": 2,
       "of": 6,

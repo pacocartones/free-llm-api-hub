@@ -23,6 +23,10 @@ const page = (path, extra = '') => `<!doctype html><html><head><link rel="canoni
 const sitemap = (paths, lastmod = '2026-11-01') => `<?xml version="1.0"?><urlset>${paths.map((p) => `<url><loc>https://freellmapihub.com${p}</loc><lastmod>${lastmod}</lastmod></url>`).join('')}</urlset>`;
 
 /** A fixture site. `tweak(req, res, ctx)` may answer first (return true) or change the context. */
+// smoke-live reads its Expires (lib/security-txt-expiry.mjs): a year ahead, as RFC 9116 advises. One value for every
+// fixture, so two origins serve the same body.
+const SECURITY_TXT = `Contact: mailto:admin@example.com\nExpires: ${new Date(Date.now() + 365 * 86400000).toISOString()}\n`;
+
 function fixture({ noindex = false, tweak = () => false, lastmod } = {}) {
   const server = createServer((req, res) => {
     const path = req.url.split('?')[0];
@@ -35,6 +39,7 @@ function fixture({ noindex = false, tweak = () => false, lastmod } = {}) {
     if (path === '/guides/free-llm-api-without-credit-card/') { res.writeHead(301, { location: '/guides/free-llm-api-without-credit-card', ...ctx.headers }); return res.end(); }
     if (path === GOOGLE_VERIFICATION) return send(200, 'text/html', 'google-site-verification: googlee1498fc573a3811d.html');
     if (path.startsWith('/no-such-page-')) return send(404, 'text/html', page('/404'));
+    if (path === '/.well-known/security.txt') return send(200, 'text/plain', SECURITY_TXT);
     if (path.endsWith('.json')) return send(200, 'application/json', '{"ok":true,"built_at":"' + Date.now() + '"}');
     if (path === '/' || path.startsWith('/p/') || path.startsWith('/guides/') || path.startsWith('/old')) return send(200, 'text/html; charset=utf-8', page(path));
     return send(200, 'text/plain', `file ${path}`);
@@ -225,6 +230,7 @@ test('smoke-live --origin requests the canonical <loc>s of that origin\'s sitema
     const out = await new Promise((resolve) => execFile(process.execPath, [join(ROOT, 'scripts/smoke-live.mjs'), '--origin', site.origin], { encoding: 'utf8' },
       (err, stdout, stderr) => resolve({ code: err ? err.code : 0, stdout, stderr })));
     assert.equal(out.code, 0, out.stderr + out.stdout);
+    assert.match(out.stdout, /^✓ security\.txt expires \S+ \(36[45] days left\)\.$/m);
     for (const p of ['/sitemap.xml', '/', '/p/groq', '/guides/free-llm-api-without-credit-card', '/.well-known/security.txt']) assert.ok(seen.includes(p), p);
     const bad = await new Promise((resolve) => execFile(process.execPath, [join(ROOT, 'scripts/smoke-live.mjs'), '--origin', 'not-a-url'], (err) => resolve(err ? err.code : 0)));
     assert.equal(bad, 2);

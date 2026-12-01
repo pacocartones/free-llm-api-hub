@@ -80,7 +80,7 @@ not a signature or a live guarantee that the remote has not changed.
    reachable coherent fetched-origin dataset version, so it intentionally does not reconstruct missing
    historical releases. For a past release review the previous-tag comparison,
    merged PRs and original notes. Cite every user-facing PR and preserve `Thanks
-   @user` using the merged PR author, never the squash committer. Do not treat
+   @user` using the merged PR author, never the author or committer of the merge commit. Do not treat
    git authors as verified GitHub identities. The miner tracks only its explicit
    HISTORY_FIELDS plus additions: removals, other fields and schema changes need
    manual review. Review major-version migration guidance separately.

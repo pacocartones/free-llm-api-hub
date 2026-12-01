@@ -25,7 +25,7 @@ Out of scope:
 
 ## Automation and permissions
 
-The workflows below do not write to `main` directly. Their checked-in triggers and permissions are defined in [`.github/workflows/`](.github/workflows/); live environment protections and repository settings must be checked separately:
+Two workflows write to `main`, both with a one-hour token of the regeneration GitHub App, not `GITHUB_TOKEN`: `regenerate.yml` commits the derived files (push mode) and `merge-train.yml` merges approved pull requests. The other workflows below do not write to `main`. Their checked-in triggers and permissions are defined in [`.github/workflows/`](.github/workflows/); live environment protections and repository settings must be checked separately:
 
 | Workflow | Trigger | Token permissions |
 |---|---|---|
@@ -43,15 +43,27 @@ The workflows below do not write to `main` directly. Their checked-in triggers a
 | `first-merge-thanks.yml` | pull request closed | job-scoped `pull-requests: write` — comments only after a first outside contribution is merged; does not check out pull-request code |
 | `weekly-worklist.yml` | weekly schedule, manual on trusted `main` | job-scoped `contents: read`, `issues: write` — refreshes issue #4 metadata only |
 | `issue-assign.yml` | issue comment | job-scoped `issues: write` — handles `/take` and `/release` without checking out repository code |
+| `regenerate.yml` | relevant push to `main` (`data/**`, `scripts/**`, `CONTRIBUTING.md`, `docs/methodology.md`, the workflow), daily schedule, manual | workflow default none; job-scoped `contents: read` (the gate, build and publish jobs) and `issues: write` (the failure report); the publish job, in the `regenerate` environment, mints the App token (`contents: write`, `pull-requests: write`) that commits the derived files to `main` |
+| `merge-train.yml` | manual (dispatched on `main`), schedule every 30 minutes | workflow default none; the plan job reads only (`contents`, `pull-requests`, `issues`, `checks`, `statuses`, `actions`); the act job has `pull-requests: write`, `issues: write`, `actions: write` and, in the `regenerate` environment, mints the App token (`contents: write`, `pull-requests: write`) that pushes train branches and merges |
+| `merge-train-kick.yml` | `pull_request_target` (labeled, synchronize, ready for review), `workflow_run` of Verify, Commit policy, Lighthouse and CodeQL | workflow default none; job-scoped `actions: write` to dispatch `merge-train.yml` on `main`, or `issues: write`, `pull-requests: write` to remove the `merge-train` label from a fork pull request with new commits; checks out nothing |
+| `source-watch.yml` | weekly schedule, manual on `main` | job-scoped `contents: read`, `issues: write` — reports quote drift in one issue; never edits data |
+| `monthly-checks.yml` | monthly schedule, manual on `main` | job-scoped `contents: read`, `issues: write` — reports link, URL and quote checks in one issue; never edits data |
+| `monthly-issues.yml` | monthly schedule, manual on `main` | job-scoped `contents: read`, `issues: write` — opens the two monthly contributor issues; never edits data |
+| `mirror-dataset.yml` | release published, manual | job-scoped `contents: read` — copies the release snapshot to Hugging Face and Kaggle with their own secrets, when those are set |
+| `ai-footer-strip.yml` | issue opened or edited, issue comment and pull-request review comment created or edited | job-scoped `issues: write`, `pull-requests: write` — removes an AI footer from the maintainer account's issues and comments; checks out nothing |
+| `publish-mcp.yml` | manual, only from `main` with `NPM_PUBLISH_ENABLED=true` | job-scoped `contents: read`; the publish job, in the `release-mcp` environment, adds `id-token: write` — the one-time first npm publication of the MCP package |
 
 No workflow that checks out or executes fork pull-request code has repository-content write permissions
 or repository secrets. CodeQL requests `security-events: write` only for code-scanning results;
 fork pull-request tokens remain subject to GitHub permission restrictions. The `pull_request_target` comment workflows run trusted base-branch logic
 with narrowly scoped write tokens and never check out or execute the fork's code.
 
-Derived files are regenerated locally and committed by the author in the same PR. Write-capable
-automation is limited to site and package publication, security-result upload, release tagging,
-and issue metadata or pull-request comments/assignment. The comment and assignment workflows never check
+Derived files are not committed by contributors: in push mode the regeneration bot (a GitHub App)
+commits them to `main` after a merge ([regeneration bot](docs/regeneration-bot.md)), and the merge
+manager merges approved pull requests with the same App
+([merge train](docs/maintenance/merge-train.md)); that App is the only bypass actor of the `main`
+ruleset. Other write-capable automation is limited to site and package publication, security-result
+upload, release tagging, issue metadata or pull-request comments/assignment, dispatching the merge manager, and removing AI footers from the maintainer account's issues and comments. The comment and assignment workflows never check
 out or execute pull-request code.
 All checkouts disable persisted credentials. Release tagging supplies the token only to
 its explicit tag push; no credential is stored in the workspace Git configuration.
@@ -75,8 +87,12 @@ advancing its version will therefore fail if that version's tag already points
 to an earlier commit; resolve the version/release deliberately rather than
 rewriting a published snapshot.
 
-Repository rulesets (2026-11-19):
+Repository rulesets (read 2026-11-29):
 
+- `main merge gate` requires a pull request and the five
+  [required checks](CONTRIBUTING.md#required-checks) on `main`; its one bypass
+  actor is a GitHub App.
+- `main integrity` blocks deleting and force-pushing `main`, with no bypass actor.
 - `Immutable release tags` blocks updating and deleting `v*` tags.
 - Their creation is not restricted by a ruleset: the `Tag release` workflow
   creates them with the workflow token, and GitHub does not accept the Actions

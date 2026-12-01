@@ -23,6 +23,7 @@ How **Free LLM API Hub** works — how entries are verified, what earns a spot, 
 | [Merge manager](maintenance/merge-train.md) | Merge trains in GitHub Actions: approved pull requests are merged after the checks pass on main + all of them |
 | [Provider schema reference](schema.md) | Generated field types, nullability and required keys of `data/schema.json` |
 | [Static JSON API: stability and versioning](api.md) | What `/api/v1/` guarantees, how `version` relates to the path, and pinning a snapshot by tag |
+| [Building on API v1: a guide for integrators](integrators.md) | For routers and gateways: the four files to use, what `null`, the flags and freshness mean, attribution (requested), stability, runnable examples |
 | [Discovery sources & competitive map](sources.md) | Where new providers are found, which lists to trust, and how we differ from rivals |
 | [Live testing](live-testing.md) | Probing each free tier with a real key — `last_probed`, and the Infisical setup |
 | [Roadmap](roadmap.md) | Where the project is going next |
@@ -38,6 +39,13 @@ How **Free LLM API Hub** works — how entries are verified, what earns a spot, 
 |---|---|
 | [Self-hosting on free compute](self-hosting-on-free-compute.md) | Free GPU/compute for running your own model when no hosted API fits |
 | [Credit programs (apply to get)](credit-programs.md) | Startup and student/research credit programs — the "free" you apply for |
+
+## Research notes
+
+| Doc | What it covers |
+|---|---|
+| [Router data contracts: evidence (2026-12)](research/router-contracts-2026-12.md) | Verbatim provider sentences for the proposed v2.17 fields `applies_per`, `reset`, `auth` and `key_sharing_forbidden` |
+| [N1: `field_checks` for `data_policy` and `free_limits` (2026-12)](research/n1-field-checks-2026-12.md) | Design for v2.17: recording why a missing `data_policy` or `free_limits` is missing (shape, validator rules, backfill plan, public impact) |
 
 ## Project & community
 

@@ -4,7 +4,7 @@ Lightweight on purpose. This project is small; the rules exist to keep it **trus
 
 ## Roles
 
-- **Maintainer(s)** — review contributions, verify claims against primary sources, and decide what ships. The only maintainers are [@pacocartones](https://github.com/pacocartones) and [@LeonMAG](https://github.com/LeonMAG).
+- **Maintainer(s)** — review contributions, verify claims against primary sources, and decide what ships. The only maintainers are listed in [MAINTAINERS.md](MAINTAINERS.md).
 - **Contributors** — anyone opening an issue or PR. Every entry in the dataset exists because someone checked it.
 
 ## How decisions get made
@@ -25,4 +25,4 @@ The dataset is MIT-licensed and fully self-contained in this repository — data
 
 ## Maintainer scope
 
-Only @pacocartones and @LeonMAG hold maintainer roles and permissions in this repository. External contributions are welcome; they do not grant or offer maintenance roles, repository permissions or maintainer authority. Appearing in contributor credits does not change that boundary. Contributors are welcome to submit sourced corrections, code and documentation through pull requests.
+Only the maintainers listed in [MAINTAINERS.md](MAINTAINERS.md) hold maintainer roles and permissions in this repository. External contributions are welcome; they do not grant or offer maintenance roles, repository permissions or maintainer authority. Appearing in contributor credits does not change that boundary. Contributors are welcome to submit sourced corrections, code and documentation through pull requests.
