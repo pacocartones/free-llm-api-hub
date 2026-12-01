@@ -555,7 +555,30 @@ The live API always serves the latest data. To pin one, use a Git tag: when `ver
 curl -s https://raw.githubusercontent.com/pacocartones/free-llm-api-hub/v2.9.1/data/providers.json
 ```
 
-or check the tag out and run `npm ci --ignore-scripts && npm run build` to regenerate `/api/v1/` with that release's generator and inputs (history-derived endpoints also depend on the available Git history) under `site/api/v1/`.
+or check the tag out and run `npm ci --ignore-scripts && npm run build` to regenerate `/api/v1/` with that release's generator and inputs (history-derived endpoints also depend on the available Git history) under `site/api/v1/`. From a tag that has it, `npm run dataset` regenerates the same files without the site (next section).
+
+## The dataset as files: `npm run dataset`
+
+`npm run dataset` (`scripts/dataset.mjs`) writes every file of the dataset to `dist/dataset/`, at the path the site serves it: `providers.json`, `providers.csv`, `scores.json`, `badge-verified.json`, `badge-freshness.json`, `changes.xml` and `changes.atom` at the root, and every file of `/api/v1/` under `api/v1/` (the provider files, the slices and modality lists, the schemas, the client configs and `index.json`). It builds no page and writes nothing outside `dist/dataset/`, which git ignores. The site build writes the same files with the same code (`scripts/lib/dataset-outputs.mjs`), so on the same checkout `dist/dataset/<path>` and `https://freellmapihub.com/<path>` have the same bytes; `scripts/dataset.test.mjs` checks it.
+
+```bash
+git clone https://github.com/pacocartones/free-llm-api-hub
+cd free-llm-api-hub
+npm run dataset
+```
+
+No dependency needs installing. `history.json`, `changes.json`, `status.json` and the two feeds are mined from the Git history of `data/providers.json`, so they need a full clone: on a shallow clone (`git clone --depth N`, the default of many CI checkouts) the command stops instead of writing them shrunk. Run `git fetch --unshallow` first, or pass `--allow-shallow` (`node scripts/dataset.mjs --allow-shallow`) to build them from the history there is.
+
+Next to the files, `dist/dataset/manifest.json` records what was built. It is a check file, not a URL of the site, and it is the same for the same commit and history (no build time, keys sorted):
+
+| Field | Meaning |
+|---|---|
+| `schema_version` | The manifest's own format, `1`. |
+| `dataset`, `dataset_version`, `as_of` | The dataset name, its `version` and its date (the `generated` of the API envelopes). |
+| `public_sha` | The commit the files were built from. |
+| `history.complete` | `false` when the clone was shallow (built with `--allow-shallow`): the history-derived files are then incomplete. |
+| `history.head_of_providers_json` | The last commit that changed `data/providers.json`. |
+| `files` | Every file of `dist/dataset/` except the manifest: its `sha256`, its size in `bytes`, `git_log_derived` (the five history-derived files above) and `date_relative` (`badge-freshness.json`, graded on the day it is built). |
 
 ---
 
