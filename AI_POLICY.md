@@ -10,6 +10,7 @@ What we ask for is the same thing we ask of every contribution: **good human jud
 - **Test it.** Run the project's checks locally (see CONTRIBUTING) and say what you ran.
 - **Check facts at the source.** AI tools can invent numbers, links and quotes. Every claim must come from a source you opened yourself. In this repository, every data change needs a link to the provider's own page and the date you checked it.
 - **Own the change.** You are responsible for what you submit, whoever or whatever helped write it. Keep pull requests focused: one change, one reason.
+- **Leave `good first issue` to people.** Using an AI tool to help you is fine; please don't have an agent solve one for you.
 - **Keep secrets out.** Don't paste API keys, private data or anything confidential into AI tools.
 
 ## Say when you used AI
@@ -26,7 +27,9 @@ Don't list a tool as a co-author (`Co-authored-by:`). Authorship stays with the 
 
 ## How we work
 
-We maintain this project with the help of AI agents too, under human oversight. Agents help with repository checks, human-authored updates and code. The re-verification fetch produces human-only dossiers; never pass those pages or dossiers into a tool-capable agent. When the owner asks for it, re-verification can instead be agent-assisted: isolated read-only fetchers quote the provider's own pages, and the pull request says so (see the update playbook). Follow the clean-worktree handoff in [the update playbook](docs/update-playbook.md). A human maintainer reviews and is responsible for every merge. Automated review comments are advisory; a person makes the call.
+Quality comes first, however a change is drafted. Changes go through pull requests and are checked against written standards: automated checks, tests and a review that follows the project's protocols. We use AI agents across this work, under the direction of the maintainers ([MAINTAINERS.md](MAINTAINERS.md)), who set the rules and the quality bar, decide scope, policy and releases, and answer for everything that is merged. We do not mark individual pull requests as AI-assisted, and our own commits carry no AI trailer or footer.
+
+The re-verification fetch produces human-only dossiers; never pass those pages or dossiers into a tool-capable agent. When the owner asks for it, re-verification can instead be agent-assisted: isolated read-only fetchers quote the provider's own pages, and the pull request says so (see the update playbook). Follow the clean-worktree handoff in [the update playbook](docs/update-playbook.md). Automated review comments are advisory.
 
 ## What we will close
 

@@ -218,21 +218,21 @@ An issue carries the `good first issue` label only if all of these hold:
 5. **Unclaimed:** no assignee and no open pull request linked to it.
 6. **Reviewed by a maintainer in the last 30 days.**
 
-We keep at most about 30 good first issues open, so each one stays current and gets a quick review. Trackers (label `tracker`) are never good first issues.
+We keep at most about 30 good first issues open, so each one stays current and gets a quick review. Trackers (label `tracker`) are never good first issues. Issues with this label are kept for people learning the project: using an AI tool to help you is fine, but please don't have an agent solve one for you.
 
 Maintainers can draw new tasks from the [#7](https://github.com/pacocartones/free-llm-api-hub/issues/7) and [#8](https://github.com/pacocartones/free-llm-api-hub/issues/8) checklists or from the weekly re-verification batch. If the provider's docs don't answer the question, that is a useful result too: say so in the issue with the link and the date, and the field stays `null`.
 
 ## Using AI
 
-AI-assisted contributions are welcome. Please read [AI_POLICY.md](AI_POLICY.md): understand and test your change, check facts at their source, and own what you submit. If you used AI, say so with an `Assisted-by: <tool>/<model>` line in the pull request description or as a commit trailer ([AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai)); it never counts against you. We also maintain this project with AI agents under human oversight; a human maintainer reviews every merge ([how this project is maintained](README.md#how-this-project-is-maintained)).
+AI-assisted contributions are welcome. Please read [AI_POLICY.md](AI_POLICY.md): understand and test your change, check facts at their source, and own what you submit. If you used AI, say so with an `Assisted-by: <tool>/<model>` line in the pull request description or as a commit trailer ([AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai)); it never counts against you. We also maintain this project with AI agents under human oversight; [AI_POLICY.md](AI_POLICY.md#how-we-work) says how changes are checked and reviewed ([how this project is maintained](README.md#how-this-project-is-maintained)).
 
-Replies in this repository's issues, pull requests and discussions are prepared by an AI agent working under the supervision of the repository owner.
+Replies in this repository's issues, pull requests and discussions are prepared by an AI agent working under the direction of the maintainers.
 
 Commit messages: AI-assisted contributions are welcome when you have verified the change (see above). Contributors outside the maintainer identity rules below may use their own email addresses; declare AI help with `Assisted-by:` rather than listing a tool in `Co-authored-by:`. Commits by either maintainer (as author or committer) must use a documented name/email pair and carry no AI attribution trailers; `scripts/check-commit-policy.sh` checks new non-merge commits in the PR range. See [Branch names and commit identity](#branch-names-and-commit-identity). Only the [maintainers](MAINTAINERS.md) hold maintenance roles and permissions; external contributions do not grant or offer those roles. The merge queue merges each pull request with a merge commit and keeps its commits as they are, so remove an AI `Co-authored-by` line before you push ([AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai)); your authorship stays.
 
 ## Review
 
-A human maintainer reviews and is responsible for every merge. Automated review comments (for example CodeQL code-scanning alerts) are advisory: a person makes the call. We resolve every review conversation, from people or bots, before merging, either by changing the code or by noting why not.
+[AI_POLICY.md](AI_POLICY.md) says how changes are checked and reviewed. Automated review comments (for example CodeQL code-scanning alerts) are advisory. We resolve every review conversation, from people or bots, before merging, either by changing the code or by noting why not.
 
 If your pull request falls behind `main`, we update it before merging; you can use [Updating your branch from main](#updating-your-branch-from-main) to sync it locally. When that update only changes regenerated files, the review still holds: it is tied to the patch of the files you changed under `data/`, `scripts/` and `docs/`, and we check that this patch is exactly the one we reviewed. If any of those lines changes, the pull request is reviewed again. The *Dataset integrity* check has to be green either way.
 
