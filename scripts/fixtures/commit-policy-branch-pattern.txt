@@ -1,0 +1,2 @@
+# pacocartones/.github commit-policy.yml @beae174cb412ed37af47c427ab4a8f2976150487
+^((feat|fix|docs|data|test|ci|chore|refactor)/((([a-z0-9]+|v[0-9]+\.[0-9]+\.[0-9]+)-)+([a-z0-9]+|v[0-9]+\.[0-9]+\.[0-9]+)|[a-z0-9]+|v[0-9]+\.[0-9]+\.[0-9]+)|release/v[0-9]+\.[0-9]+\.[0-9]+|bot/[a-z0-9][a-z0-9/-]*|codex-security/arp_[0-9a-f]{32}|changeset-release/main|gh-pages)$

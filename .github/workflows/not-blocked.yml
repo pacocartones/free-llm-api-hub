@@ -1,0 +1,16 @@
+name: Not blocked
+
+# Fails while the pull request carries the `blocked` label; removing the label reruns it. A thin
+# caller of the shared reusable workflow (no checkout, no token). The check is
+# "not-blocked / Not blocked". It is not one of the merge manager's required checks: the manager
+# already skips a pull request labelled `blocked` (docs/maintenance/merge-train.md).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions: {}
+
+jobs:
+  not-blocked:
+    permissions: {}
+    uses: pacocartones/.github/.github/workflows/not-blocked.yml@beae174cb412ed37af47c427ab4a8f2976150487 # main 2026-11-30

@@ -228,7 +228,7 @@ AI-assisted contributions are welcome. Please read [AI_POLICY.md](AI_POLICY.md):
 
 Replies in this repository's issues, pull requests and discussions are prepared by an AI agent working under the supervision of the repository owner.
 
-Commit messages: AI-assisted contributions are welcome when you have verified the change (see above). Contributors outside the maintainer identity rules below may use their own email addresses; declare AI help with `Assisted-by:` rather than listing a tool in `Co-authored-by:`. Commits by either maintainer (as author or committer) must use a documented name/email pair and carry no AI attribution trailers; `scripts/check-commit-policy.sh` checks new non-merge commits in the PR range. See [Branch names and commit identity](#branch-names-and-commit-identity). Only the [maintainers](MAINTAINERS.md) hold maintenance roles and permissions; external contributions do not grant or offer those roles. The merge queue merges each pull request with a merge commit and keeps its commits as they are, so remove an AI `Co-authored-by` line before you push ([AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai)); your authorship stays.
+Commit messages: AI-assisted contributions are welcome when you have verified the change (see above). Contributors outside the maintainer identity rules below may use their own email addresses; declare AI help with `Assisted-by:` rather than listing a tool in `Co-authored-by:`. Commits by either maintainer (as author or committer) must use a documented name/email pair and carry no AI attribution trailers; the `commits / Commit policy` check (the shared reusable workflow `.github/workflows/commit-policy.yml` of [pacocartones/.github](https://github.com/pacocartones/.github), called from this repository's `.github/workflows/commit-policy.yml`) checks new non-merge commits in the PR range. See [Branch names and commit identity](#branch-names-and-commit-identity). Only the [maintainers](MAINTAINERS.md) hold maintenance roles and permissions; external contributions do not grant or offer those roles. The merge queue merges each pull request with a merge commit and keeps its commits as they are, so remove an AI `Co-authored-by` line before you push ([AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai)); your authorship stays.
 
 ## Review
 
@@ -244,7 +244,7 @@ The five required checks on `main` (the `main merge gate` ruleset) are:
 
 - `Dataset integrity`
 - `Windows tests`
-- `commit policy`
+- `commits / Commit policy`
 - `Lighthouse accessibility and performance` (on pull requests it checks accessibility and SEO; performance runs on `main` and nightly)
 - `Analyze (javascript-typescript)` (CodeQL)
 
@@ -371,7 +371,9 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
   login `LeonMAG` and account ID `261010486`; the numeric noreply uses GitHub's
   [documented format](https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-email-preferences/setting-your-commit-email-address).
   The bare `LeonMAG@users.noreply.github.com` address is not admitted without evidence.
-  The repository mailbox guard allows Leon's exact historical address only in the policy, its tests
+  The repository mailbox guard allows Leon's exact historical address only in the commit-policy
+  workflow (`.github/workflows/commit-policy.yml`, which passes both pairs to the shared reusable
+  workflow of [pacocartones/.github](https://github.com/pacocartones/.github)), the mailbox test
   and this document/generated page; contributor records remain login-only.
   These are name/email **pairs**: mixing one maintainer's name with the other's address fails.
   Both author and committer are checked. Recognized account aliases, tool names and internal
@@ -380,3 +382,8 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
   exceptions do not bypass it. Other contributors keep their own identity and attribution choices.
   Git metadata checks enforce consistency, not authentication or authorization: the role roster is
   [GOVERNANCE.md](GOVERNANCE.md), and a human maintainer still reviews every merge.
+- **Where these rules are checked:** the `commits / Commit policy` check runs the shared reusable
+  workflow `.github/workflows/commit-policy.yml` of [pacocartones/.github](https://github.com/pacocartones/.github)
+  (pinned by full sha in this repository's `.github/workflows/commit-policy.yml`), the same branch,
+  identity and attribution rules as the other pacocartones repositories; it also checks the title of
+  a pull request opened by the maintainer account (a Conventional Commits header).

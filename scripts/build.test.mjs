@@ -629,8 +629,8 @@ test('tracked files reject personal mailboxes except the verified maintainer pol
   // Contributor records remain login-only; this is not a general email exemption.
   const historicalEmail = 'leonaniagomez@gmail.com';
   const policyFiles = new Set([
-    'CONTRIBUTING.md', 'site/contributing/index.html', 'scripts/check-commit-policy.sh',
-    'scripts/check-commit-policy.test.mjs', 'scripts/build.test.mjs',
+    'CONTRIBUTING.md', 'site/contributing/index.html', '.github/workflows/commit-policy.yml',
+    'scripts/build.test.mjs',
   ]);
   const personal = /[\w.+-]+@(?:gmail|googlemail|hotmail|outlook|live|yahoo|icloud|proton(?:mail)?|pm)\.[a-z.]+/gi;
   const unexpected = (rel, text) => [...text.matchAll(personal)].some(([email]) =>
