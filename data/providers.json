@@ -201,7 +201,7 @@
       "best_for": "Router access to many open-weight providers under one key",
       "modalities": ["text", "image", "audio", "embeddings"],
       "models_free": null,
-      "models_url": "https://huggingface.co/inference/models",
+      "models_url": "https://huggingface.co/models?inference_provider=all",
       "expires": null,
       "docs_url": "https://huggingface.co/docs/inference-providers/en/pricing",
       "phone_required": null,
