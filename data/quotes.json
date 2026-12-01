@@ -635,7 +635,7 @@
    "kind": "sentence",
    "text": "No AI Training on Your Data: We do not use your prompts, training data, or API inputs to train or improve our AI models without your explicit opt-in.",
    "source_url": "https://fireworks.ai/privacy-policy",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "abe7586d38f3e1474f906d6ba8b3e833f0c8816bb776800f8009747a7d52174a"
@@ -657,7 +657,7 @@
     "plan": 0
    },
    "source_url": "https://fireworks.ai/privacy-policy",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "abe7586d38f3e1474f906d6ba8b3e833f0c8816bb776800f8009747a7d52174a"
@@ -669,7 +669,7 @@
    "field": "card_required",
    "text": "Adding a payment method is required to continue service after credit depletion",
    "source_url": "https://docs.fireworks.ai/faq-new/billing-pricing/what-happens-when-i-finish-my-1-dollar-credit",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "304d36025e9bd9210f82b0fa2956a045c6ec8001916e0d32afcc1e9c94aeac77"
@@ -693,7 +693,7 @@
    "field": "openai_compatible",
    "text": "Fireworks provides an OpenAI compatible endpoint.",
    "source_url": "https://docs.fireworks.ai/getting-started/quickstart",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "cbfdbf2ddedc594965e6bf41d5c4775c06efce0d6e35cc0176844c226782f889"
@@ -727,7 +727,7 @@
    "kind": "sentence",
    "text": "Consistent with our Terms of Service, and unless otherwise agreed in writing or required to provide the Services, we do not use your inputs or outputs to train AI21’s foundational or generally available AI models.",
    "source_url": "https://www.ai21.com/terms-policies/privacy-policy/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "9ef422aee409e1aa63a2d4ae16a3e265bd4a572aa864ba909b9f7aea3988bf3f"
@@ -738,7 +738,7 @@
    "kind": "note_passage",
    "text": "Privacy Policy",
    "source_url": "https://www.ai21.com/terms-policies/privacy-policy/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "9ef422aee409e1aa63a2d4ae16a3e265bd4a572aa864ba909b9f7aea3988bf3f"
@@ -749,7 +749,7 @@
    "kind": "note_passage",
    "text": "for example, for individual-developer accounts",
    "source_url": "https://www.ai21.com/terms-policies/privacy-policy/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "9ef422aee409e1aa63a2d4ae16a3e265bd4a572aa864ba909b9f7aea3988bf3f"
@@ -760,7 +760,7 @@
    "kind": "note_passage",
    "text": "that processing is governed by our agreement with the customer",
    "source_url": "https://www.ai21.com/terms-policies/privacy-policy/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "9ef422aee409e1aa63a2d4ae16a3e265bd4a572aa864ba909b9f7aea3988bf3f"
@@ -782,7 +782,7 @@
     "plan": 0
    },
    "source_url": "https://www.ai21.com/terms-policies/privacy-policy/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "9ef422aee409e1aa63a2d4ae16a3e265bd4a572aa864ba909b9f7aea3988bf3f"
@@ -794,7 +794,7 @@
    "field": "card_required",
    "text": "Free Trial $10 credits for 7 days. No credit card needed",
    "source_url": "https://www.ai21.com/pricing/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "9004ddfee7fd8ebcb5401b5bf85bb33131278bda55cf8d3f157fbcb91dc15c0f"
@@ -806,7 +806,7 @@
    "field": "commercial_ok",
    "text": "FOR YOUR INTERNAL EVALUATION ONLY",
    "source_url": "https://www.ai21.com/terms-policies/terms-of-use/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "60b28d1b6c511e254b3d8082da71e3f707ebdfb7c3a263e66182b5cb137a161c"
@@ -818,10 +818,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "Your access may be subject to usage parameters, entitlements, quotas, rate limits, or other scope limitations communicated by AI21 or set out in your Account, Documentation, or any applicable Separate Agreement, and you will not exceed or circumvent such limitations.",
    "source_url": "https://www.ai21.com/terms-policies/terms-of-use/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "60b28d1b6c511e254b3d8082da71e3f707ebdfb7c3a263e66182b5cb137a161c"
   },
   {
    "id": "nlpcloud.sentence",
@@ -3591,10 +3591,10 @@
    "kind": "sentence",
    "text": "Our free Subscription Plans are provided in part in exchange for the inclusion of Customer Content in the Data Licensing Program.",
    "source_url": "https://www.experientiallabs.ai/privacy",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "5ae20df66107fb465a42d171b1c2bfe28d5880675cce720219933b258205e1c1"
+   "page_sha256": "74e53bb4af8958e455aed5282edc60adacd49ba27ba7f4eea3b06624520836d7"
   },
   {
    "id": "experiential-labs.card_required.sentence",
@@ -3602,8 +3602,8 @@
    "kind": "field_sentence",
    "field": "card_required",
    "text": "Free and promotional models need a verified card.",
-   "source_url": "https://platform.experientiallabs.ai/docs/billing",
-   "read_on": "2026-11-26",
+   "source_url": "https://docs.experientiallabs.ai/kb/credits-and-billing",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "c562e64a29d0644aec83795f84bcedc004e73434303282dd75b1508c255f230e"
@@ -3615,10 +3615,10 @@
    "field": "commercial_ok",
    "text": "The Services are primarily intended for business, commercial, and professional use, but we do not prohibit individuals from using the Services for personal, non-commercial purposes.",
    "source_url": "https://www.experientiallabs.ai/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "d9155c02f1dedaecf56c84a90f3bd8dfe678f27853f3b67702dd2f7a498ad4c7"
+   "page_sha256": "92f6530adb3c09606324141c928095944b66ca0621bc2a4468f462a8b6021bd9"
   },
   {
    "id": "experiential-labs.openai_compatible.sentence",
@@ -3627,10 +3627,34 @@
    "field": "openai_compatible",
    "text": "OpenAI-compatible with streaming",
    "source_url": "https://www.experientiallabs.ai/pricing",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "e31860eb3dc8beaa71cc9b9214e29be3393e367d82df70faafc03fe3b644a9ad"
+   "page_sha256": "cb27e2978c43f20a9da017827065497eec27a417336e836765121813a92aefaa"
+  },
+  {
+   "id": "experiential-labs.limit_circumvention_forbidden.sentence",
+   "slug": "experiential-labs",
+   "kind": "field_sentence",
+   "field": "limit_circumvention_forbidden",
+   "text": "circumvent or interfere with any safety measures, access controls, usage or rate limits, security controls, or other technical restrictions applicable to the Services or any Model or Model provider",
+   "source_url": "https://www.experientiallabs.ai/terms",
+   "read_on": "2026-12-01",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "92f6530adb3c09606324141c928095944b66ca0621bc2a4468f462a8b6021bd9"
+  },
+  {
+   "id": "experiential-labs.multi_account_forbidden.sentence",
+   "slug": "experiential-labs",
+   "kind": "field_sentence",
+   "field": "multi_account_forbidden",
+   "text": "You may not share account credentials or API keys with unauthorized persons or use multiple accounts to circumvent usage limits, fees, or enforcement actions.",
+   "source_url": "https://www.experientiallabs.ai/terms",
+   "read_on": "2026-12-01",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "92f6530adb3c09606324141c928095944b66ca0621bc2a4468f462a8b6021bd9"
   },
   {
    "id": "google-cloud-tts.card_required.sentence",
@@ -3639,7 +3663,7 @@
    "field": "card_required",
    "text": "You must enable billing to use Text-to-Speech, and will be automatically charged if your usage exceeds the number of free characters allowed per month.",
    "source_url": "https://cloud.google.com/text-to-speech/pricing",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "8a48287227723817e6b821456539394abfb12a1fe1a6caa267828acec7c01737"
@@ -3651,10 +3675,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "(iii) in a manner intended to avoid incurring Fees (including creating multiple Customer Applications, Accounts, or Projects to simulate or act as a single Customer Application, Account, or Project (respectively)) or to circumvent Service-specific usage limits or quotas;",
    "source_url": "https://cloud.google.com/terms",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "561087dc2ab44081ff85dcad44be97db07169cbde67567574ba6003701a59167"
   },
   {
    "id": "google-cloud-tts.multi_account_forbidden.sentence",
@@ -3663,10 +3687,10 @@
    "field": "multi_account_forbidden",
    "text": "(iii) in a manner intended to avoid incurring Fees (including creating multiple Customer Applications, Accounts, or Projects to simulate or act as a single Customer Application, Account, or Project (respectively)) or to circumvent Service-specific usage limits or quotas;",
    "source_url": "https://cloud.google.com/terms",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "561087dc2ab44081ff85dcad44be97db07169cbde67567574ba6003701a59167"
   },
   {
    "id": "google-cloud-stt.limit_circumvention_forbidden.sentence",
@@ -3675,10 +3699,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "(iii) in a manner intended to avoid incurring Fees (including creating multiple Customer Applications, Accounts, or Projects to simulate or act as a single Customer Application, Account, or Project (respectively)) or to circumvent Service-specific usage limits or quotas;",
    "source_url": "https://cloud.google.com/terms",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "561087dc2ab44081ff85dcad44be97db07169cbde67567574ba6003701a59167"
   },
   {
    "id": "google-cloud-stt.multi_account_forbidden.sentence",
@@ -3687,10 +3711,10 @@
    "field": "multi_account_forbidden",
    "text": "(iii) in a manner intended to avoid incurring Fees (including creating multiple Customer Applications, Accounts, or Projects to simulate or act as a single Customer Application, Account, or Project (respectively)) or to circumvent Service-specific usage limits or quotas;",
    "source_url": "https://cloud.google.com/terms",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "561087dc2ab44081ff85dcad44be97db07169cbde67567574ba6003701a59167"
   },
   {
    "id": "google-cloud-vision.limit_circumvention_forbidden.sentence",
