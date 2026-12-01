@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { clientConfigProviders } from './lib/client-config.mjs';
 import {
-  opencodeConfig, opencodeMeta, opencodeFiles, OPENCODE_SCHEMA, OPENCODE_PACKAGE, OPENCODE_FORMAT_READ,
+  opencodeConfig, opencodeMeta, opencodeFiles, OPENCODE_SCHEMA, OPENCODE_PACKAGE, OPENCODE_FORMAT_READ, OPENCODE_URL_PLACEHOLDERS,
 } from './lib/opencode-config.mjs';
 
 const ccBase = { verified: true, last_verified: '2026-10-01', openai_compatible: true, docs_url: 'https://example.com/docs' };
@@ -84,4 +84,20 @@ test('the real dataset yields one OpenCode provider per eligible provider', () =
   assert.ok(eligible.length > 0);
   const { providers } = opencodeConfig(data);
   assert.deepEqual(Object.keys(providers), eligible.map((p) => `fllmh-${p.slug}`));
+});
+
+test('the Cloudflare {account_id} becomes {env:CLOUDFLARE_ACCOUNT_ID} in opencode.json only', () => {
+  const cf = { ...ccBase, slug: 'cloudflare-workers-ai', name: 'Cloudflare', openai_base_url: 'https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1', env_key: 'CLOUDFLARE_API_TOKEN', models_free: [] };
+  const providers = [...fixture, cf];
+  const out = opencodeConfig({ providers }).providers;
+  assert.equal(out['fllmh-cloudflare-workers-ai'].settings.baseURL, 'https://api.cloudflare.com/client/v4/accounts/{env:CLOUDFLARE_ACCOUNT_ID}/ai/v1');
+  // Another provider's placeholder is not guessed, and the input is not changed.
+  assert.equal(out['fllmh-gamma'].settings.baseURL, 'https://api.gamma.test/accounts/{account_id}/v1');
+  assert.equal(cf.openai_base_url, 'https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1');
+  assert.deepEqual(Object.keys(OPENCODE_URL_PLACEHOLDERS), ['cloudflare-workers-ai']);
+  // The real dataset: the only placeholders left in opencode.json are ones OpenCode substitutes.
+  const data = JSON.parse(readFileSync(new URL('../data/providers.json', import.meta.url), 'utf8'));
+  const real = opencodeConfig(data).providers;
+  assert.match(real['fllmh-cloudflare-workers-ai'].settings.baseURL, /\/accounts\/\{env:CLOUDFLARE_ACCOUNT_ID\}\/ai\/v1$/);
+  for (const [id, p] of Object.entries(real)) assert.doesNotMatch(p.settings.baseURL.replace(/\{(?:env|file):[^}]+\}/g, ''), /[{}]/, id);
 });

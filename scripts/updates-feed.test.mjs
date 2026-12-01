@@ -2,12 +2,13 @@
 // not maintenance commits, and keeps the item identity it always had (the commit URL), on a fixed commit list.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FEED_ITEMS, MAINTENANCE_TYPES, feedCommits, isMaintenanceSubject, updatesRss } from './lib/updates-feed.mjs';
+import { execSync } from 'node:child_process';
+import { FEED_ITEMS, MAINTENANCE_TYPES, UPDATES_GIT_LOG, feedCommits, isMaintenanceSubject, updatesRss } from './lib/updates-feed.mjs';
 
 const SITE = 'https://example.test';
 const REPO = 'https://github.com/example/repo';
 
-// Newest first, as `git log --no-merges --date=short --pretty=format:%h%x1f%ad%x1f%s` gives it.
+// Newest first, as UPDATES_GIT_LOG gives it (the real hashes are full 40-character hashes).
 const FIXTURE = [
   { hash: 'a000001', date: '2026-11-29', subject: 'docs: remove the dated agent plans' },
   { hash: 'a000002', date: '2026-11-29', subject: 'chore(generated): regenerate derived files for 6306e20' },
@@ -74,4 +75,25 @@ test('the feed is deterministic and valid with no item to list', () => {
   const empty = updatesRss(FIXTURE.filter((c) => isMaintenanceSubject(c.subject)), { site: SITE, repo: REPO });
   assert.equal(items(empty).length, 0);
   assert.match(empty, /<\/channel><\/rss>\n$/);
+});
+
+test('a leading [Tag] does not hide the conventional-commit type', () => {
+  // Tagged and untagged maintenance subjects are left out alike.
+  for (const s of ['[Muse] docs: tidy the guide', '[Muse] chore(generated): regenerate', '[Bot] test(mcp): x', '[A b] ci: y', 'docs: tidy the guide']) {
+    assert.equal(isMaintenanceSubject(s), true, s);
+  }
+  // Tagged and untagged changes stay; only one leading `[Tag] ` is stripped.
+  for (const s of ['[Muse] data: add ModelScope', '[Muse] fix(validate): x', 'data: add ModelScope',
+    '[Muse]docs: no space after the tag', '[Muse] [Other] docs: two tags', 'docs [Muse]: x']) {
+    assert.equal(isMaintenanceSubject(s), false, s);
+  }
+  assert.deepEqual(feedCommits([{ hash: 'h1', date: '2026-11-30', subject: '[Muse] docs: x' }, { hash: 'h2', date: '2026-11-30', subject: '[Muse] feat: y' }]).map((c) => c.hash), ['h2']);
+});
+
+test('feed ids use the full commit hash, so an id never changes for the same commit', () => {
+  assert.match(UPDATES_GIT_LOG, /--pretty=format:%H%x1f/);
+  assert.doesNotMatch(UPDATES_GIT_LOG, /%h/);
+  let raw = '';
+  try { raw = execSync(`${UPDATES_GIT_LOG} -n 5`, { cwd: new URL('..', import.meta.url), encoding: 'utf8' }); } catch { return; } // no git: build.mjs skips the feed too
+  for (const line of raw.split('\n').filter(Boolean)) assert.match(line.split('\x1f')[0], /^[0-9a-f]{40}$/);
 });

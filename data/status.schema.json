@@ -42,7 +42,7 @@
       "required": ["last_verified", "oldest_field_check", "freshness", "free_now", "last_change"],
       "properties": {
         "last_verified": { "$ref": "#/$defs/date_or_null", "description": "The day the entry was last verified against the provider's own docs, or null if never." },
-        "oldest_field_check": { "$ref": "#/$defs/date_or_null", "description": "The oldest checked day among the entry's field_checks, or null when it has none." },
+        "oldest_field_check": { "$ref": "#/$defs/date_or_null", "description": "The oldest checked day among the entry's field_checks, or null when it has none. It may be later than last_verified: a single field re-checked after the last full verification." },
         "freshness": { "enum": ["fresh", "due", "stale", "unverified"], "description": "fresh: verified at most sla.due_after_days before generated_at; due: up to sla.stale_after_days; stale: older; unverified: never verified." },
         "free_now": { "type": ["boolean", "null"], "description": "true: verified, and the last probe did not report the free tier gone; false: the last probe reported tier-ended; null: not verified, so not confirmed." },
         "last_change": { "$ref": "#/$defs/date_or_null", "description": "The day of the entry's newest field-level change in the git history (the changes of changes.json, over the whole history, not only its last 12 weeks), or null when none is recorded." }
