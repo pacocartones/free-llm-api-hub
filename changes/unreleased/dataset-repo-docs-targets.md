@@ -12,4 +12,4 @@
   the site. Both run the code `scripts/build.mjs` now calls
   (`scripts/lib/dataset-outputs.mjs`, `scripts/lib/repo-docs-outputs.mjs`), so
   their files are byte for byte the ones the build writes. Every built file is
-  unchanged. `docs/api.md` says how to build and check `dist/dataset/`.
+  unchanged. `docs/api.md` says how to build and check `dist/dataset/` (#1200).
