@@ -26,6 +26,7 @@ import { mineHistoryAndSnapshots, HISTORY_FIELDS } from './lib/history.mjs';
 import { flattenFieldChanges, groupChangesByWeek, changesRss, changesAtom, ATOM_PATH, latestWeek, latestWeekSentence, summaryValue, BEFORE_AFTER_FIELDS, weekTitle, formatValue, beforeAfter, changesApiBody, CHANGES_WINDOW_WEEKS } from './lib/changes.mjs';
 import { monthlyReport, reportMonths, pct, monthSummary, monthBrief } from './lib/state.mjs';
 import { monthEndDate, monthName, monthLabel, shortMonthLabel, humanDate, humanDates, timeHtml } from './lib/dates.mjs';
+import { UPDATES_GIT_LOG } from './lib/updates-feed.mjs';
 import { NOT_STATED, NOT_STATED_HTML } from './lib/not-stated.mjs';
 import { monthlyChangesReport, renderReport, renderGenerated, reportFeedItem } from './lib/monthly-report.mjs';
 import { monthChanges } from './monthly-issues.mjs';
@@ -1692,7 +1693,7 @@ legalPage('terms', 'Terms of Use', `
 const UPDATES_PER_PAGE = 20;
 let commits = [];
 try {
-  const raw = execSync('git log --no-merges --date=short --pretty=format:%h%x1f%ad%x1f%s', { cwd: ROOT, encoding: 'utf8' });
+  const raw = execSync(UPDATES_GIT_LOG, { cwd: ROOT, encoding: 'utf8' });
   commits = raw.split('\n')
     .map((l) => { const [hash, date, subject] = l.split('\x1f'); return { hash, date, subject }; })
     .filter((c) => c.subject && !/\[skip ci\]|refresh freshness badge/i.test(c.subject));
@@ -1714,7 +1715,7 @@ if (commits.length) {
       .map((c) => `<li class="upd"><span class="upd-date">${timeHtml(c.date, escapeAttr)}</span> <a href="${REPO}/commit/${c.hash}" target="_blank" rel="noopener">${escapeAttr(c.subject)}</a></li>`)
       .join('\n');
     const updMain =
-      pageHero({ crumbs: `<a href="${prefix}">Home</a> / Updates`, h1: `Updates`, lede: `Every published change to the dataset and site, newest first. Subscribe via <a href="${prefix}feed.xml">RSS</a>. For field-level changes to the providers themselves, week by week, see <a href="${prefix}changes/">what changed this week</a>.` }) +
+      pageHero({ crumbs: `<a href="${prefix}">Home</a> / Updates`, h1: `Updates`, lede: `Every published change to the dataset and site, newest first. Subscribe via <a href="${prefix}feed.xml">RSS</a> (without maintenance commits). For field-level changes to the providers themselves, week by week, see <a href="${prefix}changes/">what changed this week</a>.` }) +
       `<main id="main"><div class="wrap"><ul class="upd-list">${updItems}</ul>${pagination(page, prefix)}</div></main>`;
     const target = page === 1 ? join(ROOT, 'site/updates.html') : join(ROOT, `site/updates/page/${page}/index.html`);
     if (page > 1) mkdirSync(dirname(target), { recursive: true });
