@@ -2,9 +2,9 @@
 
 - PLaMo API (`plamo`): an ongoing Free plan from Preferred Networks at 0 yen
   per token for PLaMo 3.0 / 3.1 Prime and PLaMo 3.0 Fin Beta, with usage and
-  rate limits (100 requests per minute per key for the Prime family; Fin Beta
-  50 requests per user per 24 hours). The API is mostly compatible with the
-  openai library. The terms limit use to residents of Japan and Japanese
+  rate limits (20 requests per minute per tenant for the Prime family; Fin
+  Beta 50 requests per user per 24 hours). The API is mostly compatible with
+  the openai library. The terms limit use to residents of Japan and Japanese
   corporations, and on the Free plan prompts and outputs are stored and used
   for training. Checked 2026-11-25, agent-assisted (#816).
 - Entrim (`entrim`): a one-time $10 credit for new users of a Slovenian,
