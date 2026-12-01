@@ -17,7 +17,8 @@ export const TITLE_PREFIX = 'Monthly source check';
 const MAX_LINES = 80;
 
 // The routine runs unattended, so the two readers of provider pages read robots.txt as RFC 9309 says, under their own names
-// (--robots=rfc9309). A page they may not request is person_only and does not make a check fail.
+// (--robots=rfc9309). A page they may not request is person_only and does not make a check fail; a page whose robots.txt did not
+// answer or answered 5xx is not requested either, and counts as a page that could not be read.
 export const ROBOTS_RFC9309 = '--robots=rfc9309';
 export const CHECKS = [
   { name: 'Internal links', script: 'scripts/check-links.mjs', args: [] },

@@ -60,10 +60,17 @@ user-agent as the page) under their own name, and a redirect is followed only if
 implementation (`scripts/lib/robots.mjs`). `source-watch` and the unattended monthly routine (which runs `verify-quotes` and
 `check-sources` with `--robots=rfc9309`) follow RFC 9309 under their own names: they pass no page text to a model, so the rules for
 their own user-agent, or for `*`, are what applies. The same scripts run by a person or an agent (`quotes:add` and `reverify` always,
-`verify-quotes` and `check-sources` without the option) are stricter: a `robots.txt` they cannot read cleanly (any answer but a plain-text
-2xx, a 404 or a 410), a group that names an AI assistant's or a generic client's user-agent and disallows the page, or a `Content-Signal`
-with `ai-input=no` for it, means the page is not requested. Either way such a page is `person_only`: what the scripts do not read is read
-by a person ([docs/update-playbook.md](update-playbook.md#person-only-sources)).
+`verify-quotes` and `check-sources` without the option) are stricter: a `robots.txt` that answers 401, 403, 429 or any other 4xx but 404
+and 410, a challenge or an HTML page instead of rules, a group that names an AI assistant's or a generic client's user-agent and disallows
+the page, or a `Content-Signal` with `ai-input=no` for it, means the page is not requested. In either mode, so does a `robots.txt` that
+came and cannot be used (a body too large or with an unsupported encoding, a redirect with no location). Such a page is `person_only`:
+what the scripts do not read is read by a person ([docs/update-playbook.md](update-playbook.md#person-only-sources)).
+
+A `robots.txt` that does not answer (DNS, connection, timeout, any other network error) or answers 5xx, on the page's own site or on a
+site a redirect leads to, means the page is not requested either, in both modes, but it is not `person_only`: each script reports the
+page as one it could not read, with a reason that says `robots.txt` was not read (for example "robots.txt answered HTTP 503"), and tries
+again on its next run. `source-watch` counts it as a fetch error, `verify-quotes` as unreachable, `quotes:add` says it could not read
+the page and writes nothing, `check-sources` counts it as unreachable and fails, and `reverify` writes a fetch error in its dossier.
 
 ## Adding or changing a row: `npm run quotes:add`
 

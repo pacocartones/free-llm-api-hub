@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
-import { collectSources, checkOne, checkSources, formatReport, waybackSnapshot, isDead, USER_AGENT } from './lib/check-sources.mjs';
+import { collectSources, checkOne, checkSources, formatReport, waybackSnapshot, isDead, sourceGate, USER_AGENT } from './lib/check-sources.mjs';
 import { createPublicFetch } from './lib/public-fetch.mjs';
 
 const response = (status, body = '') => new Response(body, { status });
@@ -329,7 +329,7 @@ const sweep = async (robots, robotsMode) => {
 };
 
 test('checkSources: a source robots.txt does not let it request is person_only, not a broken link, and Wayback is not asked', async () => {
-  for (const robots of [{ status: 403 }, { status: 429 }, { status: 503 }, { contentType: 'text/html', body: '<html></html>' }, { body: 'User-agent: claudebot\nDisallow: /\n' }, { body: 'User-agent: *\nContent-Signal: ai-input=no\n' }]) {
+  for (const robots of [{ status: 401 }, { status: 403 }, { status: 429 }, { contentType: 'text/html', body: '<html></html>' }, { body: 'User-agent: claudebot\nDisallow: /\n' }, { body: 'User-agent: *\nContent-Signal: ai-input=no\n' }]) {
     const { results, calls } = await sweep(robots);
     assert.equal(results[0].status, 'person_only', JSON.stringify(robots));
     assert.equal(results[0].ok, false);
@@ -350,10 +350,84 @@ test('checkSources: strict with no option; --robots=rfc9309 reads a 403, a 429 o
     assert.deepEqual([lenient.results[0].ok, lenient.results[0].status], [true, 200], `rfc9309: ${JSON.stringify(robots)}`);
     assert.deepEqual(lenient.calls, ['https://guarded.example/robots.txt', 'https://guarded.example/docs']);
   }
-  const unavailable = await sweep({ status: 503 }, 'rfc9309');
-  assert.equal(unavailable.results[0].status, 'person_only', 'a 5xx means the page is not requested in both modes');
   const own = await sweep({ body: 'User-agent: *\nAllow: /\n\nUser-agent: free-llm-api-hub-source-check\nDisallow: /docs\n' }, 'rfc9309');
   assert.equal(own.results[0].detail, 'robots.txt disallows this path for free-llm-api-hub-source-check');
+});
+
+// robots.txt that does not answer or answers 5xx: the page is not requested, and the source is unreachable (dead), with the Wayback question.
+const timeoutError = () => new DOMException('documentation request exceeded 15000ms deadline', 'TimeoutError');
+const UNREAD = [
+  [{ status: 500 }, 'robots.txt answered HTTP 500'],
+  [{ status: 503 }, 'robots.txt answered HTTP 503'],
+  [timeoutError(), 'robots.txt could not be read (timeout)'],
+  [new Error('getaddrinfo ENOTFOUND guarded.example'), 'robots.txt could not be read (getaddrinfo ENOTFOUND guarded.example)'],
+];
+const unreadSweep = async (robots, robotsMode, { redirect = false } = {}) => {
+  const calls = [];
+  const answer = (r) => { if (r instanceof Error) throw r; return new Response('', { status: r.status }); };
+  const results = await checkSources([entry('https://guarded.example/docs', 'data/providers.json:g')], {
+    fetchImpl: async (url, options = {}) => {
+      calls.push(url);
+      if (redirect) {
+        if (url === 'https://guarded.example/robots.txt') return response(404);
+        if (url === 'https://moved.example/robots.txt') return answer(robots);
+        if (url === 'https://guarded.example/docs') { await options.beforeHop(new URL('https://moved.example/docs')); return response(200); }
+      } else if (url === 'https://guarded.example/robots.txt') return answer(robots);
+      if (url.startsWith('https://archive.org/')) return response(200, '{"archived_snapshots":{"closest":{"available":true,"status":"200","url":"https://web.archive.org/web/2026/https://guarded.example/docs"}}}');
+      throw new Error(`not expected: ${url}`);
+    },
+    sleepImpl: async () => {},
+    ...(robotsMode ? { robotsMode } : {}),
+  });
+  return { results, calls };
+};
+
+test('checkSources: a robots.txt that does not answer or answers 5xx makes the source unreachable, in both modes, with the Wayback question', async () => {
+  for (const mode of [undefined, 'rfc9309']) {
+    for (const [robots, detail] of UNREAD) {
+      for (const redirect of [false, true]) {
+        const what = `${mode || 'strict'} ${detail}${redirect ? ' after a redirect' : ''}`;
+        const { results, calls } = await unreadSweep(robots, mode, { redirect });
+        assert.deepEqual([results[0].ok, results[0].status, results[0].error], [false, 0, detail], what);
+        assert.equal(isDead(results[0]), true, `${what}: dead`);
+        assert.equal(results[0].wayback, 'https://web.archive.org/web/2026/https://guarded.example/docs', `${what}: the Wayback Machine is asked`);
+        assert.ok(!calls.includes(redirect ? 'https://moved.example/docs' : 'https://guarded.example/docs'), `${what}: the page is not requested`);
+        const report = formatReport(results);
+        assert.match(report, /1 dead or unreachable source/, what);
+        assert.doesNotMatch(report, /person_only/, what);
+      }
+    }
+  }
+});
+
+test('isDead and checkOne: an unread robots.txt is never taken for a 2xx, a 404 or a person_only source', async () => {
+  for (const [robots, detail] of UNREAD) {
+    for (const mode of ['strict', 'rfc9309']) {
+      const fetchImpl = async (url) => { if (url.endsWith('/robots.txt')) { if (robots instanceof Error) throw robots; return new Response('', { status: robots.status }); } return response(200); };
+      const result = await checkOne('https://guarded.example/docs', { fetchImpl, robots: sourceGate({ fetchImpl, mode }) });
+      assert.deepEqual(result, { url: 'https://guarded.example/docs', ok: false, status: 0, error: detail }, `${mode} ${detail}`);
+      assert.equal(isDead(result), true);
+    }
+  }
+});
+
+test('checkSources: a robots.txt too large or with an unsupported encoding stays person_only; a 5xx with an unsupported encoding does not', async () => {
+  const failing = (name, status) => Object.assign(new Error(name), { name, status });
+  for (const mode of [undefined, 'rfc9309']) {
+    for (const [error, personOnly] of [[failing('ResponseTooLargeError', 200), true], [failing('UnsupportedContentEncodingError', 200), true], [failing('UnsupportedContentEncodingError', 503), false], [failing('ResponseTooLargeError', 500), false]]) {
+      const calls = [];
+      const results = await checkSources([entry('https://guarded.example/docs')], {
+        fetchImpl: async (url) => { calls.push(url); if (url.endsWith('/robots.txt')) throw error; return response(200, '{"archived_snapshots":{}}'); },
+        sleepImpl: async () => {},
+        ...(mode ? { robotsMode: mode } : {}),
+      });
+      const what = `${mode || 'strict'} ${error.name} ${error.status}`;
+      assert.equal(results[0].status, personOnly ? 'person_only' : 0, what);
+      assert.equal(isDead(results[0]), !personOnly, what);
+      if (!personOnly) assert.equal(results[0].error, `robots.txt answered HTTP ${error.status}`, what);
+      assert.ok(!calls.includes('https://guarded.example/docs'), `${what}: the page is not requested`);
+    }
+  }
 });
 
 test('checkSources: one robots.txt request per origin in a sweep', async () => {

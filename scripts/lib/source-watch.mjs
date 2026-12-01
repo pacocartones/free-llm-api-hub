@@ -10,12 +10,14 @@
 //   missing      a page came, in the recorded language, and the quoted text is no longer in it: a person re-checks the quote;
 //   browser_read the quoted text was not found, but the quote was read in a browser (page_sha256: null) because the page renders it only
 //                with scripts: a plain fetch can never find it, so this job cannot check it. Counted apart, never "missing".
-//   fetch_error  no usable page came (HTTP error, timeout, a page that needs scripts, another language). From a GitHub runner many CDNs
+//   fetch_error  no usable page came (HTTP error, timeout, a page that needs scripts, another language, or robots.txt did not answer or
+//                answered 5xx, so the page was not requested: scripts/lib/robots-gate.mjs). From a GitHub runner many CDNs
 //                answer 403, so a fetch error is a lead, not a verdict: it is only flagged after FLAG_AFTER_RUNS runs in a row
 //                (404 and 410 are flagged at once: the page is gone).
 //   person_only  the page was not requested: robots.txt, read as RFC 9309 says under this job's own name, does not let it read the
 //                page (scripts/lib/robots-gate.mjs). It is neither drift nor clean: it never opens, reopens or closes the issue by
-//                itself, its list is shown in the issue for a person to read in a browser, and the state of earlier runs is kept.
+//                itself, its list is shown in the issue for a person to read in a browser, and the count of earlier runs is kept
+//                apart (state.person_only), so it is not counted as a fetch error of this run.
 //
 // The run-to-run memory (how many runs in a row each URL has failed) lives in a hidden comment of the tracking issue, never in the repo.
 import { verifyEntries } from './quotes-report.mjs';
@@ -95,29 +97,39 @@ export async function judge(entries, pages) {
   });
 }
 
-/** The state hidden in an issue body, or an empty state. */
+const counts = (value) => (value && typeof value === 'object'
+  ? Object.fromEntries(Object.entries(value).filter(([k, v]) => /^https:\/\//.test(k) && Number.isInteger(v) && v > 0))
+  : {});
+
+/**
+ * The state hidden in an issue body, or an empty state. fetch_errors: the URLs that gave a fetch error in the last run, with the runs
+ * in a row. person_only: the URLs that were person_only in the last run and had failed before, with the count kept for them; it is a
+ * memory for the next run, not a fetch error of this one. A body written before person_only existed has only fetch_errors.
+ */
 export function parseState(body) {
   const m = STATE_RE.exec(String(body || ''));
-  if (!m) return { version: 1, fetch_errors: {} };
+  if (!m) return { version: 1, fetch_errors: {}, person_only: {} };
   try {
     const s = JSON.parse(m[1]);
-    const errs = s && typeof s.fetch_errors === 'object' && s.fetch_errors ? s.fetch_errors : {};
-    return { version: 1, fetch_errors: Object.fromEntries(Object.entries(errs).filter(([k, v]) => /^https:\/\//.test(k) && Number.isInteger(v) && v > 0)) };
-  } catch { return { version: 1, fetch_errors: {} }; }
+    return { version: 1, fetch_errors: counts(s?.fetch_errors), person_only: counts(s?.person_only) };
+  } catch { return { version: 1, fetch_errors: {}, person_only: {} }; }
 }
 
 /**
  * The next state and the report of this run. A URL's count grows by one for each run in a row in which it gave a fetch error, and drops
- * out as soon as it is read. A fetch error is flagged when its count reaches FLAG_AFTER_RUNS, or at once for 404/410.
+ * out as soon as it is read. A fetch error is flagged when its count reaches FLAG_AFTER_RUNS, or at once for 404/410. A URL that is
+ * person_only keeps the count it had, under person_only, and goes on from it at its next fetch error.
  */
 export function buildReport(rows, previousState, { ranAt, runUrl = '' } = {}) {
-  const prev = (previousState && previousState.fetch_errors) || {};
+  const prev = { ...((previousState && previousState.person_only) || {}), ...((previousState && previousState.fetch_errors) || {}) };
   const failing = new Map();
   for (const r of rows) if (r.status === 'fetch_error') failing.set(r.source_url, r);
   const fetch_errors = {};
   for (const url of failing.keys()) fetch_errors[url] = (prev[url] || 0) + 1;
-  // A page not requested because of robots.txt says nothing about whether it can be fetched: the count of earlier runs is kept as it was.
-  for (const r of rows) if (r.status === 'person_only' && !failing.has(r.source_url) && prev[r.source_url]) fetch_errors[r.source_url] = prev[r.source_url];
+  // A page not requested because of robots.txt says nothing about whether it can be fetched: the count of earlier runs is kept as it
+  // was, apart from this run's fetch errors, so that nobody reads it as a fetch error of this run.
+  const person_only = {};
+  for (const r of rows) if (r.status === 'person_only' && !failing.has(r.source_url) && prev[r.source_url]) person_only[r.source_url] = prev[r.source_url];
   const out = rows.map((r) => {
     if (r.status !== 'fetch_error') return r;
     const runs = fetch_errors[r.source_url];
@@ -131,7 +143,7 @@ export function buildReport(rows, previousState, { ranAt, runUrl = '' } = {}) {
   // is neither, so plan() leaves the issue as it is.
   const drift = summary.missing > 0 || summary.flagged_fetch_errors > 0;
   const clean = !drift && summary.person_only === 0;
-  return { version: 1, ran_at: ranAt, run_url: runUrl, clean, drift, summary, state: { version: 1, fetch_errors }, results: out };
+  return { version: 1, ran_at: ranAt, run_url: runUrl, clean, drift, summary, state: { version: 1, fetch_errors, person_only }, results: out };
 }
 
 // A Markdown table cell: backslashes first, then pipes, so a value can neither end the cell nor un-escape our escape; line breaks become spaces.
@@ -254,6 +266,7 @@ export function driftSummary(issue) {
       }
     }
   }
+  // Only this run's fetch errors: the counts kept for person_only URLs are not fetch errors of this run.
   const flaggedTwoRuns = Object.values(parseState(body).fetch_errors).filter((n) => n >= FLAG_AFTER_RUNS).length;
   const browserRead = Number(new RegExp(`<summary>(\\d+) quotes? ${BROWSER_READ_LABEL}</summary>`).exec(body)?.[1] || 0);
   return {

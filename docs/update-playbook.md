@@ -129,8 +129,8 @@ The script writes nothing to the repository and is not part of `npm test` or CI,
 | changed | the quoted text is still on the page, but the page text changed (hash differs) | nothing; low priority, listed folded in the issue |
 | missing | the page came, in the recorded language, and the quoted text is no longer in it | re-check the claim and the quote (below) |
 | read in a browser | the quoted text is not in the fetched page, but the quote was recorded from a browser (`page_sha256: null`) because the page renders it only with JavaScript | nothing from this job, which cannot check it; re-check it in a browser when the claim is re-verified |
-| fetch error | HTTP error, timeout, a page that needs scripts, or another language | only flagged after **2 runs in a row** (404/410 at once), because CDNs often block GitHub runners |
-| person only | the page was not requested: its site's `robots.txt` does not let this job read it | a person reads it ([below](#person-only-sources)); it never opens, reopens or closes the issue by itself |
+| fetch error | HTTP error, timeout, a page that needs scripts, another language, or the site's `robots.txt` did not answer or answered 5xx (the page was then not requested) | only flagged after **2 runs in a row** (404/410 at once), because CDNs often block GitHub runners |
+| person only | the page was not requested: its site's `robots.txt` answered, and the answer or a rule in it does not let this job read the page | a person reads it ([below](#person-only-sources)); it never opens, reopens or closes the issue by itself, and it does not count as a fetch error in issue #4 |
 
 A quote recorded from a browser (`page_sha256: null`, for example `ai-horde.commercial_ok.sentence`, whose FAQ answer renders only with JavaScript) can never be found by a plain fetch. It is therefore counted in its own folded group, "read in a browser, not checkable by this job", with its count. It is never counted as missing and does not keep the issue open. A quote with a recorded page hash that is no longer found is still missing.
 
@@ -150,6 +150,8 @@ node scripts/source-watch.mjs --json report.json
 ### Person-only sources
 
 Every script that reads provider pages (`source-watch`, `verify-quotes`, `quotes:add`, `check-sources`, `reverify`) asks the site's `robots.txt` first, once per site and run, under its own name, and does not request a page it may not read. It reports that page as `person_only`, with the rule that applies (for example "robots.txt answered HTTP 403" or "robots.txt has a group that names claudebot and disallows this path"). `person_only` is never a missing quote, a dead link or a fetch error: `check-sources` lists it apart and does not fail or ask the Wayback Machine for it, `verify-quotes` records it in its report, `quotes:add` says why and writes nothing, `reverify` writes a dossier that says the page was not read, and the source watch lists it in its issue. The two modes are described in [docs/quotes.md](quotes.md#robotstxt).
+
+A `robots.txt` that does not answer (DNS, connection, timeout, any other network error) or answers 5xx is not `person_only`: the page is not requested, and each script reports it as a page it could not read, with a reason that says `robots.txt` was not read ("robots.txt answered HTTP 503", "robots.txt could not be read (timeout)"). The source watch counts it as a fetch error (flagged after two runs in a row), `verify-quotes` as unreachable, `quotes:add` says it could not read the page and writes nothing, `check-sources` counts it as unreachable and fails, and `reverify` writes a fetch error. Re-run later, as for any other fetch error.
 
 What a person does with a `person_only` source:
 

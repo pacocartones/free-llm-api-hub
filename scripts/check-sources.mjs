@@ -2,7 +2,8 @@
 // On-demand external source check: provider docs and claim evidence plus external links in docs/sources.md.
 // It writes nothing and is intentionally outside npm test and CI, so a third-party outage never fails a build.
 // It obeys robots.txt (scripts/lib/robots.mjs): strict by default; --robots=rfc9309, which the unattended monthly routine passes, reads it
-// as RFC 9309 says under the script's own name. No other value is accepted. A source it may not request is person_only, never dead.
+// as RFC 9309 says under the script's own name. No other value is accepted. A source it may not request is person_only, never dead;
+// a source whose robots.txt did not answer or answered 5xx was not requested either, and is unreachable (it fails the check).
 
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

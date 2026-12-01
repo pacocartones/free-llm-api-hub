@@ -2,14 +2,23 @@
 // no clock, no environment. scripts/lib/robots-gate.mjs fetches the file and asks this module whether a page may be requested.
 //
 // Two modes, one implementation:
-//   rfc9309  the reader's own product token, as RFC 9309 says: a 2xx file gives its rules (an HTML page gives none), any 4xx gives none,
-//            and a 5xx, a timeout or a network error means the page is not requested. Content-Signal is not a veto here.
+//   rfc9309  the reader's own product token, as RFC 9309 says: a 2xx file gives its rules (an HTML page gives none), any 4xx gives none.
+//            Content-Signal is not a veto here.
 //            Used by source-watch, and by verify-quotes and check-sources only with --robots=rfc9309 (the unattended monthly routine).
-//   strict   the same rules for the reader's own token, and besides: only 404 and 410 mean "no rules"; any other answer that is not a
-//            plain-text 2xx means "unknown", and the page is not requested; a group that NAMES one of VETO_TOKENS and disallows the path
-//            is a veto; a Content-Signal with ai-input=no for the path in the `*` group, the reader's own group or a group of one of
-//            VETO_TOKENS is a veto. Used by quotes:add and reverify always, and by verify-quotes and check-sources by default.
-// A page that may not be requested is "person_only": a person reads it in their own browser.
+//   strict   the same rules for the reader's own token, and besides: only 404 and 410 mean "no rules"; 401, 403, 429, any other 4xx,
+//            a challenge and a 2xx that is an HTML page mean "unknown", and the page is not requested; a group that NAMES one of
+//            VETO_TOKENS and disallows the path is a veto; a Content-Signal with ai-input=no for the path in the `*` group, the
+//            reader's own group or a group of one of VETO_TOKENS is a veto. Used by quotes:add and reverify always, and by
+//            verify-quotes and check-sources by default.
+// A page that may not be requested because of an answer or a rule is "person_only": a person reads it in their own browser. So is a
+// page whose robots.txt answer came and cannot be used (a body too large or with an unsupported Content-Encoding, a 3xx with no
+// location), in either mode.
+// In both modes, a robots.txt that does not answer (DNS, connection, timeout, any other network error, a redirect public-fetch refuses)
+// or answers 5xx means the page is not requested either, but it is not person_only: it is "unread", and each reader reports the page
+// as one it could not read, with a reason that says robots.txt was not read.
+//
+// Patterns are compared piece by piece (patternMatches), never turned into a regular expression, and the parser cuts each line at its
+// first #: the work grows with the size of the file, whatever a third party writes in it.
 
 export const RFC9309 = 'rfc9309';
 export const STRICT = 'strict';
@@ -64,18 +73,21 @@ export function parseRobots(text) {
   const groups = [];
   const looseSignals = [];
   let current = null;
+  let currentAgents = null; // the names of the open group, so a long list of user-agent lines stays linear
   let inAgents = false;
   const body = String(text ?? '').replace(/^﻿/, '');
   for (const raw of body.split(/\r\n|\r|\n/)) {
-    const line = raw.replace(/#.*$/, '').trim();
+    // A comment runs from the first # to the end of the line: cut there (a regular expression would retry at every # of the line).
+    const hash = raw.indexOf('#');
+    const line = (hash < 0 ? raw : raw.slice(0, hash)).trim();
     const colon = line.indexOf(':');
     if (colon <= 0) continue;
     const key = line.slice(0, colon).trim().toLowerCase();
     const value = line.slice(colon + 1).trim();
     if (key === 'user-agent') {
       const token = agentToken(value);
-      if (!inAgents || !current) { current = { agents: [], rules: [], signals: [] }; groups.push(current); inAgents = true; }
-      if (token && !current.agents.includes(token)) current.agents.push(token);
+      if (!inAgents || !current) { current = { agents: [], rules: [], signals: [] }; currentAgents = new Set(); groups.push(current); inAgents = true; }
+      if (token && !currentAgents.has(token)) { currentAgents.add(token); current.agents.push(token); }
       continue;
     }
     if (key === 'allow' || key === 'disallow') {
@@ -108,16 +120,45 @@ const normalize = (s) => String(s)
   .replace(/%[0-9a-fA-F]{2}/g, (m) => m.toUpperCase())
   .replace(/[^\x00-\x7F]/gu, (c) => encodeURIComponent(c));
 
-function patternRegex(pattern) {
+// A `*` of the pattern never crosses a line break of the path (the regular expression `.*` this comparison replaces did not either);
+// non-ASCII line separators are already percent-encoded by normalize.
+const nextBreak = (s, from) => {
+  const n = s.indexOf('\n', from); const r = s.indexOf('\r', from);
+  if (n < 0) return r < 0 ? s.length : r;
+  return r < 0 ? n : Math.min(n, r);
+};
+
+/**
+ * A normalized pattern against a normalized path, piece by piece, with no regular expression built from a third party's text. A final
+ * `$` anchors the end; the rest is split at `*`. The first piece is a prefix of the path, each next piece is found leftmost from where
+ * the previous one ended (the leftmost end leaves the most room for the rest), and with the anchor the last piece is a suffix that does
+ * not overlap what already matched. Each piece is searched once, so the work grows with the length of the path times the number of
+ * pieces, never more.
+ */
+function piecesMatch(pattern, path) {
   const anchored = pattern.endsWith('$');
-  const body = anchored ? pattern.slice(0, -1) : pattern;
-  const source = body.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*');
-  return new RegExp(`^${source}${anchored ? '$' : ''}`);
+  const pieces = (anchored ? pattern.slice(0, -1) : pattern).split('*');
+  const first = pieces[0];
+  if (!path.startsWith(first)) return false;
+  if (pieces.length === 1) return !anchored || path.length === first.length;
+  let pos = first.length;
+  const last = pieces.length - 1;
+  for (let i = 1; i < last; i += 1) {
+    const piece = pieces[i];
+    if (!piece) continue;
+    const at = path.indexOf(piece, pos);
+    if (at < 0 || at > nextBreak(path, pos)) return false;
+    pos = at + piece.length;
+  }
+  const tail = pieces[last];
+  const at = anchored ? path.length - tail.length : path.indexOf(tail, pos);
+  if (at < pos || at > nextBreak(path, pos)) return false;
+  return !anchored || path.endsWith(tail);
 }
 
 /** True when a robots.txt path pattern (with `*` and a final `$`) matches the path and query. */
 export function patternMatches(pattern, path) {
-  return patternRegex(normalize(pattern)).test(normalize(path));
+  return piecesMatch(normalize(pattern), normalize(path));
 }
 
 /**
@@ -140,15 +181,20 @@ const rulesOf = (groups) => groups.flatMap((g) => g.rules);
 const signalSays = (signals, path) => signals.some((s) => s.values['ai-input'] === 'no' && (s.path === null || patternMatches(s.path, path)));
 
 /**
- * What an answer for /robots.txt means. `answer` is { status, contentType, body } for a response, or { error } when none came.
- * @returns {{kind: 'rules', parsed: object} | {kind: 'none', detail: string} | {kind: 'unknown', detail: string}}
+ * What an answer for /robots.txt means. `answer` is { status, contentType, body } for a response, { status, unusable } for a response
+ * whose body could not be used (too large, or an unsupported Content-Encoding), or { error } when none came.
+ * @returns {{kind: 'rules', parsed: object} | {kind: 'none', detail: string} | {kind: 'unknown', detail: string} | {kind: 'unread', detail: string}}
+ *   unknown: an answer came and does not let the reader request the page (person_only); unread: no usable answer came (no answer at
+ *   all, or a 5xx), so the page is not requested and the reader reports it as a page it could not read.
  */
 export function classifyAnswer(answer, mode) {
   if (!MODES.includes(mode)) throw new Error(`unknown robots mode ${JSON.stringify(mode)}`);
   if (!answer || answer.error !== undefined || !Number.isInteger(answer.status)) {
-    return { kind: 'unknown', detail: `robots.txt could not be read (${String(answer?.error ?? 'no answer').slice(0, 60)})` };
+    return { kind: 'unread', detail: `robots.txt could not be read (${String(answer?.error ?? 'no answer').slice(0, 60)})` };
   }
   const { status } = answer;
+  if (status >= 500 && status < 600) return { kind: 'unread', detail: `robots.txt answered HTTP ${status}` };
+  if (typeof answer.unusable === 'string') return { kind: 'unknown', detail: answer.unusable };
   if (status >= 200 && status < 300) {
     const html = /html/i.test(answer.contentType || '') || /^\s*<(!doctype\s+html|html[\s>])/i.test(answer.body || '');
     if (html) return mode === STRICT ? { kind: 'unknown', detail: 'robots.txt is an HTML page' } : { kind: 'none', detail: 'robots.txt is an HTML page (no rules)' };
@@ -161,10 +207,12 @@ export function classifyAnswer(answer, mode) {
 
 /**
  * May a reader whose product token is `token` request `path` (path and query), given the classified answer for its origin?
- * @returns {{allowed: true} | {allowed: false, detail: string}}
+ * @returns {{allowed: true} | {allowed: false, detail: string, unread?: true}} unread: robots.txt was not read, so the page is not
+ *   requested and is reported as a page that could not be read, not as person_only.
  */
 export function verdict(classified, { token, mode, path }) {
   if (!MODES.includes(mode)) throw new Error(`unknown robots mode ${JSON.stringify(mode)}`);
+  if (classified.kind === 'unread') return { allowed: false, unread: true, detail: classified.detail };
   if (classified.kind === 'unknown') return { allowed: false, detail: classified.detail };
   if (classified.kind === 'none') return { allowed: true };
   const { parsed } = classified;

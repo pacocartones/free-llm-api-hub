@@ -9,7 +9,8 @@
 //
 // It only reads and reports: it never edits the data or the register, and exits 0 whatever it finds (a missing quote is for a person).
 // It runs unattended and passes no page text to a model, so it reads robots.txt as RFC 9309 says, under its own name (mode rfc9309 of
-// scripts/lib/robots.mjs): a page robots.txt does not let it request is not requested, and is listed as person_only.
+// scripts/lib/robots.mjs): a page robots.txt does not let it request is not requested, and is listed as person_only. A page whose
+// robots.txt did not answer or answered 5xx is not requested either, and is a fetch error with that reason.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';

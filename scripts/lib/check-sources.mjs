@@ -90,7 +90,8 @@ export const isDead = (result) => !result.ok && !isPersonOnly(result);
 const BODY_ONLY_ERRORS = new Set(['ResponseTooLargeError', 'UnsupportedContentEncodingError']);
 
 /** Check a URL with one bounded GET, once robots.txt lets this script request it. The body is not needed and is cancelled immediately.
- * A page robots.txt does not let it request is not requested: { ok: false, status: 'person_only', detail }. */
+ * A page robots.txt does not let it request is not requested: { ok: false, status: 'person_only', detail }. A page whose robots.txt
+ * did not answer or answered 5xx is not requested either, and is unreachable: { ok: false, status: 0, error: 'robots.txt answered …' }. */
 export async function checkOne(url, {
   fetchImpl = fetchPublicUrl,
   timeoutMs = TIMEOUT_MS,

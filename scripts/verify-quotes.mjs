@@ -11,6 +11,7 @@
 // It only READS and REPORTS: it never changes the data, the notes or the register. An "expired" passage is for a person to decide.
 // It is meant to run from the server, not from a GitHub runner (many sites answer a runner with a 403 from their CDN).
 // A page robots.txt does not let it request is not requested: it is reported as person_only, with the rule, and a person reads it.
+// A page whose robots.txt did not answer or answered 5xx is not requested either: it is unreachable.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

@@ -2,6 +2,8 @@
 // It asks for /robots.txt at most once per origin and run, through public-fetch (same address checks, size limit and time limit) and
 // with the user-agent the reader reads pages with, then decides with scripts/lib/robots.mjs whether a page may be requested. Its
 // beforeHop hook is handed to public-fetch, so a redirect to a disallowed path, or to a host whose robots.txt says no, is not followed.
+// Two errors: RobotsBlockedError (person_only: an answer or a rule does not let the reader request the page) and RobotsUnreadableError
+// (robots.txt did not answer or answered 5xx: the reader reports a page it could not read). The second carries no HTTP status.
 import { fetchPublicUrl, publicHttpsUrlError, UnsafeUrlError } from './public-fetch.mjs';
 import { classifyAnswer, verdict, pathOf, tokenOf, MODES, RFC9309, STRICT, MAX_ROBOTS_BYTES } from './robots.mjs';
 
@@ -23,6 +25,22 @@ export class RobotsBlockedError extends Error {
 export const isRobotsBlocked = (error) => error?.name === 'RobotsBlockedError' && typeof error.detail === 'string';
 
 /**
+ * A page not requested because robots.txt of its origin was not read: no answer came (DNS, connection, timeout, a redirect public-fetch
+ * refuses) or it answered 5xx. The readers handle it as a page they could not read. It carries no `status`, so nobody takes it for
+ * the HTTP status of the page; its message is the reason ("robots.txt answered HTTP 503").
+ */
+export class RobotsUnreadableError extends Error {
+  constructor(url, detail) {
+    super(detail);
+    this.name = 'RobotsUnreadableError';
+    this.url = String(url);
+    this.detail = detail;
+  }
+}
+
+export const isRobotsUnreadable = (error) => error?.name === 'RobotsUnreadableError' && typeof error.detail === 'string';
+
+/**
  * The mode of verify-quotes and check-sources: strict unless the command line says --robots=rfc9309. Nothing else selects a mode: no
  * environment variable, no detection of CI. Any other --robots argument is an error.
  */
@@ -41,7 +59,19 @@ const cancelBody = (body) => {
   try { body?.cancel()?.catch(() => {}); } catch { /* already abandoned */ }
 };
 
-/** Reads /robots.txt of an origin into { status, contentType, body } or { error }. Never throws. */
+// An answer whose body cannot be used: it came, so it is not "no answer" (unless its status is 5xx, which scripts/lib/robots.mjs reads first).
+const UNUSABLE = { ResponseTooLargeError: 'is too large', UnsupportedContentEncodingError: 'has an unsupported Content-Encoding' };
+
+/** What a failed request for /robots.txt was. An abort by the caller's own signal is rethrown: it stays an abort. */
+function failure(e, signal, status) {
+  if (signal?.aborted) throw signal.reason ?? e;
+  const answered = Number.isInteger(status) ? status : (Number.isInteger(e?.status) && e.status > 0 ? e.status : undefined);
+  if (answered !== undefined && UNUSABLE[e?.name]) return { status: answered, unusable: `robots.txt answered HTTP ${answered} with a body that ${UNUSABLE[e.name]}` };
+  return { error: e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 'timeout' : String(e?.message || e) };
+}
+
+/** Reads /robots.txt of an origin into { status, contentType, body }, { status, unusable } or { error }. Throws only on the caller's
+ * own abort. */
 async function readRobots(fetchImpl, origin, userAgent, timeoutMs, signal) {
   let res;
   try {
@@ -52,13 +82,13 @@ async function readRobots(fetchImpl, origin, userAgent, timeoutMs, signal) {
       ...(signal ? { signal } : {}),
     });
   } catch (e) {
-    return { error: e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 'timeout' : String(e?.message || e) };
+    return failure(e, signal);
   }
   const status = res?.status;
   const contentType = (res?.headers && typeof res.headers.get === 'function' && res.headers.get('content-type')) || '';
   if (!(status >= 200 && status < 300)) { cancelBody(res?.body); return { status, contentType, body: '' }; }
   try { return { status, contentType, body: await res.text() }; }
-  catch (e) { return { error: e?.name === 'TimeoutError' || e?.name === 'AbortError' ? 'timeout' : String(e?.message || e) }; }
+  catch (e) { return failure(e, signal, status); }
 }
 
 /**
@@ -72,7 +102,10 @@ export function createRobotsGate({ userAgent, mode, fetchImpl = fetchPublicUrl, 
   const token = tokenOf(userAgent);
   const answers = new Map(); // origin -> Promise<classified answer>
   const classified = (origin) => {
-    if (!answers.has(origin)) answers.set(origin, readRobots(fetchImpl, origin, userAgent, timeoutMs, signal).then((a) => classifyAnswer(a, mode)));
+    if (!answers.has(origin)) {
+      answers.set(origin, readRobots(fetchImpl, origin, userAgent, timeoutMs, signal)
+        .then((a) => classifyAnswer(a, mode), (e) => { answers.delete(origin); throw e; }));
+    }
     return answers.get(origin);
   };
   // An address public-fetch would refuse is refused here with the same error, before any robots.txt is asked for.
@@ -84,14 +117,17 @@ export function createRobotsGate({ userAgent, mode, fetchImpl = fetchPublicUrl, 
   };
   const beforeHop = async (url) => {
     const v = await check(url);
-    if (!v.allowed) throw new RobotsBlockedError(url instanceof URL ? url.href : url, v.detail);
+    if (v.allowed) return;
+    const href = url instanceof URL ? url.href : url;
+    throw v.unread ? new RobotsUnreadableError(href, v.detail) : new RobotsBlockedError(href, v.detail);
   };
   return {
     mode,
     token,
     check,
     beforeHop,
-    /** Checks the page, then requests it with the hook, so every redirect hop is checked too. Rejects with RobotsBlockedError. */
+    /** Checks the page, then requests it with the hook, so every redirect hop is checked too. Rejects with RobotsBlockedError, or
+     * with RobotsUnreadableError when robots.txt was not read. */
     async fetch(url, options = {}) {
       await beforeHop(url);
       return fetchImpl(url, { ...options, beforeHop });
