@@ -1,8 +1,8 @@
 # Monthly changes reports
 
-One file per month, `YYYY-MM.md`, holds the reviewed prose of the "Free LLM API changes — <Month YYYY>" report. The
+One file per month, `YYYY-MM.md`, holds the prose of the "Free LLM API changes — <Month YYYY>" report. The
 build (`scripts/lib/monthly-report.mjs`) puts it on `/state/YYYY-MM/`, above the computed sections, and adds an item to
-`changes.xml` and `changes.atom`. A month without a file still gets its generated sections; the file adds the parts a maintainer signs off.
+`changes.xml` and `changes.atom`. A month without a file still gets its generated sections; the file adds the written parts.
 
 Merging the file publishes the report at the next deploy, so merge it once the month has ended (on or after the 1st of
 the next month), after re-reading the figures on a local build.
