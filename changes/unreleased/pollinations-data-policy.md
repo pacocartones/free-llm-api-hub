@@ -1,6 +1,6 @@
 ### Added
 
-- Pollinations.ai (`pollinations`): prompt data policy recorded (#744).
+- Pollinations.ai (`pollinations`): prompt data policy recorded (#1103, issue #744).
   Its privacy policy says prompts and outputs are not used to train or
   fine-tune models without explicit opt-in, and are processed transiently,
   with generated response caches typically kept up to 30 days. The
