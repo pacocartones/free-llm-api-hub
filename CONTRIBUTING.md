@@ -224,7 +224,7 @@ Maintainers can draw new tasks from the [#7](https://github.com/pacocartones/fre
 
 ## Using AI
 
-AI-assisted contributions are welcome. Please read [AI_POLICY.md](AI_POLICY.md): understand and test your change, check facts at their source, and own what you submit. If you used AI, say so with an `Assisted-by: <tool>/<model>` line in the pull request description or as a commit trailer ([AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai)); it never counts against you. We also maintain this project with AI agents under human oversight; [AI_POLICY.md](AI_POLICY.md#how-we-work) says how changes are checked and reviewed ([how this project is maintained](README.md#how-this-project-is-maintained)).
+AI-assisted contributions are welcome. Please read [AI_POLICY.md](AI_POLICY.md): understand and test your change, check facts at their source, and own what you submit. If you used AI, say so with an `Assisted-by: <tool>/<model>` line in the pull request description or as a commit trailer ([AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai)); it never counts against you. We also maintain this project with AI agents under the direction of the maintainers; [AI_POLICY.md](AI_POLICY.md#how-we-work) says how changes are checked and reviewed ([how this project is maintained](README.md#how-this-project-is-maintained)).
 
 Replies in this repository's issues, pull requests and discussions are prepared by an AI agent working under the direction of the maintainers.
 
@@ -379,4 +379,4 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
   Both maintainers are subject to the same AI-attribution rule; fork and automation branch-name
   exceptions do not bypass it. Other contributors keep their own identity and attribution choices.
   Git metadata checks enforce consistency, not authentication or authorization: the role roster is
-  [GOVERNANCE.md](GOVERNANCE.md), and a human maintainer still reviews every merge.
+  [GOVERNANCE.md](GOVERNANCE.md).
