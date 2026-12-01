@@ -11,8 +11,8 @@ import { NOT_STATED, NOT_STATED_HTML } from './not-stated.mjs';
 import { triStateHtml } from './compare.mjs';
 import { expiryHtml } from './expiry.mjs';
 import { fieldCheck } from './field-checks.mjs';
-import { publishedSpeed, speedFigure, SPEED_METRICS } from './published-speed.mjs';
 import { LIMIT_UNITS, limitNumbers, limitsForModel, perModelLimits } from './free-limits.mjs';
+import { publishedSpeed, speedFigure, SPEED_METRICS } from './published-speed.mjs';
 import { FLAG_DEFS, flagHtml } from './flags.mjs';
 
 // The shared flag component (lib/flags.mjs) around the page's own words: the shape, then the words, with the
