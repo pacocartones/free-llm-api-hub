@@ -1215,10 +1215,10 @@
    "kind": "sentence",
    "text": "The gateway layer does not retain prompts, outputs, or sensitive data, and user data is deleted immediately after a request completes.",
    "source_url": "https://vercel.com/i/secure-ai-gateway",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "6d757d421a8b3ef7f2ffd37245f3939a527beec02005a31f6b0a1a5f4024b2de"
+   "page_sha256": "2e5b338d12d3bc0c790dc57827c1289198266398aa26d783ae3f63acca8c705e"
   },
   {
    "id": "vercel-ai-gateway.card_required.sentence",
@@ -1227,7 +1227,7 @@
    "field": "card_required",
    "text": "To use free AI Gateway Credits, add a valid payment method to your team.",
    "source_url": "https://vercel.com/docs/ai-gateway/getting-started",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "e0360a9bc57ad575f439d176a04f6bc05c6123a05a581751538690e512fd27f7"
@@ -1237,24 +1237,24 @@
    "slug": "vercel-ai-gateway",
    "kind": "field_sentence",
    "field": "limit_circumvention_forbidden",
-   "text": "Circumvent Vercel’s Fair Use Guidelines, rate limits, or security measures, including by using automation to interact with Vercel’s website, create multiple accounts, extract data, submit requests or queries, or search requests;",
+   "text": "Circumvent Vercel’s Fair Use Guidelines , rate limits, or security measures, including by using automation to interact with Vercel’s website, create multiple accounts, extract data, submit requests or queries, or search requests;",
    "source_url": "https://vercel.com/legal/acceptable-use-policy",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "a3d6b8ea3c5cd75a52e9fc5e5932fb5acdd9e8f612afd5ed4406ea3197475a59"
   },
   {
    "id": "vercel-ai-gateway.multi_account_forbidden.sentence",
    "slug": "vercel-ai-gateway",
    "kind": "field_sentence",
    "field": "multi_account_forbidden",
-   "text": "Circumvent Vercel’s Fair Use Guidelines, rate limits, or security measures, including by using automation to interact with Vercel’s website, create multiple accounts, extract data, submit requests or queries, or search requests;",
+   "text": "Circumvent Vercel’s Fair Use Guidelines , rate limits, or security measures, including by using automation to interact with Vercel’s website, create multiple accounts, extract data, submit requests or queries, or search requests;",
    "source_url": "https://vercel.com/legal/acceptable-use-policy",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "a3d6b8ea3c5cd75a52e9fc5e5932fb5acdd9e8f612afd5ed4406ea3197475a59"
   },
   {
    "id": "vercel-ai-gateway.openai_compatible.sentence",
@@ -1262,8 +1262,8 @@
    "kind": "field_sentence",
    "field": "openai_compatible",
    "text": "AI Gateway provides OpenAI Chat Completions API endpoints, letting you use multiple AI providers through a familiar interface.",
-   "source_url": "https://vercel.com/docs/ai-gateway/openai-compat",
-   "read_on": "2026-11-27",
+   "source_url": "https://vercel.com/docs/ai-gateway/sdks-and-apis/openai-chat-completions",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "ecd3c892152998a7b42351f0573f00202c5a7cc2e668aede2add7450926bcb5f"
@@ -2270,7 +2270,7 @@
    "kind": "sentence",
    "text": "(iii) to train, improve, and otherwise further develop the Service (such as by training the artificial intelligence models we use).",
    "source_url": "https://www.voyageai.com/tos",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "b2c68787c0c9d72ef8a21301f2e6ace4a4d8286cb5dc8faee4125dbebb685553"
@@ -2281,7 +2281,7 @@
    "kind": "note_passage",
    "text": "If you opt out, any credits or tokens for free usage of the Service may be automatically void (as determined by Voyage AI in its sole discretion).",
    "source_url": "https://www.voyageai.com/tos",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "b2c68787c0c9d72ef8a21301f2e6ace4a4d8286cb5dc8faee4125dbebb685553"
@@ -2293,10 +2293,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "You shall not access or use the Service in a way intended to avoid incurring fees or exceeding usage limits or quotas.",
    "source_url": "https://www.voyageai.com/tos",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "b2c68787c0c9d72ef8a21301f2e6ace4a4d8286cb5dc8faee4125dbebb685553"
   },
   {
    "id": "contextual-ai.commercial_ok.sentence",
@@ -2574,7 +2574,7 @@
    "kind": "sentence",
    "text": "may be used for service provision and improvement, as well as for research and development of artificial intelligence technologies (including training)",
    "source_url": "https://www.upstage.ai/terms-of-service",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "c65d5a4023f4655c2bde4e5274c6d92f39f9c016871dd032ba27dc9e9f641f3d"
@@ -2586,10 +2586,10 @@
    "field": "card_required",
    "text": "No login or credit card is required for basic testing.",
    "source_url": "https://console.upstage.ai/docs/resources/faq.md",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "30ef1e01fbb425bf47e64c0c4823bc99ed3a0502b0350b330aa0bb365b5d8641"
+   "page_sha256": "f3cf92866154b9cfcbf0c63cdf94c71fa1f17381ffddaeb3febd7f7340b81822"
   },
   {
    "id": "upstage.openai_compatible.sentence",
@@ -2597,11 +2597,11 @@
    "kind": "field_sentence",
    "field": "openai_compatible",
    "text": "Solar is compatible with the OpenAI API.",
-   "source_url": "https://console.upstage.ai/docs/capabilities/chat",
-   "read_on": "2026-11-27",
+   "source_url": "https://console.upstage.ai/docs/capabilities/generate/chat",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "84075631ebc785813041b7dd2f200fa8c8e13bd0635a61917044943f662b25d9"
+   "page_sha256": "5e54aa09794cfc370b05e36f9b9c88e0f2d964551152a49d80524964f4ae02a7"
   },
   {
    "id": "veryfi.sentence",
@@ -2609,7 +2609,7 @@
    "kind": "sentence",
    "text": "To deliver and continually improve this service, we may use data you submit, which can include personal data contained in your documents, to train, validate, and improve our proprietary machine learning models.",
    "source_url": "https://www.veryfi.com/privacy/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "9f56ce536cfe568f0414491ff53d5d4201c9f093d6633ed73cb73509288281ca"
@@ -2621,7 +2621,7 @@
    "field": "card_required",
    "text": "Yes. Start with a free 14-day trial. After that, up to 100 documents a month, free. No credit card required.",
    "source_url": "https://www.veryfi.com/pricing/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "8c1823842993dbf89809e385dac8eb4fb7daf7b6f38ca2291464d754af354ddd"
@@ -2667,7 +2667,7 @@
    "kind": "sentence",
    "text": "We will not use such User Content or Input to train and improve our Services or to develop new products and services.",
    "source_url": "https://smallest.ai/terms-of-service",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "38b46496e61c07b4be1e75771589e6d50204858cceaf9930571743272db7b9d6"
@@ -2678,7 +2678,7 @@
    "kind": "note_passage",
    "text": "free or trial versions",
    "source_url": "https://smallest.ai/terms-of-service",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "38b46496e61c07b4be1e75771589e6d50204858cceaf9930571743272db7b9d6"
@@ -2690,7 +2690,7 @@
    "field": "commercial_ok",
    "text": "Use the Services, or any portion thereof, for any commercial purpose or for the benefit of any third party or in any manner not permitted by these Terms",
    "source_url": "https://smallest.ai/terms-of-service",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "38b46496e61c07b4be1e75771589e6d50204858cceaf9930571743272db7b9d6"
@@ -2806,7 +2806,7 @@
    "kind": "sentence",
    "text": "The Applicant hereby perpetually grants, on a royalty-free basis, the Company the right to use such Input and the Intellectual Property Rights relating thereto for the purpose of providing the Services, developing and training the Company's Artificial Intelligence models",
    "source_url": "https://opentyphoon.ai/tac",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "bd294bf5437a25ebb49ff3016ef56cfb12cdf642834476da65a8309f20ff23cd"
@@ -2817,7 +2817,7 @@
    "kind": "note_passage",
    "text": "developing and training the Company's Artificial Intelligence models",
    "source_url": "https://opentyphoon.ai/tac",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "bd294bf5437a25ebb49ff3016ef56cfb12cdf642834476da65a8309f20ff23cd"
@@ -2828,7 +2828,7 @@
    "kind": "note_passage",
    "text": "Yes, we are collecting usage data from the Typhoon API. We use this data to improve the model and the API.",
    "source_url": "https://docs.opentyphoon.ai/en/faq/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "6c6f959b0156ecf8549b8846d173a7d43be68908a894c2cc5df061b541f6be4a"
@@ -2840,10 +2840,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "interfere with or disrupt the Services including circumvent any rate limits or restrictions or bypass any protective measures or safety mitigations the Company puts on the Services;",
    "source_url": "https://opentyphoon.ai/tac",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "bd294bf5437a25ebb49ff3016ef56cfb12cdf642834476da65a8309f20ff23cd"
   },
   {
    "id": "typhoon.openai_compatible.sentence",
@@ -2852,7 +2852,7 @@
    "field": "openai_compatible",
    "text": "The API is compatible with OpenAI’s API format, making it easy to integrate if you’re already familiar with OpenAI.",
    "source_url": "https://docs.opentyphoon.ai/en/quickstart/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "9a397ea3530b0ac8a78c49f21a4cedae6a32110c4b80dd7742eba3a354d8f059"
