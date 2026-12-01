@@ -33,6 +33,7 @@ import { staleClaimErrors } from './lib/stale-claims-data.mjs';
 import { redirectErrors } from './lib/redirects.mjs';
 import { selectComparePairs } from './lib/compare-pairs.mjs';
 import { publishableClientConfigs } from './lib/client-config.mjs';
+import { readFragments, uncitedEntries } from './lib/changelog-fragments.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FILE = process.argv[2] ? resolve(process.argv[2]) : join(ROOT, 'data/providers.json');
@@ -449,4 +450,7 @@ if (errors.length) {
   process.exit(1);
 }
 
+// RELEASING.md rule 5, as a warning only: a contributor knows the pull request number only after opening it.
+const uncitedFragments = readFragments(ROOT).flatMap((f) => uncitedEntries(f.name, f.text));
+if (uncitedFragments.length) console.warn(`⚠ changelog entries in changes/unreleased/ with no #NNN (add the pull request number before release):\n${uncitedFragments.map((e) => `  - ${e}`).join('\n')}`);
 console.log(`✓ valid — ${data.providers.length} providers (dataset v${data.version}) + ${programCount} credit programs.`);

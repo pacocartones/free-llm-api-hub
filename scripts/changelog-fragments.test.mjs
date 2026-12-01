@@ -2,10 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
-import { collectFragments, fragmentErrors, readFragments, uncitedEntries, FRAGMENT_DIR } from './lib/changelog-fragments.mjs';
+import { collectFragments, fragmentErrors, issueOnlyEntries, mergedPullRequests, readFragments, uncitedEntries, FRAGMENT_DIR } from './lib/changelog-fragments.mjs';
 import { prepareRelease, collectOnly, semverGreater } from './release-prepare.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -117,4 +118,54 @@ test('changelog:collect moves fragments under Unreleased without a release', () 
   const dir = tree();
   assert.deepEqual(collectOnly(dir), ['some-fix.md']);
   assert.match(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8'), /## \[Unreleased\]\n\n### Changed and fixed\n\n- Existing entry \(#1\)\.\n- A fix \(#9\)\.\n\n## \[1\.0\.0\]/);
+});
+
+test('loose text under a ### heading is an error naming the file and its first words', () => {
+  const loose = /x\.md: section "### Added" has text that is neither an entry \("- "\) nor an indented continuation of one: "This paragraph is not an entry\.…"/;
+  assert.match(fragmentErrors('x.md', '### Added\n\nThis paragraph is not an entry.\n\n- A (#1).\n').join('\n'), loose, 'before the entries');
+  assert.match(fragmentErrors('x.md', '### Added\n\n- A (#1).\n\nThis paragraph is not an entry.\n\n- B (#2).\n').join('\n'), loose, 'between entries');
+  assert.match(fragmentErrors('x.md', '### Added\n\n- A (#1).\n\nThis paragraph is not an entry.\n').join('\n'), loose, 'after the entries');
+  assert.match(fragmentErrors('x.md', '### Added\n\n- A (#1).\nThis paragraph is not an entry.\n').join('\n'), loose, 'a line right after an entry that is not indented');
+  assert.match(fragmentErrors('x.md', '### Added\n\n  This paragraph is not an entry.\n- A (#1).\n').join('\n'), loose, 'an indented line before the first entry');
+  assert.equal(fragmentErrors('x.md', '### Added\n\n- A (#1).\n\nOne paragraph\nover two lines.\n').length, 1, 'one error per paragraph');
+  assert.match(fragmentErrors('two.md', '### Added\n\n- A (#1).\n\n### Removed\n\n- B (#2).\n\nTrailing words here.\n').join('\n'), /two\.md: section "### Removed" has text[^\n]*"Trailing words here\.…"/);
+});
+
+test('wrapped entries are not loose text', () => {
+  assert.deepEqual(fragmentErrors('x.md', '### Changed and fixed\n\n- A long entry that wraps\n  onto a second line (#1).\n- Another one\n    indented further,\n  and back (#2). Thanks @someone.\n\n- After a blank line\n  still wrapped (#3).\n'), []);
+});
+
+test('issueOnlyEntries lists the entries none of whose numbers is a merged pull request', () => {
+  const prs = new Set([10, 20]);
+  const text = '### Changed and fixed\n\n- Cites the pull request (#10).\n- Cites an issue and the pull request (#5, #20).\n- Cites only an issue (#5).\n- Cites two issues\n  across lines (#6, #7).\n- Cites nothing.\n';
+  assert.deepEqual(issueOnlyEntries('x.md', text, prs), ['x.md: Cites only an issue (#5).… (#5)', 'x.md: Cites two issues across lines (#6, #7).… (#6, #7)']);
+  assert.deepEqual(issueOnlyEntries('x.md', text, null), [], 'no history, no warning');
+});
+
+function gitFixture() {
+  const cwd = makeTmpDir('changelog-prs-');
+  const git = (...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8', env: { ...process.env,
+    GIT_AUTHOR_NAME: 'Fixture', GIT_AUTHOR_EMAIL: 'fixture@example.com', GIT_COMMITTER_NAME: 'Fixture', GIT_COMMITTER_EMAIL: 'fixture@example.com' } }).trim();
+  git('init', '-q', '-b', 'main');
+  git('commit', '-q', '--allow-empty', '-m', 'baseline');
+  git('commit', '-q', '--allow-empty', '-m', 'Squashed change (#12)');
+  git('commit', '-q', '--allow-empty', '-m', 'Mentions (#13) in the middle of the subject');
+  git('switch', '-q', '-c', 'side');
+  git('commit', '-q', '--allow-empty', '-m', 'Side commit (#99)');
+  git('switch', '-q', 'main');
+  git('merge', '-q', '--no-ff', 'side', '-m', 'Merge pull request #14 from someone/side');
+  return { cwd, git };
+}
+
+test('mergedPullRequests reads the first-parent history: merge commits and a final (#N), nothing else', () => {
+  const { cwd } = gitFixture();
+  assert.deepEqual([...mergedPullRequests(cwd)].sort((a, b) => a - b), [12, 14]);
+});
+
+test('mergedPullRequests is null with no git repository or a shallow clone', () => {
+  assert.equal(mergedPullRequests(makeTmpDir('changelog-no-git-')), null);
+  const { cwd } = gitFixture();
+  const shallow = join(makeTmpDir('changelog-shallow-'), 'clone');
+  execFileSync('git', ['clone', '-q', '--depth', '1', `file://${cwd}`, shallow]);
+  assert.equal(mergedPullRequests(shallow), null);
 });
