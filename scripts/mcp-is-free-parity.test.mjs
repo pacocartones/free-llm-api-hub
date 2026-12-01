@@ -5,11 +5,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { answerFirst } from './lib/provider-faq.mjs';
+import { answerFirst } from './lib/answer-first.mjs';
 import { toApiV1Provider } from './lib/api-v1.mjs';
 import { normalizeDataset } from '../packages/mcp/src/data.js';
 import { isFree, limitFigures as mcpLimitFigures, shortDate as mcpShortDate } from '../packages/mcp/src/tools.js';
-import { limitFigures } from './lib/provider-meta.mjs';
+import { limitFigures } from './lib/provider-meta-data.mjs';
 import { humanDate as shortDate } from './lib/dates.mjs';
 
 const raw = JSON.parse(readFileSync(new URL('../data/providers.json', import.meta.url), 'utf8'));
