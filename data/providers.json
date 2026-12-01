@@ -1010,6 +1010,7 @@
       "best_for": "High-accuracy STT + TTS on a $100 no-card credit",
       "modalities": ["audio"],
       "models_free": null,
+      "models_url": "https://docs.speechmatics.com/speech-to-text/models",
       "expires": "1 year",
       "docs_url": "https://www.speechmatics.com/pricing",
       "phone_required": null,
