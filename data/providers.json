@@ -315,6 +315,7 @@
       "best_for": "EU-hosted, no-account access to open models",
       "modalities": ["text", "image", "audio"],
       "models_free": ["Olala-v1.0-mini-7A1B", "Olala-v1.0-summarise", "Olala-v1.0-translate", "Qwen3Guard-Gen-8B", "Qwen3Guard-Gen-0.6B", "stable-diffusion-xl-base-v10", "nvr-tts-de-de", "nvr-tts-es-es", "nvr-tts-it-it", "nvr-tts-en-us"],
+      "models_url": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/",
       "expires": null,
       "docs_url": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/",
       "phone_required": false,
