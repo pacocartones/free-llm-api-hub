@@ -435,7 +435,7 @@
    "kind": "sentence",
    "text": "不会将您的业务数据用于任何大模型的预训练、微调或其他商业用途",
    "source_url": "https://docs.siliconflow.cn/docs/legals/privacy-policy",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "cn",
    "method": "html-text-v1: page requested with Accept-Language cn, tags removed, character references decoded, white space collapsed",
    "page_sha256": "2b1f6094bc6b9be389829567109f290c41ed0f0504bbc3a385e4ff9e908486e1"
@@ -447,10 +447,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "绕开我们可能用于阻止或限制访问服务的措施，包括但不限于阻止或限制使用或复制任何内容或限制使用服务或其任何部分的功能；",
    "source_url": "https://docs.siliconflow.cn/docs/legals/terms-of-service",
-   "read_on": "2026-11-26",
-   "lang": "zh",
-   "method": "html-text-v1: page requested with Accept-Language zh, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "read_on": "2026-12-01",
+   "lang": "cn",
+   "method": "html-text-v1: page requested with Accept-Language cn, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "cb9795931df758f72610560ef531b4f43bb47767e87400991ad2e731309db2ee"
   },
   {
    "id": "siliconflow.multi_account_forbidden.sentence",
@@ -459,10 +459,10 @@
    "field": "multi_account_forbidden",
    "text": "同一用户（“同一用户“认定以手机号为准，下同）仅能创建一个个人账户。",
    "source_url": "https://docs.siliconflow.cn/docs/legals/terms-of-service",
-   "read_on": "2026-11-26",
-   "lang": "zh",
-   "method": "html-text-v1: page requested with Accept-Language zh, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "read_on": "2026-12-01",
+   "lang": "cn",
+   "method": "html-text-v1: page requested with Accept-Language cn, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "cb9795931df758f72610560ef531b4f43bb47767e87400991ad2e731309db2ee"
   },
   {
    "id": "siliconflow.openai_compatible.sentence",
@@ -471,7 +471,7 @@
    "field": "openai_compatible",
    "text": "兼容 OpenAI、Anthropic 对话协议，无缝接入各类工具",
    "source_url": "https://docs.siliconflow.cn/docs/userguide/introduction",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "cn",
    "method": "html-text-v1: page requested with Accept-Language cn, tags removed, character references decoded, white space collapsed",
    "page_sha256": "7ca0139dc1985204ba477e22fe5a70161b502ddfd192545edcfc5b5cf8ada4bb"
@@ -483,7 +483,7 @@
    "field": "phone_required",
    "text": "您需要向我们提供的必要信息包括：您的手机号码、验证码。",
    "source_url": "https://docs.siliconflow.cn/docs/legals/privacy-policy",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "cn",
    "method": "html-text-v1: page requested with Accept-Language cn, tags removed, character references decoded, white space collapsed",
    "page_sha256": "2b1f6094bc6b9be389829567109f290c41ed0f0504bbc3a385e4ff9e908486e1"
@@ -3100,10 +3100,10 @@
    "field": "commercial_ok",
    "text": "Our free APIs are intended for proof-of-concept (POC) development and are rate-limited (10 requests per minute). They are not designed for production workloads.",
    "source_url": "https://docs.sea-lion.ai/overview/readme/faq",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "993d45e41dd1e3e07feff0c6db63c5acbe99fdc80e8e93650e90daba68999ae7"
+   "page_sha256": "27a1baa6a1d1063584ef7a9796c9c3e638369724df1529f4eb340b49fcd48daf"
   },
   {
    "id": "sea-lion.limit_circumvention_forbidden.sentence",
@@ -3112,10 +3112,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "Only 1 API key is allowed to be created per user.",
    "source_url": "https://docs.sea-lion.ai/guides/inferencing/api",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "c4f80db0899fef175ba70acbe0786941925baf145e9581a63a263baac68639ec"
   },
   {
    "id": "sea-lion.openai_compatible.sentence",
@@ -3124,7 +3124,7 @@
    "field": "openai_compatible",
    "text": "SEA-LION's API endpoints for chat are compatible with OpenAI's API and libraries.",
    "source_url": "https://raw.githubusercontent.com/aisingapore/sealion/main/guides/inferencing/api.md",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "589fcda4f905b18389f1d9200ed3dc197bab6bbe8c3bd616c69774f434e4bce5"
@@ -3264,7 +3264,7 @@
    "kind": "sentence",
    "text": "Deleted chats are removed from active systems within 30 days, subject to legal holds (duration of legal proceedings plus 1 year).",
    "source_url": "https://publicai.co/tc",
-   "read_on": "2026-11-28",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "382f2ce203424666795e5672e832a9bdc076cb3ea62bf100f79538f4de700902"
@@ -3276,10 +3276,10 @@
    "field": "openai_compatible",
    "text": "The Public AI Gateway provides a unified, OpenAI-compatible API for open-source models from multiple inference partners.",
    "source_url": "https://platform.publicai.co/models",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "808293cf00a3a9775ddb61f88e6a79ca454a44147ea6529c372431c194d63829"
+   "page_sha256": "72fd38717a340f2de8bb3a4e3cad0fe08cc023dfc77e352584f151d5eea53b1f"
   },
   {
    "id": "stability-ai.sentence",
@@ -3287,7 +3287,7 @@
    "kind": "sentence",
    "text": "As described in our Privacy Policy , we may use Content to improve and develop our Services (but you can opt-out to prevent us from using your Inputs and Outputs to train our models, learn more ), comply with applicable law, enforce our terms and policies, and to keep our Services safe.",
    "source_url": "https://stability.ai/terms-of-service",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "a41f4b6a2cb03d0bbc1d950b712cc6624329460356ede6b07ef40e87af372564"
@@ -3299,7 +3299,7 @@
    "field": "commercial_ok",
    "text": "Can I use the API outputs for commercial purposes? Yes, as long as the output doesn’t violate anyone’s copyright.",
    "source_url": "https://docs.stability.ai/faq",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "27111e3b30e1b741e61defa6ae5d1d3c6c2ef63324b09603e76548d505b7c67a"
