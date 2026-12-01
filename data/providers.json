@@ -541,6 +541,7 @@
       "best_for": "EU-hosted open models with 1M free tokens",
       "modalities": ["text", "audio"],
       "models_free": ["llama-3.3-70b-instruct", "qwen3-235b-a22b-instruct-2507", "mistral-small-3.2-24b-instruct-2506", "gpt-oss-120b", "gemma-4-26b-a4b-it", "qwen3-coder-30b-a3b-instruct"],
+      "models_url": "https://www.scaleway.com/en/docs/generative-apis/reference-content/supported-models/",
       "expires": null,
       "docs_url": "https://www.scaleway.com/en/pricing/model-as-a-service/",
       "phone_required": false,
