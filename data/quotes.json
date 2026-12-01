@@ -3322,7 +3322,7 @@
    "field": "limit_circumvention_forbidden",
    "text": "利用者は利用量上限を超えて本サービスを利用することはできません。",
    "source_url": "https://plamo.preferredai.jp/info/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "ja",
    "method": "html-text-v1: page requested with Accept-Language ja, tags removed, character references decoded, white space collapsed",
    "page_sha256": null
@@ -3334,7 +3334,7 @@
    "field": "multi_account_forbidden",
    "text": "一人の利用者にて複数人分の利用登録を行う行為",
    "source_url": "https://plamo.preferredai.jp/info/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "ja",
    "method": "html-text-v1: page requested with Accept-Language ja, tags removed, character references decoded, white space collapsed",
    "page_sha256": null
