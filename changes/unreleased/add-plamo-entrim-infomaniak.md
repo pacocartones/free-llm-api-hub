@@ -6,7 +6,8 @@
   Beta 50 requests per user per 24 hours). The API is mostly compatible with
   the openai library. The terms limit use to residents of Japan and Japanese
   corporations, and on the Free plan prompts and outputs are stored and used
-  for training. Checked 2026-11-25, agent-assisted (#816).
+  for training. Checked 2026-11-25, and its limits again on 2026-12-01,
+  agent-assisted (#816, #1203).
 - Entrim (`entrim`): a one-time $10 credit for new users of a Slovenian,
   OpenAI-compatible open-model API, claimed after a temporary $1 card
   authorization hold. The credit expires 14 days after it is granted unless
