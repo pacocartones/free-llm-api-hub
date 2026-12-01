@@ -3052,10 +3052,10 @@
    "field": "card_required",
    "text": "Free registration — no credit card required",
    "source_url": "https://docs.meganova.ai/tiers/tier-1",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "c7245a89e713743024aec41a3538d844d49d57667aa422dcb4d72d7607efd588"
+   "page_sha256": "dcaedcfcefba36d2dc3e82cabb9c502213b8a0597e3f33bf20cc160a4ccfb820"
   },
   {
    "id": "meganova.limit_circumvention_forbidden.sentence",
@@ -3064,10 +3064,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "This includes but is not limited to: abuse of rate limits, creating multiple accounts to circumvent restrictions, or using our services for prohibited activities.",
    "source_url": "https://docs.meganova.ai/faq/getting-started",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "35eb86cf903546d570f3583df8c8e4062b2178372d2028023fd956e1147a4f69"
   },
   {
    "id": "meganova.multi_account_forbidden.sentence",
@@ -3076,10 +3076,10 @@
    "field": "multi_account_forbidden",
    "text": "This includes but is not limited to: abuse of rate limits, creating multiple accounts to circumvent restrictions, or using our services for prohibited activities.",
    "source_url": "https://docs.meganova.ai/faq/getting-started",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "35eb86cf903546d570f3583df8c8e4062b2178372d2028023fd956e1147a4f69"
   },
   {
    "id": "meganova.openai_compatible.sentence",
@@ -3088,7 +3088,7 @@
    "field": "openai_compatible",
    "text": "Yes. MegaNova is OpenAI-compatible, so you can use it with Chub AI, Pygmalion WebUI, or any frontend that supports custom API endpoints.",
    "source_url": "https://docs.meganova.ai/faq/api-technical-specifications",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "299ed5589cac99cedd36ebdc5cbc6ee357403c76ec0cee93c1ce811792bc469e"
@@ -3182,7 +3182,7 @@
    "kind": "sentence",
    "text": "All data is deleted immediately after processing.",
    "source_url": "https://www.lemonfox.ai/",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "20d8ef3c44004d6b95c71982b6bb1e3ee6e15dc41d0db38e5f19c8bbdf71dc13"
@@ -3194,7 +3194,7 @@
    "field": "openai_compatible",
    "text": "Our OpenAI compatible API makes it easy to switch.",
    "source_url": "https://www.lemonfox.ai/apis/speech-to-text",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "40478f541d44f4d95c552d87750c0a781736f7e0b92ee9ba600ae0a75fb16512"
@@ -3217,7 +3217,7 @@
    "kind": "sentence",
    "text": "You also grant Liquid AI and its affiliates a worldwide, non-exclusive, royalty-free license to use Your Content to develop and improve Liquid AI’s models, products, and services, including through training, fine-tuning, evaluation, and testing.",
    "source_url": "https://www.liquid.ai/terms-conditions",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "014c19a7a35d979e41a99390e8d0d0939f434742fd1396fcedfb7295e229aa14"
@@ -3229,7 +3229,7 @@
    "field": "commercial_ok",
    "text": "Subject to your compliance with these Terms, you may access and use the Services for your internal business purposes and to develop, evaluate, and operate applications that use the Services.",
    "source_url": "https://www.liquid.ai/terms-conditions",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "014c19a7a35d979e41a99390e8d0d0939f434742fd1396fcedfb7295e229aa14"
@@ -3241,10 +3241,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "circumvent rate limits, quotas, metering, billing, spending controls, or access restrictions;",
    "source_url": "https://www.liquid.ai/terms-conditions",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "014c19a7a35d979e41a99390e8d0d0939f434742fd1396fcedfb7295e229aa14"
   },
   {
    "id": "liquid-ai.openai_compatible.sentence",
@@ -3253,7 +3253,7 @@
    "field": "openai_compatible",
    "text": "The API speaks OpenAI’s protocol, so the official OpenAI SDKs work with a new base URL.",
    "source_url": "https://docs.liquid.ai/api/overview",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "567e264be4616a1ebc34cb01b6f2ef414f2b3daad41119b523c56a5a3d79552f"
@@ -3310,10 +3310,10 @@
    "kind": "sentence",
    "text": "On the Free plan, input and output are stored and used for training in every feature.",
    "source_url": "https://docs.plamo.preferredai.jp/en/pricing",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "ca7a4d50a6eb144d0a0e125b0d7791ba7ff755b7365d0d5047b78b9d017a850f"
+   "page_sha256": "83e488a41191a02798c40c8e347825b120e82576b214bca5333231fc23ac3bd6"
   },
   {
    "id": "plamo.limit_circumvention_forbidden.sentence",
@@ -3346,7 +3346,7 @@
    "field": "openai_compatible",
    "text": "The PLaMo API provides a mostly compatible environment with the openai library.",
    "source_url": "https://docs.plamo.preferredai.jp/en/getting-started",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "65c25c7cf5da989eb817b55cb8284e0c9dc0d8d0eb7f994b8ab6c8ea9c9c41c7"
@@ -3416,7 +3416,7 @@
    "kind": "sentence",
    "text": "Your queries are neither recorded nor used to train models or improve our services.",
    "source_url": "https://www.infomaniak.com/en/hosting/ai-services",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "3862774fa7327cede659b450d922ed202006d069097a4b761cad90d0064eaa1a"
@@ -3428,7 +3428,7 @@
    "field": "card_required",
    "text": "A credit card is required to start using the API.",
    "source_url": "https://www.infomaniak.com/en/support/faq/2845/getting-started-guide-ai-services-sovereign-ai-services",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "004bed3f277ec284ba876a06693d751832af4bcdd5b37e773af7e98d6268f594"
@@ -3440,7 +3440,7 @@
    "field": "commercial_ok",
    "text": "Yes, AI Services can be integrated into your apps, which you are free to monetise.",
    "source_url": "https://www.infomaniak.com/en/hosting/ai-services",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "3862774fa7327cede659b450d922ed202006d069097a4b761cad90d0064eaa1a"
@@ -3452,7 +3452,7 @@
    "field": "openai_compatible",
    "text": "Access the best open source AI models via OpenAI-compatible APIs, while keeping your sensitive data in Europe.",
    "source_url": "https://www.infomaniak.com/en/hosting/ai-services",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "3862774fa7327cede659b450d922ed202006d069097a4b761cad90d0064eaa1a"
