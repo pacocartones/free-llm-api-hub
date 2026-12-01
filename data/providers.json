@@ -229,6 +229,7 @@
       "best_for": "Permanently-free open models, no trial clock",
       "modalities": ["text", "embeddings"],
       "models_free": ["tencent/Hunyuan-MT-7B", "XingChenAGI/Xing4.0-29B", "BAAI/bge-m3", "BAAI/bge-large-en-v1.5"],
+      "models_url": "https://www.siliconflow.cn/models",
       "expires": null,
       "docs_url": "https://docs.siliconflow.cn/docs/userguide/faqs/rate-limit-and-upgradation",
       "phone_required": true,
