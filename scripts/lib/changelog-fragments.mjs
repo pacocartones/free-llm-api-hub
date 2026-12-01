@@ -53,6 +53,15 @@ export function fragmentErrors(name, text) {
   return errors;
 }
 
+/**
+ * RELEASING.md rule 5: every entry cites its pull request. Returns "<file>: <first words>…" for each entry of one
+ * fragment with no #<number>, split the way the release rehearsal does (an entry starts at a line beginning with "- ").
+ */
+export function uncitedEntries(name, text) {
+  return text.split(/\n(?=- )/).filter((b) => b.startsWith('- ')).filter((b) => !/#\d+/.test(b))
+    .map((b) => `${name}: ${b.slice(2).trim().split(/\s+/).slice(0, 8).join(' ')}…`);
+}
+
 /** The fragments on disk, sorted by name: [{ name, text }]. */
 export function readFragments(root) {
   const dir = join(root, FRAGMENT_DIR);

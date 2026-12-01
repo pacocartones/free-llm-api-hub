@@ -134,7 +134,7 @@ only what confirms.
 
 ## Recently shipped
 
-- ✅ `models_free` with an automated live refresh (`scripts/fetch-models.mjs`); the providers that publish a `/models` list carry it in `models_free` (OpenRouter, Pollinations, NVIDIA NIM, ModelScope, Ollama Cloud, plus the key-gated Groq/Cerebras/SambaNova/Scaleway when keys are set).
+- ✅ `models_free` with an automated live refresh (`scripts/fetch-models.mjs`); the providers that publish a `/models` list carry it in `models_free` (OpenRouter, Pollinations, NVIDIA NIM, ModelScope, plus the key-gated Groq/Cerebras/SambaNova/Scaleway when keys are set). Ollama Cloud carried one too; it is now in [`data/not-free.json`](../data/not-free.json).
 - ✅ Searchable [free model index](https://freellmapihub.com/models/) (`/models/`).
 - ✅ Data-generated [SEO guides & collections](https://freellmapihub.com/guides-and-collections/) with editorial top picks + `FAQPage` structured data.
 - ✅ Credit programs split into two standalone pages (startups / students & research).

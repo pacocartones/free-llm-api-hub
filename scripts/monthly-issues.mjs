@@ -123,7 +123,7 @@ export function changesIssue({ month, added, removed, fieldChanges }, { current 
     '_Opened automatically on the 1st of each month by `monthly-issues.yml`; it lists our own data and URLs only. A maintainer closes it when the reports have been handled._',
     '',
   );
-  return { title: changesTitle(month), labels: ['data', 'help wanted', 'tracker'], body: out.join('\n') };
+  return { title: changesTitle(month), type: 'Data', labels: ['help wanted', 'tracker'], body: out.join('\n') };
 }
 
 /** Non-text providers (no `text` modality), the share, and how many more fit under the cap. */
@@ -181,21 +181,28 @@ export function candidatesIssue(month, providers) {
     '_Opened automatically on the 1st of each month by `monthly-issues.yml`. A maintainer closes it at the end of the month; proposals that were not handled can be repeated in the next one._',
     '',
   ].join('\n');
-  return { title: candidatesTitle(month), labels: ['data', 'help wanted', 'tracker'], body };
+  return { title: candidatesTitle(month), type: 'Data', labels: ['help wanted', 'tracker'], body };
 }
 
-/** Opens the issue unless one with the same title exists in any state. Returns the existing or new issue number. */
-export function publishIssue({ title, labels, body }, runGh) {
+/**
+ * Opens the issue unless one with the same title exists in any state. Returns the existing or new issue number.
+ * `gh issue create` cannot set an issue type, so the issue is created through the REST API with `type` and the labels
+ * that stay. GitHub drops `type` silently when the token has no push access: that only prints a warning.
+ */
+export function publishIssue({ title, type, labels, body }, runGh, warn = console.warn) {
   const found = JSON.parse(runGh(['issue', 'list', '--repo', REPO, '--state', 'all', '--limit', '100', '--search', `in:title "${title}"`, '--json', 'number,title,state']));
   if (!Array.isArray(found)) throw new Error('Unexpected issue list response');
   const same = found.find((i) => i && i.title === title);
   if (same) return { created: false, number: same.number };
-  const args = ['issue', 'create', '--repo', REPO, '--title', title, '--body-file', '-'];
-  for (const l of labels) args.push('--label', l);
-  const url = runGh(args, body).trim();
-  const m = url.match(/\/issues\/(\d+)\s*$/);
-  if (!m) throw new Error('Issue create returned no issue URL');
-  return { created: true, number: Number(m[1]) };
+  const args = ['api', '-X', 'POST', `repos/${REPO}/issues`, '-f', `title=${title}`, '-F', 'body=@-'];
+  if (type) args.push('-f', `type=${type}`);
+  for (const l of labels) args.push('-f', `labels[]=${l}`);
+  let created;
+  try { created = JSON.parse(runGh(args, body)); } catch { created = null; }
+  if (!created || !Number.isInteger(created.number)) throw new Error('Issue create returned no issue number');
+  const got = created.type && created.type.name;
+  if (type && got !== type) warn(`Warning: issue #${created.number} (${title}) was opened without the type ${type}${got ? ` (it has ${got})` : ''}; the token may not be allowed to set issue types.`);
+  return { created: true, number: created.number };
 }
 
 /** Both issues for a run on `now`: changes of the month before, candidates for the current month. */
@@ -224,7 +231,7 @@ function main() {
   const sourceSha = execFileSync('git', ['rev-parse', 'HEAD'], { ...PROCESS_OPTIONS, cwd: ROOT }).trim();
   const issues = monthlyIssues({ now: new Date(), providers, historyBySlug, monthEnd, sourceSha });
   if (!args.includes('--publish')) {
-    for (const i of issues) process.stdout.write(`# ${i.title}\nLabels: ${i.labels.join(', ')}\n\n${i.body}\n`);
+    for (const i of issues) process.stdout.write(`# ${i.title}\nType: ${i.type}\nLabels: ${i.labels.join(', ')}\n\n${i.body}\n`);
     return;
   }
   const runGh = (ghArgs, input) => execFileSync('gh', ghArgs, { ...PROCESS_OPTIONS, input });
