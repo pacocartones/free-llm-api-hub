@@ -5,4 +5,4 @@
 ### Changed and fixed
 
 - Free GPU compute: Google Colab gains its 12-hour free-runtime sentence and Hugging Face ZeroGPU its per-tier daily quota (2 minutes unauthenticated, 5 with a free account, 40 with PRO) (#1001).
-- docs/self-hosting-on-free-compute.md: rewritten against the re-read pages, pointing to the Free GPU compute data; stale July figures from the retired free-gpu-cloud-credits project (Lightning 15 monthly credits, SageMaker Studio Lab sign-ups, Azure default GPU quota of 0, card claims no page states) removed (#1001).
+- docs/self-hosting-on-free-compute.md: rewritten against the re-read pages, pointing to the Free GPU compute data; stale July figures from an earlier project (Lightning 15 monthly credits, SageMaker Studio Lab sign-ups, Azure default GPU quota of 0, card claims no page states) removed (#1001).
