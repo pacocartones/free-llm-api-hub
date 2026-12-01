@@ -822,6 +822,7 @@
       "best_for": "Fast image models with a $2 no-card credit",
       "modalities": ["image"],
       "models_free": null,
+      "models_url": "https://runware.ai/docs/models",
       "expires": null,
       "docs_url": "https://runware.ai/pricing",
       "phone_required": null,
