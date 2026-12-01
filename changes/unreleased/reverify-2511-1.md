@@ -7,9 +7,6 @@
 - Aion Labs: `limit_circumvention_forbidden` is now `true`. Its terms list
   trying to "bypass our security, limits or billing" among the uses not
   allowed (#1198).
-- Bytez: the free plan's credit amount is no longer stated on its billing
-  docs or pricing page, so "$1" is removed from `free_tier`; the credits still
-  refresh every 4 weeks (#1198).
 - Baseten: the Model APIs rate limits are now described as account defaults
   that a model, service tier or organization configuration can change; the
   figures are unchanged (#1198).
