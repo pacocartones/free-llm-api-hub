@@ -6,4 +6,4 @@
   `/contributors/` page was pinned by the bot's first build and dropped by its
   second (after `git add -A` staged it), which failed the idempotence check on
   every push to main since #953 and held back the site deploy.
-  `scripts/regen-idempotence.test.mjs` pins it (#926).
+  `scripts/regen-idempotence.test.mjs` pins it (#1032, issue #926).

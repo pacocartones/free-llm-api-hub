@@ -8,4 +8,4 @@
   past the live `/build.json`; `web-watch.yml` checks the live site every six
   hours or runs the parity crawl by hand; `smoke-live.mjs` takes `--origin`.
   With `WEB_HOST` = `cloudflare`, `pages.yml` no longer verifies or announces
-  the Pages copy. See docs/architecture.md, "Hosting cutover".
+  the Pages copy. See docs/architecture.md, "Hosting cutover" (#1051).

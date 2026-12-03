@@ -2,9 +2,9 @@
 
 An [MCP](https://modelcontextprotocol.io) server over the free-llm-api-hub dataset. An MCP client (Claude Desktop, an IDE agent, any MCP host) can use it to search free-tier and trial-credit LLM API providers, read one entry, check how fresh each entry is, ask "Is <provider> free?", and get a ready-to-paste OpenAI-client config.
 
-> **Publication is maintainer-gated.** This package is configured for public npm distribution;
-> that alone does not establish that a version exists on npm or in the MCP Registry.
-> Use a checkout until a maintainer announces a published version. See the
+> **Published on npm.** Version 0.2.1 is on npm as `free-llm-api-hub-mcp`
+> (`npx -y free-llm-api-hub-mcp@0.2.1`, see [With npx](#with-npx)) and is listed in the
+> MCP Registry as `io.github.pacocartones/free-llm-api-hub`. Releases stay maintainer-gated; see the
 > [release setup](https://github.com/pacocartones/free-llm-api-hub/blob/main/docs/mcp-release.md)
 > for external ownership, OIDC and review prerequisites.
 
@@ -105,7 +105,7 @@ Claude Desktop (`claude_desktop_config.json`), from a local checkout:
 }
 ```
 
-Once published, replace `command`/`args` with `"command": "npx", "args": ["-y", "free-llm-api-hub-mcp@0.2.1"]` (see [With npx](#with-npx)). To pin local files, add `"env": { "FLAH_DATA": "/absolute/path/to/providers.json", "FLAH_CLIENTS": "/absolute/path/to/openai-clients.json", "FLAH_STATUS": "/absolute/path/to/status.json" }`.
+To use the published package, replace `command`/`args` with `"command": "npx", "args": ["-y", "free-llm-api-hub-mcp@0.2.1"]` (see [With npx](#with-npx)). To pin local files, add `"env": { "FLAH_DATA": "/absolute/path/to/providers.json", "FLAH_CLIENTS": "/absolute/path/to/openai-clients.json", "FLAH_STATUS": "/absolute/path/to/status.json" }`.
 
 Any other MCP host that launches stdio servers takes the same three things: the command (`node`), the arguments (the path to `src/index.js`, optionally `--data <path>`, `--clients <path>` and `--status <path>`), and optionally the `FLAH_DATA` / `FLAH_CLIENTS` / `FLAH_STATUS` environment variables.
 

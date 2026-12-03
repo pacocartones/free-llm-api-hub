@@ -1,7 +1,7 @@
 // merge-train.mjs — the pure decisions of the merge manager (scripts/merge-train.mjs, .github/workflows/merge-train.yml).
 //
-// Nothing here touches the network, git or the clock: every function takes plain data and returns plain data, so the
-// whole state machine is unit-tested (scripts/merge-train.test.mjs). The design is in docs/maintenance/merge-train.md.
+// Nothing here touches the network, git or the clock: every function takes plain data and returns plain data (the one
+// async helper, mergeTrainMembers, only calls the functions it is given), so the whole state machine is unit-tested (scripts/merge-train.test.mjs). The design is in docs/maintenance/merge-train.md.
 //
 // Vocabulary:
 //   candidate  an open pull request a maintainer approved with the `merge-train` label, green and mergeable
@@ -13,6 +13,9 @@ import { isGeneratedOutput } from '../generated-targets.mjs';
 
 export const LABEL = 'merge-train';
 export const NEEDS_COORDINATOR = 'needs-coordinator';
+// Set by a person when a pull request waits on something outside it; never merged, never touched. Not in LABELS: the
+// manager does not create or remove it.
+export const BLOCKED = 'blocked';
 export const SOLO = 'merge-train-solo';
 export const TRAIN_LABEL = 'merge-train-run';
 export const TRAIN_PREFIX = 'ci/merge-train-';
@@ -103,10 +106,11 @@ export function lastLabeler(events = [], label = LABEL) {
 /**
  * What to do with one labelled pull request. `pr`:
  *   number, isDraft, isFork, mergeable ('MERGEABLE'|'CONFLICTING'|'UNKNOWN'), labels [names], unresolvedThreads,
+ *   moreThreads (the snapshot did not read every review thread: treated as unresolved),
  *   checks (checksState), labeledBy (login|null), upToDate (head contains main: true|false|null when unknown),
  *   touchesWorkflows (bool), inTrain (member of the train in flight)
  * Returns { action, reason } with action one of:
- *   skip      parked already, or a member of the train in flight: nothing to do
+ *   skip      parked already, labelled `blocked`, or a member of the train in flight: nothing to do
  *   wait      draft, mergeability being computed, checks running
  *   revoke    the label was not added by an allowed maintainer: remove it
  *   park      needs a human (conflict outside the auto-resolvable files, red on an up-to-date head, review threads…)
@@ -117,6 +121,8 @@ export function lastLabeler(events = [], label = LABEL) {
 export function classifyPr(pr, config) {
   const labels = new Set(pr.labels ?? []);
   if (labels.has(NEEDS_COORDINATOR)) return { action: 'skip', reason: `labelled ${NEEDS_COORDINATOR}` };
+  // A person set it, and removing it puts the pull request back: never parked, revoked or commented on.
+  if (labels.has(BLOCKED)) return { action: 'skip', reason: `labelled ${BLOCKED}` };
   if (pr.inTrain) return { action: 'skip', reason: 'in the train in flight' };
   if (pr.labeledBy === null || pr.labeledBy === undefined) return { action: 'wait', reason: 'who added the label is not known yet' };
   if (!config.labelers.includes(pr.labeledBy)) {
@@ -125,6 +131,9 @@ export function classifyPr(pr, config) {
   if (pr.isDraft) return { action: 'wait', reason: 'draft' };
   if (pr.touchesWorkflows) {
     return { action: 'park', reason: 'it changes .github/workflows/, which the App token cannot push or merge (no `workflows` permission); merge it by hand' };
+  }
+  if (pr.moreThreads) {
+    return { action: 'park', reason: 'unresolved review thread(s): more review threads than the snapshot reads, so the unread ones count as unresolved' };
   }
   if (pr.unresolvedThreads > 0) return { action: 'park', reason: `${pr.unresolvedThreads} unresolved review thread(s)` };
   if (pr.mergeable === 'CONFLICTING') {
@@ -201,6 +210,7 @@ export function evaluateTrain({ train, members, mainOk, now, botLogin }) {
     if (!pr) return { action: 'abandon', reason: `#${m.number} closed or lost the ${LABEL} label` };
     if (pr.headOid !== m.head) return { action: 'abandon', reason: `#${m.number} has new commits` };
     if ((pr.labels ?? []).includes(NEEDS_COORDINATOR)) return { action: 'abandon', reason: `#${m.number} was handed to the coordinator` };
+    if ((pr.labels ?? []).includes(BLOCKED)) return { action: 'abandon', reason: `#${m.number} was marked ${BLOCKED}` };
   }
   if (train.checks.state === 'red') return { action: 'fail', reason: `failing: ${train.checks.failing.join(', ')}` };
   if (train.checks.state === 'pending') {
@@ -216,6 +226,52 @@ export function evaluateTrain({ train, members, mainOk, now, botLogin }) {
 export const blameFailedTrain = (state, reason) => (state.members.length === 1
   ? { park: [{ number: state.members[0].number, reason: `its merge train failed (${reason})` }], solo: [] }
   : { park: [], solo: state.members.map((m) => m.number) });
+
+// --- just before each merge --------------------------------------------------------------------------------------
+
+/**
+ * Why pull request `expected` ({ number, head }) must not be merged now, from what GitHub says about it right before
+ * the merge call (`current`: { state, headOid, labels } or null when it could not be read); null when it may be
+ * merged. The plan decided from a snapshot: a person may have added `blocked` or `needs-coordinator`, removed
+ * `merge-train` or pushed since.
+ */
+export function recheckBeforeMerge(expected, current) {
+  const n = `#${expected.number}`;
+  if (!current) return `${n} could not be read again before its merge`;
+  if (current.state && current.state !== 'OPEN') return `${n} was ${String(current.state).toLowerCase()} before its merge`;
+  const labels = new Set(current.labels ?? []);
+  if (labels.has(BLOCKED)) return `${n} was marked ${BLOCKED} before its merge`;
+  if (labels.has(NEEDS_COORDINATOR)) return `${n} was handed to the coordinator before its merge`;
+  if (!labels.has(LABEL)) return `${n} lost the ${LABEL} label before its merge`;
+  if (current.headOid !== expected.head) return `${n} has new commits since the plan`;
+  return null;
+}
+
+/**
+ * Merge the members of a green train in order. No I/O of its own: the executor passes
+ *   readPr(number)        -> { state, headOid, labels } as GitHub has it now, or null
+ *   merge(number, head)   -> { ok, sha }
+ *   mainAt(expected)      -> true while main is still `expected` (where the previous merge left it)
+ * Before each merge, main must be where the previous merge left it and the member is read again
+ * (recheckBeforeMerge); the first member that fails stops the train, and nothing after it is merged. Members merged
+ * before it stay merged. Returns { merged: [numbers], reason } with the reason to close the train with.
+ */
+export async function mergeTrainMembers(members, { readPr, merge, mainAt }) {
+  const merged = [];
+  let expected = null;
+  const before = () => (merged.length ? ` (merged before it: ${merged.map((n) => `#${n}`).join(', ')})` : '');
+  for (const m of members) {
+    if (merged.length && !(await mainAt(expected))) {
+      return { merged, reason: `main moved while merging (after ${merged.map((n) => `#${n}`).join(', ')}); the rest goes in the next train` };
+    }
+    const why = recheckBeforeMerge(m, await readPr(m.number));
+    if (why) return { merged, reason: `${why}${before()}` };
+    const res = await merge(m.number, m.head);
+    if (!res.ok) return { merged, reason: `#${m.number} could not be merged${before()}` };
+    merged.push(m.number); expected = res.sha;
+  }
+  return { merged, reason: `merged ${merged.map((n) => `#${n}`).join(', ')}` };
+}
 
 // --- the whole run -----------------------------------------------------------------------------------------------
 

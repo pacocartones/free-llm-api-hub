@@ -33,7 +33,7 @@ function signature(failures) {
   return createHash('sha256').update(normalized + '\n').digest('hex');
 }
 
-function runReport({ result = 'failure', failures = '', openIssue = '', previousBody = '' } = {}) {
+function runReport({ result = 'failure', failures = '', openIssue = '', previousBody = '', createdType = 'Bug' } = {}) {
   // Keep temporary-directory creation centralized in scripts/lib/tmp.mjs.
   const dir = makeTmpDir('lighthouse-report-test-');
   const bin = join(dir, 'bin');
@@ -65,6 +65,12 @@ function runReport({ result = 'failure', failures = '', openIssue = '', previous
     '      if [ "$1" = "--body-file" ]; then cp "$2" "$GH_BODY_OUT"; shift 2; else shift; fi',
     '    done',
     '    ;;',
+    '  "api -X")',
+    '    for arg in "$@"; do',
+    '      case "$arg" in body=@*) cp "${arg#body=@}" "$GH_BODY_OUT" ;; esac',
+    '    done',
+    '    printf \'%s %s\\n\' 915 "$GH_CREATED_TYPE"',
+    '    ;;',
     '  "issue comment")',
     '    shift 2',
     '    while [ "$#" -gt 0 ]; do',
@@ -95,6 +101,8 @@ function runReport({ result = 'failure', failures = '', openIssue = '', previous
         GH_COMMENT_OUT: commentOut,
         GH_PREVIOUS_BODY_FILE: previousBodyFile,
         GH_OPEN_ISSUE: openIssue,
+        GH_CREATED_TYPE: createdType,
+        GH_REPO: 'pacocartones/free-llm-api-hub',
         RESULT: result,
         FAILURES: failures,
         RUN_URL: 'https://github.com/pacocartones/free-llm-api-hub/actions/runs/123',
@@ -106,6 +114,7 @@ function runReport({ result = 'failure', failures = '', openIssue = '', previous
       log: readFileSync(log, 'utf8'),
       body: (() => { try { return readFileSync(bodyOut, 'utf8'); } catch { return ''; } })(),
       comment: (() => { try { return readFileSync(commentOut, 'utf8'); } catch { return ''; } })(),
+      stdout: run.stdout,
   };
 }
 
@@ -115,17 +124,19 @@ test('Lighthouse report permissions and issue lifecycle stay narrow', () => {
   assert.match(top, /\npermissions:\n  contents: read\n/);
   assert.match(report, /permissions:\n      issues: write\n/);
   assert.doesNotMatch(report, /actions\/checkout|npm ci|node scripts\//);
-  assert.match(report, /--label bug --label area:site/);
+  assert.match(report, /gh api -X POST "repos\/\$GH_REPO\/issues" .*-f type=Bug -f 'labels\[\]=area:site'/);
+  assert.doesNotMatch(report, /--label/, 'no type label');
   assert.match(report, /gh issue edit/);
   assert.match(report, /gh issue close "\$number" --reason completed/);
   assert.match(report, /lighthouse-failure-signature/);
 });
 
-test('a new failure episode opens one issue with bug and area:site labels', { skip: !bashAvailable }, () => {
+test('a new failure episode opens one issue of type Bug with the area:site label', { skip: !bashAvailable }, () => {
   const failures = '/: performance 0.78 is below 0.80\n/best/: performance 0.79 is below 0.80';
   const out = runReport({ failures });
-  assert.match(out.log, /issue create .*--label bug .*--label area:site/);
-  assert.doesNotMatch(out.log, /issue comment|issue edit|issue close/);
+  assert.match(out.log, /api -X POST repos\/pacocartones\/free-llm-api-hub\/issues -f title=Lighthouse performance below budget -F body=@\S+ -f type=Bug -f labels\[\]=area:site/);
+  assert.doesNotMatch(out.log, /issue create|issue comment|issue edit|issue close/);
+  assert.doesNotMatch(out.stdout, /::warning/);
   assert.match(out.body, /Latest result: FAILURE/);
   assert.match(out.body, /abc123def456/);
   assert.match(out.body, /actions\/runs\/123/);
@@ -163,4 +174,10 @@ test('the first clean run updates and closes the active issue without a recovery
   assert.doesNotMatch(out.log, /issue comment|issue create/);
   assert.match(out.body, /Latest result: CLEAN/);
   assert.match(out.body, /abc123def456/);
+});
+
+test('a new issue that GitHub opened without its type prints a warning and does not fail', { skip: !bashAvailable }, () => {
+  const out = runReport({ failures: '/: performance 0.78 is below 0.80', createdType: '' });
+  assert.match(out.stdout, /::warning title=Issue type not set::Issue #915 \(Lighthouse performance below budget\) was opened without the type Bug/);
+  assert.match(out.body, /Latest result: FAILURE/);
 });

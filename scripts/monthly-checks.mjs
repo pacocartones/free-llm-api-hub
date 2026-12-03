@@ -8,6 +8,9 @@
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { openIssue } from './lib/open-issue.mjs';
+
+export { openIssue };
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const TITLE_PREFIX = 'Monthly source check';
@@ -70,7 +73,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       gh(['issue', 'comment', String(open[0].number), '--body-file', '-'], body);
       if (!failed) gh(['issue', 'close', String(open[0].number), '--reason', 'completed']);
     } else if (failed) {
-      gh(['issue', 'create', '--title', `${TITLE_PREFIX}: ${month}`, '--label', 'chore', '--body-file', '-'], body);
+      openIssue(gh, { repo: GITHUB_REPOSITORY || 'pacocartones/free-llm-api-hub', title: `${TITLE_PREFIX}: ${month}`, body });
     }
   }
 }

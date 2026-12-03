@@ -11,8 +11,8 @@ What earns a spot in the dataset — and what gets rejected. The scope is delibe
 
 ## Categories
 
-- **Ongoing free tier** — a recurring quota that renews (daily/monthly), a permanently-free model, or a recurring credit. Lives in the "Ongoing free tiers" table.
-- **One-time trial credit** — a fixed balance granted on signup; once spent (or expired), you're on pay-as-you-go. Lives in the "Trial credits" table.
+- **Ongoing free tier** — a recurring quota that renews (daily/monthly), a permanently-free model, or a recurring credit. Recorded as `category: ongoing`.
+- **One-time trial credit** — a fixed balance granted on signup; once spent (or expired), you're on pay-as-you-go. Recorded as `category: trial`.
 
 `free_type` records the finer shape: `perpetual`, `renewing-quota`, `recurring-credit`, `trial-credit`. See [comparison-dimensions.md](comparison-dimensions.md).
 
@@ -42,7 +42,7 @@ node --input-type=module -e 'import { readFileSync } from "node:fs"; const { pro
 
 ## Removal
 
-An entry is removed (not silently left to rot) when the provider ends the free access entirely. Notable removals are recorded in a changelog fragment (`changes/unreleased/`), which the release moves into [CHANGELOG.md](../CHANGELOG.md), so the history stays honest. Providers that people *assume* are free but aren't live in the README's "Notably NOT free" section, on purpose — saying what isn't free saves builders time too.
+An entry is removed (not silently left to rot) when the provider ends the free access entirely. Notable removals are recorded in a changelog fragment (`changes/unreleased/`), which the release moves into [CHANGELOG.md](../CHANGELOG.md), so the history stays honest. Providers that people *assume* are free but aren't live in [`data/not-free.json`](../data/not-free.json) (rendered as the README's "Notably NOT free" section and the `/not-free/` page), on purpose — saying what isn't free saves builders time too.
 
 ---
 

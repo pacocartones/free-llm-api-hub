@@ -21,6 +21,10 @@ If a relevant check could not run, include the error and why it is blocked. -->
 
 <!-- Optional: use a draft PR for unfinished work. Say what is missing or where you need feedback; delete this section if ready for review. -->
 
+## Follow-ups noticed
+
+<!-- Optional; delete it if there is nothing. Things you noticed outside this PR's scope and did not fix here (a bug, a stale doc, a missing test, a risk): one bullet each with what it is, where (file:line or URL) and the smallest follow-up you propose. Report security problems privately as SECURITY.md says, not here. -->
+
 ## Checklist
 
 <!-- Remove items that do not apply. Leave a check you could not run unchecked and explain above. -->

@@ -5,4 +5,4 @@
   score-only sort, and shows the card and phone requirement and the commercial-use flag for each row (with the
   recorded condition, or the reason when the provider's pages do not state it). A line above the tables says how
   they are ordered and what "not confirmed" means. [Find my free API](https://freellmapihub.com/find/) and the
-  [OpenAI-compatible guide](https://freellmapihub.com/guides/openai-compatible-free-apis) now link to the guide.
+  [OpenAI-compatible guide](https://freellmapihub.com/guides/openai-compatible-free-apis) now link to the guide (#1022).

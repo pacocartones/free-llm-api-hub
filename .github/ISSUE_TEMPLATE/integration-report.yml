@@ -1,0 +1,86 @@
+name: 🔌 Report from an integration
+description: A router, gateway or tool that reads this dataset saw a provider fail in production.
+title: "[integration] "
+type: Data
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For maintainers of routers, gateways and tools that read the dataset. A failure you see in production helps us re-check an entry.
+        **One report is a lead, not proof.** A maintainer re-checks the provider's **own official pages** before any data change. See [How verification works](https://github.com/pacocartones/free-llm-api-hub/blob/main/docs/methodology.md).
+        If you already have the provider's page that shows the change, the "Report an outdated or incorrect entry" form fits better.
+  - type: input
+    id: provider
+    attributes:
+      label: Provider slug
+      description: The provider's `slug` from data/providers.json (e.g. `groq`, `cloudflare-workers-ai`).
+      placeholder: "e.g. groq"
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model id
+      description: The model id your tool sent, if the failure is about one model.
+      placeholder: "e.g. llama-3.1-8b-instant"
+    validations:
+      required: false
+  - type: dropdown
+    id: what-failed
+    attributes:
+      label: What failed?
+      options:
+        - HTTP status (an error the dataset does not explain)
+        - Quota or rate limit different from the dataset
+        - Model not available
+        - Key or sign-up flow
+        - Terms (commercial use, region, data use)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: The exact error message or status
+      description: Paste the status code and the provider's message as returned. **Remove API keys, tokens, account ids, emails and any other personal data first.**
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: seen-at
+    attributes:
+      label: When was it seen? (UTC, YYYY-MM-DD HH:MM)
+      description: The date and time in UTC. `date -u '+%F %H:%M'` gives it.
+      placeholder: "2026-07-30 14:05"
+    validations:
+      required: true
+  - type: input
+    id: dataset-version
+    attributes:
+      label: Dataset version or `generated` date your tool used
+      description: The `version` or `generated` field of the file your tool read.
+      placeholder: "e.g. 2.14.2 or 2026-07-30"
+    validations:
+      required: true
+  - type: dropdown
+    id: data-source
+    attributes:
+      label: How does your tool read the data?
+      multiple: true
+      options:
+        - providers.json
+        - status.json
+        - litellm.yaml
+        - openai-clients.json
+        - MCP server
+        - Other
+    validations:
+      required: false
+  - type: input
+    id: integration
+    attributes:
+      label: Link to the integration
+      description: The repository or page of your router, gateway or tool.
+      placeholder: "https://..."
+    validations:
+      required: false

@@ -1,4 +1,4 @@
-# Free LLM API list: 96 providers, checked 27 Nov 2026
+# Free LLM API list: 95 providers, checked 1 Dec 2026
 
 <div align="center">
 
@@ -74,7 +74,7 @@ Starting points, not guarantees — read the full profile before you build on it
 
 ## The best free LLM APIs
 
-Our top 10 by score — computed from the [<!-- FIG:verified -->95<!-- /FIG --> verified providers](data/providers.json) every time the site is built, never hand-ordered and never padded to ten. The three best form the podium. Money adds nothing to the score. Every row links to its full verified profile: free tier, rate limits and the catch are checked against the provider's own docs. The podium and the method are on the [**/best page ↗**](https://freellmapihub.com/best/) and in [how the score works ↗](https://freellmapihub.com/best/methodology/).
+Our top 10 by score — computed from the [<!-- FIG:verified -->94<!-- /FIG --> verified providers](data/providers.json) every time the site is built, never hand-ordered and never padded to ten. The three best form the podium. Money adds nothing to the score. Every row links to its full verified profile: free tier, rate limits and the catch are checked against the provider's own docs. The podium and the method are on the [**/best page ↗**](https://freellmapihub.com/best/) and in [how the score works ↗](https://freellmapihub.com/best/methodology/).
 
 <sub>💳 no card · 📵 no phone · 📱 phone required · 🏢 commercial OK · 🔬 eval only · 🔌 OpenAI-compatible</sub>
 
@@ -90,26 +90,26 @@ Our top 10 by score — computed from the [<!-- FIG:verified -->95<!-- /FIG --> 
 | 7 | **[Aion Labs](https://www.aionlabs.ai/docs/rate-limits/)**<br><sub>💳 card required · 🏢 commercial OK · 🔌 OpenAI-compat</sub> | 32.4<br><sub>4 of 6 inputs</sub> | Free tier with a daily allowance usable on the API: 20,000 tokens a day; API keys activate after verifying a payment card that is never charged | EU provider (Deep Forge sp. z o.o., Warsaw). Free-tier API keys return 403 until a payment card is verified through Stripe on the Billing page; the card is never charged and one card can activate one free account. [More ↗](https://freellmapihub.com/p/aion-labs) | ✅ 25 Nov 2026 |
 <!-- AUTOGEN:best:end -->
 
-That's the shortlist. The full dataset — all <!-- FIG:providers -->96<!-- /FIG --> providers, every ongoing tier and one-time credit, filterable and machine-readable — lives in [**data/providers.json**](data/providers.json) and the [interactive explorer ↗](https://freellmapihub.com/).
+That's the shortlist. The full dataset — all <!-- FIG:providers -->95<!-- /FIG --> providers, every ongoing tier and one-time credit, filterable and machine-readable — lives in [**data/providers.json**](data/providers.json) and the [interactive explorer ↗](https://freellmapihub.com/).
 
 ## Browse by need
 
 Focused, always-current collections — each is generated from the dataset and has a live web page too.
 
 <!-- AUTOGEN:collections:start -->
-- **[Free LLM APIs with no credit card](collections/no-credit-card.md)** (38) — start without a payment method · [live page ↗](https://freellmapihub.com/collections/no-credit-card)
+- **[Free LLM APIs with no credit card](collections/no-credit-card.md)** (37) — start without a payment method · [live page ↗](https://freellmapihub.com/collections/no-credit-card)
 - **[Free LLM APIs with no phone verification](collections/no-phone.md)** (4) — no SMS/phone verification · [live page ↗](https://freellmapihub.com/collections/no-phone)
 - **[Free AI APIs with no account needed](collections/anonymous-access.md)** (5) — call the API with no account at all · [live page ↗](https://freellmapihub.com/collections/anonymous-access)
-- **[Free LLM APIs for commercial use](collections/commercial-use.md)** (15) — safe to ship, not eval-only · [live page ↗](https://freellmapihub.com/collections/commercial-use)
+- **[Free LLM APIs for commercial use](collections/commercial-use.md)** (14) — safe to ship, not eval-only · [live page ↗](https://freellmapihub.com/collections/commercial-use)
 - **[OpenAI-compatible free LLM APIs](collections/openai-compatible.md)** (56) — drop-in OpenAI SDK swap · [live page ↗](https://freellmapihub.com/collections/openai-compatible)
 - **[Permanently free LLM APIs](collections/always-free.md)** (7) — $0 models, no trial clock · [live page ↗](https://freellmapihub.com/collections/always-free)
 - **[Free multimodal LLM APIs](collections/multimodal.md)** (67) — vision, audio, embeddings · [live page ↗](https://freellmapihub.com/collections/multimodal)
-- **[Free LLM APIs that say they do not train on your prompts](collections/no-training.md)** (35) — says it does not train on your prompts (some only without opt-in) · [live page ↗](https://freellmapihub.com/collections/no-training)
+- **[Free LLM APIs that say they do not train on your prompts](collections/no-training.md)** (36) — says it does not train on your prompts (some only without opt-in) · [live page ↗](https://freellmapihub.com/collections/no-training)
 - **[Free LLM APIs whose free tier renews](collections/renewing-free-tier.md)** (41) — free quotas or credits that reset · [live page ↗](https://freellmapihub.com/collections/renewing-free-tier)
-- **[Free LLM APIs with a free signup credit](collections/free-signup-credit.md)** (47) — one-time signup credits, not renewing allowances · [live page ↗](https://freellmapihub.com/collections/free-signup-credit)
+- **[Free LLM APIs with a free signup credit](collections/free-signup-credit.md)** (46) — one-time signup credits, not renewing allowances · [live page ↗](https://freellmapihub.com/collections/free-signup-credit)
 <!-- AUTOGEN:collections:end -->
 
-**Guides:** [no signup?](https://freellmapihub.com/guides/free-llm-api-no-signup) (no phone and no card does **not** mean no account) · [embeddings / RAG](https://freellmapihub.com/guides/free-embeddings-apis) · [OCR and documents](https://freellmapihub.com/guides/free-ocr-document-ai-apis) · [speech](https://freellmapihub.com/guides/free-speech-to-text-apis) · [image generation](https://freellmapihub.com/guides/free-image-generation-apis) · [all guides and collections ↗](https://freellmapihub.com/guides-and-collections/). Video generation is not a tracked modality; image or vision support does not mean video-generation access.
+**Guides:** [OpenAI alternatives](https://freellmapihub.com/guides/openai-api-alternatives) · [production checklist](https://freellmapihub.com/guides/choose-free-llm-api-for-production) · [no card, no phone](https://freellmapihub.com/guides/free-llm-api-no-credit-card-no-phone) · [no signup?](https://freellmapihub.com/guides/free-llm-api-no-signup) (no phone and no card does **not** mean no account) · [embeddings / RAG](https://freellmapihub.com/guides/free-embeddings-apis) · [OCR and documents](https://freellmapihub.com/guides/free-ocr-document-ai-apis) · [speech](https://freellmapihub.com/guides/free-speech-to-text-apis) · [image generation](https://freellmapihub.com/guides/free-image-generation-apis) · [all guides and collections ↗](https://freellmapihub.com/guides-and-collections/). Video generation is not a tracked modality; image or vision support does not mean video-generation access.
 
 Every provider also has its own page with the full details and a copy-ready quickstart — e.g. [Groq](https://freellmapihub.com/p/groq), [Deepgram](https://freellmapihub.com/p/deepgram), [Jina AI](https://freellmapihub.com/p/jina-ai).
 
@@ -120,7 +120,7 @@ Primarily **free LLM (text) APIs** — plus the adjacent model APIs a builder re
 <!-- AUTOGEN:coverage:start -->
 | Category | Providers | Examples |
 |---|---|---|
-| **Text / LLM** | 66 | Google Gemini API, Groq, OpenRouter |
+| **Text / LLM** | 65 | Google Gemini API, Groq, OpenRouter |
 | **Speech (STT / TTS)** | 33 | Google Gemini API, Groq, Cloudflare Workers AI |
 | **Embeddings** | 18 | Google Gemini API, Cloudflare Workers AI, Cohere |
 | **Image generation** | 16 | Cloudflare Workers AI, HuggingFace, OVHcloud AI Endpoints |
@@ -153,6 +153,7 @@ Worth saying plainly: these are the APIs people most often expect to be free. Ea
 **Retired or removed after re-verification.** Listed here before, removed (or moved) when a re-check of the provider's own pages no longer supported free access.
 
 - **Mistral** — Free mode no longer includes API access; API keys require billing activation and pay-as-you-go (checked 14 Nov 2026 · [Usage limits](https://docs.mistral.ai/admin/billing-usage/usage-limits))
+- **Novita AI** — no published free credit or free tier for the Model API; every LLM is priced above $0 (checked 29 Nov 2026 · [Sandbox pricing](https://docs.novita.ai/guides/sandbox-pricing) · [Pricing](https://novita.ai/pricing))
 - **GitHub Models** — fully retired by GitHub on 2026-07-30 — playground, catalog and inference API shut down for all customers (checked 26 Nov 2026 · [GitHub Models is now retired](https://github.blog/changelog/2026-07-30-github-models-is-now-retired/))
 - **Cerebras** — now listed as a trial credit: the ongoing free tier became a payment-method-gated $5/30-day trial (checked 24 Nov 2026 · [Rate limits](https://inference-docs.cerebras.ai/support/rate-limits))
 - **Arli AI** — paid plans only (checked 2026-11-19/20)
@@ -183,7 +184,7 @@ What "verified" covers and where its limits are: [docs/methodology.md](docs/meth
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/pacocartones/free-llm-api-hub/badge)](https://scorecard.dev/viewer/?uri=github.com/pacocartones/free-llm-api-hub)
 [![Dataset: JSON](https://img.shields.io/badge/dataset-JSON%20%2B%20schema-7A2E8C.svg)](data/providers.json)
 
-The maintainers are [@pacocartones](https://github.com/pacocartones) and [@LeonMAG](https://github.com/LeonMAG). AI agents assist under human oversight with repository checks, human-authored data updates and code. Re-verification is done by a maintainer or, at the owner's request, with AI assistance: official pages are read by isolated read-only fetchers that return verbatim quotes, and the pull request says which method was used ([playbook](docs/update-playbook.md)). Every change still goes through a pull request, a human maintainer reviews it and is responsible for every merge, and every data change carries a link to the provider's own page and the date it was checked. Maintainer commits carry no AI signature or trailer; this section is where we say it. Contributors may add an `Assisted-by:` line, see [AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai).
+The maintainers are listed in [MAINTAINERS.md](MAINTAINERS.md). AI agents assist under human oversight with repository checks, human-authored data updates and code. Re-verification is done by a maintainer or, at the owner's request, with AI assistance: official pages are read by isolated read-only fetchers that return verbatim quotes, and the pull request says which method was used ([playbook](docs/update-playbook.md)). Every change still goes through a pull request, a human maintainer reviews it and is responsible for every merge, and every data change carries a link to the provider's own page and the date it was checked. Maintainer commits carry no AI signature or trailer; this section is where we say it. Contributors may add an `Assisted-by:` line, see [AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai).
 
 ## Use the data
 
@@ -255,7 +256,7 @@ Use AI tools if they help you — we do too. We ask for good judgement: understa
 
 ### Where to start
 
-1. Pick a [*good first issue*](https://github.com/pacocartones/free-llm-api-hub/contribute). Each one names the files and the check. A `good first issue` also labelled `data` is not claimed; for other issues, comment `/take` before starting (`/release` frees it).
+1. Pick a [*good first issue*](https://github.com/pacocartones/free-llm-api-hub/contribute). Each one names the files and the check. A `good first issue` of type Data is not claimed; for other issues, comment `/take` before starting (`/release` frees it).
 2. Confirm a provider fact from the umbrella issues: [**`phone_required`**](https://github.com/pacocartones/free-llm-api-hub/issues/7) or [**`commercial_ok`**](https://github.com/pacocartones/free-llm-api-hub/issues/8) (read the provider's terms).
 
 For a provider fact, cite the provider's own page and the day you read it (UTC); if you cannot confirm it, leave the data unchanged and tell us what you read. Ready for more? Follow the [path from good first issue to help wanted](CONTRIBUTING.md#from-good-first-issue-to-help-wanted).

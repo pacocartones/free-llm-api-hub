@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { htmlToText, sha256 } from './lib/page-text.mjs';
-import { ISSUE_TITLE, FLAG_AFTER_RUNS, VOLATILE_PAGES, readAll, judge, parseState, buildReport, renderIssue, plan, fetchReason } from './lib/source-watch.mjs';
+import { ISSUE_TITLE, FLAG_AFTER_RUNS, VOLATILE_PAGES, readAll, judge, parseState, buildReport, renderIssue, plan, publishIssue, fetchReason } from './lib/source-watch.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FILLER = ' This paragraph is padding so that the page has enough text to count as a real page that was read.'.repeat(4);
@@ -107,7 +107,7 @@ test('a 403 or 5xx is only flagged on the second run in a row; a 404 at once; a 
 test('the summary counts and "clean" means no missing quote and no flagged fetch error', async () => {
   const { rows } = await run();
   const report = buildReport(rows, null, { ranAt: '2026-11-30T06:00:00Z' });
-  assert.deepEqual(report.summary, { present: 2, changed: 1, missing: 1, fetch_error: 2, total: 6, flagged_fetch_errors: 1, urls: 5 });
+  assert.deepEqual(report.summary, { present: 2, changed: 1, missing: 1, browser_read: 0, fetch_error: 2, total: 6, flagged_fetch_errors: 1, urls: 5 });
   assert.equal(report.clean, false);
   const onlyFirstRun403 = buildReport(rows.filter((r) => r.status !== 'missing' && r.id !== 'epsilon.sentence'), null, { ranAt: '2026-11-30T06:00:00Z' });
   assert.equal(onlyFirstRun403.clean, true, 'a first-run 403 alone does not keep the issue open');
@@ -140,6 +140,28 @@ test('a volatile page never reports "changed", but a missing quote on it is stil
   assert.deepEqual(rows.map((r) => r.status), ['present', 'missing']);
 });
 
+test('a quote read in a browser (page_sha256: null) is never "missing": it is its own group, and real drift stays missing', async () => {
+  const js = page('<div id="faq"></div>'); // the answer is rendered by scripts, so a plain fetch never has it
+  const entries = [
+    entry('horde.commercial_ok.sentence', 'https://h.example/faq', 'Commercial use is allowed.', null, { page_sha256: null }),
+    entry('horde.phone_required.sentence', 'https://h.example/faq', 'This paragraph is padding', null, { page_sha256: null }),
+    entry('berget.card_required.sentence', 'https://b.example/limits', 'No card needed.', B_HTML),
+  ];
+  const { rows } = await run(entries, { 'https://h.example/faq': { status: 200, html: js }, 'https://b.example/limits': { status: 200, html: B_HTML } });
+  assert.deepEqual(rows.map((r) => r.status), ['browser_read', 'present', 'missing'], 'found on the page: present, even when read in a browser');
+  const report = buildReport(rows, null, { ranAt: '2026-12-07T06:41:00Z' });
+  assert.equal(report.summary.browser_read, 1);
+  assert.equal(report.summary.missing, 1);
+  assert.equal(report.clean, false, 'the real missing quote still needs a person');
+  const body = renderIssue(report);
+  assert.match(body, /\*\*1 quote missing and 0 flagged/);
+  assert.match(body, /### berget\n/);
+  assert.doesNotMatch(body, /### horde/);
+  assert.match(body, /<details><summary>1 quote read in a browser, not checkable by this job<\/summary>[\s\S]*- horde: `horde\.commercial_ok\.sentence`\n/);
+  const onlyBrowser = buildReport(rows.slice(0, 2), null, { ranAt: '2026-12-07T06:41:00Z' });
+  assert.equal(onlyBrowser.clean, true, 'a browser-read quote alone does not keep the issue open');
+});
+
 test('table cells escape backslashes before pipes, so a value cannot break out of its cell', () => {
   const rows = [{ id: 'q.sentence', slug: 'q', kind: 'sentence', source_url: 'https://q.example/', read_on: '2026-11-01', status: 'fetch_error', http: 404, reason: 'error: a\\|b\nc' }];
   const body = renderIssue(buildReport(rows, null, { ranAt: '2026-11-30T06:00:00Z' }));
@@ -161,6 +183,41 @@ test('one issue for ever: created on the first run, reopened when needed, closed
   assert.deepEqual(plan({ number: 9, state: 'CLOSED' }, dirty), { edit: 9, reopen: true, close: false });
   assert.deepEqual(plan({ number: 9, state: 'CLOSED' }, clean), { edit: 9, reopen: false, close: false });
   assert.equal(ISSUE_TITLE, 'Source watch: quotes to re-check');
+});
+
+// A fake gh: it records each call (arguments and stdin) and answers the REST create with an issue, with or without its type.
+function fakeGh(type) {
+  const calls = [];
+  const runGh = (args, input) => {
+    calls.push({ args, input });
+    return args[0] === 'api' ? JSON.stringify({ number: 41, type }) : '';
+  };
+  return { runGh, calls };
+}
+
+test('the tracking issue is created through the REST API with the type Task; edit, reopen and close stay gh issue', () => {
+  const created = fakeGh({ name: 'Task' });
+  const warnings = [];
+  const out = publishIssue(created.runGh, { issue: null, report: { clean: false }, body: 'BODY', repo: 'test/repo' }, (m) => warnings.push(m));
+  assert.equal(out.number, 41);
+  assert.deepEqual(created.calls, [{ args: ['api', '-X', 'POST', 'repos/test/repo/issues', '-f', `title=${ISSUE_TITLE}`, '-F', 'body=@-', '-f', 'type=Task'], input: 'BODY' }]);
+  assert.deepEqual(warnings, []);
+
+  const existing = fakeGh(null);
+  publishIssue(existing.runGh, { issue: { number: 9, state: 'CLOSED' }, report: { clean: false }, body: 'B2', repo: 'test/repo' });
+  publishIssue(existing.runGh, { issue: { number: 9, state: 'OPEN' }, report: { clean: true }, body: 'B3', repo: 'test/repo' });
+  assert.deepEqual(existing.calls.map((c) => c.args), [
+    ['issue', 'edit', '9', '--body-file', '-'], ['issue', 'reopen', '9'],
+    ['issue', 'edit', '9', '--body-file', '-'], ['issue', 'close', '9', '--reason', 'completed'],
+  ]);
+});
+
+test('a tracking issue created without its type is a warning naming the issue, not a failure', () => {
+  const { runGh } = fakeGh(null);
+  const warnings = [];
+  assert.equal(publishIssue(runGh, { issue: null, report: { clean: true }, body: 'B', repo: 'test/repo' }, (m) => warnings.push(m)).number, 41);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], new RegExp(`#41 \\(${ISSUE_TITLE}\\) was opened without the type Task`));
 });
 
 test('the workflow is weekly and dispatchable, least-privilege, reads main only and publishes through the script', () => {

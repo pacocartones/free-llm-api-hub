@@ -18,6 +18,3 @@
   verification. Free-plan prompts and outputs go into its Data Licensing
   Program: after de-identification they can be used to train AI models and
   sold to third parties. Checked 2026-11-26, agent-assisted (#936).
-
-With these additions, 25 of 82 providers (30.5%) list no `text` modality, under
-the 35% non-text guardrail.

@@ -44,6 +44,10 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 // The builds of this file run in a private copy of the tree (see lib/private-tree.mjs): `node --test` runs the test
 // files in parallel and two builds on the same tree race on site/p.
 const ROOT = privateTree(REPO);
+// A shallow clone (`git clone --depth N`, the default of many CI checkouts) has too little history for the tests that read it.
+// Checked once; those assertions then fail with the cause and the fix instead of a bare "false == true".
+const SHALLOW = (() => { try { return execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: REPO, encoding: 'utf8' }).trim() === 'true'; } catch { return false; } })();
+const needsHistory = (what) => (SHALLOW ? `${what}; this clone is shallow and this test reads git history: run \`git fetch --unshallow\`` : what);
 const slash = (value) => value.replaceAll('\\', '/');
 const DATA = join(ROOT, 'data/providers.json');
 // Retired URLs (data/redirects.json) are meta-refresh stubs under site/p/ and site/compare/, not pages.
@@ -1220,6 +1224,11 @@ test('the built client configs match the dataset, are registered, and publish th
   const index = JSON.parse(readFileSync(join(v1, 'index.json'), 'utf8'));
   assert.equal(index.endpoints.litellm, 'v1/litellm.yaml');
   assert.equal(index.endpoints['openai-clients'], 'v1/openai-clients.json');
+  assert.equal(index.endpoints.opencode, 'v1/opencode.json');
+  assert.equal(index.endpoints['opencode-meta'], 'v1/opencode.meta.json');
+  const opencode = JSON.parse(readFileSync(join(v1, 'opencode.json'), 'utf8'));
+  assert.deepEqual(Object.keys(opencode.providers), eligible.map((p) => `fllmh-${p.slug}`));
+  assert.equal(JSON.parse(readFileSync(join(v1, 'opencode.meta.json'), 'utf8')).version, data.version);
   assert.equal(index.endpoints.schema, 'v1/schema.json');
 
   const apiSchema = JSON.parse(readFileSync(join(v1, 'schema.json'), 'utf8'));
@@ -1227,7 +1236,7 @@ test('the built client configs match the dataset, are registered, and publish th
   assert.deepEqual(apiSchema.$defs.provider.properties.commercial_ok, { $ref: '#/$defs/tristate' });
 
   const page = readFileSync(join(ROOT, 'site/api/index.html'), 'utf8');
-  for (const needle of ['v1/litellm.yaml', 'v1/openai-clients.json', 'v1/schema.json', 'docs/api.md', 'from openai import OpenAI']) {
+  for (const needle of ['v1/litellm.yaml', 'v1/opencode.json', 'v1/openai-clients.json', 'v1/schema.json', 'docs/api.md', 'from openai import OpenAI']) {
     assert.ok(page.includes(needle), `API page mentions ${needle}`);
   }
 });
@@ -1447,7 +1456,7 @@ test('/changes/ is one table by year and month with every month in a row; each m
   const table = page.slice(page.indexOf('<table class="model-table months-table">'), page.indexOf('</table>', page.indexOf('months-table')));
   // Every month between the first and the last is a row, newest first, with no gap: each month is the one before the one above it.
   const months = [...table.matchAll(/href="\.\.\/state\/(\d{4}-\d{2})\/"/g)].map((m) => m[1]);
-  assert.ok(months.length >= 2);
+  assert.ok(months.length >= 2, needsHistory(`at least two months in the /changes/ table, got ${months.length}`));
   const before = (mo) => { const [y, n] = mo.split('-').map(Number); return n === 1 ? `${y - 1}-12` : `${y}-${String(n - 1).padStart(2, '0')}`; };
   for (let i = 1; i < months.length; i++) assert.equal(months[i], before(months[i - 1]), `no month missing or out of order after ${months[i - 1]}`);
   // The year is a group cell that spans exactly the months of that year.
@@ -2126,10 +2135,9 @@ test('models_url is an optional public HTTPS URL', () => {
 
 test('active providers retain models_url from their official catalogues', () => {
   const { providers } = JSON.parse(readFileSync(DATA, 'utf8'));
-  // Compared by slug, not by file order: each contributor PR appends one row, and merged rows land in any order.
-  const bySlug = (x, y) => x[0].localeCompare(y[0]);
-  const seeded = providers.filter((p) => Object.hasOwn(p, 'models_url')).map((p) => [p.slug, p.models_url]).sort(bySlug);
-  assert.deepEqual(seeded, [
+  // Every pinned pair must still be there with the same URL: no pinned provider loses or changes its link. A provider that gains a
+  // models_url (issue #795: contributor PRs change only data/providers.json) passes without editing this list. Compared by slug.
+  const pinned = [
     ['google-gemini', 'https://ai.google.dev/gemini-api/docs/models'],
     ['groq', 'https://console.groq.com/docs/models'],
     ['openrouter', 'https://openrouter.ai/models'],
@@ -2169,7 +2177,24 @@ test('active providers retain models_url from their official catalogues', () => 
     ['moark', 'https://moark.com/serverless-api'],
     ['synap', 'https://synap402.com/models.html'],
     ['byteplus-modelark', 'https://ai.byteplus.com/ark/region:ap-southeast-1/docs/model-list'],
-  ].sort(bySlug));
+    ['modelscope', 'https://modelscope.cn/models?filter=inference_type&tabKey=task'],
+  ];
+  const lostOrChanged = (rows) => {
+    const urls = new Map(rows.filter((p) => Object.hasOwn(p, 'models_url')).map((p) => [p.slug, p.models_url]));
+    return pinned.filter(([slug, url]) => urls.get(slug) !== url).map(([slug, url]) => `${slug}: expected ${url}, found ${urls.get(slug) ?? 'no models_url'}`);
+  };
+  assert.deepEqual(lostOrChanged(providers), [], 'every pinned provider keeps its models_url');
+  const copy = structuredClone(providers);
+  delete copy.find((p) => p.slug === 'groq').models_url;
+  copy.find((p) => p.slug === 'cohere').models_url = 'https://example.com/models';
+  assert.deepEqual(lostOrChanged(copy), [
+    'groq: expected https://console.groq.com/docs/models, found no models_url',
+    'cohere: expected https://docs.cohere.com/docs/models, found https://example.com/models',
+  ], 'a removed or changed pinned URL fails');
+  const gained = structuredClone(providers);
+  const newcomer = gained.find((p) => !Object.hasOwn(p, 'models_url'));
+  if (newcomer) newcomer.models_url = 'https://example.com/models';
+  assert.deepEqual(lostOrChanged(gained), [], 'a provider that gains a models_url passes');
 });
 
 // A `generated` after today in UTC is what a contributor in a time zone ahead of UTC writes at the end of their day (2026-10-16 when it is still
@@ -3213,7 +3238,7 @@ test('data_policy lot 4: the 13 providers that say they do not train were read f
   for (const p of data.providers.filter((q) => q.data_policy && q.data_policy.trains_on_prompts !== false)) {
     // rows that say it may train were read for the plan later (lots 2, 3, 5 and the correction of the absence claims): true where the
     // clause names the free users or free usage (AssemblyAI, Voyage AI, Cohere), false where it does not
-    const READ = { assemblyai: true, 'voyage-ai': true, elevenlabs: false, cartesia: false, 'retell-ai': false, deepgram: false, 'arli-ai': false, 'sarvam-ai': false, poolside: false, typhoon: false, openrouter: false, nlpcloud: false, 'nvidia-nim': false, veryfi: false, voicegain: false, cohere: true, inception: false, 'azure-speech': false, lemonfox: false, gladia: true, 'liquid-ai': false, 'stability-ai': false, plamo: true, 'netlify-ai-gateway': false, 'rev-ai': false, 'ocr-space': false, requesty: true, 'kilo-gateway': true, 'experiential-labs': true, 'amazon-bedrock': false, 'oci-generative-ai': false };
+    const READ = { assemblyai: true, 'voyage-ai': true, elevenlabs: false, cartesia: false, 'retell-ai': false, deepgram: false, 'arli-ai': false, 'sarvam-ai': false, poolside: false, typhoon: false, openrouter: false, nlpcloud: false, 'nvidia-nim': false, veryfi: false, voicegain: false, cohere: true, inception: false, 'azure-speech': false, lemonfox: false, gladia: true, 'liquid-ai': false, 'stability-ai': false, plamo: true, 'netlify-ai-gateway': false, 'rev-ai': false, 'ocr-space': false, requesty: true, 'kilo-gateway': true, 'experiential-labs': true, 'amazon-bedrock': false, 'oci-generative-ai': false, 'public-ai': false };
     if (p.slug in READ) assert.equal(p.data_policy.plan_named, READ[p.slug], `${p.slug}: plan_named as read`);
     else assert.equal(p.data_policy.plan_named, undefined, `${p.slug}: not read for the plan yet, so no value is written`);
   }
