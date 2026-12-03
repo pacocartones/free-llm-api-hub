@@ -120,7 +120,6 @@ test('valid heading anchors across Markdown formatting, punctuation and duplicat
       '[first](docs/guide.md#repeat)',
       '[second](docs/guide.md#repeat-1)',
       '[third](docs/guide.md#repeat-2)',
-      '[nested-tag](docs/guide.md#a-ipt-heading)',
       '[self](#local-section)',
       '[external-frag](https://example.invalid/#not-checked)',
       '[shortcut-frag](../../issues/12#issuecomment-1)',

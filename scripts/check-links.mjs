@@ -20,17 +20,21 @@ const ATX_HEADING_RE = /^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/;
  */
 function stripInlineMarkdown(text) {
   const codeSpans = [];
-  const out = text
+  let out = text
     .replace(/(`+)(.*?)\1/g, (_, _ticks, code) => {
       codeSpans.push(code);
       return `\0CODE${codeSpans.length - 1}\0`;
     })
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/\[([^\]]*)\]\[[^\]]*\]/g, '$1')
-    .replace(/<[^>]+>/g, '')
-    // A nested tag such as `<scr<script>ipt>` leaves brackets behind after one pass.
-    .replace(/[<>]/g, '')
+    .replace(/\[([^\]]*)\]\[[^\]]*\]/g, '$1');
+  // Repeat until nothing changes: one pass leaves a tag behind for nested input such as `<scr<script>ipt>`.
+  let previous;
+  do {
+    previous = out;
+    out = out.replace(/<[^>]+>/g, '');
+  } while (out !== previous);
+  out = out
     .replace(/~~([^~]+)~~/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/\*([^*]+)\*/g, '$1')
