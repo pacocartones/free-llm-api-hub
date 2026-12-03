@@ -13,6 +13,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const GITHUB_SHORTCUT_RE = /^\.\.\/\.\.\/(?:issues(?:\/(?:new|[1-9]\d*))?|pull\/[1-9]\d*|discussions(?:\/[1-9]\d*)?)(?:[?#].*)?$/;
 const FENCE_RE = /^\s*(`{3,}|~{3,})(.*)$/;
 const ATX_HEADING_RE = /^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/;
+const SETEXT_HEADING_RE = /^ {0,3}(=+|-+)[ \t]*$/;
 
 /**
  * Strip inline Markdown formatting from heading text while keeping visible content
@@ -75,14 +76,10 @@ function extractAnchors(md) {
   const counts = new Map();
   const anchors = new Set();
   let fence = null;
-  for (const line of lines) {
-    const next = updateFence(line, fence);
-    fence = next.fence;
-    if (next.isFenceLine || fence) continue;
-    const heading = line.match(ATX_HEADING_RE);
-    if (!heading) continue;
-    const base = toGitHubSlug(heading[2]);
-    if (!base) continue;
+  let paragraph = [];
+  const addAnchor = (text) => {
+    const base = toGitHubSlug(text);
+    if (!base) return;
     let n = counts.get(base) ?? 0;
     let slug = n === 0 ? base : `${base}-${n}`;
     while (anchors.has(slug)) {
@@ -91,47 +88,75 @@ function extractAnchors(md) {
     }
     counts.set(base, n + 1);
     anchors.add(slug);
+  };
+
+  for (const line of lines) {
+    const next = updateFence(line, fence);
+    fence = next.fence;
+    if (next.isFenceLine || fence) {
+      paragraph = [];
+      continue;
+    }
+
+    if (SETEXT_HEADING_RE.test(line) && paragraph.length) {
+      addAnchor(paragraph.join(' '));
+      paragraph = [];
+      continue;
+    }
+
+    const heading = line.match(ATX_HEADING_RE);
+    if (heading) {
+      paragraph = [];
+      addAnchor(heading[2]);
+      continue;
+    }
+
+    if (!line.trim() || /^ {4}/.test(line) || /^ {0,3}(?:>|[-+*]\s|\d+[.)]\s)/.test(line)) {
+      paragraph = [];
+    } else {
+      paragraph.push(line.trim());
+    }
   }
   return anchors;
 }
 
-/** Extract `[text](target)` destinations from a single Markdown line outside inline code spans. */
-function extractLineLinks(line) {
+/** Extract `[text](target)` destinations outside inline code spans. */
+function extractLinks(text) {
   const links = [];
-  for (let i = 0; i < line.length; i++) {
-    if (line[i] === '\\') { i++; continue; }
-    if (line[i] === '`') {
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '\\') { i++; continue; }
+    if (text[i] === '`') {
       let ticks = 1;
-      while (line[i + ticks] === '`') ticks++;
-      const close = line.indexOf('`'.repeat(ticks), i + ticks);
+      while (text[i + ticks] === '`') ticks++;
+      const close = text.indexOf('`'.repeat(ticks), i + ticks);
       if (close !== -1) { i = close + ticks - 1; continue; }
     }
-    if (line[i] === '[') {
+    if (text[i] === '[') {
       let j = i + 1;
       let depth = 1;
-      while (j < line.length && depth > 0) {
-        if (line[j] === '\\') { j += 2; continue; }
-        if (line[j] === '`') {
+      while (j < text.length && depth > 0) {
+        if (text[j] === '\\') { j += 2; continue; }
+        if (text[j] === '`') {
           let ticks = 1;
-          while (line[j + ticks] === '`') ticks++;
-          const close = line.indexOf('`'.repeat(ticks), j + ticks);
+          while (text[j + ticks] === '`') ticks++;
+          const close = text.indexOf('`'.repeat(ticks), j + ticks);
           if (close !== -1) { j = close + ticks; continue; }
         }
-        if (line[j] === '[') depth++;
-        else if (line[j] === ']') depth--;
+        if (text[j] === '[') depth++;
+        else if (text[j] === ']') depth--;
         j++;
       }
-      if (depth === 0 && line[j] === '(') {
+      if (depth === 0 && text[j] === '(') {
         let k = j + 1;
         let parens = 1;
-        while (k < line.length && parens > 0) {
-          if (line[k] === '\\') { k += 2; continue; }
-          if (line[k] === '(') parens++;
-          else if (line[k] === ')') parens--;
+        while (k < text.length && parens > 0) {
+          if (text[k] === '\\') { k += 2; continue; }
+          if (text[k] === '(') parens++;
+          else if (text[k] === ')') parens--;
           k++;
         }
         if (parens === 0) {
-          links.push(line.slice(j + 1, k - 1));
+          links.push({ target: text.slice(j + 1, k - 1), index: i });
           i = k - 1;
         }
       }
@@ -166,67 +191,73 @@ for (const file of files) {
   const md = readFileSync(filePath, 'utf8');
   const baseDir = dirname(filePath);
   const lines = md.split(/\r?\n/);
+  const lineStarts = [];
+  let linkSource = '';
   let fence = null;
 
   for (let idx = 0; idx < lines.length; idx++) {
     const line = lines[idx];
-    const lineNumber = idx + 1;
+    lineStarts.push(linkSource.length);
     const next = updateFence(line, fence);
     fence = next.fence;
-    if (next.isFenceLine || fence) continue;
+    linkSource += next.isFenceLine || fence ? ' '.repeat(line.length) : line;
+    if (idx < lines.length - 1) linkSource += '\n';
+  }
 
-    for (const rawLink of extractLineLinks(line)) {
-      const rawTarget = rawLink.trim();
-      // External destinations and GitHub shortcuts have no repository-local file.
-      if (/^(https?:|mailto:)/i.test(rawTarget)) continue;
-      if (GITHUB_SHORTCUT_RE.test(rawTarget)) continue;
+  let lineIndex = 0;
+  for (const { target: rawLink, index } of extractLinks(linkSource)) {
+    while (lineIndex + 1 < lineStarts.length && lineStarts[lineIndex + 1] <= index) lineIndex++;
+    const lineNumber = lineIndex + 1;
+    const rawTarget = rawLink.trim();
+    // External destinations and GitHub shortcuts have no repository-local file.
+    if (/^(https?:|mailto:)/i.test(rawTarget)) continue;
+    if (GITHUB_SHORTCUT_RE.test(rawTarget)) continue;
 
-      const hashIdx = rawTarget.indexOf('#');
-      const hasFragment = hashIdx !== -1;
-      const pathAndQuery = hasFragment ? rawTarget.slice(0, hashIdx) : rawTarget;
-      let fragment = hasFragment ? rawTarget.slice(hashIdx + 1) : '';
+    const hashIdx = rawTarget.indexOf('#');
+    const hasFragment = hashIdx !== -1;
+    const pathAndQuery = hasFragment ? rawTarget.slice(0, hashIdx) : rawTarget;
+    let fragment = hasFragment ? rawTarget.slice(hashIdx + 1) : '';
 
-      if (hasFragment) {
-        try { fragment = decodeURIComponent(fragment); } catch {
-          broken.push(`${file}:${lineNumber} → ${rawLink} (invalid percent encoding)`);
-          continue;
-        }
-      }
-
-      let target = pathAndQuery.split('?')[0];
-      try { target = decodeURIComponent(target); } catch {
-        broken.push(`${file} → ${rawLink} (invalid percent encoding)`);
+    if (hasFragment) {
+      try { fragment = decodeURIComponent(fragment); } catch {
+        broken.push(`${file}:${lineNumber} → ${rawLink} (invalid percent encoding)`);
         continue;
       }
+    }
 
-      let resolved;
-      if (!target) {
-        if (!hasFragment) continue;
-        resolved = resolve(filePath);
-      } else {
-        // Check both path grammars on every host so Windows paths cannot slip
-        // through Linux CI. Normalize separators before resolving parent segments.
-        if (isAbsolute(target) || win32.isAbsolute(target) || /^[a-z]:/i.test(target)) {
-          broken.push(`${file} → ${rawLink} (absolute path)`);
-          continue;
-        }
-        resolved = resolve(baseDir, target.replaceAll('\\', '/'));
-        const fromRoot = relative(ROOT, resolved);
-        if (fromRoot === '..' || fromRoot.startsWith('..' + sep) || isAbsolute(fromRoot)) {
-          broken.push(`${file} → ${rawLink} (outside repository)`);
-          continue;
-        }
-        if (!existsSync(resolved)) {
-          broken.push(`${file} → ${rawLink}`);
-          continue;
-        }
+    let target = pathAndQuery.split('?')[0];
+    try { target = decodeURIComponent(target); } catch {
+      broken.push(`${file} → ${rawLink} (invalid percent encoding)`);
+      continue;
+    }
+
+    let resolved;
+    if (!target) {
+      if (!hasFragment) continue;
+      resolved = resolve(filePath);
+    } else {
+      // Check both path grammars on every host so Windows paths cannot slip
+      // through Linux CI. Normalize separators before resolving parent segments.
+      if (isAbsolute(target) || win32.isAbsolute(target) || /^[a-z]:/i.test(target)) {
+        broken.push(`${file} → ${rawLink} (absolute path)`);
+        continue;
       }
+      resolved = resolve(baseDir, target.replaceAll('\\', '/'));
+      const fromRoot = relative(ROOT, resolved);
+      if (fromRoot === '..' || fromRoot.startsWith('..' + sep) || isAbsolute(fromRoot)) {
+        broken.push(`${file} → ${rawLink} (outside repository)`);
+        continue;
+      }
+      if (!existsSync(resolved)) {
+        broken.push(`${file} → ${rawLink}`);
+        continue;
+      }
+    }
 
-      checked++;
-      if (hasFragment && /\.md$/i.test(resolved) && statSync(resolved).isFile()) {
-        if (!fragment || !getAnchors(resolved).has(fragment)) {
-          broken.push(`${file}:${lineNumber} → ${rawLink} (missing anchor #${fragment})`);
-        }
+    checked++;
+    if (hasFragment && /\.md$/i.test(resolved) && statSync(resolved).isFile()) {
+      if (!fragment || !getAnchors(resolved).has(fragment)) {
+        broken.push(`${file}:${lineNumber} → ${rawLink} (missing anchor #${fragment})`);
       }
     }
   }

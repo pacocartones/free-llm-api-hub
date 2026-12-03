@@ -142,6 +142,36 @@ test('valid heading anchors across Markdown formatting, punctuation and duplicat
   assert.equal(result.status, 0, result.stdout + result.stderr);
 });
 
+test('links spanning lines are checked and report their starting line', () => {
+  const { write, run } = fixture(
+    'README.md',
+    ['See [guide', 'link](', 'docs/guide.md#missing', ').'].join('\n'),
+  );
+  write('docs/guide.md', '# Guide\n');
+  const result = run();
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /README\.md:1 →[\s\S]*missing anchor #missing/);
+});
+
+test('Setext headings generate anchors for equals and dashes', () => {
+  const { write, run } = fixture(
+    'README.md',
+    '[equals](docs/guide.md#equals-heading)\n[dashes](docs/guide.md#dash-heading)',
+  );
+  write(
+    'docs/guide.md',
+    [
+      'Equals heading',
+      '==============',
+      '',
+      'Dash heading',
+      '------------',
+    ].join('\n'),
+  );
+  const result = run();
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+
 test('missing anchor in another Markdown file fails with file, line and anchor', () => {
   const { write, run } = fixture(
     'README.md',
@@ -203,4 +233,17 @@ test('comments inside fenced code blocks are ignored as headings, and links in c
   assert.match(result.stderr, /README\.md:9 → docs\/guide\.md#shell-comment \(missing anchor #shell-comment\)/);
   assert.doesNotMatch(result.stderr, /ignored-in-fence/);
   assert.doesNotMatch(result.stderr, /ignored-inline/);
+});
+
+test('Setext-looking headings and links inside fenced code blocks are ignored', () => {
+  const { write, run } = fixture(
+    'README.md',
+    ['```md', '[ignored](docs/guide.md#not-a-real-heading)', '```'].join('\n'),
+  );
+  write(
+    'docs/guide.md',
+    ['```md', 'Not a real heading', '====================', '```'].join('\n'),
+  );
+  const result = run();
+  assert.equal(result.status, 0, result.stdout + result.stderr);
 });
