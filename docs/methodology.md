@@ -44,6 +44,8 @@ When a claim can't be confirmed against an accessible official source — the co
 - Third-party lists, blog posts and videos are acceptable for *discovering* a provider but never as the cited source for a number.
 - When a provider publishes no exact figure, the entry says so plainly rather than inventing one.
 
+`scripts/validate.mjs` also gives a warning when an HTTP(S) URL in `notes` has no registrable domain in common with the provider's `docs_url`, `models_url`, `data_policy.source`, `free_limits.source` or `field_checks` sources. This is advisory only: it is a review lead, not proof that a URL is wrong, and it does not make validation fail. Its simplified registrable-domain calculation recognizes selected two-part suffixes but does not use a public-suffix list, so unrelated customers on a shared-host domain such as `github.io` can appear to match.
+
 ## Corrections
 
 Found something wrong or stale? The [inaccuracy form](https://github.com/pacocartones/free-llm-api-hub/issues/new?template=inaccuracy.yml) is the fastest path, and PRs editing `data/providers.json` are welcome. See [CONTRIBUTING.md](../CONTRIBUTING.md).
@@ -65,7 +67,7 @@ _[← Docs index](README.md) · [Main README](../README.md)_
 
 `free_limits` follows the same rule: numbers exactly as the provider publishes them, with the page and the day they were read, `null` when it publishes none.
 
-`field_checks` follows the same rule for the four tri-state flags: a check records the provider's pages that were read, the day, and either the provider's sentence (`stated`) or why the flag stays `null`: the pages do not say it (`source_silent`), only an account would tell (`needs_account`), or two official pages disagree (`sources_disagree`). A reason never turns `null` into "no", and the score, filters and collections ignore it. A flag with no recorded check is `not_checked`. See [comparison-dimensions.md](comparison-dimensions.md#why-a-flag-holds-its-value-field_checks).
+`field_checks` follows the same rule for the four tri-state flags and for the two terms flags (`multi_account_forbidden`, `limit_circumvention_forbidden`; see [comparison-dimensions.md](comparison-dimensions.md#terms-flags-multi_account_forbidden-and-limit_circumvention_forbidden)): a check records the provider's pages that were read, the day, and either the provider's sentence (`stated`) or why the flag stays `null`: the pages do not say it (`source_silent`), only an account would tell (`needs_account`), or two official pages disagree (`sources_disagree`). A reason never turns `null` into "no", and the score, filters and collections ignore it. A flag with no recorded check is `not_checked`. See [comparison-dimensions.md](comparison-dimensions.md#why-a-flag-holds-its-value-field_checks).
 
 `published_speed` follows the same rule for speed (issue #606): the project does not measure speed and never estimates it. A figure is recorded only when the provider publishes it on its own site for a model of its free sample, with the page, the day and its words; a figure that a page attributes to a third party (for example Artificial Analysis) is refused, as is any third-party benchmark. Figures from different providers are each provider's claim under its own conditions, so the site shows them side by side but never ranks by them, and none is presented as applying to the free tier unless the page says so. See [comparison-dimensions.md](comparison-dimensions.md#speed-the-provider-publishes-published_speed).
 
