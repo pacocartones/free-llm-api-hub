@@ -61,10 +61,10 @@ The switch itself is one variable, but it needs the protection of `main` to move
 1. Repository → *Settings → Rules → Rulesets → New ruleset → New branch ruleset* **"main integrity"**: Enforcement **Active**; *Target branches* → **Include default branch**; rules **Restrict deletions** and **Block force pushes**; **bypass list empty**. *Create*.
 2. *New branch ruleset* **"main merge gate"**: Enforcement **Active**; target the default branch;
    - **Require a pull request before merging**: required approvals 0, tick **Require conversation resolution before merging**;
-   - **Require status checks to pass**: tick **Require branches to be up to date before merging**; add `Dataset integrity`, `Windows tests`, `commit policy`, `Lighthouse accessibility and performance`, `Analyze (javascript-typescript)`;
+   - **Require status checks to pass**: tick **Require branches to be up to date before merging**; add `Dataset integrity`, `Windows tests`, `commits / Commit policy`, `not-blocked / Not blocked`, `Lighthouse accessibility and performance`, `Analyze (javascript-typescript)`;
    - *Bypass list → Add bypass → Apps* → `free-llm-api-hub-regen`, mode **Always allow**. If the App is not offered, stop here: the fallback is a deploy key and needs a workflow change.
    - *Create*.
-3. Open a throwaway pull request and check the five checks still show as *Required*. Then *Settings → Branches* → delete the classic rule for `main`, and confirm `gh api repos/pacocartones/free-llm-api-hub/rules/branches/main` lists the rules of both rulesets.
+3. Open a throwaway pull request and check the six checks still show as *Required*. Then *Settings → Branches* → delete the classic rule for `main`, and confirm `gh api repos/pacocartones/free-llm-api-hub/rules/branches/main` lists the rules of both rulesets.
 4. Merge the cut-over pull request. It changes nothing while `REGEN_MODE` is not `push`: every relaxation below is behind that value.
 5. Set `REGEN_MODE` = `push`, and merge a pull request that sets `.github/regen-mode` to `push` (pull requests from forks read the mode from that file). The next data pull request should show *Dataset integrity* green without derived files, and after its merge one `chore(generated):` commit by `free-llm-api-hub-regen[bot]` followed by one *Deploy site* run.
 

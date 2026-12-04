@@ -1,14 +1,19 @@
 name: First merge thanks
 
-# One short comment when a person's first pull request is merged, suggesting two
-# open, unassigned good first issues as a next step: of the other kind when it can
-# (a data pull request gets code or docs issues, and the other way round), with the
-# filtered list as the fallback. Like welcome.yml, it does not check out or run any
-# code from the pull request: it reads the event, asks the API how many merged pull
-# requests the author has and which good first issues are open, and posts a comment.
-# The author, number and labels reach the shell only through environment variables,
-# never interpolated into the script. Issues are cited as bare #numbers, so no issue
-# title is pasted into the comment.
+# One short comment when a person's first pull request is merged, pointing at a concrete
+# next step: up to three open, unassigned, not blocked good first issues, of the same kind
+# as the merged pull request first (a data pull request gets issues of type Data, a code or
+# docs pull request gets the others) and filled from the other kind, with one sentence on how
+# to claim them as CONTRIBUTING.md says (type Data: not claimed, the first correct pull
+# request is merged; the others: `/take`). Then, from one more read, one open, unassigned
+# help wanted issue that is not a good first issue, tracker or blocked, of the same kind when
+# there is one. The filtered list is linked as before, and is the fallback when no good first
+# issue is found. Like welcome.yml, it does not check out or run any code from the pull
+# request: it reads the event, asks the API how many merged pull requests the author has and
+# which good first and help wanted issues are open, and posts a comment. The author, number
+# and labels reach the shell only through environment variables, never interpolated into the
+# script. Issues are cited as bare #numbers, so no issue title is pasted into the comment.
+# A failed lookup only loses suggestions; it never fails the job.
 on:
   pull_request_target: # zizmor: ignore[dangerous-triggers] no checkout, no PR code is run; only posts a comment
     types: [closed]
@@ -47,21 +52,42 @@ jobs:
           fi
           list="https://github.com/$REPO/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22+no%3Aassignee"
           # A pull request has no issue type: it is a data change when it touches a file under data/.
-          # Suggest issues of the other kind first. A failed lookup only loses that order.
+          # Suggest issues of the same kind first. A failed lookup only loses that order.
           files="$(gh api "repos/$REPO/pulls/$NUMBER/files?per_page=100" --jq '.[].filename' 2>/dev/null)" || files=""
-          case $'\n'"$files" in *$'\n'data/*) want=other ;; *) want=data ;; esac
-          # Open, unassigned, not blocked good first issues (the API also lists pull requests; drop them).
+          case $'\n'"$files" in *$'\n'data/*) kind=data ;; *) kind=other ;; esac
+          # Up to three open, unassigned, not blocked good first issues (the API also lists pull
+          # requests; drop them), same kind first, then the claim sentence CONTRIBUTING.md gives for
+          # what is listed: a Data issue is not claimed, the others are claimed with /take.
           # A failed lookup only loses the suggestions: the comment then links the filtered list.
           picks="$(gh api "repos/$REPO/issues?state=open&labels=good%20first%20issue&per_page=100" 2>/dev/null \
-            | jq -r --arg want "$want" '[.[] | select(.pull_request == null and (.assignees | length) == 0)
+            | jq -r --arg kind "$kind" '[.[] | select(.pull_request == null and (.assignees | length) == 0)
                 | select([.labels[].name] | index("blocked") | not)
-                | {number, rank: (if (.type.name == "Data") == ($want == "data") then 0 else 1 end)}]
-                | sort_by(.rank) | .[:2] | .[] | "- #\(.number)"' 2>/dev/null)" || picks=""
+                | {number, data: (.type.name == "Data")}
+                | .rank = (if .data == ($kind == "data") then 0 else 1 end)]
+                | sort_by(.rank) | .[:3] | select(length > 0)
+                | ([.[] | select(.data) | "#\(.number)"]) as $d | ([.[] | select(.data | not) | "#\(.number)"]) as $c
+                | (map("- #\(.number)") | join("\n")) + "\n\n"
+                  + (if ($d | length) == 0 then "Comment `/take` on one to claim it."
+                     elif ($c | length) == 0 then "Data issues are not claimed: open a pull request, and the first correct one is merged."
+                     else "Comment `/take` to claim \($c | join(" or ")); \($d | join(" and ")) \(if ($d | length) == 1 then "is a data issue" else "are data issues" end), not claimed: the first correct pull request is merged." end)' \
+            2>/dev/null)" || picks=""
+          # One next-level issue: open, unassigned help wanted, not a pull request, not also a good
+          # first issue, tracker or blocked; same kind first, else the first in the API's order.
+          # A failed lookup only leaves that line out.
+          next="$(gh api "repos/$REPO/issues?state=open&labels=help%20wanted&per_page=100" 2>/dev/null \
+            | jq -r --arg kind "$kind" '[.[] | select(.pull_request == null and (.assignees | length) == 0)
+                | select([.labels[].name] | any(. == "good first issue" or . == "tracker" or . == "blocked") | not)
+                | {number, rank: (if (.type.name == "Data") == ($kind == "data") then 0 else 1 end)}]
+                | sort_by(.rank) | .[:1] | .[] | "#\(.number)"' 2>/dev/null)" || next=""
+          bigger=""
+          if [ -n "$next" ]; then
+            bigger="$(printf '\n\nReady for something bigger? %s is open and marked help wanted; questions there are welcome.' "$next")"
+          fi
           thanks='Merged, thank you! You will be listed in CONTRIBUTORS.md and thanked in the next release notes.'
           if [ -n "$picks" ]; then
-            body="$(printf '%s\n\nIf you would like to do another, these good first issues are open and unassigned (comment `/take` on one to claim it):\n\n%s\n\nOr pick any from the [full list](%s).' "$thanks" "$picks" "$list")"
+            body="$(printf '%s\n\nIf you would like to do another, these good first issues are open and unassigned:\n\n%s%s\n\nOr pick any good first issue from the [full list](%s).' "$thanks" "$picks" "$bigger" "$list")"
           else
-            body="$(printf '%s\n\nIf you would like to do another, the [open good first issues](%s) are a good place to start (comment `/take` on one to claim it).' "$thanks" "$list")"
+            body="$(printf '%s\n\nIf you would like to do another, the [open good first issues](%s) are a good place to start (comment `/take` on one to claim it).%s' "$thanks" "$list" "$bigger")"
           fi
           gh api -X POST "repos/$REPO/issues/$NUMBER/comments" -f body="$body" >/dev/null
           echo "thanked $AUTHOR on #$NUMBER"
