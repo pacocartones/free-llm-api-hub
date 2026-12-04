@@ -27,6 +27,10 @@ test('every label in labels.extra.tsv is listed in .contributors.json, and every
   assert.deepEqual([...names].sort(), [...profile.labels.additional].sort());
 });
 
+test('.contributors.json "additional" mirrors the names in labels.extra.tsv, in the file\'s order', () => {
+  assert.deepEqual(profile.labels.additional, rows.map(([name]) => name));
+});
+
 test('the merge-train rows match LABELS in the merge manager byte for byte', () => {
   const byName = Object.fromEntries(rows.map(([name, color, description]) => [name, { color, description }]));
   const queue = [LABEL, TRAIN_LABEL, SOLO, NEEDS_COORDINATOR];

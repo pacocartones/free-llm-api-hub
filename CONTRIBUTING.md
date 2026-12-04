@@ -16,7 +16,7 @@ Start with one small task and keep your pull request focused on its acceptance c
 
 ### From good first issue to help wanted
 
-After a first contribution, browse [unassigned help wanted issues](https://github.com/pacocartones/free-llm-api-hub/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22help+wanted%22). These can involve more files, research or design decisions; read the acceptance criteria and propose a small first step in the issue before taking it. You do not need a contribution count or permission to browse or ask questions. Labels can overlap: choose by the task's scope and prerequisites, not by the label alone.
+After a first contribution, browse [unassigned help wanted issues](https://github.com/pacocartones/free-llm-api-hub/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22help+wanted%22). These can involve more files, research or design decisions; read the acceptance criteria and propose a small first step in the issue before taking it. You do not need a contribution count or permission to browse or ask questions. Labels can overlap: choose by the task's scope and prerequisites, not by the label alone. The labels are the shared set in [pacocartones/.github](https://github.com/pacocartones/.github/blob/main/.github/labels.tsv) plus this repository's own in [.github/labels.extra.tsv](.github/labels.extra.tsv); the kind of work (Bug, Data, Feature, Task) is the issue type, not a label.
 
 Use the same claim, source and validation rules. Keep one task in progress while learning the repository; if you get stuck, share what you tried and the error or unanswered question. If you stop, `/release` makes an assigned task available again. If neither list has a suitable task, use [Questions & ideas](https://github.com/pacocartones/free-llm-api-hub/discussions) to ask where your skills would help.
 
@@ -265,7 +265,7 @@ This repository takes part in contribution programs that score merged pull reque
 
 Taking part in SWoC Season 7? Start with the [SWoC 2027 participant guide](docs/swoc-2027.md).
 
-**Social Winter of Code Season 7 runs from 1 January to 30 March 2027.** The program and level labels it uses are listed here, and only here, so this table is the one place to check (SWoC publishes the exact names before the season starts, and we update the table then):
+**Social Winter of Code Season 7 runs from 1 January to 30 March 2027.** This table is the one place to check for the program and level labels it uses (SWoC publishes the exact names before the season starts, and we update the table then); the labels are also declared in [.github/labels.extra.tsv](.github/labels.extra.tsv) so they can be created:
 
 | Purpose | Label |
 |---|---|

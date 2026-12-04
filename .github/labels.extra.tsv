@@ -1,4 +1,4 @@
-# Repository-specific labels on top of the shared label set (.contributors.json "labels").
+# This repository's own labels. The shared label set is in pacocartones/.github .github/labels.tsv; this file only adds to it, and no label outside the two files may be used.
 # One label per line: name, color and description, separated by tabs. Lines starting with # are comments.
 # The four merge-train rows must match LABELS in scripts/lib/merge-train.mjs: the merge manager creates them with those values.
 merge-train	0e8a16	Approved: the merge manager may merge this pull request (maintainers only)
@@ -8,3 +8,7 @@ needs-coordinator	d93f0b	The merge manager stopped: a human must look at this pu
 area:mcp	0052cc	The MCP server package (packages/mcp)
 area:site	0052cc	The website and explorer (site/, build output)
 area:ci	0052cc	Workflows, checks and release tooling
+SWoC27	7057ff	Counts for Social Winter of Code Season 7
+Easy	7057ff	Social Winter of Code level: Easy
+Medium	7057ff	Social Winter of Code level: Medium
+Hard	7057ff	Social Winter of Code level: Hard
