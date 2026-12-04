@@ -24,7 +24,7 @@ import { hasHiddenChars } from './lib/hidden-chars.mjs';
 import { quoteErrors } from './lib/quotes.mjs';
 import { reportErrors } from './lib/quotes-report.mjs';
 import { keyHostErrors } from './lib/key-hosts.mjs';
-import { summaryErrors } from './lib/provider-summaries.mjs';
+import { registrableDomain, summaryErrors } from './lib/provider-summaries.mjs';
 import { publicHttpsUrlError } from './lib/public-fetch.mjs';
 import { fieldCheckErrors, unsourcedFlagErrors, unsourcedAllowlistErrors } from './lib/field-checks.mjs';
 import { publishedSpeedErrors } from './lib/published-speed.mjs';
@@ -50,6 +50,7 @@ const TRISTATE = [true, false, null];
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const URL_RE = /^https?:\/\/.+/;
+const NOTE_URL_RE = /https?:\/\/[^\s<>"'`]+/gi;
 
 const errors = [];
 const seenSlugs = new Set();
@@ -60,6 +61,43 @@ function check(cond, msg) {
 }
 
 const isPublicHttpsUrl = (value) => publicHttpsUrlError(value) === null;
+
+function registrableDomainFromUrl(value) {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    return registrableDomain(url.hostname);
+  } catch {
+    return null;
+  }
+}
+
+function notesSourceHostWarnings(providers) {
+  const warnings = [];
+  for (const p of providers) {
+    if (typeof p.notes !== 'string') continue;
+    const sourceUrls = [
+      p.docs_url,
+      p.models_url,
+      p.data_policy?.source,
+      p.free_limits?.source,
+      ...Object.values(p.field_checks ?? {}).flatMap((field) => field?.sources ?? []),
+    ];
+    const sourceDomains = [...new Set(sourceUrls.map(registrableDomainFromUrl).filter(Boolean))].sort();
+    const coveredDomains = new Set(sourceDomains);
+    const noteUrls = new Set([...p.notes.matchAll(NOTE_URL_RE)].map(([url]) => url.replace(/[.,;:!?)}\]]+$/, '')));
+    for (const url of noteUrls) {
+      const domain = registrableDomainFromUrl(url);
+      if (!domain || coveredDomains.has(domain)) continue;
+      warnings.push({ provider: p.slug || p.name || '(unknown)', url, host: new URL(url).hostname, sourceDomains });
+    }
+  }
+  return warnings.sort((a, b) =>
+    (a.provider < b.provider ? -1 : a.provider > b.provider ? 1 : 0) ||
+    (a.url < b.url ? -1 : a.url > b.url ? 1 : 0)
+  );
+}
 
 function jsonPointer(path, property) {
   const escapedProperty = String(property).replace(/~/g, '~0').replace(/\//g, '~1');
@@ -441,6 +479,16 @@ if (!FIXTURE_MODE) {
   // ADVISORY-007: the deploy builds without running validate.mjs, so build.mjs refuses a client config whose key points at a host
   // that is not pinned for it (publishableClientConfigs throws); the same guard runs here.
   try { publishableClientConfigs({ version: data.version, generated: data.generated, providers }); } catch (e) { errors.push(e.message); }
+}
+
+const notesWarnings = notesSourceHostWarnings(data.providers ?? []);
+if (notesWarnings.length) {
+  const providerCount = new Set(notesWarnings.map(({ provider }) => provider)).size;
+  console.log(`⚠ notes source-host warnings (${providerCount} provider${providerCount === 1 ? '' : 's'}):`);
+  for (const warning of notesWarnings) {
+    const sources = warning.sourceDomains.length ? warning.sourceDomains.join(', ') : 'none';
+    console.log(`  - ${warning.provider}: ${warning.url} (host ${warning.host} is not covered by structured source domains: ${sources})`);
+  }
 }
 
 if (errors.length) {
