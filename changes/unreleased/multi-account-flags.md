@@ -21,4 +21,4 @@
   under "What you need to start", reading forbidden, allowed, conditional or
   Not stated. The research, with every sentence, is in
   `docs/research/multi-account-terms-2026-11.md`; quotes were re-read on
-  2026-11-26 and 2026-11-27 (agent-assisted reading) (#933).
+  2026-11-26 and 2026-11-27 (#933).
