@@ -320,7 +320,7 @@ Until your first pull request here is merged, GitHub holds its checks until a ma
 
 The quality bar is the same as always. Read [AI_POLICY.md](AI_POLICY.md): AI-assisted work is welcome, but understand and test what you send, and be ready to answer review questions in your own words.
 
-- **Every fact and every quote must come from a page you opened yourself,** on the provider's own site. Third-party summaries, blog posts and other lists don't count as sources.
+- **Every fact and every quote must come from a page you opened yourself,** on the provider's own site. Third-party summaries, blog posts and other lists don't count as sources. `npm run validate` prints a warning, not an error, when the source of a quoted or checked fact is on a domain other than the provider's own (the registrable domains of the addresses that name its own site: docs, model catalogue, key page, API base and playground); then cite the provider's page, or explain in the pull request why the other domain is the provider's.
 - **Quotes are copied word for word.** Don't translate, shorten or reword a quoted sentence, and don't quote from memory or from an AI tool's answer. Reviewers open the source and look for the exact sentence before merging; [docs/quotes.md](docs/quotes.md) explains how quotes are recorded and checked.
 - **Pull requests with invented or unchecked sources are closed,** and so are pull requests that ignore the issue they claim to fix. If the official page does not answer the question, that is a useful result: say so in the issue with the link and the date.
 
