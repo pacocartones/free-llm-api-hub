@@ -2439,6 +2439,28 @@
    "page_sha256": "6190c213053e17b7ef6165ea85dbc13089102985bb0328e69743661d4b9150aa"
   },
   {
+   "id": "unstructured.sentence",
+   "slug": "unstructured",
+   "kind": "sentence",
+   "text": "Customer grants Unstructured a worldwide, perpetual, irrevocable, royalty-free, sublicensable, transferable license to use, reproduce, modify, create derivative works of, and otherwise process Customer Data for purposes of developing, training, improving, testing, and operating Unstructured's machine learning models, artificial intelligence systems, products, and services.",
+   "source_url": "https://unstructured.io/platform-terms-of-service",
+   "read_on": "2026-11-30",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "3c23a69bc64c438ba82d5528c88e6f70ef897b26968047fe9ef1d9ff065c362a"
+  },
+  {
+   "id": "unstructured.note_passage.1",
+   "slug": "unstructured",
+   "kind": "note_passage",
+   "text": "survives termination or expiration of this Agreement",
+   "source_url": "https://unstructured.io/platform-terms-of-service",
+   "read_on": "2026-11-30",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "3c23a69bc64c438ba82d5528c88e6f70ef897b26968047fe9ef1d9ff065c362a"
+  },
+  {
    "id": "unstructured.card_required.sentence",
    "slug": "unstructured",
    "kind": "field_sentence",
