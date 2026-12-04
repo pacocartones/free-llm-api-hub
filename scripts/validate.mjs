@@ -34,7 +34,8 @@ import { staleClaimErrors } from './lib/stale-claims-data.mjs';
 import { redirectErrors } from './lib/redirects.mjs';
 import { selectComparePairs } from './lib/compare-pairs.mjs';
 import { publishableClientConfigs } from './lib/client-config.mjs';
-import { readFragments, uncitedEntries } from './lib/changelog-fragments.mjs';
+import { pullRequestChangedFiles, pullRequestHints, pullRequestNumber, readFragments, uncitedEntries, warningAnnotation } from './lib/changelog-fragments.mjs';
+import { isGeneratedOutput } from './generated-targets.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FILE = process.argv[2] ? resolve(process.argv[2]) : join(ROOT, 'data/providers.json');
@@ -516,6 +517,13 @@ if (errors.length) {
 }
 
 // RELEASING.md rule 5, as a warning only: a contributor knows the pull request number only after opening it.
-const uncitedFragments = readFragments(ROOT).flatMap((f) => uncitedEntries(f.name, f.text));
+// In a pull request's CI (not for fixture runs) the warning names the exact text with the pull request's number, also as
+// GitHub annotations; the exit code never depends on it. Elsewhere it is the generic warning below.
+const fragments = readFragments(ROOT);
+const prNumber = FIXTURE_MODE ? null : pullRequestNumber(process.env);
+const prHints = pullRequestHints({ pr: prNumber, changed: prNumber ? pullRequestChangedFiles(ROOT) : null, fragments, isGenerated: isGeneratedOutput });
+const uncitedFragments = fragments.filter((f) => !prHints.handled.has(f.name)).flatMap((f) => uncitedEntries(f.name, f.text));
+if (prHints.lines.length) console.warn(prHints.lines.join('\n'));
+for (const message of prHints.annotations) console.log(warningAnnotation(message));
 if (uncitedFragments.length) console.warn(`⚠ changelog entries in changes/unreleased/ with no #NNN (add the pull request number before release):\n${uncitedFragments.map((e) => `  - ${e}`).join('\n')}`);
 console.log(`✓ valid — ${data.providers.length} providers (dataset v${data.version}) + ${programCount} credit programs.`);
