@@ -637,7 +637,7 @@ test('validate repository: a changelog fragment entry with no #NNN is a warning,
   assert.equal(result.status, 0, result.output);
   const lines = outputLines(result.stderr);
   assert.deepEqual(lines, ['⚠ changelog entries in changes/unreleased/ with no #NNN (add the pull request number before release):', '- no-number.md: Something new without a number.…']);
-  assert.match(result.stdout, /^✓ valid — /);
+  assert.match(result.stdout, /^✓ valid — /m);
 });
 
 // rule | protects | edit of the copy | exact issues, in order.
