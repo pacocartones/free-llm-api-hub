@@ -85,6 +85,23 @@ test('isoWeek follows ISO-8601 at year boundaries', () => {
   assert.equal(isoWeek('2026-10-12').key, '2026-W42', 'Monday opens the next one');
 });
 
+test('isoWeek handles the 2026-W53 year boundary and rejects invalid dates', () => {
+  assert.deepEqual(isoWeek('2026-12-28'), {
+    key: '2026-W53',
+    year: 2026,
+    week: 53,
+    start: '2026-12-28',
+    end: '2027-01-03',
+  });
+  assert.equal(isoWeek('2027-01-01').key, '2026-W53', 'Friday after New Year stays in 2026-W53');
+  assert.equal(isoWeek('2027-01-03').key, '2026-W53', 'Sunday closes 2026-W53');
+  const next = isoWeek('2027-01-04');
+  assert.equal(next.key, '2027-W01', 'Monday opens 2027-W01');
+  assert.equal(next.start, '2027-01-04');
+  for (const bad of ['', 'not a date', undefined]) {
+    assert.throws(() => isoWeek(bad), /isoWeek: invalid date/, `isoWeek(${JSON.stringify(bad)})`);
+  }
+});
 test('history revisions carry field-level from/to values for the change feed', () => {
   const { historyBySlug, monthEnd } = historyFromRevisions([
     rev('2026-06-30', [prov('a'), prov('b')]),
