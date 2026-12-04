@@ -18,6 +18,7 @@ import { makeTmpDir } from './lib/tmp.mjs';
 import { testGitEnv } from './lib/test-tools.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const workflow = (name) => readFileSync(join(ROOT, '.github/workflows', name), 'utf8').replace(/\r\n/g, '\n');
 const BOT = 'free-llm-api-hub-regen[bot]';
 const config = parseConfig({ GITHUB_REPOSITORY: 'pacocartones/free-llm-api-hub', MERGE_TRAIN_MODE: 'on', REGEN_APP_SLUG: 'free-llm-api-hub-regen' });
 const sha = (c) => c.repeat(40);
@@ -39,6 +40,11 @@ test('the configuration defaults to the five required checks, the repository own
   const c = parseConfig({ GITHUB_REPOSITORY: 'pacocartones/free-llm-api-hub' });
   assert.equal(c.mode, 'off');
   assert.deepEqual(c.requiredChecks, [...DEFAULT_REQUIRED_CHECKS]);
+  // A job that calls a reusable workflow reports "<caller job name> / <called job name>".
+  assert.ok(DEFAULT_REQUIRED_CHECKS.includes('commits / Commit policy'));
+  assert.ok(!DEFAULT_REQUIRED_CHECKS.includes('commit policy'), 'the old local check no longer reports');
+  assert.match(workflow('commit-policy.yml'), /\n {2}commits:\n {4}name: commits\n/);
+  assert.ok(!DEFAULT_REQUIRED_CHECKS.some((n) => /not.blocked/i.test(n)), 'the manager skips a blocked pull request itself');
   assert.deepEqual(c.labelers, ['pacocartones']);
   assert.equal(c.mergeMethod, 'merge');
   assert.equal(c.maxTrain, 6);
@@ -57,7 +63,7 @@ test('check runs and commit statuses are normalized; the latest run of a name wi
     { __typename: 'CheckRun', name: 'Dataset integrity', status: 'COMPLETED', conclusion: 'FAILURE', completedAt: '2026-01-01T00:00:00Z' },
     { __typename: 'CheckRun', name: 'Dataset integrity', status: 'COMPLETED', conclusion: 'SUCCESS', completedAt: '2026-01-01T01:00:00Z' },
     { __typename: 'CheckRun', name: 'Windows tests', status: 'IN_PROGRESS', conclusion: null, startedAt: '2026-01-01T00:00:00Z' },
-    { __typename: 'StatusContext', context: 'commit policy', state: 'SUCCESS', createdAt: '2026-01-01T00:00:00Z' },
+    { __typename: 'StatusContext', context: 'commits / Commit policy', state: 'SUCCESS', createdAt: '2026-01-01T00:00:00Z' },
     { __typename: 'CheckRun', name: 'Lighthouse accessibility and performance', status: 'COMPLETED', conclusion: 'SKIPPED' },
     null,
   ]);
@@ -136,8 +142,9 @@ test('classifyPr: pending checks wait, unless an approved fork waits for run app
 // --- trains ------------------------------------------------------------------------------------------------------
 
 test('the train branch passes the commit-policy branch rule', () => {
-  const policy = readFileSync(join(ROOT, 'scripts/check-commit-policy.sh'), 'utf8');
-  const pattern = new RegExp(policy.match(/^branch_pattern='([^']+)'$/m)[1]);
+  // The reusable workflow's default branch-pattern at the pinned sha (regenerate.test.mjs checks the pin).
+  const fixture = readFileSync(join(ROOT, 'scripts/fixtures/commit-policy-branch-pattern.txt'), 'utf8').split('\n');
+  const pattern = new RegExp(fixture[1]);
   const branch = trainBranch(new Date('2026-11-27T15:30:12.345Z'));
   assert.equal(branch, 'ci/merge-train-20261127-153012');
   assert.match(branch, pattern);
@@ -478,7 +485,6 @@ test('on a real repository, .git/info/attributes unions styles.css and ignores a
 
 // --- workflows ---------------------------------------------------------------------------------------------------
 
-const workflow = (name) => readFileSync(join(ROOT, '.github/workflows', name), 'utf8').replace(/\r\n/g, '\n');
 
 test('merge-train.yml: dispatch and schedule only, one run at a time, never cancelled, App key only in `act`', () => {
   const wf = workflow('merge-train.yml');
