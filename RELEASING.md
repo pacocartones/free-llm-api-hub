@@ -36,6 +36,10 @@ publication process (rule 4).
    may share a line. An entry for an outside contributor ends with
    `Thanks @user`; the contributor is the author of the merged pull request, not the committer
    (the merge queue's merge commits are authored by the regeneration App and committed by GitHub).
+   In a fragment, text under a `### ` heading that is neither an entry (`- `) nor an indented continuation of one, and
+   (at `npm run release:prepare`) an entry with no `#NNN`, are errors; an entry without `#NNN` in `npm run validate`,
+   and one whose numbers are none of the pull requests merged in the first-parent history (likely an issue number) in
+   `npm run release:prepare`, are warnings only.
 6. **Attribution:** no AI attribution or AI co-author trailers in the title, the notes or the tags.
 7. **Pre-releases:** none today. A release candidate would be `vX.Y.Z-rc.N`, marked as a
    pre-release on GitHub.

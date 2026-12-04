@@ -1,0 +1,2 @@
+# pacocartones/.github commit-policy.yml, default branch-pattern (scripts/workflow-policy.test.mjs compares it in CI with the pinned commit)
+^((feat|fix|docs|data|test|ci|chore|refactor)/((([a-z0-9]+|v[0-9]+\.[0-9]+\.[0-9]+)-)+([a-z0-9]+|v[0-9]+\.[0-9]+\.[0-9]+)|[a-z0-9]+|v[0-9]+\.[0-9]+\.[0-9]+)|release/v[0-9]+\.[0-9]+\.[0-9]+|bot/[a-z0-9][a-z0-9/-]*|codex-security/arp_[0-9a-f]{32}|changeset-release/main)$

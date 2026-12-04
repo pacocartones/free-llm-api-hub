@@ -8,7 +8,15 @@ import { hasHiddenChars } from './hidden-chars.mjs';
 import { NOT_STATED } from './not-stated.mjs';
 import { publicHttpsUrlError } from './public-fetch.mjs';
 
-export const FIELD_CHECK_FIELDS = Object.freeze(['phone_required', 'card_required', 'commercial_ok', 'openai_compatible']);
+/** The four production flags every provider carries (counted on /coverage/ and /quality/). */
+export const PRODUCTION_FLAG_FIELDS = Object.freeze(['phone_required', 'card_required', 'commercial_ok', 'openai_compatible']);
+/**
+ * The two terms flags (dataset 2.16.0): may one person hold several accounts, and may limits be got around. Optional on a
+ * provider; when present they always carry a field_checks entry. null is never permission.
+ */
+export const TERMS_FLAG_FIELDS = Object.freeze(['multi_account_forbidden', 'limit_circumvention_forbidden']);
+/** Every flag that may have a field_checks entry. */
+export const FIELD_CHECK_FIELDS = Object.freeze([...PRODUCTION_FLAG_FIELDS, ...TERMS_FLAG_FIELDS]);
 export const NULL_REASONS = Object.freeze(['source_silent', 'needs_account', 'sources_disagree']);
 export const STATUSES = Object.freeze(['stated', ...NULL_REASONS]);
 /** Every status a consumer can see for a flag: the recorded ones plus the derived not_checked. */
@@ -93,8 +101,6 @@ export function fieldCheckErrors(p, { today }) {
 export const UNSOURCED_ALLOWLIST = Object.freeze([
   // Official pages that state the value but render it only with JavaScript, so quotes:add reads an empty shell.
   { slug: 'google-gemini', field: 'openai_compatible', until: '2026-12-31', reason: 'ai.google.dev/gemini-api/docs/openai redirects to aistudio.google.com/docs/openai, which renders only with JavaScript' },
-  // Official pages that answer HTTP 403 to clients that are not browsers.
-  { slug: 'sambanova', field: 'openai_compatible', until: '2026-12-31', reason: 'docs.sambanova.ai answers HTTP 403 to non-browser clients' },
 ]);
 
 /** True when the flag holds a value and has a stated check with a quote. */

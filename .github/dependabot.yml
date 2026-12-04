@@ -4,6 +4,7 @@
 # Every Dependabot PR pays the full PR gate and, with strict up-to-date checks,
 # an "update branch" after each merge, so updates are batched:
 #   - one weekly PR for all GitHub Actions;
+#   - the shared workflows of pacocartones/.github in a PR of their own, as soon as a new release tag exists (cooldown exclude);
 #   - one weekly PR for every npm minor and patch update across the three
 #     lockfiles (/, /packages/mcp, /tools/lighthouse). Lighthouse rides in the
 #     same PR, so it adds no PR of its own; one entry has one schedule, so it
@@ -21,11 +22,16 @@ updates:
       day: monday
     cooldown:
       default-days: 7
+      exclude:
+        - "pacocartones/.github*"
     commit-message:
       prefix: "chore(ci)"
     labels:
       - dependencies
     groups:
+      shared-workflows:
+        patterns:
+          - "pacocartones/.github*"
       actions:
         patterns:
           - "*"
