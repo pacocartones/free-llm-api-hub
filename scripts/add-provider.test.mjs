@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
+import { fragmentErrors } from './lib/changelog-fragments.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SCRIPT = join(ROOT, 'scripts/add-provider.mjs');
@@ -16,11 +17,12 @@ function workspace() {
   const dir = makeTmpDir('add-provider-');
   const dataFile = join(dir, 'providers.json');
   const draftDir = join(dir, 'drafts');
+  const fragmentDir = join(dir, 'unreleased');
   copyFileSync(join(ROOT, 'data/providers.json'), dataFile);
-  return { dataFile, draftDir };
+  return { dataFile, draftDir, fragmentDir };
 }
 
-function run({ dataFile, draftDir }, slug, name) {
+function run({ dataFile, draftDir, fragmentDir }, slug, name) {
   const result = spawnSync(process.execPath, [SCRIPT, slug, name], {
     cwd: ROOT,
     encoding: 'utf8',
@@ -28,6 +30,7 @@ function run({ dataFile, draftDir }, slug, name) {
       ...process.env,
       ADD_PROVIDER_DATA_FILE: dataFile,
       ADD_PROVIDER_DRAFT_DIR: draftDir,
+      ADD_PROVIDER_FRAGMENT_DIR: fragmentDir,
       ADD_PROVIDER_TODAY: TODAY,
       VALIDATE_TODAY: TODAY,
     },
@@ -37,6 +40,10 @@ function run({ dataFile, draftDir }, slug, name) {
 
 function draftPath(work, slug) {
   return join(work.draftDir, `${slug}.json`);
+}
+
+function fragmentPath(work, slug) {
+  return join(work.fragmentDir, `add-${slug}.md`);
 }
 
 function completeDraft(work, slug, overrides = {}) {
@@ -193,4 +200,60 @@ test('add-provider refuses an active repository lock and recovers a stale one', 
   assert.equal(recovered.status, 0, recovered.output);
   assert.equal(existsSync(lock), false, 'the recovered lock must be cleaned up');
   assert.equal(JSON.parse(readFileSync(work.dataFile, 'utf8')).providers.at(-1).slug, 'locked-provider');
+});
+
+test('add-provider writes the changelog fragment only on the added run, and it passes the fragment checks', () => {
+  const work = workspace();
+  const scaffold = run(work, 'fragment-ai', 'Fragment AI');
+  assert.equal(scaffold.status, 1, scaffold.output);
+  assert.equal(existsSync(fragmentPath(work, 'fragment-ai')), false, 'the draft run writes no fragment');
+
+  completeDraft(work, 'fragment-ai', { docs_url: '' });
+  const invalid = run(work, 'fragment-ai', 'Fragment AI');
+  assert.equal(invalid.status, 1, invalid.output);
+  assert.match(invalid.output, /required fields still missing: docs_url/);
+  assert.equal(existsSync(fragmentPath(work, 'fragment-ai')), false, 'the invalid run writes no fragment');
+  assert.doesNotMatch(invalid.output, /next steps/);
+
+  completeDraft(work, 'fragment-ai');
+  const added = run(work, 'fragment-ai', 'Fragment AI');
+  assert.equal(added.status, 0, added.output);
+  const text = readFileSync(fragmentPath(work, 'fragment-ai'), 'utf8');
+  assert.match(text, /^### Added\n\n- Fragment AI: .+\.\n$/);
+  assert.doesNotMatch(text, /#\d/, 'the entry carries no pull request number yet');
+  assert.deepEqual(fragmentErrors('add-fragment-ai.md', text), []);
+  assert.match(added.output, /changelog fragment written: .*add-fragment-ai\.md/);
+
+  const lines = added.output.split('\n');
+  const after = lines.indexOf('added fragment-ai (Fragment AI) to data/providers.json');
+  assert.ok(after >= 0, added.output);
+  const steps = lines.slice(after).join('\n');
+  assert.match(steps, /next steps:/);
+  assert.match(steps, /1\. In .*add-fragment-ai\.md, replace the placeholder .*end the entry with \(#<number>\)/);
+  assert.match(steps, /2\. .*npm run quotes:add -- fragment-ai/);
+  assert.match(steps, /3\. Run npm run validate and npm test/);
+  assert.match(steps, /4\. Commit only data\/providers\.json, data\/quotes\.json if it changed, and .*add-fragment-ai\.md; nothing generated/);
+});
+
+test('add-provider leaves an existing changelog fragment untouched', () => {
+  const work = workspace();
+  mkdirSync(work.fragmentDir, { recursive: true });
+  const existing = '### Added\n\n- Kept AI: 100 free requests a day (#1).\n';
+  writeFileSync(fragmentPath(work, 'kept-ai'), existing);
+  run(work, 'kept-ai', 'Kept AI');
+  completeDraft(work, 'kept-ai');
+
+  const added = run(work, 'kept-ai', 'Kept AI');
+  assert.equal(added.status, 0, added.output);
+  assert.equal(readFileSync(fragmentPath(work, 'kept-ai'), 'utf8'), existing);
+  assert.match(added.output, /changelog fragment already exists, left unchanged: .*add-kept-ai\.md/);
+  assert.match(added.output, /next steps:/);
+});
+
+test('the next steps name only commands and paths that exist', () => {
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  for (const script of ['add-provider', 'quotes:add', 'validate', 'test']) assert.ok(pkg.scripts[script], script);
+  for (const path of ['data/providers.json', 'data/quotes.json', 'changes/unreleased', 'docs/tutorial-first-provider.md', 'CONTRIBUTING.md']) {
+    assert.ok(existsSync(join(ROOT, path)), path);
+  }
 });

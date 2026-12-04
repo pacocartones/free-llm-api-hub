@@ -6,6 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
+        The fastest way to get a provider listed is to open the pull request yourself, following [docs/tutorial-first-provider.md](https://github.com/pacocartones/free-llm-api-hub/blob/main/docs/tutorial-first-provider.md): `npm run add-provider` prepares the entry and its changelog fragment. This form is for those who prefer that someone else adds it.
+
         Before proposing, please skim [docs/inclusion-criteria.md](https://github.com/pacocartones/free-llm-api-hub/blob/main/docs/inclusion-criteria.md) — it explains what earns a spot and what gets rejected (consumer chat UIs, "free with a card on file", vaporware, etc.).
   - type: input
     id: name
