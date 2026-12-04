@@ -9,7 +9,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   BLOCKED, DEFAULT_REQUIRED_CHECKS, LABEL, LABELS, NEEDS_COORDINATOR, SOLO, TRAIN_PREFIX, TRAIN_TIMEOUT_MS, blameFailedTrain,
-  checksState, classifyPr, closedByMergeComment, conflictStrategy, evaluateTrain, issuesToClose, formatTrainState, infoAttributes, lastLabeler,
+  VOID_COMMENT, checksState, classifyPr, closedByMergeComment, conflictStrategy, evaluateTrain, forkApproval, headRunAt, issuesToClose, formatTrainState,
+  infoAttributes, lastForcePushAt, lastLabeledAt, lastLabeler,
   mergeTrainMembers, movedOnlyByBot, normalizeContexts, parseConfig, parseMode, parseTrainState, pickTrain, planRun,
   recheckBeforeMerge, resolveStampConflicts, safeBranch, trainBranch,
 } from './lib/merge-train.mjs';
@@ -26,6 +27,9 @@ const pr = (over = {}) => ({
   number: 10, isDraft: false, isFork: false, mergeable: 'MERGEABLE', labels: [LABEL], unresolvedThreads: 0, checks: GREEN,
   labeledBy: 'pacocartones', upToDate: true, touchesWorkflows: false, headOid: sha('a'), headRef: 'fix/x', ...over,
 });
+// A fork pull request whose head arrived (GitHub-side run time) before the label was added: its approval stands.
+const LABELED_AT = '2026-11-27T10:00:00Z';
+const fork = (over = {}) => pr({ isFork: true, labeledAt: LABELED_AT, headRunAt: '2026-11-27T09:00:00Z', forcePushedAt: null, ...over });
 
 // --- configuration -----------------------------------------------------------------------------------------------
 
@@ -113,7 +117,7 @@ test('classifyPr: workflow changes and unresolved threads go to the coordinator'
 
 test('classifyPr: a conflict is healed on a branch of this repository, parked on a fork', () => {
   assert.equal(classifyPr(pr({ mergeable: 'CONFLICTING' }), config).action, 'sync');
-  assert.equal(classifyPr(pr({ mergeable: 'CONFLICTING', isFork: true }), config).action, 'park');
+  assert.equal(classifyPr(fork({ mergeable: 'CONFLICTING' }), config).action, 'park');
 });
 
 test('classifyPr: red and behind main is updated once; red on a head with main is parked', () => {
@@ -123,14 +127,146 @@ test('classifyPr: red and behind main is updated once; red on a head with main i
   assert.equal(parked.action, 'park');
   assert.match(parked.reason, /Windows tests/);
   assert.equal(classifyPr(pr({ checks: red, upToDate: null }), config).action, 'wait');
-  assert.equal(classifyPr(pr({ checks: red, upToDate: false, isFork: true }), config).action, 'park');
+  assert.equal(classifyPr(fork({ checks: red, upToDate: false }), config).action, 'park');
 });
 
 test('classifyPr: pending checks wait, unless an approved fork waits for run approval', () => {
   const pending = checksState([], DEFAULT_REQUIRED_CHECKS);
   assert.equal(classifyPr(pr({ checks: pending }), config).action, 'wait');
-  assert.equal(classifyPr(pr({ checks: pending, isFork: true, actionRequired: true }), config).action, 'approve');
+  assert.equal(classifyPr(fork({ checks: pending, actionRequired: true }), config).action, 'approve');
   assert.equal(classifyPr(pr({ checks: pending, isFork: false, actionRequired: true }), config).action, 'wait');
+});
+
+// --- a fork approval is void when the head arrived after the label -------------------------------------------------
+
+test('the label time is the createdAt of the newest merge-train LabeledEvent; the force-push time is the newest', () => {
+  assert.equal(lastLabeledAt([]), null);
+  assert.equal(lastLabeledAt([{ label: { name: LABEL }, createdAt: 't1' }, { label: { name: 'x' }, createdAt: 't2' }, { label: { name: LABEL }, createdAt: 't3' }]), 't3');
+  assert.equal(lastForcePushAt([]), null);
+  assert.equal(lastForcePushAt([{ createdAt: '2026-11-27T10:00:00Z' }, null, { createdAt: '2026-11-27T09:00:00Z' }]), '2026-11-27T10:00:00.000Z');
+});
+
+test('headRunAt: the newest pull_request run of this head on this branch; commit dates and other branches do not count', () => {
+  const run = (over) => ({ head_sha: sha('a'), head_branch: 'fix/x', event: 'pull_request', created_at: '2026-11-27T09:00:00Z', ...over });
+  const at = (runs) => headRunAt(runs, { headOid: sha('a'), headRef: 'fix/x' });
+  assert.equal(at([run(), run({ created_at: '2026-11-27T11:00:00Z' })]), '2026-11-27T11:00:00.000Z', 'the newest run');
+  assert.equal(at([run(), run({ head_sha: sha('b'), created_at: '2026-11-27T12:00:00Z' })]), '2026-11-27T09:00:00.000Z', 'another commit');
+  assert.equal(at([run(), run({ head_branch: 'other', created_at: '2026-11-27T12:00:00Z' })]), '2026-11-27T09:00:00.000Z', 'another pull request');
+  assert.equal(at([run(), run({ event: 'pull_request_target', created_at: '2026-11-27T12:00:00Z' })]), '2026-11-27T09:00:00.000Z', 'not a pull_request run (the kick, on labeled)');
+  assert.equal(at([]), null);
+  assert.equal(at(undefined), null, 'an unreadable list is unknown');
+  assert.equal(at([run({ created_at: undefined, head_commit: { timestamp: '2026-11-27T09:00:00Z' } })]), null, 'the commit date is never used');
+});
+
+test('forkApproval: label before head is void, head before label stands, a force push after the label is void, no head time is unknown', () => {
+  assert.equal(forkApproval(fork()).state, 'ok', 'head before label');
+  const late = forkApproval(fork({ headRunAt: '2026-11-27T10:05:00Z' }));
+  assert.equal(late.state, 'stale', 'label before head');
+  assert.match(late.reason, /after merge-train was added/);
+  assert.equal(forkApproval(fork({ headRunAt: LABELED_AT })).state, 'stale', 'the same second counts as after');
+  assert.equal(forkApproval(fork({ forcePushedAt: '2026-11-27T10:01:00Z' })).state, 'stale', 'force push after the label, even with an older run for the head');
+  assert.equal(forkApproval(fork({ forcePushedAt: '2026-11-27T10:01:00Z', headRunAt: null })).state, 'stale', 'force push after the label, no run yet');
+  assert.equal(forkApproval(fork({ forcePushedAt: '2026-11-27T08:00:00Z' })).state, 'ok', 'force push before the label');
+  assert.equal(forkApproval(fork({ headRunAt: null })).state, 'unknown', 'no GitHub-side time for the head');
+  assert.equal(forkApproval(fork({ labeledAt: null })).state, 'unknown', 'no time for the label');
+  assert.equal(forkApproval(pr({ headRunAt: null, labeledAt: null })).state, 'ok', 'same repository: not checked');
+});
+
+test('classifyPr: a fork whose head is newer than the label is voided; with no head time it waits; nothing else is done with it', () => {
+  const pending = checksState([], DEFAULT_REQUIRED_CHECKS);
+  const late = '2026-11-27T10:05:00Z';
+  assert.equal(classifyPr(fork({ headRunAt: late }), config).action, 'void', 'green and mergeable, but voided');
+  assert.equal(classifyPr(fork({ headRunAt: late, checks: pending, actionRequired: true }), config).action, 'void', 'its waiting runs are not approved');
+  assert.equal(classifyPr(fork({ forcePushedAt: late, isDraft: true }), config).action, 'void');
+  const unknown = classifyPr(fork({ headRunAt: null }), config);
+  assert.equal(unknown.action, 'wait', 'not a candidate, label kept');
+  assert.match(unknown.reason, /not put in a train this run/);
+  assert.equal(classifyPr(fork({ headRunAt: null, checks: pending, actionRequired: true }), config).action, 'wait', 'its waiting runs are not approved');
+  assert.equal(classifyPr(fork({ headRunAt: null, mergeable: 'CONFLICTING' }), config).action, 'wait', 'not parked either');
+  assert.equal(classifyPr(fork({ headRunAt: late, labeledBy: 'stranger' }), config).action, 'revoke', 'a label from a stranger is revoked as before');
+});
+
+test('classifyPr: a blocked fork is left alone; a same-repository pull request is unaffected', () => {
+  const late = '2026-11-27T10:05:00Z';
+  assert.deepEqual(classifyPr(fork({ headRunAt: late, labels: [LABEL, BLOCKED] }), config), { action: 'skip', reason: 'labelled blocked' });
+  assert.deepEqual(classifyPr(fork({ headRunAt: null, labels: [LABEL, BLOCKED] }), config), { action: 'skip', reason: 'labelled blocked' });
+  for (const over of [{ headRunAt: late }, { headRunAt: null, labeledAt: null }, { forcePushedAt: late }]) {
+    assert.equal(classifyPr(pr(over), config).action, 'candidate', JSON.stringify(over));
+  }
+  const pending = checksState([], DEFAULT_REQUIRED_CHECKS);
+  assert.equal(classifyPr(pr({ headRunAt: null, checks: pending }), config).action, 'wait');
+});
+
+test('planRun: a voided fork gets one void action and is not in the train or approved; an unknown one only reaches the log', () => {
+  const pending = checksState([], DEFAULT_REQUIRED_CHECKS);
+  const prs = [
+    fork({ number: 1, headRunAt: '2026-11-27T10:05:00Z', checks: pending, actionRequired: true }),
+    fork({ number: 2, headRunAt: null, checks: pending, actionRequired: true }),
+    fork({ number: 3, headRunAt: null }),
+    pr({ number: 4 }), pr({ number: 5, upToDate: false }),
+    fork({ number: 6, headRunAt: '2026-11-27T10:05:00Z', labels: [LABEL, BLOCKED] }),
+  ];
+  const plan = planRun(snap({ prs }), config, NOW);
+  assert.deepEqual(types(plan), ['void', 'build-train']);
+  assert.equal(plan.actions[0].number, 1);
+  assert.match(plan.actions[0].reason, /after merge-train was added/);
+  assert.deepEqual(plan.actions[1].candidates.map((c) => c.number), [4, 5], 'no fork in the train');
+  assert.ok(plan.log.some((l) => l.startsWith('#2: wait (fork, not put in a train this run')));
+  assert.ok(plan.log.some((l) => l.startsWith('#3: wait (fork, not put in a train this run')));
+  assert.ok(plan.log.includes('#6: skip (labelled blocked)'));
+  assert.deepEqual(types(planRun(snap({ prs: [fork({ number: 7 })] }), config, NOW)), ['merge'], 'a fork approved after its head arrived is merged as before');
+});
+
+test('the manager reads the label time and force pushes in its one query, and the head time with the injected client', async () => {
+  const { normalizePr, readForkHeadTimes } = await import('./merge-train.mjs');
+  const src = readFileSync(join(ROOT, 'scripts/merge-train.mjs'), 'utf8');
+  const fragment = src.split('fragment P on PullRequest {')[1].split('}`;')[0];
+  assert.match(fragment, /timelineItems\(itemTypes: \[LABELED_EVENT\], last: 10\) \{ nodes \{ \.\.\. on LabeledEvent \{ createdAt actor/);
+  assert.match(fragment, /pushes: timelineItems\(itemTypes: \[HEAD_REF_FORCE_PUSHED_EVENT\], last: 1\)/);
+  assert.doesNotMatch(fragment, /committedDate|authoredDate|pushedDate/, 'no time the author can set');
+  const node = {
+    number: 10, isDraft: false, isCrossRepository: true, headRefName: 'fix/x', headRefOid: sha('a'), mergeable: 'MERGEABLE',
+    createdAt: '2026-01-01T00:00:00Z', author: { login: 'someone' }, labels: { nodes: [{ name: LABEL }] },
+    reviewThreads: { nodes: [], pageInfo: { hasNextPage: false } },
+    timelineItems: { nodes: [{ createdAt: LABELED_AT, actor: { login: 'pacocartones' }, label: { name: LABEL } }] },
+    pushes: { nodes: [{ createdAt: '2026-11-27T08:00:00Z' }] },
+    commits: { nodes: [{ commit: { oid: sha('a'), statusCheckRollup: { contexts: { nodes: [] } } } }] },
+  };
+  const n = normalizePr(node);
+  assert.deepEqual([n.isFork, n.labeledAt, n.forcePushedAt, n.headRunAt], [true, LABELED_AT, '2026-11-27T08:00:00.000Z', null]);
+  const same = normalizePr({ ...node, number: 11, isCrossRepository: false });
+  const paths = [];
+  const get = async (path) => {
+    paths.push(path);
+    return { ok: true, data: { workflow_runs: [{ head_sha: sha('a'), head_branch: 'fix/x', event: 'pull_request', created_at: '2026-11-27T10:30:00Z' }] } };
+  };
+  await readForkHeadTimes([n, same], get);
+  assert.deepEqual(paths, [`/actions/runs?head_sha=${sha('a')}&event=pull_request&per_page=100`], 'one call, for the fork only');
+  assert.equal(n.headRunAt, '2026-11-27T10:30:00.000Z');
+  assert.equal(same.headRunAt, null);
+  assert.equal(classifyPr({ ...n, checks: GREEN, upToDate: true, touchesWorkflows: false }, config).action, 'void');
+  const failed = normalizePr(node);
+  await readForkHeadTimes([failed], async () => ({ ok: false, status: 500, data: null }));
+  assert.equal(failed.headRunAt, null, 'a failed read is unknown');
+  assert.equal(classifyPr({ ...failed, checks: GREEN, upToDate: true, touchesWorkflows: false }, config).action, 'wait');
+});
+
+test('act: a void removes merge-train and posts the revoke job\'s comment once, only when it removed the label', async () => {
+  const { doVoid } = await import('./merge-train.mjs');
+  const calls = [];
+  const client = (removed) => ({
+    removeLabel: async (number, name) => { calls.push(['remove', number, name]); return removed ? { ok: true, status: 200 } : { ok: false, status: 404 }; },
+    comment: async (number, body) => { calls.push(['comment', number, body]); return { ok: true }; },
+  });
+  assert.equal(await doVoid({ number: 9, reason: 'x' }, client(true)), true);
+  assert.deepEqual(calls, [['remove', 9, LABEL], ['comment', 9, VOID_COMMENT]]);
+  calls.length = 0;
+  assert.equal(await doVoid({ number: 9, reason: 'x' }, client(false)), false);
+  assert.deepEqual(calls, [['remove', 9, LABEL]], 'label already gone (the revoke job ran): no second comment');
+  // The same text as the revoke job of merge-train-kick.yml.
+  const kick = readFileSync(join(ROOT, '.github/workflows/merge-train-kick.yml'), 'utf8');
+  assert.ok(kick.includes(`-f body='${VOID_COMMENT}'`));
+  assert.match(readFileSync(join(ROOT, 'scripts/merge-train.mjs'), 'utf8'), /case 'void': await doVoid\(a\); break;/);
 });
 
 // --- trains ------------------------------------------------------------------------------------------------------
@@ -287,7 +423,7 @@ test('planRun: a blocked member closes the train, the next one is built without 
 });
 
 test('planRun: parks, revokes and fork approvals become actions; waiting pull requests only reach the log', () => {
-  const prs = [pr({ number: 1, unresolvedThreads: 1 }), pr({ number: 2, labeledBy: 'x' }), pr({ number: 3, isFork: true, checks: checksState([], DEFAULT_REQUIRED_CHECKS), actionRequired: true }), pr({ number: 4, isDraft: true })];
+  const prs = [pr({ number: 1, unresolvedThreads: 1 }), pr({ number: 2, labeledBy: 'x' }), fork({ number: 3, checks: checksState([], DEFAULT_REQUIRED_CHECKS), actionRequired: true }), pr({ number: 4, isDraft: true })];
   const plan = planRun(snap({ prs }), config, NOW);
   assert.deepEqual(types(plan), ['park', 'revoke', 'approve']);
   assert.ok(plan.log.some((l) => l.startsWith('#4: wait')));
