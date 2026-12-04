@@ -3,7 +3,7 @@
 // merges the manager makes with the same App.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,8 +57,10 @@ test('the configuration defaults to the five required checks, the repository own
   assert.equal(c.mergeMethod, 'merge');
   assert.equal(c.maxTrain, 6);
   assert.equal(c.botLogin, '');
-  assert.equal(c.signalIgnored, false);
   assert.ok(!('signal' in c), 'MERGE_TRAIN_SIGNAL selects nothing any more');
+  assert.ok(!('signalIgnored' in c), 'MERGE_TRAIN_SIGNAL is not read at all');
+  const sources = readFileSync(join(ROOT, 'scripts/merge-train.mjs'), 'utf8') + readFileSync(join(ROOT, 'scripts/lib/merge-train.mjs'), 'utf8');
+  assert.doesNotMatch(sources, /config\.signal\b|parseSignal|automergeOn/);
   const o = parseConfig({ MERGE_TRAIN_LABELERS: 'a, b', MERGE_TRAIN_MAX: '99', MERGE_TRAIN_REQUIRED_CHECKS: 'x\ny', MERGE_TRAIN_METHOD: 'squash' });
   assert.deepEqual(o.labelers, ['a', 'b']);
   assert.equal(o.maxTrain, 6, 'an out-of-range size falls back to the default');
@@ -85,20 +87,6 @@ test('check runs and commit statuses are normalized; the latest run of a name wi
   assert.equal(red.state, 'red', 'a failure wins over a missing check');
   assert.deepEqual(red.failing, ['Windows tests']);
   assert.equal(GREEN.state, 'green');
-});
-
-test('MERGE_TRAIN_SIGNAL is retired: whatever its value, it changes nothing and is only flagged as ignored', () => {
-  for (const v of ['label', 'both', 'automerge', 'x']) {
-    const c = parseConfig({ GITHUB_REPOSITORY: 'pacocartones/free-llm-api-hub', MERGE_TRAIN_SIGNAL: v });
-    assert.equal(c.signalIgnored, true, v);
-    const { signalIgnored, ...rest } = c;
-    const { signalIgnored: _, ...plain } = parseConfig({ GITHUB_REPOSITORY: 'pacocartones/free-llm-api-hub' });
-    assert.deepEqual(rest, plain, `${v}: the same configuration as without it`);
-  }
-  assert.equal(parseConfig({ MERGE_TRAIN_SIGNAL: '  ' }).signalIgnored, false, 'blank counts as unset');
-  const src = readFileSync(join(ROOT, 'scripts/merge-train.mjs'), 'utf8');
-  assert.match(src, /if \(config\.signalIgnored\) notes\.push\('MERGE_TRAIN_SIGNAL is set but ignored/, 'the summary says it once per run');
-  assert.doesNotMatch(src + readFileSync(join(ROOT, 'scripts/lib/merge-train.mjs'), 'utf8'), /config\.signal\b|parseSignal|automergeOn/);
 });
 
 // --- one pull request --------------------------------------------------------------------------------------------
@@ -795,11 +783,12 @@ test('no code path adds or removes merge-train, merge-train-run or merge-train-s
   assert.deepEqual(Object.keys(LABELS), [NEEDS_COORDINATOR]);
 });
 
-test('workflows: MERGE_TRAIN_SIGNAL only reaches the plan (to say it is ignored); the kick wakes the manager on auto-merge, blocked and needs-coordinator', () => {
+test('workflows: no workflow under .github/workflows mentions MERGE_TRAIN_SIGNAL; the kick wakes the manager on auto-merge, blocked and needs-coordinator', () => {
+  for (const f of readdirSync(join(ROOT, '.github/workflows')).filter((n) => /\.ya?ml$/.test(n))) {
+    assert.doesNotMatch(readFileSync(join(ROOT, '.github/workflows', f), 'utf8'), /MERGE_TRAIN_SIGNAL/, f);
+  }
   const wf = workflow('merge-train.yml');
-  const [, plan, act] = wf.split(/\n {2}(?:plan|act):\n/);
-  assert.equal(plan.match(/MERGE_TRAIN_SIGNAL: \$\{\{ vars\.MERGE_TRAIN_SIGNAL \}\}/g).length, 1);
-  assert.doesNotMatch(act, /MERGE_TRAIN_SIGNAL/);
+  const [, , act] = wf.split(/\n {2}(?:plan|act):\n/);
   assert.match(act, /issues: write # closing the issues a merged pull request links/);
   const kick = workflow('merge-train-kick.yml');
   assert.match(kick, /types: \[labeled, auto_merge_enabled, auto_merge_disabled\]/);
