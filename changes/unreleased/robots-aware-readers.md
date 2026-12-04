@@ -16,7 +16,9 @@
   `Content-Signal`, means the page is not requested). A page that may not be
   requested is reported as `person_only` with the rule that applies, never as
   a missing quote, a dead link or a fetch error, and does not fail the
-  monthly checks. A `robots.txt` that does not answer or answers 5xx is not
+  monthly checks. In `verify-quotes --json`, a `person_only` result also
+  carries `detail`, the rule that applies, and `observed_page_sha256: null`.
+  A `robots.txt` that does not answer or answers 5xx is not
   `person_only`: the page is not requested and each script reports it as a
   page it could not read, with a reason that says `robots.txt` was not read.
   Patterns are compared piece by piece, with no regular expression built from

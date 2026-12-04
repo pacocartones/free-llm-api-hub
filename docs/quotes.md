@@ -47,7 +47,8 @@ npm run verify-quotes -- --only <slug> --json
 
 The object contains `version`, `ran_at`, `runner`, `summary` and `results`. Each result carries `id`, `provider` (the slug), `field`
 (`null` when it is not a field-specific quote), `source_url`, `result`, `read_on` and `observed_page_sha256` (the hash of the page text read
-in this run, or `null` when the page could not be read). `--json` cannot be combined with `--offline`, because that mode does not read pages
+in this run, or `null` when the page could not be read or was not requested). A `person_only` result (robots.txt does not let the
+script request the page) also carries `detail`, the rule that applies. `--json` cannot be combined with `--offline`, because that mode does not read pages
 and therefore has no per-quote result.
 
 A search that finds none of the four words does not prove the page says nothing about plans in other words. A note says "has no mention of a
