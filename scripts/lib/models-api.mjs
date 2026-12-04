@@ -11,7 +11,7 @@
 //
 // Pure and deterministic: build.mjs passes the groups and the site URL; the tests call the same code.
 
-import { sortedEntries, isIndexable, MODEL_SAMPLE_CAVEAT } from './model-pages.mjs';
+import { sortedEntries, isIndexable, MODEL_SAMPLE_CAVEAT } from './model-groups.mjs';
 import { limitsForModel } from './free-limits.mjs';
 import { toApiV1Provider } from './api-v1.mjs';
 
