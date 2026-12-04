@@ -1072,11 +1072,11 @@
    "slug": "scaleway",
    "kind": "sentence",
    "text": "Your data is not used for training, retraining, or improving the base models.",
-   "source_url": "https://www.scaleway.com/en/docs/generative-apis/reference-content/data-privacy/",
-   "read_on": "2026-11-27",
+   "source_url": "https://www.scaleway.com/en/docs/generative-apis/security/data-privacy/",
+   "read_on": "2026-12-03",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "5a987a695824e41de2c452d18d48c874a046215fb803945135f8b0a1595f41b4"
+   "page_sha256": "edf48120a3a6dc5b52215e82878d65f87ca082db32b44c8a1172bb2de88a8116"
   },
   {
    "id": "scaleway.card_required.sentence",
