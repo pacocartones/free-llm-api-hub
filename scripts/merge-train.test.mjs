@@ -640,12 +640,36 @@ test('both: a label-only, an auto-merge-only and a pull request with both are ea
 });
 
 test('auto-merge enabled by someone outside MERGE_TRAIN_LABELERS is only mentioned in the summary', () => {
-  const stranger = apr({ number: 4, autoMerge: enabled('stranger'), upToDate: false, labels: [BLOCKED] });
+  const stranger = apr({ number: 4, autoMerge: enabled('stranger'), upToDate: false });
   const plan = planRun(snap({ autoPrs: [stranger] }), configBoth, NOW);
   assert.deepEqual(plan.actions, [], 'no comment, no label, no disabling, no update');
   assert.match(plan.log.join('\n'), /#4 \(auto-merge\): ignore \(auto-merge was enabled by @stranger, who is not in MERGE_TRAIN_LABELERS/);
-  const both = planRun(snap({ prs: [pr({ number: 6, labels: [LABEL, BLOCKED], id: 'PR_6', autoMerge: enabled('stranger') })] }), configBoth, NOW);
-  assert.deepEqual(both.actions, [], 'not on a labelled one either');
+  assert.equal(AM.classifyAutoMergePr(stranger, configBoth).action, 'ignore');
+  const both = planRun(snap({ prs: [pr({ number: 6, labels: [LABEL], id: 'PR_6', autoMerge: enabled('stranger') })] }), configBoth, NOW);
+  assert.deepEqual(both.actions.filter((a) => a.type === 'disable-automerge'), [], 'not on a labelled one either');
+});
+
+test('blocked or needs-coordinator turns auto-merge off whoever enabled it', () => {
+  for (const by of ['stranger', null]) {
+    const blocked = AM.classifyAutoMergePr(apr({ number: 4, autoMerge: enabled(by), upToDate: false, labels: [BLOCKED] }), configBoth);
+    assert.deepEqual(blocked, { action: 'disable', reason: 'labelled blocked: auto-merge is turned off; enable it again after unblocking' }, String(by));
+    const handed = AM.classifyAutoMergePr(apr({ number: 4, autoMerge: enabled(by), upToDate: false, labels: [NEEDS_COORDINATOR] }), configBoth);
+    assert.deepEqual(handed, { action: 'disable', reason: 'labelled needs-coordinator: auto-merge is turned off' }, String(by));
+  }
+  const auto = planRun(snap({ autoPrs: [
+    apr({ number: 4, autoMerge: enabled('stranger'), upToDate: false, labels: [BLOCKED] }),
+    apr({ number: 5, autoMerge: enabled('stranger'), upToDate: false, labels: [NEEDS_COORDINATOR] }),
+  ] }), configBoth, NOW);
+  assert.deepEqual(auto.actions, [
+    { type: 'disable-automerge', number: 4, id: 'PR_4', reason: 'labelled blocked: auto-merge is turned off; enable it again after unblocking' },
+    { type: 'disable-automerge', number: 5, id: 'PR_5', reason: 'labelled needs-coordinator: auto-merge is turned off' },
+  ], 'no update, no park, no comment');
+  for (const hold of [BLOCKED, NEEDS_COORDINATOR]) {
+    const labelled = planRun(snap({ prs: [pr({ number: 6, labels: [LABEL, hold], id: 'PR_6', autoMerge: enabled('stranger') })] }), configBoth, NOW);
+    assert.deepEqual(labelled.actions.filter((a) => a.type === 'disable-automerge'), [
+      { type: 'disable-automerge', number: 6, id: 'PR_6', reason: `labelled ${hold}: auto-merge is turned off` },
+    ], `${hold} with merge-train`);
+  }
 });
 
 test('auto-merge: one pull request up to date with its checks running means no branch update this run', () => {
