@@ -40,7 +40,7 @@ If a relevant check could not run, include the error and why it is blocked. -->
 - [ ] **Data changes:** anything I couldn't confirm against the provider's own docs stays `null` or `verified: false`, with a note saying what's unconfirmed.
 - [ ] **`data_policy` changes:** I ran `npm run quotes:add -- <slug>` when required by `docs/quotes.md`.
 - [ ] **`field_checks` or `published_speed` changes:** I ran `npm run quotes:add -- <slug> --field <flag>` for each `stated` entry with a `quote`, or `npm run quotes:add -- <slug> --speed`.
-- [ ] **If I used AI tools:** I added an `Assisted-by: <tool>/<model>` line below, listed no tool as a co-author, and I have read and tested the change myself.
+- [ ] **Outside contributors, if an AI tool helped:** I disclosed it with an `Assisted-by: <tool>/<model>` line (see [AI_POLICY.md](https://github.com/pacocartones/free-llm-api-hub/blob/main/AI_POLICY.md#say-when-you-used-ai)), and I have read and tested every line.
 
 Assisted-by: <!-- tool/model, or leave empty if you used none -->
 

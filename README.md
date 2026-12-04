@@ -66,7 +66,7 @@ Starting points, not guarantees — read the full profile before you build on it
 - [What's covered](#whats-covered) — the categories, by the numbers
 - [Notably NOT free](#notably-not-free) — so this dataset doesn't waste your time
 - [How verification works](#how-verification-works) — why you can trust a row, and its limits
-- [How this project is maintained](#how-this-project-is-maintained) — agents under human oversight
+- [How this project is maintained](#how-this-project-is-maintained) — agents under the direction of the maintainers
 - [Use the data](#use-the-data) — dataset, JSON API, badge, widget
 - [Contributing](#contributing) · [Project docs](#project-docs)
 
@@ -184,7 +184,7 @@ What "verified" covers and where its limits are: [docs/methodology.md](docs/meth
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/pacocartones/free-llm-api-hub/badge)](https://scorecard.dev/viewer/?uri=github.com/pacocartones/free-llm-api-hub)
 [![Dataset: JSON](https://img.shields.io/badge/dataset-JSON%20%2B%20schema-7A2E8C.svg)](data/providers.json)
 
-The maintainers are listed in [MAINTAINERS.md](MAINTAINERS.md). AI agents assist under human oversight with repository checks, human-authored data updates and code. Re-verification is done by a maintainer or, at the owner's request, with AI assistance: official pages are read by isolated read-only fetchers that return verbatim quotes, and the pull request says which method was used ([playbook](docs/update-playbook.md)). Every change still goes through a pull request, a human maintainer reviews it and is responsible for every merge, and every data change carries a link to the provider's own page and the date it was checked. Maintainer commits carry no AI signature or trailer; this section is where we say it. Contributors may add an `Assisted-by:` line, see [AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai).
+The maintainers are listed in [MAINTAINERS.md](MAINTAINERS.md). AI agents assist, under the direction of the maintainers, with repository checks, human-authored data updates and code. Re-verification is done by a maintainer or, at the owner's request, with AI assistance: official pages are read by isolated read-only fetchers that return verbatim quotes, and the pull request says which method was used ([playbook](docs/update-playbook.md)). Changes still go through pull requests, checked and reviewed as [AI_POLICY.md](AI_POLICY.md) says, and every data change carries a link to the provider's own page and the date it was checked. Maintainer commits carry no AI signature or trailer; this section is where we say it. Contributors may add an `Assisted-by:` line, see [AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai).
 
 ## Use the data
 

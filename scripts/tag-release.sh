@@ -5,6 +5,10 @@
 set -euo pipefail
 
 fail() { echo "::error::$*" >&2; exit 1; }
+# Step output created=true (with tag= and commit=) only when this run pushed a new tag: the snapshot and draft jobs of
+# tag-release.yml run on that alone. Every other path writes nothing, so a tag that already existed (a re-run, or one
+# verified at this commit) never starts a release from here.
+output() { if [[ -n "${GITHUB_OUTPUT:-}" ]]; then printf '%s\n' "$@" >> "$GITHUB_OUTPUT"; fi; return 0; }
 [[ "${GITHUB_REF:-}" == 'refs/heads/main' ]] || fail 'can only release from refs/heads/main'
 : "${GITHUB_SHA:?event commit required}" "${DATASET_VERSION:?dataset version required}" \
   "${EVENT_BEFORE_SHA:?event before commit required}"
@@ -56,4 +60,5 @@ git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bo
 auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
 echo "::add-mask::$auth"
 git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin "refs/tags/$V"
+output created=true "tag=$V" "commit=$GITHUB_SHA"
 echo "created and pushed tag $V"

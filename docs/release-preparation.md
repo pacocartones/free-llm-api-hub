@@ -4,6 +4,24 @@ This is the stable local preparation procedure. Tags pin data; GitHub Releases
 and uploaded snapshot assets are separate. A tag does not prove green CI or
 owner approval. Never move an existing tag or bulk-publish missing releases.
 
+## With the scripts
+
+For a new release, [RELEASING.md, *Release with the scripts*](../RELEASING.md#release-with-the-scripts)
+automates this procedure; the rules it follows are the ones of RELEASING.md and this page:
+
+- `npm run release:pr` (script 1) fetches with the refspec below, works only from
+  `refs/remotes/origin/main`, and writes the release pull request with its checklist and notes.
+- After the merge, the `snapshot` job of `Tag release` does steps 2 and 3 below for the new tag in CI: a
+  checkout of the tagged commit, `npm ci --ignore-scripts`, `npm run check -- --strict`, `npm test`,
+  `npm run release-snapshot` and `sha256sum -c SHA256SUMS`. Its tooling commit is the tagged commit itself,
+  and its Node version is 24.
+- The `draft` job creates a draft release on the existing tag (step 5's notes come from the release pull
+  request, with `### Verify` filled from `snapshot.json` and `SHA256SUMS`); it never publishes.
+- Step 6 is `scripts/release-publish.sh vX.Y.Z check`, then `publish`, run by the maintainer after the
+  owner's OK, recorded in the release pull request.
+
+The steps below stay valid as the fallback, and for any historical tag.
+
 ## Fetch official dataset tags
 
 Use a full clone whose `origin` is the official repository. Fetch main and an
@@ -90,6 +108,8 @@ not a signature or a live guarantee that the remote has not changed.
    credits and cadence reason (a), (b) or (c) from RELEASING.md.
 6. Only after the owner's explicit OK may the maintainer create/publish a GitHub
    Release on the existing tag and upload those reviewed assets. Do not pass an
-   automatic tag-creation option. No publication workflow or write token is
-   introduced here; the local tools require no secrets. Never auto-promote old
+   automatic tag-creation option. No workflow publishes a release: the `draft`
+   job of `Tag release` creates only a draft for a tag it created in the same
+   run, and publication stays with the maintainer (`scripts/release-publish.sh`);
+   the local tools require no secrets. Never auto-promote old
    tags or silently fill the release gap.
