@@ -33,4 +33,4 @@
   `CollectionPage` + `ItemList` structured data with the same publisher and
   creator as the rest of the site. They have their own social images, are
   measured by the Lighthouse gate, and a test fails when two pages of the same
-  template overlap more than 80 % (agent-assisted, #775).
+  template overlap more than 80 % (#775).
