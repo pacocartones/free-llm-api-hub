@@ -4,7 +4,7 @@
   "repository": "pacocartones/free-llm-api-hub",
   "maintainers": ["pacocartones"],
   "response": {"target_business_days": 3, "best_effort": true},
-  "labels": {"set": "v2", "required": ["needs info", "blocked", "duplicate", "good first issue", "help wanted", "dependencies", "agent-assisted", "tracker"], "additional": ["area:site", "area:ci", "area:mcp", "needs-coordinator"]},
+  "labels": {"set": "v2", "required": ["needs info", "blocked", "duplicate", "good first issue", "help wanted", "dependencies", "tracker"], "additional": ["area:site", "area:ci", "area:mcp", "needs-coordinator"]},
   "checks": [
     "npm run validate",
     "npm test"

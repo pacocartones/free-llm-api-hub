@@ -13,7 +13,7 @@ its page, the day it was read and how the page text was made. It holds three kin
 
 Each entry carries `source_url` (https), `read_on`, `lang` (the language of the passage and of the page it is read in), `method` (how the page
 text was made, see `scripts/lib/page-text.mjs`) and `page_sha256` (the hash of that text, or `null` if the page could not be read). Only the
-quoted fragment is stored, never a copy of the page.
+quoted fragment is stored, never a copy of the page. `npm run validate` warns, without failing, when a source is not on the provider's own site.
 
 ## What CI checks, and what it does not
 

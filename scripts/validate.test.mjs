@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
 import { linkDir } from './lib/private-tree.mjs';
+import { registrableDomain } from './lib/provider-summaries.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DATA = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'));
@@ -473,7 +474,7 @@ test('validate notes source warning is advisory and sorts providers and URLs', (
   data.providers.reverse();
   const result = runValidate(data);
   assert.equal(result.status, 0, result.output);
-  const lines = outputLines(result.output, true);
+  const lines = outputLines(result.output, { notes: true });
   assert.equal(lines[0], '⚠ notes source-host warnings (2 providers):');
   assert.deepEqual(lines.slice(1, 3), [
     `- ${provider.slug}: https://a.third-party.test/article (host a.third-party.test is not covered by structured source domains: example.com)`,
@@ -499,6 +500,67 @@ test('validate notes source warning ignores malformed and non-HTTP URLs and pres
   assert.deepEqual(outputLines(result.output), [
     `✓ valid — ${data.providers.length} providers (dataset v${data.version}) + ${PROGRAM_COUNT} credit programs.`,
   ]);
+});
+
+const CITATION_ADVICE = "Cite the provider's own page, or say in the pull request why another page is the official source.";
+
+// A provider whose every citation source is on its own docs_url domain, so a case changes one source and sees only that line.
+function citationSourceFixture() {
+  const data = structuredClone(DATA);
+  const p = data.providers.find((row) => !row.env_key && row.data_policy && row.free_limits && row.field_checks && row.docs_url);
+  assert.ok(p, 'dataset needs a provider without a pinned API key and with structured sources');
+  const official = registrableDomain(new URL(p.docs_url).hostname);
+  const own = `https://${official}/terms`;
+  p.data_policy.source = own;
+  p.free_limits.source = own;
+  for (const check of Object.values(p.field_checks)) check.sources = [own];
+  for (const field of ['no_expiry', 'anonymous_access']) if (p[field]) p[field].source = own;
+  for (const entry of p.published_speed ?? []) entry.source = own;
+  if (p.keys_url_source) p.keys_url_source = own;
+  return { data, provider: p, official };
+}
+
+const citationLinesOf = (output, slug) => outputLines(output, { citations: true }).filter((line) => line.startsWith(`- ${slug}: `));
+
+test('validate citation warning accepts sources on the provider domain and its subdomains', () => {
+  const { data, provider: p, official } = citationSourceFixture();
+  p.data_policy.source = `https://legal.${official}/privacy`;
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  assert.deepEqual(citationLinesOf(result.output, p.slug), []);
+});
+
+test('validate citation warning names the provider, field and URL of a source on another domain, and exits 0', () => {
+  const { data, provider: p } = citationSourceFixture();
+  p.free_limits.source = 'https://blog.third-party.test/limits';
+  const [flag] = Object.keys(p.field_checks);
+  p.field_checks[flag].sources = ['https://mirror.third-party.test/terms'];
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  const official = [p.docs_url, p.models_url, p.keys_url, p.openai_base_url, p.playground_url]
+    .filter((url) => typeof url === 'string' && /^https?:/.test(url)).map((url) => registrableDomain(new URL(url).hostname));
+  const domains = [...new Set(official)].sort().join(', ');
+  assert.deepEqual(citationLinesOf(result.output, p.slug), [
+    `- ${p.slug}: free_limits.source: https://blog.third-party.test/limits (host blog.third-party.test is not on the provider's official domains: ${domains})`,
+    `- ${p.slug}: field_checks.${flag}.sources[0]: https://mirror.third-party.test/terms (host mirror.third-party.test is not on the provider's official domains: ${domains})`,
+  ]);
+  const lines = outputLines(result.output, { citations: true });
+  assert.match(lines.find((line) => line.startsWith('⚠ citation')), /^⚠ citation source-host warnings \(\d+ providers?\):$/);
+  assert.equal(lines.at(-2), CITATION_ADVICE);
+  assert.equal(lines.at(-1), `✓ valid — ${data.providers.length} providers (dataset v${data.version}) + ${PROGRAM_COUNT} credit programs.`);
+});
+
+test('validate citation warning skips a provider with no official domain', () => {
+  const { data, provider: p } = citationSourceFixture();
+  p.verified = false;
+  p.last_verified = null;
+  p.docs_url = '';
+  for (const field of ['models_url', 'keys_url', 'keys_url_source', 'playground_url']) delete p[field];
+  p.openai_base_url = null;
+  p.free_limits.source = 'https://blog.third-party.test/limits';
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  assert.deepEqual(citationLinesOf(result.output, p.slug), []);
 });
 
 test('validate accepts conditional commercial use only with a non-empty condition', () => {
@@ -629,6 +691,18 @@ function runRepositoryCopy(edit = () => {}, env = {}) {
 test('the repository copy validates unchanged (control for the whole-repository cases)', () => {
   const result = runRepositoryCopy();
   assert.equal(result.status, 0, result.output);
+});
+
+test('validate repository: a quotes.json entry on another domain is a citation warning, not a failure', () => {
+  const quotes = JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8')).entries;
+  const entry = quotes.find((e) => e.kind === 'note_passage');
+  assert.ok(entry, 'quotes.json needs a note_passage entry');
+  const url = 'https://mirror.third-party.test/page';
+  const result = runRepositoryCopy(({ editJson }) => editJson('quotes.json', (f) => { f.entries.find((e) => e.id === entry.id).source_url = url; }));
+  assert.equal(result.status, 0, result.output);
+  const lines = outputLines(result.output, { citations: true });
+  assert.ok(lines.some((line) => line.startsWith(`- ${entry.slug}: quotes.json ${entry.id}: ${url} (host mirror.third-party.test is not on the provider's official domains: `)), result.output);
+  assert.ok(lines.includes(CITATION_ADVICE), result.output);
 });
 
 // RELEASING.md rule 5 as a warning: an unreleased changelog entry with no #NNN is named, and validation still passes.
@@ -790,11 +864,13 @@ function firstQuoted() {
   return DATA.providers.find((p) => p.data_policy?.quote).slug;
 }
 
-function outputLines(output, includeWarnings = false) {
+const isNotesWarning = (line) => line.startsWith('⚠ notes source-host warnings') || line.includes(' is not covered by structured source domains: ');
+const isCitationWarning = (line) => line.startsWith('⚠ citation source-host warnings') || line.includes(" is not on the provider's official domains: ") || line === CITATION_ADVICE;
+
+// The output lines without the advisory warnings, or with the kinds asked for ({ notes: true }, { citations: true }).
+function outputLines(output, { notes = false, citations = false } = {}) {
   const lines = output.trim().split(/\r?\n/).map((line) => line.trim());
-  return includeWarnings ? lines : lines.filter((line) =>
-    !line.startsWith('⚠ notes source-host warnings') && !line.includes(' is not covered by structured source domains: ')
-  );
+  return lines.filter((line) => (notes || !isNotesWarning(line)) && (citations || !isCitationWarning(line)));
 }
 
 function jsonParseMessage(text) {
