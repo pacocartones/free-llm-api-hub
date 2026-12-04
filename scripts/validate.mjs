@@ -102,6 +102,45 @@ function notesSourceHostWarnings(providers) {
   );
 }
 
+// The provider's official domains: the registrable domains of the addresses that name its own site (docs, model catalogue, key
+// page, API base and playground). A citation of a quoted or checked fact on another domain is a warning, never an error: the
+// reviewer asks for the provider's own page, so the contributor sees it first.
+function officialDomains(p) {
+  return [...new Set([p.docs_url, p.models_url, p.keys_url, p.openai_base_url, p.playground_url].map(registrableDomainFromUrl).filter(Boolean))].sort();
+}
+
+// Every recorded source page of a provider's quoted or checked facts (data/schema.json), with the field that cites it, plus the
+// source_url of its data/quotes.json entries. model_tier_source.url is not one: it cites the public rating dataset on purpose.
+function citationSources(p, quoteEntries) {
+  const sources = [];
+  const add = (field, url) => { if (typeof url === 'string') sources.push({ field, url }); };
+  for (const [flag, c] of Object.entries(p.field_checks ?? {})) (Array.isArray(c?.sources) ? c.sources : []).forEach((url, i) => add(`field_checks.${flag}.sources[${i}]`, url));
+  add('data_policy.source', p.data_policy?.source);
+  add('free_limits.source', p.free_limits?.source);
+  add('no_expiry.source', p.no_expiry?.source);
+  add('anonymous_access.source', p.anonymous_access?.source);
+  (Array.isArray(p.published_speed) ? p.published_speed : []).forEach((e, i) => add(`published_speed[${i}].source`, e?.source));
+  add('keys_url_source', p.keys_url_source);
+  for (const e of quoteEntries) if (e?.slug === p.slug) add(`quotes.json ${e.id}`, e.source_url);
+  return sources;
+}
+
+function citationSourceHostWarnings(providers, quoteEntries = []) {
+  const warnings = [];
+  for (const p of providers) {
+    const official = officialDomains(p);
+    if (!official.length) continue;
+    const covered = new Set(official);
+    for (const { field, url } of citationSources(p, Array.isArray(quoteEntries) ? quoteEntries : [])) {
+      const domain = registrableDomainFromUrl(url);
+      if (!domain || covered.has(domain)) continue;
+      warnings.push({ provider: p.slug || p.name || '(unknown)', field, url, host: new URL(url).hostname, officialDomains: official });
+    }
+  }
+  const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  return warnings.sort((a, b) => cmp(a.provider, b.provider) || cmp(a.url, b.url) || cmp(a.field, b.field));
+}
+
 function jsonPointer(path, property) {
   const escapedProperty = String(property).replace(/~/g, '~0').replace(/\//g, '~1');
   return `${path || ''}/${escapedProperty}`;
@@ -508,6 +547,19 @@ if (notesWarnings.length) {
     const sources = warning.sourceDomains.length ? warning.sourceDomains.join(', ') : 'none';
     console.log(`  - ${warning.provider}: ${warning.url} (host ${warning.host} is not covered by structured source domains: ${sources})`);
   }
+}
+
+// Citations outside the provider's own site: advisory, after the notes warnings. Fixture runs (argv[2]) do not read quotes.json.
+let citationQuoteEntries = [];
+if (!FIXTURE_MODE) { try { citationQuoteEntries = JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8')).entries ?? []; } catch { /* reported by the quotes.json check */ } }
+const citationWarnings = citationSourceHostWarnings(data.providers ?? [], citationQuoteEntries);
+if (citationWarnings.length) {
+  const providerCount = new Set(citationWarnings.map(({ provider }) => provider)).size;
+  console.log(`⚠ citation source-host warnings (${providerCount} provider${providerCount === 1 ? '' : 's'}):`);
+  for (const warning of citationWarnings) {
+    console.log(`  - ${warning.provider}: ${warning.field}: ${warning.url} (host ${warning.host} is not on the provider's official domains: ${warning.officialDomains.join(', ')})`);
+  }
+  console.log("  Cite the provider's own page, or say in the pull request why another page is the official source.");
 }
 
 if (errors.length) {
