@@ -9,6 +9,7 @@
     "contributors": "node scripts/contributors.mjs --write",
     "release-snapshot": "node scripts/release-snapshot.mjs",
     "release:prepare": "node scripts/release-prepare.mjs",
+    "release:pr": "node scripts/release-pr.mjs",
     "changelog:collect": "node scripts/release-prepare.mjs --collect",
     "build": "node scripts/build.mjs",
     "sync-main": "node scripts/sync-main.mjs",

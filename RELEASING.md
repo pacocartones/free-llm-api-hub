@@ -77,6 +77,54 @@ publication process (rule 4).
 
 The skeleton is in [`.github/release-template.md`](.github/release-template.md).
 
+## Release with the scripts
+
+A dataset release takes one recorded OK from the owner and three runs; the checklist is written by the first
+script with every mechanical check already run. Every rule above still applies, and the manual procedure below
+(*Prepare the release pull request*, *Verify*, *Prepare snapshot assets without publishing*) stays valid as the
+fallback, step for step.
+
+**The OK.** The owner's OK (rule 4) names the version and the one reason of rule 9 that applies, written `(a)`,
+`(b)` or `(c)`. Save it verbatim in a text file outside the clone (the clone must be clean), with the title
+(`vX.Y.Z — <one line>`) and the summary paragraph in two more files.
+
+| Step | Who and where | What happens |
+|---|---|---|
+| 1. `npm run release:pr -- X.Y.Z --reason <a\|b\|c> --ok-file <file> --title-file <file> --summary-file <file> [--date YYYY-MM-DD]` | the maintainer or an agent, in a full clone where npm may run (Node 24) | Preconditions, then steps P2–P4 of the [v2.15.0 checklist](docs/releases/v2.15.0-checklist.md) on `chore/release-x-y-z` from `refs/remotes/origin/main`; it pushes the branch and opens the pull request `vX.Y.Z`, ready for review, with the OK quoted, the checklist and the notes. `--dry-run` does the same locally and prints the body; `--dry-run --keep-going` also carries on past a STOP to show the whole body. It never merges, labels, enables auto-merge or comments. |
+| 2. Merge | the maintainer, with the merge queue held until the tag exists | rule 3; CI on the pull request as for any release |
+| 3. `Tag release` | CI, on the push to `main` | `tag` creates the tag (rule 2); in the same run, only for a new tag, `snapshot` checks out the tagged commit, runs `npm run check -- --strict`, the tests and `release-snapshot`, and `draft` creates a **draft** release on the tag (`--verify-tag`, not a pre-release) with the title and notes of the pull request, `### Verify` filled and the six assets. A draft is not public. |
+| 4. `scripts/release-publish.sh vX.Y.Z check`, then `publish`, then `reread` | the maintainer: bash with `gh`, `git`, `sha256sum` and `curl`, no npm (Git Bash works) | `check` compares the draft with the pull request, the tag and its blobs and ends in `GO` or `NO-GO`, writing nothing; `publish` runs the same check and, on `GO`, makes one change: published, not a pre-release, latest. `reread` reads the published release, downloads its assets and lists the last *Mirror dataset* runs. |
+
+**When script 1 stops.** Each precondition prints `OK` or `STOP`; the first `STOP` ends the run with nothing
+pushed.
+
+| STOP | Meaning and fix |
+|---|---|
+| full clone, clean checkout | a shallow clone (`git fetch --unshallow origin`) or local changes; move the OK, title and summary files out of the clone |
+| version, tag, branch and release are new | not greater than the current version, or `vX.Y.Z`, `chore/release-x-y-z` or a release already exists: pick the next version, or finish the release in flight |
+| release date (rule 9) | same day as the last release without (a), a second minor release within 7 days, (c) before 14 days, or a date after today: wait, or ask the owner for the reason that applies |
+| checks of the latest non-bot commit of main | a check of that commit failed or still runs (the regeneration bot's own commits are skipped): wait, or fix `main` first |
+| merge queue idle | a `ci/merge-train-*` branch, or an open pull request labelled `merge-train` or with auto-merge enabled: hold the queue |
+| changelog fragments | nothing under `changes/unreleased/` to release |
+| owner's OK, release title, summary paragraph | the OK is empty or names another reason than `--reason`; the title is not `vX.Y.Z — <one line>`; the summary is not one paragraph |
+| CHANGELOG section checks (after `release:prepare`) | an entry with no pull request number or only an issue number (rule 5), AI attribution (rule 6), a `vX.Y.Z`, `<…>` or `[RECOUNT]` placeholder, an HTML comment, or an `agent-assisted` the script cannot remove: fix the fragment in a normal pull request, then run again |
+| a later step (build, OG, release stamp, tests, drift gate, read-back) | the same failure the manual procedure would meet; the message says which |
+
+After a STOP past the preconditions the branch exists only locally: `git switch -` and delete it.
+
+**When script 2 says NO-GO.** It names the first failed check: gh not logged in or without write access; not
+exactly one release for the tag, or not an unpublished draft; the tag not annotated, not on `main`, or not the merge
+commit of exactly one merged `chore/release-x-y-z` pull request; the reason or OK missing in that pull request; the
+draft's title or notes differ from it; `### Verify` wrong; an asset missing, of the wrong size or digest; the notes
+break rule 6 or keep a placeholder; or the date breaks rule 9. Fix the cause and run `check` again. If `publish` gets
+an unclear answer from GitHub, do not run it again: run `reread`.
+
+**Rollback.** As in the [checklist](docs/releases/v2.15.0-checklist.md#rollback): a failed `snapshot` or `draft` job
+is fixed with **Re-run failed jobs** on the same `Tag release` run (the workflow has no manual trigger on purpose); if
+a failed `draft` job left a partial draft, delete that draft (it was never public) before re-running. If `tag` failed
+after pushing the tag, the re-run finds the tag and builds no draft: prepare the assets and the release by hand with
+the manual procedure below. The tag is never moved.
+
 ## Prepare the release pull request
 
 After the owner's OK for the release (rule 9), from an up-to-date `main` on a branch such as
@@ -106,7 +154,7 @@ and its "was the latest on" date) at the new tag: `release:prepare` does not tou
 as soon as the release pull request merges.
 Then `npm run build` (`npm run og` if the OG check asks),
 `npm test`, commit and open the pull request. When it merges, `Tag release` tags that commit
-(rule 2). `npm run changelog:collect` moves the fragments under `## [Unreleased]` without a
+(rule 2) and creates the draft release (*Release with the scripts*). `npm run changelog:collect` moves the fragments under `## [Unreleased]` without a
 release, for a preview.
 
 ## Verify
@@ -114,14 +162,15 @@ release, for a preview.
 A release is a snapshot of `data/providers.json`. To check the one you downloaded:
 
 ```bash
-git rev-parse vX.Y.Z^{commit}
-git show vX.Y.Z:data/providers.json | sha256sum
-git switch --detach vX.Y.Z
+git fetch --no-tags origin "refs/tags/vX.Y.Z:refs/remotes/origin/tags/vX.Y.Z"
+git rev-parse 'refs/remotes/origin/tags/vX.Y.Z^{commit}'
+git show refs/remotes/origin/tags/vX.Y.Z:data/providers.json | sha256sum
+git switch --detach refs/remotes/origin/tags/vX.Y.Z
 npm ci --ignore-scripts
 npm run check -- --strict && npm test
 ```
 
-Use a clean full clone; inspect `git status` before switching revisions. The checks above run against the selected tag, not whichever branch happened to be checked out. `--strict` compares every derived file with the build in any regeneration mode (a release ships fully regenerated); it excludes the date-relative freshness badge. Run it before `npm test`: it builds the site, and since the regeneration bot's push mode the generated pages under `site/p/` are not committed, so the tests that read them fail on a clean checkout that has not been built.
+Use a clean full clone; inspect `git status` before switching revisions. The checks above run against the tag as fetched from origin (`refs/remotes/origin/tags/vX.Y.Z`), never a local tag of the same name, and not against whichever branch happened to be checked out. `--strict` compares every derived file with the build in any regeneration mode (a release ships fully regenerated); it excludes the date-relative freshness badge. Run it before `npm test`: it builds the site, and since the regeneration bot's push mode the generated pages under `site/p/` are not committed, so the tests that read them fail on a clean checkout that has not been built.
 
 The notes of each release give the commit and the sha256 of `data/providers.json` at the tag.
 
