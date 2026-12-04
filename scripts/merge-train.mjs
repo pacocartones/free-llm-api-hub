@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   LABEL, LABELS, NEEDS_COORDINATOR, SOLO, TRAIN_LABEL, TRAIN_PREFIX, checksState, closedByMergeComment, conflictStrategy,
-  formatTrainState, infoAttributes, issuesToClose, lastLabeler, mergeTrainMembers, normalizeContexts, parkComment, parseConfig, planRun,
+  VOID_COMMENT, formatTrainState, headRunAt, infoAttributes, issuesToClose, lastForcePushAt, lastLabeledAt, lastLabeler, mergeTrainMembers, normalizeContexts, parkComment, parseConfig, planRun,
   recheckBeforeMerge, resolveStampConflicts, revokeComment, safeBranch, trainBranch,
 } from './lib/merge-train.mjs';
 
@@ -66,7 +66,8 @@ fragment P on PullRequest {
   author { login }
   labels(first: 100) { nodes { name } }
   reviewThreads(first: 100) { nodes { isResolved } pageInfo { hasNextPage } }
-  timelineItems(itemTypes: [LABELED_EVENT], last: 10) { nodes { ... on LabeledEvent { actor { login } label { name } } } }
+  timelineItems(itemTypes: [LABELED_EVENT], last: 10) { nodes { ... on LabeledEvent { createdAt actor { login } label { name } } } }
+  pushes: timelineItems(itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT], last: 1) { nodes { ... on HeadRefForcePushedEvent { createdAt } } }
   commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 60) { nodes {
     __typename
     ... on CheckRun { name status conclusion startedAt completedAt }
@@ -124,9 +125,24 @@ export function normalizePr(node) {
     // Threads past the first 100 are not read: any of them could be unresolved, so classifyPr parks the pull request.
     moreThreads: Boolean(node.reviewThreads?.pageInfo?.hasNextPage),
     labeledBy: lastLabeler(node.timelineItems?.nodes ?? []),
+    labeledAt: lastLabeledAt(node.timelineItems?.nodes ?? []),
+    forcePushedAt: lastForcePushAt(node.pushes?.nodes ?? []),
+    headRunAt: null, // fork pull requests: set by readForkHeadTimes
     checks: checksState(head?.oid === node.headRefOid ? contexts : [], config.requiredChecks),
     body: node.body,
   };
+}
+
+/** For each fork pull request, the newest time GitHub created a `pull_request` workflow run for its head (one REST call
+ * per fork pull request; `get(path)` -> { ok, data } is the GitHub client, injected by the tests). A failed read leaves
+ * it null, so classifyPr does not put that pull request in a train this run. */
+export async function readForkHeadTimes(prs, get) {
+  for (const p of prs) {
+    if (!p.isFork) continue;
+    const res = await get(`/actions/runs?head_sha=${encodeURIComponent(p.headOid)}&event=pull_request&per_page=100`);
+    p.headRunAt = res?.ok ? headRunAt(res.data?.workflow_runs, { headOid: p.headOid, headRef: p.headRef }) : null;
+  }
+  return prs;
 }
 
 async function plan() {
@@ -145,6 +161,7 @@ async function plan() {
     pr.upToDate = gitOk(['merge-base', '--is-ancestor', main, local]);
     pr.touchesWorkflows = nul(git(['diff', '--name-only', '-z', `${main}...${local}`])).some((f) => f.startsWith('.github/workflows/'));
   }
+  await readForkHeadTimes(prs, (path) => api(env.GH_TOKEN, 'GET', `/repos/${REPO}${path}`));
   const pendingForks = prs.filter((p) => p.isFork && p.checks.state === 'pending' && p.checks.missing.length === config.requiredChecks.length);
   if (pendingForks.length) {
     // One call, and only when a labelled fork pull request has no required check at all yet.
@@ -179,6 +196,7 @@ function describe(a) {
     case 'build-train': return `build a train from ${a.candidates.map((c) => `#${c.number}`).join(', ')}`;
     case 'sync': return `merge main into #${a.number} (${a.reason})`;
     case 'approve': return `approve the waiting fork runs of #${a.number}`;
+    case 'void': return `void the approval of fork #${a.number}: remove ${LABEL}, comment (${a.reason})`;
     default: return `${a.type} #${a.number} (${a.reason})`;
   }
 }
@@ -373,6 +391,16 @@ async function doApprove(a) {
   console.log(`#${a.number}: approved ${runs.length} run(s)`);
 }
 
+/** Void a fork approval: remove `merge-train` and post the comment of merge-train-kick.yml's `revoke` job. Only when
+ * this call removed the label, so the comment is posted once even if that job already did it. */
+export async function doVoid(a, client = { removeLabel, comment }) {
+  const res = await client.removeLabel(a.number, LABEL);
+  if (!res?.ok) { console.log(`#${a.number}: ${LABEL} not removed (${res?.status}): already gone, no comment`); return false; }
+  await client.comment(a.number, VOID_COMMENT);
+  console.log(`#${a.number}: approval voided (${a.reason})`);
+  return true;
+}
+
 async function act() {
   const actions = JSON.parse(env.PLAN || '[]');
   if (!env.GH_TOKEN || !env.APP_TOKEN || !env.APP_SLUG) throw new Error('GH_TOKEN, APP_TOKEN and APP_SLUG are required');
@@ -394,6 +422,7 @@ async function act() {
           break;
         case 'park': await park(a.number, a.reason); break;
         case 'revoke': await removeLabel(a.number, LABEL); await comment(a.number, revokeComment(a.reason)); break;
+        case 'void': await doVoid(a); break;
         case 'sync': await doSync(a); break;
         case 'approve': await doApprove(a); break;
         case 'merge': await doMerge(a); break;

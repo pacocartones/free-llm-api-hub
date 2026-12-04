@@ -103,16 +103,73 @@ export function lastLabeler(events = [], label = LABEL) {
   return hits.length ? (hits[hits.length - 1].actor?.login ?? null) : null;
 }
 
+/** When `merge-train` was last added (GitHub's createdAt of the newest LabeledEvent for it); null when unknown. */
+export function lastLabeledAt(events = [], label = LABEL) {
+  const hits = (events ?? []).filter((e) => e?.label?.name === label);
+  return hits.length ? (hits[hits.length - 1].createdAt ?? null) : null;
+}
+
+const time = (iso) => { const t = Date.parse(iso ?? ''); return Number.isFinite(t) ? t : null; };
+const newest = (values) => values.map(time).filter((t) => t !== null).reduce((a, b) => (a === null || b > a ? b : a), null);
+
+/**
+ * The newest time GitHub created a `pull_request` workflow run for the head of a fork pull request, as an ISO string,
+ * or null when there is none (yet) or the runs could not be read. Only GitHub-side times count: the `created_at` of
+ * the runs (they exist even while they wait for a maintainer's approval), never a commit date, which the author sets.
+ * `runs`: REST workflow runs ({ created_at, head_sha, head_branch, event }); runs of the same commit on another branch
+ * (another pull request) are ignored. The newest one is taken on purpose: a commit can come back as the head after the
+ * label (a push that moves the branch to a commit it had before), and the run that push starts is the latest.
+ */
+export function headRunAt(runs, { headOid, headRef }) {
+  if (!Array.isArray(runs)) return null;
+  const mine = runs.filter((r) => r && r.head_sha === headOid && r.event === 'pull_request' && (!headRef || r.head_branch === headRef));
+  const t = newest(mine.map((r) => r.created_at));
+  return t === null ? null : new Date(t).toISOString();
+}
+
+/** The newest force push of the pull request's branch (createdAt of HeadRefForcePushedEvent nodes); null when none. */
+export function lastForcePushAt(events = []) {
+  const t = newest((events ?? []).filter(Boolean).map((e) => e.createdAt));
+  return t === null ? null : new Date(t).toISOString();
+}
+
+export const VOID_COMMENT = 'New commits arrived after this fork pull request was approved for the merge train, so the merge manager removed `merge-train`. A maintainer can add it again after reading the new commits.';
+
+/**
+ * Is the approval of a fork pull request still about its current head? From GitHub-side times only:
+ *   labeledAt      when `merge-train` was last added
+ *   headRunAt      the newest `pull_request` workflow run for the head (headRunAt), or null
+ *   forcePushedAt  the newest force push of the branch, or null (the head arrived at or after it)
+ * Returns { state, reason } with state
+ *   ok       the head arrived before the label
+ *   stale    the head arrived at or after the label: the approval is void
+ *   unknown  no GitHub-side time for the head yet (or for the label): fail closed, decide in a later run
+ * Same-repository pull requests are always `ok` (only maintainers can push to them).
+ */
+export function forkApproval(pr) {
+  if (!pr.isFork) return { state: 'ok', reason: 'branch in this repository' };
+  const label = time(pr.labeledAt);
+  if (label === null) return { state: 'unknown', reason: `when ${LABEL} was added is not known` };
+  const forced = time(pr.forcePushedAt);
+  if (forced !== null && forced >= label) return { state: 'stale', reason: `its branch was force-pushed (${pr.forcePushedAt}) after ${LABEL} was added (${pr.labeledAt})` };
+  const head = time(pr.headRunAt);
+  if (head === null) return { state: 'unknown', reason: 'GitHub has no workflow run for its head yet, so when the head arrived is not known' };
+  if (head >= label) return { state: 'stale', reason: `its head arrived (${pr.headRunAt}) after ${LABEL} was added (${pr.labeledAt})` };
+  return { state: 'ok', reason: 'its head arrived before the label' };
+}
+
 /**
  * What to do with one labelled pull request. `pr`:
  *   number, isDraft, isFork, mergeable ('MERGEABLE'|'CONFLICTING'|'UNKNOWN'), labels [names], unresolvedThreads,
  *   moreThreads (the snapshot did not read every review thread: treated as unresolved),
  *   checks (checksState), labeledBy (login|null), upToDate (head contains main: true|false|null when unknown),
- *   touchesWorkflows (bool), inTrain (member of the train in flight)
+ *   touchesWorkflows (bool), inTrain (member of the train in flight),
+ *   labeledAt, headRunAt, forcePushedAt (fork pull requests: see forkApproval)
  * Returns { action, reason } with action one of:
  *   skip      parked already, labelled `blocked`, or a member of the train in flight: nothing to do
- *   wait      draft, mergeability being computed, checks running
+ *   wait      draft, mergeability being computed, checks running; a fork whose head time is not known yet
  *   revoke    the label was not added by an allowed maintainer: remove it
+ *   void      a fork's head arrived after the label: remove it, post VOID_COMMENT
  *   park      needs a human (conflict outside the auto-resolvable files, red on an up-to-date head, review threads…)
  *   sync      merge main into the branch (behind and red, or conflicting): same-repository branches only
  *   approve   first-time contributor runs from a fork wait for approval
@@ -128,6 +185,11 @@ export function classifyPr(pr, config) {
   if (!config.labelers.includes(pr.labeledBy)) {
     return { action: 'revoke', reason: `the ${LABEL} label was added by @${pr.labeledBy}, who is not in MERGE_TRAIN_LABELERS` };
   }
+  // A fork author can push after the maintainer read the code; the kick workflow's `revoke` job may not run (GitHub can
+  // block pull_request_target), so the manager checks it too, and does nothing else with the pull request this run.
+  const approval = forkApproval(pr);
+  if (approval.state === 'stale') return { action: 'void', reason: approval.reason };
+  if (approval.state === 'unknown') return { action: 'wait', reason: `fork, not put in a train this run: ${approval.reason}` };
   if (pr.isDraft) return { action: 'wait', reason: 'draft' };
   if (pr.touchesWorkflows) {
     return { action: 'park', reason: 'it changes .github/workflows/, which the App token cannot push or merge (no `workflows` permission); merge it by hand' };
@@ -322,7 +384,7 @@ export function planRun(snapshot, config, now) {
     const { action, reason } = classifyPr({ ...pr, inTrain: members.has(pr.number) }, config);
     log.push(`#${pr.number}: ${action} (${reason})`);
     if (action === 'candidate') candidates.push(pr);
-    else if (action === 'park' || action === 'revoke') actions.push({ type: action, number: pr.number, reason });
+    else if (action === 'park' || action === 'revoke' || action === 'void') actions.push({ type: action, number: pr.number, reason });
     else if (action === 'sync') actions.push({ type: 'sync', number: pr.number, head: pr.headOid, branch: pr.headRef, reason });
     else if (action === 'approve') actions.push({ type: 'approve', number: pr.number, head: pr.headOid });
   }

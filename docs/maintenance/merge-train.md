@@ -23,7 +23,7 @@ Merging the originals (instead of the train branch) keeps the history, the pull-
 
 ### Rules
 
-1. **Act only on explicit approval.** A label (`merge-train`) is the queue. Only a list of allowed accounts may add it (checked from the label's timeline event); a label from anyone else is removed. New commits on an approved **fork** pull request void the approval at once.
+1. **Act only on explicit approval.** A label (`merge-train`) is the queue. Only a list of allowed accounts may add it (checked from the label's timeline event); a label from anyone else is removed. New commits on an approved **fork** pull request void the approval at once. Do not rely on one event for that: the manager checks it again on every run, from times GitHub sets (never a commit date, which the author sets), and when it cannot tell yet it does not merge the pull request.
 2. **Never run pull-request code with a secret.** The manager fetches pull-request commits as git objects and merges them; it installs nothing and runs only the default branch's own script. A local `.git/info/attributes` (`* !merge !filter !diff`) overrides any merge driver or filter a branch's `.gitattributes` asks for.
 3. **Split the trigger from the actor.** Pull-request events (`pull_request_target`, `workflow_run`) only *dispatch* the manager on the default branch, from a tiny workflow that checks nothing out. The manager itself starts only from `workflow_dispatch` and `schedule`, so it always runs trusted code, and repository rules against privileged triggers stay simple.
 4. **Read once, write rarely.** One GraphQL query per run reads every approved pull request (labels, mergeability, review threads, who labelled it, the required checks on the head) and every open train. Git (anonymous fetches of a public repository) answers the rest for free: is the head up to date with `main`, which files it touches, what moved on `main`. Writes happen only when a decision needs them.
@@ -40,6 +40,8 @@ Merging the originals (instead of the train branch) keeps the history, the pull-
 |---|---|
 | Labelled `needs-coordinator` or `blocked`, or a member of the train in flight | leave it |
 | Label added by someone not allowed | remove the label, comment |
+| Fork: its head arrived at or after the label was last added (the newest `pull_request` workflow run for the head on its branch, or a force push of the branch, is not older than the label's timeline event) | void the approval: remove the label, post the same comment as the `revoke` job, nothing else this run |
+| Fork: no GitHub-side time for its head yet (no workflow run for it, or they could not be read) | wait: not put in a train and its waiting runs not approved this run; the label stays, the run summary says why |
 | Draft; mergeability not computed yet; who labelled it unknown | wait |
 | Changes CI workflow files | park (the App token cannot push or merge them; merge by hand) |
 | Unresolved review threads (e.g. CodeQL) | park |
@@ -97,7 +99,7 @@ If the App is in a ruleset bypass list, GitHub does not re-check the required ch
 
 ### Cost
 
-Free on a public repository (Actions minutes are free). Per run: one GraphQL query (about 2 points), plus one REST call per write. No personal token is used at all. Conditional requests (ETag) do not apply to GraphQL; the one optional REST read (runs waiting for approval) is made only when an approved fork pull request has no check at all yet.
+Free on a public repository (Actions minutes are free). Per run: one GraphQL query (3 points with 50 labelled pull requests, by GitHub's formula), plus one REST call per write. No personal token is used at all. Conditional requests (ETag) do not apply to GraphQL. REST reads: one per labelled fork pull request (the workflow runs of its head, for the time it arrived), and one more (runs waiting for approval) only when an approved fork pull request has no check at all yet.
 
 ---
 
@@ -107,7 +109,7 @@ Free on a public repository (Actions minutes are free). Per run: one GraphQL que
 
 | File | Role |
 |---|---|
-| `.github/workflows/merge-train-kick.yml` | `pull_request_target` (`labeled`, `synchronize`, `ready_for_review`) and `workflow_run` (Verify, Commit policy, Lighthouse, CodeQL completed): dispatches `merge-train.yml` on `main`. Its `revoke` job removes `merge-train` from a fork pull request that receives new commits. No checkout, no repository code. |
+| `.github/workflows/merge-train-kick.yml` | `pull_request_target` (`labeled`, `synchronize`, `ready_for_review`) and `workflow_run` (Verify, Commit policy, Lighthouse, CodeQL completed): dispatches `merge-train.yml` on `main`. Its `revoke` job removes `merge-train` from a fork pull request that receives new commits. No checkout, no repository code. GitHub can block `pull_request_target` on public repositories, so the manager also voids a fork approval itself (state machine above); whichever removes the label first comments, the other does not. |
 | `.github/workflows/merge-train.yml` | `workflow_dispatch` + `schedule` (`7,37 * * * *`). Job `plan` (read-only) decides; job `act` (mode `on` only, environment `regenerate`) acts. |
 | `scripts/merge-train.mjs` | the CLI: `plan` and `act`. Node built-ins only, nothing installed. |
 | `scripts/lib/merge-train.mjs` | every decision, as pure functions |
@@ -170,4 +172,4 @@ The manager merges with the regeneration App, so `main`'s new commits are pushed
 - Generated files take `main`'s side only when they are real generated outputs (`isGeneratedOutput()`), not every `site/**` file: a hand-written script under `site/` that conflicts is parked instead of silently losing the branch's change.
 - "Update once per head" needs no memory: a red pull request is updated only when its head is behind `main`, and the update itself makes the head contain `main`.
 - A failed multi-pull-request train is retried one pull request at a time instead of rebuilding the same train.
-- An approved fork pull request loses its approval when it receives new commits.
+- An approved fork pull request loses its approval when it receives new commits, both in the kick's `revoke` job and in the manager itself.
