@@ -10,6 +10,15 @@ name: Tag release
 # human has to remember to run it. Pinning a snapshot for programmatic
 # consumers (README "pin a snapshot") is only safe if the tag tracks the
 # dataset version it describes.
+#
+# When `tag` created a new tag in this run, `snapshot` builds the six snapshot
+# assets at the tag and `draft` creates a DRAFT GitHub release on it, with the
+# title and notes of the merged release pull request (scripts/release-pr.mjs).
+# They live here, not in a workflow on tag pushes, because a tag pushed with
+# GITHUB_TOKEN starts no workflow. Nothing here publishes: a draft is not
+# public, and the maintainer publishes it with scripts/release-publish.sh
+# (RELEASING.md, "Release with the scripts"). A failed `snapshot` or `draft`
+# job is fixed with "Re-run failed jobs" on the same run.
 on:
   push:
     branches: [main]
@@ -20,7 +29,7 @@ on:
   # Intentionally no workflow_dispatch: a manual run can select an unreviewed
   # ref, while this workflow can publish official tags with contents:write.
 
-# No permissions at workflow level; the one job below asks for what it needs.
+# No permissions at workflow level; each job below asks for what it needs.
 permissions: {}
 
 jobs:
@@ -28,6 +37,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write # push the tag; nothing else
+    outputs:
+      created: ${{ steps.tag.outputs.created }}
+      tag: ${{ steps.tag.outputs.tag }}
+      commit: ${{ steps.tag.outputs.commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,8 +52,175 @@ jobs:
         run: echo "value=$(node -p "require('./data/providers.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Verify or create the dataset tag
+        id: tag
         env:
           DATASET_VERSION: ${{ steps.version.outputs.value }}
           EVENT_BEFORE_SHA: ${{ github.event.before }}
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/tag-release.sh
+
+  snapshot:
+    name: Build the snapshot assets at the new tag
+    needs: tag
+    if: needs.tag.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read # check out the tagged commit; nothing else
+    outputs:
+      tag: ${{ needs.tag.outputs.tag }}
+      commit: ${{ needs.tag.outputs.commit }}
+    env:
+      TAG: ${{ needs.tag.outputs.tag }}
+      COMMIT: ${{ needs.tag.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.tag.outputs.commit }}
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # The release tools resolve the tag from refs/remotes/origin/tags/, never
+      # from a local tag (docs/release-preparation.md); the repository is
+      # public, so this fetch needs no credentials.
+      - name: Fetch main and the tag from origin
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected tag or commit"; exit 1; }
+          git fetch --no-tags --prune origin '+refs/heads/main:refs/remotes/origin/main' "+refs/tags/$TAG:refs/remotes/origin/tags/$TAG"
+          [[ "$(git cat-file -t "refs/remotes/origin/tags/$TAG")" == tag ]] || { echo "::error::$TAG is not an annotated tag"; exit 1; }
+          [[ "$(git rev-parse "refs/remotes/origin/tags/$TAG^{commit}")" == "$COMMIT" && "$(git rev-parse HEAD)" == "$COMMIT" ]] || { echo "::error::$TAG does not point at the checked-out commit"; exit 1; }
+
+      - run: npm ci --ignore-scripts
+
+      # `check --strict` builds the site first: the tests read pages that push
+      # mode does not commit (RELEASING.md, "Verify").
+      - run: npm run check -- --strict
+
+      - run: npm test
+
+      - name: Build the snapshot assets
+        run: |
+          npm run release-snapshot -- "$TAG" "$RUNNER_TEMP/snapshot"
+          cd "$RUNNER_TEMP/snapshot"
+          sha256sum -c SHA256SUMS
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: snapshot
+          path: ${{ runner.temp }}/snapshot/
+          if-no-files-found: error
+          retention-days: 30
+
+  # Runs no repository or npm code: only gh, jq and the shell, on the artifact
+  # and on what the API returns. The pull request's title and notes are read
+  # into files, never pasted into a script.
+  draft:
+    name: Create the draft release
+    needs: snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the draft release and upload its assets; nothing else
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.snapshot.outputs.tag }}
+      COMMIT: ${{ needs.snapshot.outputs.commit }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: snapshot
+          path: ${{ runner.temp }}/snapshot
+
+      - name: Check the snapshot assets again
+        working-directory: ${{ runner.temp }}/snapshot
+        run: |
+          expected='SHA256SUMS providers.canonical.json providers.csv providers.json schema.json snapshot.json'
+          [[ "$(LC_ALL=C ls -1 | tr '\n' ' ' | sed 's/ $//')" == "$expected" ]] || { echo "::error::the artifact must hold exactly: $expected"; exit 1; }
+          sha256sum -c SHA256SUMS
+
+      - name: Read the release pull request and fill the notes
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$*"; exit 1; }
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || fail 'unexpected tag or commit'
+          S="$RUNNER_TEMP/snapshot"; W="$RUNNER_TEMP/release"; mkdir -p "$W"
+          VERSION="${TAG#v}"; BRANCH="chore/release-${VERSION//./-}"
+
+          # The one merged pull request from the release branch whose merge commit is the tagged commit.
+          gh api "repos/$GH_REPO/pulls?state=closed&head=${GH_REPO%%/*}:$BRANCH&per_page=100" > "$W/pulls.json"
+          jq --arg c "$COMMIT" --arg b "$BRANCH" '[.[] | select(.merged_at != null and .merge_commit_sha == $c and .head.ref == $b)]' "$W/pulls.json" > "$W/match.json"
+          n="$(jq length "$W/match.json")"
+          [[ "$n" == 1 ]] || fail "expected one merged pull request from $BRANCH with merge commit $COMMIT, found $n"
+          PR="$(jq -r '.[0].number' "$W/match.json")"
+          gh api "repos/$GH_REPO/pulls/$PR" --jq '.body // ""' | tr -d '\r' > "$W/body.md"
+
+          # Each marker exactly once, as scripts/lib/release-pr.mjs writes them, the notes between the last two.
+          once() { local c; c="$(grep -c "$@" "$W/body.md" || true)"; [[ "$c" == 1 ]] || fail "#$PR: marker '${*: -1}' appears $c time(s); expected once"; }
+          start="## Release notes ($TAG)"; end='<!-- end of release notes -->'
+          once -E '^Release reason: \([abc]\)$'
+          once -E '^Release title: .+$'
+          once -x -F -- "$start"
+          once -x -F -- "$end"
+          (( $(grep -n -x -F -- "$end" "$W/body.md" | cut -d: -f1) > $(grep -n -x -F -- "$start" "$W/body.md" | cut -d: -f1) )) || fail "#$PR: the end marker comes before the notes"
+          title="$(sed -n 's/^Release title: //p' "$W/body.md")"
+          [[ "$title" == "$TAG — "?* ]] || fail "#$PR: the release title must read \"$TAG — <one line>\""
+          printf '%s' "$title" > "$W/title.txt"
+          awk -v s="$start" -v e="$end" '$0 == e { f = 0 } f { print } $0 == s { f = 1 }' "$W/body.md" \
+            | sed -e '/./,$!d' | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' > "$W/notes.md"
+          [[ -s "$W/notes.md" ]] || fail "#$PR: the notes between the markers are empty"
+          [[ "$(grep -c -x -F '### Verify' "$W/notes.md" || true)" == 1 ]] || fail "#$PR: the notes need exactly one ### Verify"
+
+          # The four values, from the artifact checked above.
+          commit="$(jq -r .commit "$S/snapshot.json")"; tooling="$(jq -r .toolingCommit "$S/snapshot.json")"
+          node_version="$(jq -r .nodeVersion "$S/snapshot.json")"
+          sha="$(awk '$2 == "providers.canonical.json" { print $1 }' "$S/SHA256SUMS")"
+          [[ "$(jq -r .tag "$S/snapshot.json")" == "$TAG" && "$commit" == "$COMMIT" ]] || fail 'snapshot.json names another tag or commit'
+          [[ "$tooling" =~ ^[0-9a-f]{40}$ && "$node_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$sha" =~ ^[0-9a-f]{64}$ ]] || fail 'snapshot.json or SHA256SUMS has an unexpected value'
+          verify_at="$(grep -n -x -F '### Verify' "$W/notes.md" | cut -d: -f1)"
+          notes="$(cat "$W/notes.md")"
+          for p in commit toolingCommit nodeVersion providersSha256; do
+            c="$(grep -o -F "{{$p}}" "$W/notes.md" | wc -l || true)"
+            [[ "$c" == 1 ]] || fail "#$PR: placeholder {{$p}} appears $c time(s); expected once"
+            at="$(grep -n -F "{{$p}}" "$W/notes.md" | cut -d: -f1)"
+            (( at > verify_at )) || fail "#$PR: placeholder {{$p}} is not under ### Verify"
+          done
+          notes="${notes//"{{commit}}"/"$commit"}"
+          notes="${notes//"{{toolingCommit}}"/"$tooling"}"
+          notes="${notes//"{{nodeVersion}}"/"$node_version"}"
+          notes="${notes//"{{providersSha256}}"/"$sha"}"
+          [[ "$notes" != *'{{'* ]] || fail "#$PR: an unknown {{…}} placeholder remains in the notes"
+          printf '%s\n' "$notes" > "$W/notes.md"
+          echo "Release pull request #$PR; title: $(cat "$W/title.txt")"
+
+      - name: Create the draft release
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$*"; exit 1; }
+          S="$RUNNER_TEMP/snapshot"; W="$RUNNER_TEMP/release"
+          # Stop, touching nothing, if any release or draft already exists for the tag (drafts are listed only here,
+          # not by the releases/tags endpoint).
+          page=1; : > "$W/tags.txt"
+          while :; do
+            gh api "repos/$GH_REPO/releases?per_page=100&page=$page" > "$W/page.json"
+            jq -r '.[].tag_name' "$W/page.json" >> "$W/tags.txt"
+            [[ "$(jq length "$W/page.json")" -lt 100 ]] && break
+            page=$((page + 1))
+          done
+          if grep -q -x -F "$TAG" "$W/tags.txt"; then fail "a release or draft for $TAG already exists; nothing was changed"; fi
+          gh release create "$TAG" --verify-tag --draft --title "$(cat "$W/title.txt")" --notes-file "$W/notes.md" \
+            "$S/providers.canonical.json" "$S/providers.json" "$S/providers.csv" "$S/schema.json" "$S/snapshot.json" "$S/SHA256SUMS"
+          page=1; : > "$W/drafts.json"
+          while :; do
+            gh api "repos/$GH_REPO/releases?per_page=100&page=$page" > "$W/page.json"
+            jq -c --arg t "$TAG" '.[] | select(.tag_name == $t) | {draft, prerelease, assets: (.assets | length), html_url}' "$W/page.json" >> "$W/drafts.json"
+            [[ "$(jq length "$W/page.json")" -lt 100 ]] && break
+            page=$((page + 1))
+          done
+          [[ "$(wc -l < "$W/drafts.json")" == 1 ]] || fail "expected one release for $TAG after creating it"
+          jq -e '.draft == true and .prerelease == false and .assets == 6' "$W/drafts.json" > /dev/null || fail "the release for $TAG is not a draft with six assets: $(cat "$W/drafts.json")"
+          echo "Draft release for $TAG: $(jq -r .html_url "$W/drafts.json"). The maintainer checks and publishes it with script 2 (RELEASING.md, Release with the scripts)."
