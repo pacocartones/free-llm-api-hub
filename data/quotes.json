@@ -1742,7 +1742,7 @@
    "kind": "sentence",
    "text": "All uploaded documents are deleted after processing.",
    "source_url": "https://ocr.space/privacypolicy",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "c6e8fbf36196841c2d201ceab6adcc1f6fc35f7c75aea750fc20944b5aefac1b"
@@ -1753,7 +1753,7 @@
    "kind": "note_passage",
    "text": "will be available on our servers for 60 minutes to allow the download, and then deleted as well",
    "source_url": "https://ocr.space/privacypolicy",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "c6e8fbf36196841c2d201ceab6adcc1f6fc35f7c75aea750fc20944b5aefac1b"
@@ -1765,7 +1765,7 @@
    "field": "card_required",
    "text": "All information except the email is optional.",
    "source_url": "https://ocr.space/ocrapi/freekey",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "bcce94f7223d2b104ff0a1ec33569b948de445911bcd02e56fb0647606975e30"
@@ -1777,7 +1777,7 @@
    "field": "commercial_ok",
    "text": "Yes, you can use the free API in a commercial project, but the free plan comes with no (uptime) guarantees.",
    "source_url": "https://ocr.space/faq",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "e5e292454d3e076412f8a25b1b664a1f5888e050b95b662cf94141e2d06deaa8"
@@ -1789,10 +1789,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "It is ok to use more than one free OCR API key - as long as you do not overdo it.",
    "source_url": "https://forum.ocr.space/t/using-multiple-free-api-keys-from-the-same-ip-allowed-or-blocked/27794",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "31b9876641eb196484ad8eb5bb8f79e22bc188c26f1f878d3e3cabeb7a937eab"
   },
   {
    "id": "ocr-space.multi_account_forbidden.sentence",
@@ -1801,10 +1801,10 @@
    "field": "multi_account_forbidden",
    "text": "It is ok to use more than one free OCR API key - as long as you do not overdo it. If you use this approach too often/with too many keys, then our anti-spam detection will catch it.",
    "source_url": "https://forum.ocr.space/t/using-multiple-free-api-keys-from-the-same-ip-allowed-or-blocked/27794",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "31b9876641eb196484ad8eb5bb8f79e22bc188c26f1f878d3e3cabeb7a937eab"
   },
   {
    "id": "ocr-space.phone_required.sentence",
@@ -1813,7 +1813,7 @@
    "field": "phone_required",
    "text": "All information except the email is optional.",
    "source_url": "https://ocr.space/ocrapi/freekey",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "bcce94f7223d2b104ff0a1ec33569b948de445911bcd02e56fb0647606975e30"
@@ -2491,10 +2491,10 @@
    "field": "card_required",
    "text": "The free plan includes $5 of usage every month without a card.",
    "source_url": "https://www.nutrient.io/api/pricing/data-extraction-api/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "8c1ac676abc7caced8261473e249eea09002813b4dc2d01087f13b32d9aed6e4"
+   "page_sha256": "69c474c78c1009c3018e7a40d0b4009205a8af5814072cbdc289845cc5715712"
   },
   {
    "id": "nutrient.commercial_ok.sentence",
@@ -2503,10 +2503,10 @@
    "field": "commercial_ok",
    "text": "Limited commercial use without a wallet",
    "source_url": "https://www.nutrient.io/api/pricing/data-extraction-api/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "8c1ac676abc7caced8261473e249eea09002813b4dc2d01087f13b32d9aed6e4"
+   "page_sha256": "69c474c78c1009c3018e7a40d0b4009205a8af5814072cbdc289845cc5715712"
   },
   {
    "id": "nutrient.limit_circumvention_forbidden.sentence",
@@ -2515,10 +2515,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "attempt to or act to bypass or otherwise circumvent any limitations placed on your license of the API, including but not limited to limits with respect to the maximum number of actions you can perform using the API pursuant to your purchased subscription;",
    "source_url": "https://www.nutrient.io/legal/cloud-terms/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "52705062edaf4e0761e46c51576b260a965627563fcafb3def341941d3035cdb"
   },
   {
    "id": "nutrient.multi_account_forbidden.sentence",
@@ -2527,10 +2527,10 @@
    "field": "multi_account_forbidden",
    "text": "An Enterprise (as defined in Section 1.1) may use the free tier only for Evaluation (as defined in Section 1.1), within the free tier’s quotas, and may not use multiple accounts or other means to exceed them.",
    "source_url": "https://www.nutrient.io/legal/cloud-terms/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "52705062edaf4e0761e46c51576b260a965627563fcafb3def341941d3035cdb"
   },
   {
    "id": "photoroom.sentence",
@@ -2538,10 +2538,10 @@
    "kind": "sentence",
    "text": "For clarity, our model improvement does not apply to the images processed through our Application Programming Interface (API).",
    "source_url": "https://www.photoroom.com/privacy",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "ff9112a0828ec60617cb2d36285538a8c7d015f4faa875be3b3ab40e970f9a64"
+   "page_sha256": "ceafd1efa34c1447ab198703073956526803f9318f7ee2d54dd8239f840f6c2a"
   },
   {
    "id": "photoroom.commercial_ok.sentence",
@@ -2550,7 +2550,7 @@
    "field": "commercial_ok",
    "text": "We grant Free Accounts a non-exclusive, non-transferable license to access and use the Services, in accordance with the Terms, for your own personal, non commercial purposes.",
    "source_url": "https://www.photoroom.com/legal/terms-and-conditions",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "517a925b6ad82034f7cc7e4c32aa980f5c3a3a124d0ed0c691ce2aa5f2786808"
@@ -2562,10 +2562,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "(xi) bypassing the measures we may use to prevent or restrict access to the Services, including without limitation features that prevent or restrict use or copying of any content or enforce limitations on use of the Services or the content therein;",
    "source_url": "https://www.photoroom.com/legal/terms-and-conditions",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "517a925b6ad82034f7cc7e4c32aa980f5c3a3a124d0ed0c691ce2aa5f2786808"
   },
   {
    "id": "poolside.sentence",
@@ -3544,10 +3544,10 @@
    "kind": "sentence",
    "text": "The AI Gateway does not store your prompts or model outputs.",
    "source_url": "https://docs.netlify.com/build/ai-gateway/overview/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "9c7ca9d3f4839b0de12a8316b3aa2a6da8a2f564d7ce7fdb547c96c25e6d5745"
+   "page_sha256": "7e8553e910ff3609ba80b760110a88d2ee8e64d8a68d1d4ba538d3beeed3c418"
   },
   {
    "id": "netlify-ai-gateway.openai_compatible.sentence",
@@ -3556,7 +3556,7 @@
    "field": "openai_compatible",
    "text": "Use the official OpenAI, Anthropic, Google, and OpenRouter SDKs you already know.",
    "source_url": "https://www.netlify.com/platform/ai-gateway/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "ba012e49c6059f0dc69699e5d3e6d9fa2fb18e82b53ddc46ae7d487ff78b59f7"
