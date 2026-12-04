@@ -30,7 +30,7 @@ function svgErrors(svg) {
   }
   if (stack.length) errors.push(`unclosed ${stack.join(',')}`);
   if (/<script|on[a-z]+=|href=|url\((?!#)|@import|@font-face|<image|<foreignObject/i.test(svg)) errors.push('script, handler or external reference');
-  if (/[<&](?![a-zA-Z/#!]|amp;|lt;|gt;|quot;)/.test(svg.replace(/<[^>]+>/g, ''))) errors.push('unescaped text');
+  if (svg.split(/<[^>]+>/).some((text) => /[<&](?![a-zA-Z/#!]|amp;|lt;|gt;|quot;)/.test(text))) errors.push('unescaped text');
   return errors;
 }
 
