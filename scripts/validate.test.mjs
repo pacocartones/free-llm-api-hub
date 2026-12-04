@@ -10,6 +10,8 @@ import { linkDir } from './lib/private-tree.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DATA = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'));
+const PROGRAMS = JSON.parse(readFileSync(join(ROOT, 'data/programs.json'), 'utf8'));
+const PROGRAM_COUNT = ['startups', 'research'].reduce((count, group) => count + PROGRAMS[group].length, 0);
 const VALIDATE = join(ROOT, 'scripts/validate.mjs');
 
 // Check/error-site inventory at main 1ec1562 (source line | diagnostic/protection | evidence).
@@ -210,7 +212,7 @@ for (const [rule, protects, mutate, diagnostic, pick = provider] of INTEGRITY_CA
     mutate(p, data);
     const result = runValidate(data);
     assert.equal(result.status, 1, result.output);
-    assert.deepEqual(result.output.trim().split(/\r?\n/).map((line) => line.trim()), [
+    assert.deepEqual(outputLines(result.output), [
       '✗ validation failed (1 issue):',
       `- ${p.slug}: ${diagnostic}`,
     ]);
@@ -407,6 +409,98 @@ test('the fixture harness leaves a valid fixture valid', () => {
   assert.equal(result.status, 0, result.output);
 });
 
+function noteSourceFixture({ structuredDomain = 'notes-source-test.example.com', sourceDomains = {}, notes }) {
+  const data = structuredClone(DATA);
+  const p = data.providers.find((row) => !row.env_key && row.data_policy && row.free_limits && row.field_checks);
+  assert.ok(p, 'dataset needs a provider without a pinned API key and with structured sources');
+  for (const row of data.providers) row.notes = '';
+  const domains = {
+    docs: structuredDomain,
+    models: structuredDomain,
+    dataPolicy: structuredDomain,
+    freeLimits: structuredDomain,
+    fieldChecks: structuredDomain,
+    ...sourceDomains,
+  };
+  p.docs_url = `https://docs.${domains.docs}/`;
+  p.models_url = `https://models.${domains.models}/`;
+  p.data_policy.source = `https://policy.${domains.dataPolicy}/`;
+  p.free_limits.source = `https://limits.${domains.freeLimits}/`;
+  for (const check of Object.values(p.field_checks)) check.sources = [`https://checks.${domains.fieldChecks}/`];
+  p.notes = notes;
+  return { data, provider: p };
+}
+
+test('validate notes source warning accepts sibling subdomains from structured sources', () => {
+  const { data } = noteSourceFixture({ notes: 'See https://api.notes-source-test.example.com/guide.' });
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  assert.doesNotMatch(result.output, /notes source-host warnings/);
+});
+
+test('validate notes source warning handles two-part public suffixes', () => {
+  const { data } = noteSourceFixture({
+    structuredDomain: 'notes-source-test.co.uk',
+    notes: 'See https://api.notes-source-test.co.uk/guide.',
+  });
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  assert.doesNotMatch(result.output, /notes source-host warnings/);
+});
+
+test('validate notes source warning checks every structured source field', () => {
+  const sourceDomains = {
+    docs: 'docs-source.com',
+    models: 'models-source.net',
+    dataPolicy: 'policy-source.org',
+    freeLimits: 'limits-source.io',
+    fieldChecks: 'checks-source.dev',
+  };
+  const notes = Object.values(sourceDomains).map((domain) => `https://api.${domain}/guide`).join(' ');
+  const { data } = noteSourceFixture({ sourceDomains, notes });
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  assert.doesNotMatch(result.output, /notes source-host warnings/);
+});
+
+test('validate notes source warning is advisory and sorts providers and URLs', () => {
+  const { data, provider } = noteSourceFixture({
+    notes: 'See https://z.third-party.test/article and https://a.third-party.test/article.',
+  });
+  const secondProvider = data.providers.find((row) => row.slug === 'google-gemini');
+  assert.ok(secondProvider && secondProvider !== provider, 'dataset needs a second provider for warning ordering');
+  secondProvider.notes = 'See https://b.third-party.test/article';
+  data.providers.reverse();
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  const lines = outputLines(result.output, true);
+  assert.equal(lines[0], '⚠ notes source-host warnings (2 providers):');
+  assert.deepEqual(lines.slice(1, 3), [
+    `- ${provider.slug}: https://a.third-party.test/article (host a.third-party.test is not covered by structured source domains: example.com)`,
+    `- ${provider.slug}: https://z.third-party.test/article (host z.third-party.test is not covered by structured source domains: example.com)`,
+  ]);
+  assert.ok(lines[3].startsWith(`- ${secondProvider.slug}: https://b.third-party.test/article (host b.third-party.test is not covered by structured source domains:`), lines[3]);
+  assert.equal(lines[4], `✓ valid — ${data.providers.length} providers (dataset v${data.version}) + ${PROGRAM_COUNT} credit programs.`);
+});
+
+test('validate notes source warning rejects lookalike suffixes', () => {
+  const { data, provider } = noteSourceFixture({
+    notes: 'See https://notes-source-test.example.com.attacker.test/article.',
+  });
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  assert.match(result.output, new RegExp(escapeRegExp(`${provider.slug}: https://notes-source-test.example.com.attacker.test/article`)));
+});
+
+test('validate notes source warning ignores malformed and non-HTTP URLs and preserves clean output', () => {
+  const { data } = noteSourceFixture({ notes: 'ftp://third-party.test/article https://[ malformed https://' });
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  assert.deepEqual(outputLines(result.output), [
+    `✓ valid — ${data.providers.length} providers (dataset v${data.version}) + ${PROGRAM_COUNT} credit programs.`,
+  ]);
+});
+
 test('validate accepts conditional commercial use only with a non-empty condition', () => {
   const valid = structuredClone(DATA);
   const conditional = provider(valid);
@@ -441,7 +535,7 @@ test('validate rejects an OpenAI-compatible endpoint outside the API key host pi
   p.openai_base_url = 'https://untrusted.example/v1';
   const rejected = runValidate(data);
   assert.equal(rejected.status, 1, rejected.output);
-  assert.deepEqual(rejected.output.trim().split(/\r?\n/).map((line) => line.trim()), [
+  assert.deepEqual(outputLines(rejected.output), [
     '✗ validation failed (1 issue):',
     `- ${p.slug}: ${p.env_key} may only be sent to ${pinnedHost}, not untrusted.example`,
   ]);
@@ -643,8 +737,11 @@ function firstQuoted() {
   return DATA.providers.find((p) => p.data_policy?.quote).slug;
 }
 
-function outputLines(output) {
-  return output.trim().split(/\r?\n/).map((line) => line.trim());
+function outputLines(output, includeWarnings = false) {
+  const lines = output.trim().split(/\r?\n/).map((line) => line.trim());
+  return includeWarnings ? lines : lines.filter((line) =>
+    !line.startsWith('⚠ notes source-host warnings') && !line.includes(' is not covered by structured source domains: ')
+  );
 }
 
 function jsonParseMessage(text) {

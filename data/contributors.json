@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-27",
+  "generated": "2026-12-04",
   "source": "The git history of main: commit authors and Co-authored-by trailers, credited by public GitHub handle. Written by `npm run contributors`; never edit by hand.",
   "contributors": [
     {
@@ -64,7 +64,7 @@
     },
     {
       "login": "mananbharti",
-      "contributions": 10,
+      "contributions": 12,
       "prs": [
         201,
         242,
@@ -75,10 +75,12 @@
         518,
         770,
         869,
-        870
+        870,
+        1100,
+        1101
       ],
       "first": "2026-10-08",
-      "last": "2026-11-26",
+      "last": "2026-11-29",
       "kinds": [
         "data",
         "site",
@@ -470,7 +472,7 @@
     },
     {
       "login": "BloosomNet",
-      "contributions": 11,
+      "contributions": 14,
       "prs": [
         647,
         675,
@@ -482,10 +484,13 @@
         697,
         698,
         773,
-        776
+        776,
+        1102,
+        1103,
+        1104
       ],
       "first": "2026-11-19",
-      "last": "2026-11-25",
+      "last": "2026-11-29",
       "kinds": [
         "data",
         "site",
@@ -536,15 +541,21 @@
     },
     {
       "login": "aaas72",
-      "contributions": 2,
+      "contributions": 6,
       "prs": [
         768,
-        769
+        769,
+        1085,
+        1092,
+        1094,
+        1106
       ],
       "first": "2026-11-25",
-      "last": "2026-11-25",
+      "last": "2026-11-29",
       "kinds": [
-        "docs"
+        "site",
+        "docs",
+        "tests"
       ]
     },
     {
@@ -692,12 +703,15 @@
     },
     {
       "login": "daocuong11",
-      "contributions": 1,
+      "contributions": 4,
       "prs": [
-        848
+        848,
+        1097,
+        1098,
+        1099
       ],
       "first": "2026-11-26",
-      "last": "2026-11-26",
+      "last": "2026-11-29",
       "kinds": [
         "docs"
       ]
@@ -717,12 +731,14 @@
     },
     {
       "login": "playlikeboy",
-      "contributions": 1,
+      "contributions": 3,
       "prs": [
-        868
+        868,
+        992,
+        994
       ],
       "first": "2026-11-26",
-      "last": "2026-11-26",
+      "last": "2026-11-27",
       "kinds": [
         "site",
         "tests"
@@ -751,6 +767,77 @@
       "kinds": [
         "site",
         "tests"
+      ]
+    },
+    {
+      "login": "kragent66-glitch",
+      "contributions": 1,
+      "prs": [
+        987
+      ],
+      "first": "2026-11-27",
+      "last": "2026-11-27",
+      "kinds": [
+        "site",
+        "docs",
+        "tests"
+      ]
+    },
+    {
+      "login": "Phantom6Paradise7",
+      "contributions": 2,
+      "prs": [
+        1075,
+        1096
+      ],
+      "first": "2026-11-27",
+      "last": "2026-11-29",
+      "kinds": [
+        "site",
+        "tests"
+      ]
+    },
+    {
+      "login": "Prakash-codeMaker",
+      "contributions": 4,
+      "prs": [
+        1052,
+        1053,
+        1105,
+        1118
+      ],
+      "first": "2026-11-27",
+      "last": "2026-11-29",
+      "kinds": [
+        "data",
+        "tests",
+        "ci"
+      ]
+    },
+    {
+      "login": "henrivalle",
+      "contributions": 14,
+      "prs": [
+        1133,
+        1155,
+        1156,
+        1158,
+        1166,
+        1167,
+        1168,
+        1169,
+        1170,
+        1171,
+        1172,
+        1173,
+        1174,
+        1181
+      ],
+      "first": "2026-11-29",
+      "last": "2026-12-01",
+      "kinds": [
+        "data",
+        "docs"
       ]
     }
   ]

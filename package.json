@@ -1,6 +1,6 @@
 {
   "name": "free-llm-api-hub",
-  "version": "2.14.2",
+  "version": "2.15.0",
   "private": true,
   "description": "A continuously-verified dataset of free-tier and trial-credit LLM API providers for developers.",
   "type": "module",
@@ -41,7 +41,7 @@
     "@resvg/resvg-js": "^2.6.2",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
-    "unpdf": "2.2.1"
+    "unpdf": "2.2.2"
   },
   "comment": "devDependencies support JSON Schema validation, local social-image generation and reading PDF sources in the quote register (unpdf). The shipped site has zero runtime dependencies; CI installs the locked development dependencies with scripts disabled. badge-freshness.json is not committed (it is date-relative: the oldest age in days moves daily); the build writes it to site/ and every deploy publishes it — see docs/architecture.md. badge-verified.json IS a target (deterministic per dataset). `check` follows the regeneration mode (scripts/check-generated.mjs): in push mode it runs CI's push-mode gate, `regenerate-guard.mjs drift-gate`; in any other mode, or with `--strict`, the strict gate that verify.yml runs outside push mode. Both take the list of generated files from scripts/generated-targets.mjs (docs/regeneration-bot.md).",
   "license": "MIT",
