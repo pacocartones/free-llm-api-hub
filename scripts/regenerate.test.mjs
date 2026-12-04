@@ -95,8 +95,8 @@ test('scheduled and manual runs are always allowed (the build is idempotent)', (
 });
 
 test('the shadow branch passes the commit-policy branch rule', () => {
-  const policy = readFileSync(join(ROOT, 'scripts/check-commit-policy.sh'), 'utf8');
-  const pattern = policy.match(/^branch_pattern='([^']+)'$/m)[1];
+  // The reusable workflow's default branch-pattern at the pinned sha (workflow-policy.test.mjs checks the pin).
+  const pattern = readFileSync(join(ROOT, 'scripts/fixtures/commit-policy-branch-pattern.txt'), 'utf8').split('\n')[1];
   assert.match(SHADOW_BRANCH, new RegExp(pattern));
   // The <type>/<slug> form, not a special-cased prefix.
   assert.match(SHADOW_BRANCH, /^(feat|fix|docs|data|test|ci|chore|refactor)\/[a-z0-9][a-z0-9-]*$/);
@@ -173,15 +173,24 @@ test('publish installs nothing, re-checks the allowlist before minting the token
 });
 
 test('the bot commits as <slug>[bot], which commit policy does not treat as a maintainer identity', () => {
-  const policy = readFileSync(join(ROOT, 'scripts/check-commit-policy.sh'), 'utf8');
-  const names = new RegExp(policy.match(/^maintainer_names='([^']+)'$/m)[1]);
-  const emails = new RegExp(policy.match(/^maintainer_emails='([^']+)'$/m)[1], 'i');
+  // The reusable workflow treats a commit as a maintainer commit when a name or email equals the maintainer's
+  // (Paco Cartones, pacocartones, 253313177+pacocartones@… or pacocartones@…), equals a name or email of an
+  // extra-identities pair, or matches maintainer-patterns (case-insensitively). The caller passes the last two.
+  const caller = readFileSync(join(ROOT, '.github/workflows/commit-policy.yml'), 'utf8').replace(/\r\n/g, '\n');
+  const patterns = new RegExp(caller.match(/^ {6}maintainer-patterns: '([^']+)'$/m)[1], 'i');
+  const extra = [...caller.split(/\n {6}extra-identities: \|\n/)[1].matchAll(/^ {8}(.+?) <([^>]+)>$/gm)].flatMap((m) => [m[1], m[2]]);
+  assert.equal(extra.length, 4);
+  const maintainer = ['Paco Cartones', 'pacocartones', '253313177+pacocartones@users.noreply.github.com', 'pacocartones@users.noreply.github.com', ...extra]
+    .map((s) => s.toLowerCase());
   const publish = job('publish');
   assert.match(publish, /git config user\.name "\$\{SLUG\}\[bot\]"/);
   assert.match(publish, /git config user\.email "\$\{id\}\+\$\{SLUG\}\[bot\]@users\.noreply\.github\.com"/);
   const slug = 'free-llm-api-hub-regen';
-  assert.doesNotMatch(`${slug}[bot]`, names);
-  assert.doesNotMatch(`123456+${slug}[bot]@users.noreply.github.com`, emails);
+  for (const value of [`${slug}[bot]`, `123456+${slug}[bot]@users.noreply.github.com`]) {
+    assert.doesNotMatch(value, patterns);
+    assert.ok(!maintainer.includes(value.toLowerCase()), value);
+  }
+  assert.match('LeonMAG', patterns, 'the pattern itself is live');
 });
 
 test('the bot commit message carries no AI trailer (ai-trailer-alert stays green)', () => {

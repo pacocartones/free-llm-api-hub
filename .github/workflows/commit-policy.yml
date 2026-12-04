@@ -1,12 +1,14 @@
 name: Commit policy
 
-# New commits of a pull request only (base..head), never the history before.
-# Fails on maintainer-identity commits with an AI attribution trailer or footer,
-# or without a verified name/email pair for Paco or Leon. Other identities are not checked.
+# New commits of a pull request only (base..head), never the history before. The rules (maintainer
+# identity, no AI attribution in a maintainer commit, branch name, title of a maintainer pull
+# request) live in the shared reusable workflow of pacocartones/.github, which has its own tests;
+# this file passes the two identities of Leon Marcos and the aliases that mark a maintainer commit.
+# The required check is "commits / Commit policy" (<caller job name> / <called job name>).
 # Also fails when a pull request opened by the maintainer account has an AI footer in its description.
 on:
   pull_request:
-    # edited: a changed description is checked again.
+    # edited: a changed description or a corrected title is checked again.
     types: [opened, edited, synchronize, reopened]
 
 # A newer push to the same pull request supersedes the older run; pushes to main and manual runs are never cancelled.
@@ -14,33 +16,32 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   commits:
-    name: commit policy
+    name: commits
+    permissions:
+      contents: read
+    uses: pacocartones/.github/.github/workflows/commit-policy.yml@e5c8c5714d14cf2be874eeaee22821fd8228fd7d # main 2026-12-01
+    with:
+      # Leon's verified pairs (CONTRIBUTING.md, "Branch names and commit identity").
+      extra-identities: |
+        Leon Marcos <leonaniagomez@gmail.com>
+        Leon Marcos <261010486+LeonMAG@users.noreply.github.com>
+      # The reusable's default, plus Leon's login and its noreply without the account number, so a
+      # commit under either is still treated (and checked) as a maintainer commit.
+      maintainer-patterns: '^(maintainer|agent:.*)$|@hq\.local$|^leonmag$|(^|\+)leonmag@users\.noreply\.github\.com$'
+
+  description:
+    name: maintainer pull request description
+    if: github.event.pull_request.user.login == 'pacocartones'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      contents: read
       # Only to strip an AI footer from a maintainer pull request's own description (step below).
       pull-requests: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      # The policy script is read from the base commit, not from the pull request:
-      # a pull request must not be able to edit the required check that judges it.
-      # A change to the script itself takes effect once it is merged.
-      - name: Check the commits of this pull request
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          git show "$BASE_SHA:scripts/check-commit-policy.sh" > "$RUNNER_TEMP/check-commit-policy.sh"
-          bash "$RUNNER_TEMP/check-commit-policy.sh" "$BASE_SHA" "$HEAD_SHA"
       - name: Check the description of a maintainer pull request
         if: github.event.pull_request.user.login == 'pacocartones'
         env:
