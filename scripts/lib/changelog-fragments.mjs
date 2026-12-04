@@ -9,6 +9,7 @@
 //
 //   - Modal re-verified: the Starter plan's monthly credit is still not settled for commercial use (#688).
 //     Thanks @user.
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -49,8 +50,32 @@ export function fragmentErrors(name, text) {
     seen.add(s.heading);
     if (!/^- \S/m.test(s.body)) errors.push(`${where}: section "### ${s.heading}" needs at least one entry starting with "- "`);
     if (/^#{1,2} /m.test(s.body)) errors.push(`${where}: only "### " headings are allowed inside a fragment`);
+    for (const line of looseLines(s.body)) errors.push(`${where}: section "### ${s.heading}" has text that is neither an entry ("- ") nor an indented continuation of one: "${firstWords(line)}…"`);
   }
   return errors;
+}
+
+const firstWords = (text) => text.trim().split(/\s+/).slice(0, 8).join(' ');
+
+/**
+ * The lines of a section body that are not part of an entry: every non-blank line is an entry ("- ") or a
+ * continuation of one indented by two spaces or more. Returns the first line of each run of loose lines (a paragraph
+ * before, between or after the entries, an indented line before the first entry). "#"/"##" headings have their own error.
+ */
+function looseLines(body) {
+  const out = [];
+  let inEntry = false;
+  let prevLoose = false;
+  for (const line of body.split('\n')) {
+    if (!line.trim()) { prevLoose = false; continue; }
+    if (line.startsWith('- ')) { inEntry = true; prevLoose = false; continue; }
+    if (inEntry && /^ {2,}\S/.test(line)) { prevLoose = false; continue; }
+    if (/^#{1,2} /.test(line)) { prevLoose = false; continue; }
+    inEntry = false;
+    if (!prevLoose) out.push(line);
+    prevLoose = true;
+  }
+  return out;
 }
 
 /**
@@ -60,6 +85,38 @@ export function fragmentErrors(name, text) {
 export function uncitedEntries(name, text) {
   return text.split(/\n(?=- )/).filter((b) => b.startsWith('- ')).filter((b) => !/#\d+/.test(b))
     .map((b) => `${name}: ${b.slice(2).trim().split(/\s+/).slice(0, 8).join(' ')}…`);
+}
+
+/**
+ * The pull requests merged in the first-parent history of `root` (HEAD): the number in "Merge pull request #N" or in a
+ * final "(#N)" of each commit subject (a squash merge). Null when there is no git repository or the clone is shallow,
+ * since a partial history would make every older number look like an issue.
+ */
+export function mergedPullRequests(root) {
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1024 * 1024 * 64 });
+  try {
+    if (git('rev-parse', '--is-shallow-repository').trim() !== 'false') return null;
+    const prs = new Set();
+    for (const subject of git('log', '--first-parent', '--format=%s', 'HEAD').split('\n')) {
+      const m = /^Merge pull request #(\d+)\b/.exec(subject) || /\(#(\d+)\)\s*$/.exec(subject);
+      if (m) prs.add(Number(m[1]));
+    }
+    return prs;
+  } catch { return null; }
+}
+
+/**
+ * RELEASING.md rule 5 asks for pull request numbers, and an issue number looks the same. Returns "<file>: <first
+ * words>… (#N, …)" for each entry of one fragment that cites numbers, none of which is a merged pull request in `prs`
+ * (from mergedPullRequests). Entries with no number are uncitedEntries' business; with no `prs` it lists nothing.
+ */
+export function issueOnlyEntries(name, text, prs) {
+  if (!prs) return [];
+  return normalise(text).split(/\n(?=- )/).filter((b) => b.startsWith('- ')).flatMap((b) => {
+    const numbers = [...new Set([...b.matchAll(/#(\d+)/g)].map((m) => Number(m[1])))];
+    if (!numbers.length || numbers.some((n) => prs.has(n))) return [];
+    return [`${name}: ${firstWords(b.slice(2))}… (${numbers.map((n) => `#${n}`).join(', ')})`];
+  });
 }
 
 /** The fragments on disk, sorted by name: [{ name, text }]. */

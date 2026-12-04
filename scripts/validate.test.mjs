@@ -1,7 +1,7 @@
 // test comes from lib/test-part.mjs: node:test's own, unless run-tests.mjs runs this file in parts.
 import { test } from './lib/test-part.mjs';
 import assert from 'node:assert/strict';
-import { cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -626,6 +626,18 @@ function runRepositoryCopy(edit = () => {}) {
 test('the repository copy validates unchanged (control for the whole-repository cases)', () => {
   const result = runRepositoryCopy();
   assert.equal(result.status, 0, result.output);
+});
+
+// RELEASING.md rule 5 as a warning: an unreleased changelog entry with no #NNN is named, and validation still passes.
+test('validate repository: a changelog fragment entry with no #NNN is a warning, not a failure', () => {
+  const result = runRepositoryCopy(({ root }) => {
+    mkdirSync(join(root, 'changes/unreleased'), { recursive: true });
+    writeFileSync(join(root, 'changes/unreleased/no-number.md'), '### Added\n\n- Something new without a number.\n- Something cited (#12).\n');
+  });
+  assert.equal(result.status, 0, result.output);
+  const lines = outputLines(result.stderr);
+  assert.deepEqual(lines, ['⚠ changelog entries in changes/unreleased/ with no #NNN (add the pull request number before release):', '- no-number.md: Something new without a number.…']);
+  assert.match(result.stdout, /^✓ valid — /m);
 });
 
 // rule | protects | edit of the copy | exact issues, in order.

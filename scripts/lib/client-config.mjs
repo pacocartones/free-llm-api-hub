@@ -10,7 +10,8 @@
 //
 // `env_key` is the NAME of the environment variable a user stores their own key
 // in (e.g. GROQ_API_KEY), never a key value. The provider data feeds stay
-// stripped of it; these two files exist precisely to publish that name.
+// stripped of it; the client configs (these two files and opencode.json, see
+// scripts/lib/opencode-config.mjs) exist precisely to publish that name.
 //
 // Pure functions of their input, so the output is byte-stable for a given
 // dataset (the header uses data.generated, never the current date).
