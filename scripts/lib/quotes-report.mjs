@@ -14,6 +14,7 @@ const RESULT_TEXT = {
   expired: 'not found: the page was read in its recorded language and the passage is no longer in it. A person decides what changes',
   unreachable: 'not read from the server: no page came (an error, a block, or a page that needs scripts)',
   other_language: 'not compared: the page came in another language',
+  person_only: 'not requested from the server: robots.txt does not let this reader request the page, so a person reads it in a browser',
 };
 const LEVEL_TEXT = { none: 'No report has been recorded yet.', ok: 'The report is up to date.', amber: 'The report has not been renewed for more than a week.', red: 'The report has not been renewed for more than two weeks.' };
 

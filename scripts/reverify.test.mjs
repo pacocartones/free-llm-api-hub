@@ -7,6 +7,8 @@ import { weeklyPlan } from './lib/pacing.mjs';
 import { fetchDocs } from './lib/reverify-fetch.mjs';
 
 const transportProvider = { docs_url: 'https://provider.example/docs' };
+// Transport tests that are not about robots.txt: a gate that requests the page as asked.
+const noRobots = (fetchImpl) => ({ fetch: (url, options) => fetchImpl(url, options) });
 const encoder = new TextEncoder();
 const responseFrom = (chunks, headers = { 'content-type': 'text/html' }, onCancel = () => {}, { keepOpen = false } = {}) => new Response(
   new ReadableStream({
@@ -31,7 +33,7 @@ test('the total deadline remains active while the response body stalls', async (
       }, { once: true });
     },
   }), { status: 200, headers: { 'content-type': 'text/plain' } });
-  const result = await fetchDocs(transportProvider, { fetchImpl, timeoutMs: 10, maxBytes: 100 });
+  const result = await fetchDocs(transportProvider, { fetchImpl, timeoutMs: 10, maxBytes: 100, robots: noRobots(fetchImpl) });
   assert.deepEqual(result, { status: 'fetch error: timeout', text: '' });
   assert.equal(aborted, true);
 });
@@ -42,7 +44,7 @@ test('an oversized Content-Length is rejected before reading and cancels the bod
     'content-type': 'text/plain',
     'content-length': '101',
   }, () => { cancelled = true; }, { keepOpen: true });
-  const result = await fetchDocs(transportProvider, { fetchImpl, maxBytes: 100 });
+  const result = await fetchDocs(transportProvider, { fetchImpl, maxBytes: 100, robots: noRobots(fetchImpl) });
   assert.deepEqual(result, { status: 'fetch error: response exceeds 100-byte limit', text: '' });
   assert.equal(cancelled, true);
 });
@@ -55,7 +57,7 @@ test('a streamed body without Content-Length is cancelled as soon as it crosses 
     () => { cancelled = true; },
     { keepOpen: true }
   );
-  const result = await fetchDocs(transportProvider, { fetchImpl, maxBytes: 5 });
+  const result = await fetchDocs(transportProvider, { fetchImpl, maxBytes: 5, robots: noRobots(fetchImpl) });
   assert.deepEqual(result, { status: 'fetch error: response exceeds 5-byte limit', text: '' });
   assert.equal(cancelled, true);
 });
@@ -66,7 +68,7 @@ test('a legitimate bounded body is decoded across chunks and extracted as before
     [encoded.slice(0, 10), encoded.slice(10, 12), encoded.slice(12)],
     { 'content-type': 'text/html', 'content-length': String(encoded.byteLength) }
   );
-  const result = await fetchDocs(transportProvider, { fetchImpl, maxBytes: encoded.byteLength });
+  const result = await fetchDocs(transportProvider, { fetchImpl, maxBytes: encoded.byteLength, robots: noRobots(fetchImpl) });
   assert.deepEqual(result, { status: '200', text: 'Hello € & friends' });
 });
 
@@ -76,7 +78,7 @@ test('fetchDocs passes the same byte cap and total deadline into the public tran
     options = received;
     return responseFrom([encoder.encode('okay')], { 'content-type': 'text/plain' });
   };
-  const result = await fetchDocs(transportProvider, { fetchImpl, timeoutMs: 1234, maxBytes: 8 });
+  const result = await fetchDocs(transportProvider, { fetchImpl, timeoutMs: 1234, maxBytes: 8, robots: noRobots(fetchImpl) });
   assert.deepEqual(result, { status: '200', text: 'okay' });
   assert.equal(options.timeoutMs, 1234);
   assert.equal(options.maxBytes, 8);
@@ -96,7 +98,7 @@ test('a cancellation promise that never settles cannot hold fetchDocs open', { t
     },
   });
   const fallback = new Promise((resolve) => setTimeout(() => resolve({ fallback: true }), 100));
-  const result = await Promise.race([fetchDocs(transportProvider, { fetchImpl }), fallback]);
+  const result = await Promise.race([fetchDocs(transportProvider, { fetchImpl, robots: noRobots(fetchImpl) }), fallback]);
   assert.deepEqual(result, { status: 'HTTP 413', text: '' });
   assert.equal(cancelled, true);
 });
@@ -120,14 +122,19 @@ const fixture = () => [
   provider('middle', '2026-09-01'),
 ];
 
-async function run({ providers = fixture(), args = [], response = {}, fetchError, timeout = false } = {}) {
+async function run({ providers = fixture(), args = [], response = {}, fetchError, timeout = false, robots = { status: 404 } } = {}) {
   const logs = [], writes = [], requests = [], dirs = [];
   class FixedDate extends Date {
     constructor(...args) { super(...(args.length ? args : [NOW.getTime()])); }
     static now() { return NOW.getTime(); }
   }
   const exit = {};
+  const robotsRequests = [];
   const fetchImpl = async (url, options) => {
+    if (url.endsWith('/robots.txt')) {
+      robotsRequests.push({ url, options });
+      return new Response(robots.body ?? '', { status: robots.status, headers: { 'content-type': robots.contentType ?? 'text/plain' } });
+    }
     requests.push({ url, options });
     if (timeout) {
       return new Promise((resolve, reject) => {
@@ -159,7 +166,7 @@ async function run({ providers = fixture(), args = [], response = {}, fetchError
   try { await script.runInContext(context, { timeout: 1000 }); }
   catch (error) { if (error !== exit) throw error; }
   const selected = logs.filter((line) => line.startsWith('- ')).map((line) => line.match(/\(([^)]+)\)/)[1]);
-  return { logs, writes, requests, dirs, selected, fetchImpl };
+  return { logs, writes, requests, robotsRequests, dirs, selected, fetchImpl };
 }
 
 test('fixed-date automatic batch selects the oldest eligible providers in order', async () => {
@@ -292,4 +299,23 @@ test('non-text responses are marked for manual review, long text is capped', asy
   const long = await run({ args: ['--batch', '1', '--fetch-for-human-review'], response: { body: 'x'.repeat(6005) } });
   assert.match(long.writes[0].text, new RegExp('x{6000}…'));
   assert.doesNotMatch(long.writes[0].text, /x{6001}/);
+});
+
+test('reverify is strict about robots.txt: a page it may not request is not requested, and the dossier says it was not read', async () => {
+  for (const [robots, detail] of [
+    [{ status: 403 }, 'robots.txt answered HTTP 403'],
+    [{ status: 200, body: 'User-agent: curl\nDisallow: /docs\n' }, 'robots.txt has a group that names curl and disallows this path'],
+    [{ status: 200, body: 'User-agent: free-llm-api-hub-reverify\nDisallow: /\n' }, 'robots.txt disallows this path for free-llm-api-hub-reverify'],
+  ]) {
+    const result = await run({ args: ['--batch', '2', '--fetch-for-human-review'], robots });
+    assert.deepEqual(result.requests, [], 'no page was requested');
+    assert.equal(result.robotsRequests.length, 2, 'one robots.txt per origin');
+    for (const r of result.robotsRequests) assert.equal(r.options.headers['User-Agent'], 'free-llm-api-hub-reverify/1.0 (+https://github.com/pacocartones/free-llm-api-hub)');
+    assert.match(result.writes[0].text, new RegExp(`fetch status: person_only \\(${detail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\)`));
+    assert.match(result.writes[0].text, /\(not read: robots\.txt does not let this script request the page — .*Read it yourself in your own browser\.\)/);
+  }
+  const fine = await run({ args: ['--batch', '1', '--fetch-for-human-review'] });
+  assert.equal(fine.requests.length, 1, 'a 404 robots.txt means no rules');
+  assert.equal(fine.requests[0].options.headers['user-agent'], 'free-llm-api-hub-reverify/1.0 (+https://github.com/pacocartones/free-llm-api-hub)');
+  assert.equal(typeof fine.requests[0].options.beforeHop, 'function', 'redirects are checked too');
 });

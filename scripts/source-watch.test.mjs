@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { htmlToText, sha256 } from './lib/page-text.mjs';
-import { ISSUE_TITLE, FLAG_AFTER_RUNS, VOLATILE_PAGES, readAll, judge, parseState, buildReport, renderIssue, plan, publishIssue, fetchReason } from './lib/source-watch.mjs';
+import { ISSUE_TITLE, FLAG_AFTER_RUNS, VOLATILE_PAGES, readAll, judge, parseState, buildReport, renderIssue, plan, publishIssue, fetchReason, driftSummary } from './lib/source-watch.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FILLER = ' This paragraph is padding so that the page has enough text to count as a real page that was read.'.repeat(4);
@@ -107,7 +107,7 @@ test('a 403 or 5xx is only flagged on the second run in a row; a 404 at once; a 
 test('the summary counts and "clean" means no missing quote and no flagged fetch error', async () => {
   const { rows } = await run();
   const report = buildReport(rows, null, { ranAt: '2026-11-30T06:00:00Z' });
-  assert.deepEqual(report.summary, { present: 2, changed: 1, missing: 1, browser_read: 0, fetch_error: 2, total: 6, flagged_fetch_errors: 1, urls: 5 });
+  assert.deepEqual(report.summary, { present: 2, changed: 1, missing: 1, browser_read: 0, fetch_error: 2, person_only: 0, total: 6, flagged_fetch_errors: 1, urls: 5 });
   assert.equal(report.clean, false);
   const onlyFirstRun403 = buildReport(rows.filter((r) => r.status !== 'missing' && r.id !== 'epsilon.sentence'), null, { ranAt: '2026-11-30T06:00:00Z' });
   assert.equal(onlyFirstRun403.clean, true, 'a first-run 403 alone does not keep the issue open');
@@ -231,4 +231,83 @@ test('the workflow is weekly and dispatchable, least-privilege, reads main only 
   assert.match(wf, /github\.repository == 'pacocartones\/free-llm-api-hub' && github\.ref == 'refs\/heads\/main'/);
   assert.match(wf, /node --test scripts\/source-watch\.test\.mjs/);
   assert.match(wf, /node scripts\/source-watch\.mjs --publish --json /);
+});
+
+// ---- person_only: a page robots.txt does not let this job read ----
+const PO_ENTRY = (id, url) => ({ id, slug: id.split('.')[0], kind: 'sentence', text: 'We keep nothing.', source_url: url, lang: 'en', read_on: '2026-11-01', page_sha256: 'x'.repeat(64) });
+
+test('person_only: a page not requested because of robots.txt is neither drift nor clean, keeps the earlier state and opens nothing', async () => {
+  const entries = [PO_ENTRY('zeta.sentence', 'https://z.example/policy')];
+  const pages = new Map([['en\0https://z.example/policy', { person_only: 'robots.txt disallows this path for free-llm-api-hub-quote-reader' }]]);
+  const rows = await judge(entries, pages);
+  assert.deepEqual(rows.map((r) => [r.status, r.reason]), [['person_only', 'robots.txt disallows this path for free-llm-api-hub-quote-reader']]);
+  const report = buildReport(rows, { version: 1, fetch_errors: { 'https://z.example/policy': 1 } }, { ranAt: '2026-12-07T06:00:00Z' });
+  assert.equal(report.summary.person_only, 1);
+  assert.equal(report.summary.missing, 0); assert.equal(report.summary.fetch_error, 0);
+  assert.equal(report.clean, false); assert.equal(report.drift, false);
+  assert.deepEqual(report.state.fetch_errors, {}, 'not a fetch error of this run');
+  assert.deepEqual(report.state.person_only, { 'https://z.example/policy': 1 }, 'the count of earlier runs is kept apart, neither raised nor dropped');
+  assert.deepEqual(plan({ number: 9, state: 'OPEN' }, report), { edit: 9, reopen: false, close: false }, 'an open issue is not closed');
+  assert.deepEqual(plan({ number: 9, state: 'CLOSED' }, report), { edit: 9, reopen: false, close: false }, 'a closed issue is not reopened');
+  assert.deepEqual(plan(null, report), { create: true, close: true }, 'the first run keeps its state in an issue but leaves nothing open');
+  const calls = [];
+  publishIssue((args) => { calls.push(args); return ''; }, { issue: { number: 9, state: 'CLOSED' }, report, body: 'B', repo: 'o/r' });
+  assert.deepEqual(calls.map((a) => a.slice(0, 2)), [['issue', 'edit']], 'only the body is replaced');
+  const body = renderIssue(report);
+  assert.match(body, /No drift found; 1 quote is on pages robots\.txt does not let this job read/);
+  assert.match(body, /## Pages robots\.txt does not let this job read[\s\S]*\| zeta \| `zeta\.sentence` \| https:\/\/z\.example\/policy \| robots\.txt disallows this path for free-llm-api-hub-quote-reader \|/);
+  assert.deepEqual(parseState(body), { version: 1, fetch_errors: {}, person_only: { 'https://z.example/policy': 1 } });
+});
+
+test('person_only next to drift: the drift still reopens the issue, and the robots list is shown too', async () => {
+  const entries = [PO_ENTRY('zeta.sentence', 'https://z.example/policy'), PO_ENTRY('eta.sentence', 'https://h.example/policy')];
+  const pages = new Map([
+    ['en\0https://z.example/policy', { person_only: 'robots.txt has a group that names claudebot and disallows this path' }],
+    ['en\0https://h.example/policy', { status: 200, html: `<html lang="en"><body><p>${'Other words entirely. '.repeat(20)}</p></body></html>` }],
+  ]);
+  const report = buildReport(await judge(entries, pages), null, { ranAt: '2026-12-07T06:00:00Z' });
+  assert.equal(report.drift, true);
+  assert.deepEqual(plan({ number: 9, state: 'CLOSED' }, report), { edit: 9, reopen: true, close: false });
+  const body = renderIssue(report);
+  assert.match(body, /1 quote missing/);
+  assert.match(body, /names claudebot/);
+});
+
+test('person_only after fetch errors: the count is kept apart, issue #4 does not count it, and the next fetch error goes on from it', async () => {
+  const url = 'https://z.example/policy';
+  const entries = [PO_ENTRY('zeta.sentence', url)];
+  const rowsFor = async (reading) => judge(entries, new Map([[`en\0${url}`, reading]]));
+  const failed = await rowsFor({ error: 'robots.txt answered HTTP 503' });
+  const blocked = await rowsFor({ person_only: 'robots.txt answered HTTP 403' });
+  const read = await rowsFor({ status: 200, html: `<html lang="en"><body><p>We keep nothing. ${'Filler words for the page. '.repeat(20)}</p></body></html>` });
+  const issueOf = (report) => ({ number: 7, state: 'open', body: renderIssue(report) });
+  let state = null;
+  const run = (rows) => { const report = buildReport(rows, state, { ranAt: '2026-12-07T06:00:00Z' }); state = parseState(renderIssue(report)); return report; };
+  run(failed);
+  const second = run(failed);
+  assert.equal(second.results[0].flagged, true);
+  assert.equal(driftSummary(issueOf(second)).flaggedTwoRuns, 1, 'two fetch errors in a row: counted in issue #4');
+  const third = run(blocked);
+  assert.deepEqual(third.state, { version: 1, fetch_errors: {}, person_only: { [url]: 2 } });
+  assert.equal(third.summary.flagged_fetch_errors, 0);
+  assert.equal(driftSummary(issueOf(third)).flaggedTwoRuns, 0, 'person_only: not counted in issue #4');
+  const fourth = run(blocked);
+  assert.deepEqual(fourth.state.person_only, { [url]: 2 }, 'person_only again: the count is still kept');
+  assert.equal(driftSummary(issueOf(fourth)).flaggedTwoRuns, 0);
+  const fifth = run(failed);
+  assert.deepEqual([fifth.results[0].runs_in_a_row, fifth.results[0].flagged], [3, true], 'a fetch error goes on from the kept count and is flagged');
+  assert.deepEqual(fifth.state, { version: 1, fetch_errors: { [url]: 3 }, person_only: {} });
+  assert.equal(driftSummary(issueOf(fifth)).flaggedTwoRuns, 1);
+  const sixth = run(read);
+  assert.equal(sixth.results[0].status, 'changed', 'the page is read (its text hashes to another value than the fixture)');
+  assert.deepEqual(sixth.state, { version: 1, fetch_errors: {}, person_only: {} }, 'a page that is read drops out');
+});
+
+test('a body with the state format of before person_only still reads', () => {
+  const body = 'x\n<!-- source-watch-state: {"version":1,"fetch_errors":{"https://a.example/p":2,"https://b.example/q":1}} -->';
+  assert.deepEqual(parseState(body), { version: 1, fetch_errors: { 'https://a.example/p': 2, 'https://b.example/q': 1 }, person_only: {} });
+  assert.equal(driftSummary({ number: 7, state: 'open', body }).flaggedTwoRuns, 1);
+  const next = buildReport([{ id: 'a.sentence', slug: 'a', kind: 'sentence', source_url: 'https://a.example/p', read_on: '2026-11-01', status: 'fetch_error', reason: 'HTTP 403', http: 403 }], parseState(body), { ranAt: '2026-12-07T06:00:00Z' });
+  assert.deepEqual(next.state, { version: 1, fetch_errors: { 'https://a.example/p': 3 }, person_only: {} });
+  assert.deepEqual(parseState('<!-- source-watch-state: {"fetch_errors":{},"person_only":{"http://x/":2,"https://y.example/":"2","https://z.example/":4}} -->').person_only, { 'https://z.example/': 4 }, 'the kept counts are checked as the others');
 });

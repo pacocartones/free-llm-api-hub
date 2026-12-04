@@ -47,7 +47,8 @@ npm run verify-quotes -- --only <slug> --json
 
 The object contains `version`, `ran_at`, `runner`, `summary` and `results`. Each result carries `id`, `provider` (the slug), `field`
 (`null` when it is not a field-specific quote), `source_url`, `result`, `read_on` and `observed_page_sha256` (the hash of the page text read
-in this run, or `null` when the page could not be read). `--json` cannot be combined with `--offline`, because that mode does not read pages
+in this run, or `null` when the page could not be read or was not requested). A `person_only` result (robots.txt does not let the
+script request the page) also carries `detail`, the rule that applies. `--json` cannot be combined with `--offline`, because that mode does not read pages
 and therefore has no per-quote result.
 
 A search that finds none of the four words does not prove the page says nothing about plans in other words. A note says "has no mention of a
@@ -65,6 +66,25 @@ pdf.js, with script evaluation off): the text of all pages joined, white space c
 one space. The entry records the method `pdf-text-v1` instead of `html-text-v1`, and `verify-quotes` re-reads it the same way.
 PDF entries are English-only for now, because a PDF declares no language the way a page does. A scanned PDF (an image with no text
 layer) cannot be read and is reported as such.
+
+### robots.txt
+
+Before a page is requested, the scripts read the site's `robots.txt` (once per site and run, through the same transport and with the same
+user-agent as the page) under their own name, and a redirect is followed only if the next page is allowed too. There are two modes, one
+implementation (`scripts/lib/robots.mjs`). `source-watch` and the unattended monthly routine (which runs `verify-quotes` and
+`check-sources` with `--robots=rfc9309`) follow RFC 9309 under their own names: they pass no page text to a model, so the rules for
+their own user-agent, or for `*`, are what applies. The same scripts run by a person or an agent (`quotes:add` and `reverify` always,
+`verify-quotes` and `check-sources` without the option) are stricter: a `robots.txt` that answers 401, 403, 429 or any other 4xx but 404
+and 410, a challenge or an HTML page instead of rules, a group that names an AI assistant's or a generic client's user-agent and disallows
+the page, or a `Content-Signal` with `ai-input=no` for it, means the page is not requested. In either mode, so does a `robots.txt` that
+came and cannot be used (a body too large or with an unsupported encoding, a redirect with no location). Such a page is `person_only`:
+what the scripts do not read is read by a person ([docs/update-playbook.md](update-playbook.md#person-only-sources)).
+
+A `robots.txt` that does not answer (DNS, connection, timeout, any other network error) or answers 5xx, on the page's own site or on a
+site a redirect leads to, means the page is not requested either, in both modes, but it is not `person_only`: each script reports the
+page as one it could not read, with a reason that says `robots.txt` was not read (for example "robots.txt answered HTTP 503"), and tries
+again on its next run. `source-watch` counts it as a fetch error, `verify-quotes` as unreachable, `quotes:add` says it could not read
+the page and writes nothing, `check-sources` counts it as unreachable and fails, and `reverify` writes a fetch error in its dossier.
 
 ## Adding or changing a row: `npm run quotes:add`
 

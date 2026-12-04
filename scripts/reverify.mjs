@@ -26,6 +26,11 @@ const HUMAN_REVIEW_NOTICE = [
 ].join('\n');
 
 const args = process.argv.slice(2);
+// reverify reads robots.txt strictly, always (scripts/lib/robots.mjs): the RFC 9309 mode is only for the unattended routine.
+if (args.some((a) => a === '--robots' || a.startsWith('--robots='))) {
+  console.error('reverify does not take --robots: it always reads robots.txt in strict mode');
+  process.exit(2);
+}
 const batchArg = args.indexOf('--batch');
 const batchSize = batchArg >= 0 ? Number(args[batchArg + 1]) || 6 : null;
 const noFetch = args.includes('--no-fetch');
@@ -57,7 +62,7 @@ if (!fetchForHumanReview) {
 console.log('\nFetching untrusted provider docs for human review only…');
 mkdirSync(OUT, { recursive: true });
 for (const p of batch) {
-  const { status, text } = await fetchDocs(p);
+  const { status, text, person_only: personOnly } = await fetchDocs(p);
   const dossier = [
     HUMAN_REVIEW_NOTICE,
     '',
@@ -80,7 +85,9 @@ for (const p of batch) {
     '',
     '## Untrusted provider text (human review only)',
     '',
-    text || '(nothing extracted — review the docs manually)',
+    personOnly
+      ? `(not read: robots.txt does not let this script request the page — ${personOnly}. Read it yourself in your own browser.)`
+      : text || '(nothing extracted — review the docs manually)',
     '',
   ].join('\n');
   writeFileSync(join(OUT, `${p.slug}.md`), dossier);

@@ -243,8 +243,17 @@ function boundedBody(response, maxBytes, lifecycle) {
   });
 }
 
-async function requestHop(input, { headers, maxBytes }, redirects, transport, lifecycle) {
+// With a beforeHop hook (the robots.txt gate of scripts/lib/robots-gate.mjs), every hop waits for it and is not requested if it
+// rejects. Without one, a hop is requested at once, exactly as before the hook existed.
+function requestHop(input, options, redirects, transport, lifecycle) {
   const url = parsePublicHttpsUrl(input);
+  if (!options.beforeHop) return sendHop(url, options, redirects, transport, lifecycle);
+  return Promise.resolve()
+    .then(() => options.beforeHop(new URL(url.href), { redirects }))
+    .then(() => sendHop(url, options, redirects, transport, lifecycle));
+}
+
+function sendHop(url, { headers, maxBytes, beforeHop }, redirects, transport, lifecycle) {
   return new Promise((resolve, reject) => {
     const request = transport.requestImpl(url, {
       method: 'GET',
@@ -260,7 +269,7 @@ async function requestHop(input, { headers, maxBytes }, redirects, transport, li
         let next;
         try { next = resolvePublicRedirect(url, location); }
         catch (error) { reject(error); return; }
-        requestHop(next, { headers, maxBytes }, redirects + 1, transport, lifecycle).then(resolve, reject);
+        requestHop(next, { headers, maxBytes, beforeHop }, redirects + 1, transport, lifecycle).then(resolve, reject);
         return;
       }
       const encoding = responseHeaders(response.headers).get('content-encoding')?.trim() || '';
@@ -307,11 +316,13 @@ export function createPublicFetch({
     signal,
     maxBytes = MAX_RESPONSE_BYTES,
     timeoutMs = REQUEST_TIMEOUT_MS,
+    beforeHop,
   } = {}) => {
+    if (beforeHop !== undefined && typeof beforeHop !== 'function') return Promise.reject(new TypeError('beforeHop must be a function'));
     const lifecycle = requestLifecycle(signal, timeoutMs);
     return Promise.resolve().then(() => requestHop(
       input,
-      { headers: checkedHeaders(headers), maxBytes },
+      { headers: checkedHeaders(headers), maxBytes, beforeHop },
       0,
       transport,
       lifecycle
