@@ -598,3 +598,241 @@ test('merging main into a branch resolves generated files, stamps and union file
   assert.equal(g('status', '--porcelain'), '', 'the tree is clean again');
   useRepo(process.cwd());
 });
+
+// --- the auto-merge signal (MERGE_TRAIN_SIGNAL both | automerge) -------------------------------------------------
+
+const AM = await import('./lib/merge-train.mjs');
+const configBoth = parseConfig({ GITHUB_REPOSITORY: 'pacocartones/free-llm-api-hub', MERGE_TRAIN_MODE: 'on', REGEN_APP_SLUG: 'free-llm-api-hub-regen', MERGE_TRAIN_SIGNAL: 'both' });
+const configAuto = { ...configBoth, signal: 'automerge' };
+const enabled = (by = 'pacocartones', at = '2026-12-01T10:00:00Z') => ({ enabledAt: at, enabledBy: by });
+// An open pull request with auto-merge enabled and no merge-train label, as plan() hands it to planRun.
+const apr = (over = {}) => pr({ labels: [], id: `PR_${over.number ?? 10}`, autoMerge: enabled(), labeledBy: null, ...over });
+const PENDING = checksState([], DEFAULT_REQUIRED_CHECKS);
+const RED = checksState([{ name: 'Windows tests', result: 'fail', at: '1' }], DEFAULT_REQUIRED_CHECKS);
+
+test('MERGE_TRAIN_SIGNAL: label by default and for anything unknown; both and automerge turn the auto-merge path on', () => {
+  assert.equal(config.signal, 'label');
+  for (const v of [undefined, '', 'label', 'on', 'auto', 'yes']) assert.equal(AM.parseSignal(v), 'label', String(v));
+  assert.equal(AM.parseSignal(' Both '), 'both');
+  assert.equal(AM.parseSignal('automerge'), 'automerge');
+  assert.equal(AM.automergeOn(config), false);
+  assert.equal(AM.automergeOn(configBoth), true);
+  assert.equal(AM.automergeOn(configAuto), true);
+});
+
+test('label signal: auto-merge pull requests in the snapshot are ignored and the label path is unchanged', () => {
+  const plan = planRun(snap({ prs: [pr({ number: 7 })], autoPrs: [apr({ number: 8, upToDate: false })] }), config, NOW);
+  assert.deepEqual(types(plan), ['merge']);
+  assert.ok(!plan.log.some((l) => /auto-merge/.test(l)));
+  // A labelled pull request read with auto-merge fields changes nothing either.
+  const parked = planRun(snap({ prs: [pr({ number: 7, unresolvedThreads: 1, id: 'PR_7', autoMerge: enabled() })] }), config, NOW);
+  assert.deepEqual(parked.actions, [{ type: 'park', number: 7, reason: '1 unresolved review thread(s)' }]);
+});
+
+test('both: a label-only, an auto-merge-only and a pull request with both are each handled once, on their own path', () => {
+  const prs = [pr({ number: 3 }), pr({ number: 5, id: 'PR_5', autoMerge: enabled(), upToDate: false })];
+  const plan = planRun(snap({ prs, autoPrs: [apr({ number: 9, upToDate: false })] }), configBoth, NOW);
+  assert.deepEqual(types(plan), ['update-branch', 'build-train']);
+  assert.deepEqual(plan.actions[1].candidates.map((c) => c.number), [3, 5], 'the one with both rides the label path');
+  assert.deepEqual(plan.actions[0].candidates.map((c) => c.number), [9], 'only the auto-merge-only one gets a branch update');
+  assert.ok(plan.log.includes('#5: has merge-train and auto-merge (enabled by @pacocartones): the label path only'));
+  assert.equal(planRun(snap({ prs, autoPrs: [apr({ number: 9, upToDate: false })] }), configAuto, NOW).actions.length, 2, 'automerge mode still runs the label path for labelled pull requests');
+});
+
+test('auto-merge enabled by someone outside MERGE_TRAIN_LABELERS is only mentioned in the summary', () => {
+  const stranger = apr({ number: 4, autoMerge: enabled('stranger'), upToDate: false, labels: [BLOCKED] });
+  const plan = planRun(snap({ autoPrs: [stranger] }), configBoth, NOW);
+  assert.deepEqual(plan.actions, [], 'no comment, no label, no disabling, no update');
+  assert.match(plan.log.join('\n'), /#4 \(auto-merge\): ignore \(auto-merge was enabled by @stranger, who is not in MERGE_TRAIN_LABELERS/);
+  const both = planRun(snap({ prs: [pr({ number: 6, labels: [LABEL, BLOCKED], id: 'PR_6', autoMerge: enabled('stranger') })] }), configBoth, NOW);
+  assert.deepEqual(both.actions, [], 'not on a labelled one either');
+});
+
+test('auto-merge: one pull request up to date with its checks running means no branch update this run', () => {
+  const autoPrs = [apr({ number: 2, upToDate: false, autoMerge: enabled('pacocartones', '2026-11-01T00:00:00Z') }), apr({ number: 8, checks: PENDING, upToDate: true })];
+  const plan = planRun(snap({ autoPrs }), configBoth, NOW);
+  assert.deepEqual(plan.actions, []);
+  assert.ok(plan.log.includes('auto-merge: #8 is up to date with main and its checks are running; no branch is updated this run'));
+  assert.ok(plan.log.some((l) => l.startsWith('#8 (auto-merge): waiting')));
+});
+
+test('auto-merge: the oldest enabled behind pull request is updated first; up-to-date green ones are left to GitHub', () => {
+  const autoPrs = [
+    apr({ number: 2, upToDate: false, autoMerge: enabled('pacocartones', '2026-12-02T00:00:00Z') }),
+    apr({ number: 9, upToDate: false, autoMerge: enabled('pacocartones', '2026-11-30T00:00:00Z'), headOid: sha('9') }),
+    apr({ number: 5, upToDate: true }),
+  ];
+  const plan = planRun(snap({ autoPrs }), configBoth, NOW);
+  assert.deepEqual(types(plan), ['update-branch']);
+  assert.deepEqual(plan.actions[0].candidates, [{ number: 9, head: sha('9'), id: 'PR_9' }, { number: 2, head: sha('a'), id: 'PR_2' }]);
+  assert.ok(plan.log.includes('#5 (auto-merge): ready (up to date and green: GitHub merges it)'));
+});
+
+test('auto-merge: a conflicting pull request is parked with auto-merge turned off, never updated', () => {
+  const plan = planRun(snap({ autoPrs: [apr({ number: 4, mergeable: 'CONFLICTING', upToDate: false }), apr({ number: 6, upToDate: false })] }), configBoth, NOW);
+  assert.deepEqual(plan.actions, [
+    { type: 'park', number: 4, reason: 'it conflicts with main', autoMergeId: 'PR_4' },
+    { type: 'update-branch', candidates: [{ number: 6, head: sha('a'), id: 'PR_6' }], reason: 'auto-merge approved and behind main, oldest enabled first' },
+  ]);
+});
+
+test('auto-merge: a failed required check on an up-to-date head parks it (auto-merge off)', () => {
+  const plan = planRun(snap({ autoPrs: [apr({ number: 4, checks: RED, upToDate: true })] }), configBoth, NOW);
+  assert.deepEqual(plan.actions, [{ type: 'park', number: 4, reason: 'failing on a head that already contains main: Windows tests', autoMergeId: 'PR_4' }]);
+  // Red but behind main: the update may fix it, so it is updated instead.
+  assert.deepEqual(types(planRun(snap({ autoPrs: [apr({ number: 4, checks: RED, upToDate: false })] }), configBoth, NOW)), ['update-branch']);
+});
+
+test('blocked: left alone on the label path; with auto-merge, auto-merge is turned off and nothing else', () => {
+  assert.deepEqual(planRun(snap({ prs: [pr({ number: 5, labels: [LABEL, BLOCKED] })] }), configBoth, NOW).actions, [], 'label path, no auto-merge: left alone');
+  const labelled = planRun(snap({ prs: [pr({ number: 5, labels: [LABEL, BLOCKED], id: 'PR_5', autoMerge: enabled() })] }), configBoth, NOW);
+  assert.deepEqual(labelled.actions, [{ type: 'disable-automerge', number: 5, id: 'PR_5', reason: 'labelled blocked: auto-merge is turned off' }]);
+  const auto = planRun(snap({ autoPrs: [apr({ number: 6, labels: [BLOCKED], upToDate: false }), apr({ number: 7, labels: [NEEDS_COORDINATOR], upToDate: false })] }), configBoth, NOW);
+  assert.deepEqual(auto.actions.map((a) => [a.type, a.number]), [['disable-automerge', 6], ['disable-automerge', 7]], 'no update, no park, no comment');
+  assert.match(auto.actions[0].reason, /enable it again after unblocking/);
+  assert.equal(planRun(snap({ autoPrs: [apr({ number: 8, isDraft: true, upToDate: false })] }), configBoth, NOW).actions.length, 0, 'a draft is left alone');
+});
+
+test('auto-merge is turned off on every pull request the label path parks, when a maintainer enabled it', () => {
+  const plan = planRun(snap({ prs: [pr({ number: 7, unresolvedThreads: 1, id: 'PR_7', autoMerge: enabled() })] }), configBoth, NOW);
+  assert.deepEqual(plan.actions, [{ type: 'park', number: 7, reason: '1 unresolved review thread(s)', autoMergeId: 'PR_7' }]);
+  const red = checksState([{ name: 'Dataset integrity', result: 'fail', at: '1' }], DEFAULT_REQUIRED_CHECKS);
+  const one = { base: sha('b'), members: [{ number: 3, head: sha('c') }] };
+  const train = { number: 50, branch: 'ci/merge-train-1', author: BOT, createdAt: '2026-11-27T10:30:00Z', body: formatTrainState(one), checks: red };
+  const failed = planRun(snap({ prs: [pr({ number: 3, headOid: sha('c'), id: 'PR_3', autoMerge: enabled() })], trains: [train] }), configBoth, NOW);
+  assert.deepEqual(failed.actions[0].park, [{ number: 3, reason: 'its merge train failed (failing: Dataset integrity)', autoMergeId: 'PR_3' }]);
+  assert.match(AM.parkComment('x', 'off'), /turned auto-merge off/);
+  assert.match(AM.parkComment('x', 'failed'), /GitHub refused/);
+});
+
+// The act side of the auto-merge path, with every GitHub call injected as a function.
+const updateClient = (now = {}, answers = {}) => {
+  const calls = { read: [], update: [], park: [], disable: [] };
+  const client = {
+    readPr: async (number) => { calls.read.push(number); return number in now ? now[number] : { id: `PR_${number}`, state: 'OPEN', headOid: sha(String(number % 10)), labels: [], mergeable: 'MERGEABLE', autoMerge: { enabledBy: 'pacocartones' } }; },
+    updateBranch: async (number, head) => { calls.update.push([number, head]); return answers[number] ?? { ok: true, status: 202, message: 'Updating pull request branch.' }; },
+    park: async (number, reason, id) => { calls.park.push([number, reason, id]); },
+    disable: async (number, id, reason) => { calls.disable.push([number, id, reason]); },
+  };
+  return { client, calls };
+};
+const CANDS = [{ number: 2, head: sha('2'), id: 'PR_2' }, { number: 4, head: sha('4'), id: 'PR_4' }, { number: 6, head: sha('6'), id: 'PR_6' }];
+
+test('update-branch: the first candidate is read again, then updated with expected_head_sha = the head read; one per run', async () => {
+  const { client, calls } = updateClient();
+  const res = await AM.updateOneBranch(CANDS, client, configBoth);
+  assert.equal(res.updated, 2);
+  assert.deepEqual(calls.read, [2]);
+  assert.deepEqual(calls.update, [[2, sha('2')]], 'only one branch is updated');
+  assert.deepEqual(calls.park, []);
+});
+
+test('update-branch: a refusal (fork without maintainer edits, a change the App may not push) parks it and moves on', async () => {
+  const { client, calls } = updateClient({}, { 2: { ok: false, status: 403, message: 'Resource not accessible by integration' }, 4: { ok: false, status: 422, message: 'merge conflict between base and head' } });
+  const res = await AM.updateOneBranch(CANDS, client, configBoth);
+  assert.equal(res.updated, 6);
+  assert.deepEqual(calls.update.map(([n]) => n), [2, 4, 6]);
+  assert.deepEqual(calls.park, [
+    [2, 'GitHub refused to update its branch with main: Resource not accessible by integration', 'PR_2'],
+    [4, 'GitHub refused to update its branch with main: merge conflict between base and head', 'PR_4'],
+  ]);
+});
+
+test('update-branch: a moved head or a GitHub outage stops the run without parking anything', async () => {
+  const moved = updateClient({}, { 2: { ok: false, status: 422, message: 'expected head sha didn’t match current head ref.' } });
+  assert.equal((await AM.updateOneBranch(CANDS, moved.client, configBoth)).updated, null);
+  assert.deepEqual(moved.calls.update.map(([n]) => n), [2]);
+  assert.deepEqual(moved.calls.park, []);
+  const down = updateClient({}, { 2: { ok: false, status: 502, message: 'Bad gateway' } });
+  assert.equal((await AM.updateOneBranch(CANDS, down.client, configBoth)).updated, null);
+  assert.deepEqual(down.calls.park, []);
+  const pushed = updateClient({ 2: { id: 'PR_2', state: 'OPEN', headOid: sha('f'), labels: [], mergeable: 'MERGEABLE', autoMerge: { enabledBy: 'pacocartones' } } });
+  const r = await AM.updateOneBranch(CANDS, pushed.client, configBoth);
+  assert.deepEqual([r.updated, pushed.calls.update], [null, []], 'new commits since the plan: nothing is updated this run');
+  assert.deepEqual(r.log, ['#2 has new commits since the plan']);
+  const unread = updateClient({ 2: null });
+  assert.deepEqual([(await AM.updateOneBranch(CANDS, unread.client, configBoth)).updated, unread.calls.update], [null, []]);
+});
+
+test('update-branch: the re-read catches a conflict, blocked, needs-coordinator, a label or auto-merge turned off since the plan', async () => {
+  const now = (n, over) => ({ id: `PR_${n}`, state: 'OPEN', headOid: sha(String(n)), labels: [], mergeable: 'MERGEABLE', autoMerge: { enabledBy: 'pacocartones' }, ...over });
+  const { client, calls } = updateClient({
+    2: now(2, { mergeable: 'CONFLICTING' }),
+    4: now(4, { labels: [BLOCKED] }),
+    6: now(6, { autoMerge: null }),
+  });
+  const res = await AM.updateOneBranch(CANDS, client, configBoth);
+  assert.equal(res.updated, null);
+  assert.deepEqual(calls.update, [], 'nothing is updated');
+  assert.deepEqual(calls.park, [[2, 'it conflicts with main', 'PR_2']]);
+  assert.deepEqual(calls.disable, [[4, 'PR_4', '#4 was marked blocked before its branch update']]);
+  const more = updateClient({ 2: now(2, { labels: [NEEDS_COORDINATOR] }), 4: now(4, { labels: [LABEL] }), 6: now(6, { autoMerge: { enabledBy: 'stranger' } }) });
+  await AM.updateOneBranch(CANDS, more.client, configBoth);
+  assert.deepEqual(more.calls.disable.map(([n]) => n), [2]);
+  assert.deepEqual(more.calls.update, [], 'a labelled one goes to the label path; one enabled by a stranger is left alone');
+});
+
+test('a train member merged by GitHub (auto-merge) outside the train counts as merged, not as a failure', async () => {
+  const merged = actClient({ 5: { state: 'MERGED', headOid: sha('d'), labels: [LABEL] } });
+  const res = await mergeTrainMembers(STATE3.members, { ...merged.client, acceptMerged: true });
+  assert.deepEqual(res.merged, [3, 5]);
+  assert.deepEqual(res.outside, [5]);
+  assert.equal(res.reason, '#5 was already merged by GitHub (auto-merge), outside the train, so main moved; the rest goes in the next train');
+  assert.deepEqual(merged.calls.merge.map(([n]) => n), [3], '#5 is not merged again and #7 waits for the next train');
+  const last = actClient({ 7: { state: 'MERGED', headOid: sha('e'), labels: [LABEL] } });
+  const all = await mergeTrainMembers(STATE3.members, { ...last.client, acceptMerged: true });
+  assert.deepEqual([all.merged, all.reason], [[3, 5, 7], 'merged #3, #5, #7 (#7 was already merged by GitHub (auto-merge), outside the train)']);
+  // GitHub merged it between the re-read and the merge call: the executor reports mergedElsewhere instead of parking.
+  const race = actClient();
+  race.client.merge = async (number) => (number === 3 ? { ok: false, mergedElsewhere: true } : { ok: true, sha: sha('9') });
+  assert.deepEqual((await mergeTrainMembers(STATE3.members, { ...race.client, acceptMerged: true })).merged, [3]);
+  // The label signal keeps today's behaviour: a merged member stops the train with the old reason.
+  const label = actClient({ 5: { state: 'MERGED', headOid: sha('d'), labels: [LABEL] } });
+  assert.deepEqual(await mergeTrainMembers(STATE3.members, label.client), { merged: [3], reason: '#5 was merged before its merge (merged before it: #3)' });
+  const src = readFileSync(join(ROOT, 'scripts/merge-train.mjs'), 'utf8');
+  assert.match(src.split('async function mergePr(')[1].split('\n}\n')[0], /state === 'MERGED'[\s\S]*mergedElsewhere: true[\s\S]*await park\(/, 'checked before parking');
+});
+
+test('fork waiting runs: approved only for an auto-merge approved pull request, and only on the head read in that run', () => {
+  const fork = (over) => apr({ number: 4, isFork: true, checks: PENDING, upToDate: true, actionRequired: true, headOid: sha('4'), ...over });
+  assert.deepEqual(planRun(snap({ autoPrs: [fork()] }), configBoth, NOW).actions, [{ type: 'approve', number: 4, head: sha('4'), autoMergeId: 'PR_4' }]);
+  assert.deepEqual(planRun(snap({ autoPrs: [fork({ autoMerge: enabled('stranger') })] }), configBoth, NOW).actions, [], 'not enabled by a maintainer: not approved');
+  const runs = [
+    { id: 1, head_sha: sha('4'), event: 'pull_request' }, { id: 2, head_sha: sha('5'), event: 'pull_request' },
+    { id: 3, head_sha: sha('4'), event: 'pull_request_target' },
+  ];
+  assert.deepEqual(AM.runsToApprove(runs, sha('4')).map((r) => r.id), [1], 'a newer head the manager has not read is never approved');
+  assert.deepEqual(AM.runsToApprove(runs, ''), []);
+  const src = readFileSync(join(ROOT, 'scripts/merge-train.mjs'), 'utf8');
+  assert.match(src.split('async function doApprove(')[1].split('\n}\n')[0], /runsToApprove\(res\.data\?\.workflow_runs, a\.head\)/);
+});
+
+test('the executor: update-branch and disabling auto-merge use the App token; the snapshot reads auto-merge only when asked', () => {
+  const src = readFileSync(join(ROOT, 'scripts/merge-train.mjs'), 'utf8');
+  const update = src.split('async function doUpdateBranch(')[1].split('\n}\n')[0];
+  assert.match(update, /app\('PUT', `\/pulls\/\$\{number\}\/update-branch`, \{ expected_head_sha: head \}\)/);
+  assert.match(update, /readPr: readPrForUpdate/);
+  const disable = src.split('async function disableAutoMerge(')[1].split('\n}\n')[0];
+  assert.match(disable, /api\(env\.APP_TOKEN, 'POST', '\/graphql', \{ query: DISABLE_AUTO_MERGE/);
+  assert.match(src, /disablePullRequestAutoMerge\(input: \{pullRequestId: \$id\}\)/);
+  assert.doesNotMatch(src, /enablePullRequestAutoMerge|\/pulls\/\$\{[^}]+\}\/merge`[^\n]*auto/, 'the manager never enables auto-merge');
+  assert.match(src, /const AUTO_FIELDS = AUTO \? ' id autoMergeRequest \{ enabledAt enabledBy \{ login \} \}' : '';/);
+  const fragment = src.split('fragment P on PullRequest {')[1].split('}`;')[0];
+  assert.match(fragment, /createdAt\$\{AUTO_FIELDS\}\n/);
+});
+
+test('workflows: MERGE_TRAIN_SIGNAL reaches both jobs; the kick wakes the manager on auto-merge events in both and automerge only', () => {
+  const wf = workflow('merge-train.yml');
+  assert.equal(wf.match(/MERGE_TRAIN_SIGNAL: \$\{\{ vars\.MERGE_TRAIN_SIGNAL \}\}/g).length, 2);
+  const kick = workflow('merge-train-kick.yml');
+  assert.match(kick, /types: \[labeled, synchronize, ready_for_review, auto_merge_enabled, auto_merge_disabled\]/);
+  const cond = kick.split('\n  kick:\n')[1].split('\n    runs-on:')[0];
+  const branches = cond.split(/\n {8}\|\| /);
+  assert.equal(branches.length, 3, 'workflow_run, the merge-train label, and the new auto-merge branch');
+  assert.match(branches[1], /github\.event\.label\.name == 'merge-train'/);
+  assert.match(branches[1], /!startsWith\(github\.event\.action, 'auto_merge_'\)/, 'auto-merge events never kick through the label branch');
+  assert.match(branches[2], /vars\.MERGE_TRAIN_SIGNAL == 'both' \|\| vars\.MERGE_TRAIN_SIGNAL == 'automerge'/);
+  assert.match(branches[2], /auto_merge_enabled[\s\S]*auto_merge_disabled/);
+  assert.match(branches[2], /github\.event\.pull_request\.auto_merge[\s\S]*'blocked'[\s\S]*'needs-coordinator'/);
+  assert.doesNotMatch(kick.split('\n  revoke:\n')[1], /auto_merge|MERGE_TRAIN_SIGNAL/, 'the revoke job is unchanged');
+});

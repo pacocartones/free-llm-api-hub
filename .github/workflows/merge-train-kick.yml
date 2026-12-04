@@ -6,11 +6,15 @@ name: Merge train kick
 # a pull-request context. It checks nothing out and runs no repository code, which is why the two privileged
 # triggers are safe here.
 #
+# With MERGE_TRAIN_SIGNAL `both` or `automerge`, it also wakes the manager when auto-merge is enabled or disabled on a
+# pull request, and when `blocked` or `needs-coordinator` is added to a pull request with auto-merge enabled (GitHub
+# merges it whatever its labels, so the manager turns auto-merge off).
+#
 # `revoke`: new commits on an approved pull request from a fork void the approval. The label is removed at once,
 # outside the manager's queue, so a fork author cannot slip a commit into a train after the maintainer read the code.
 on:
   pull_request_target: # zizmor: ignore[dangerous-triggers] no checkout, no PR code; dispatches a workflow on main or removes a label
-    types: [labeled, synchronize, ready_for_review]
+    types: [labeled, synchronize, ready_for_review, auto_merge_enabled, auto_merge_disabled]
   workflow_run: # zizmor: ignore[dangerous-triggers] no checkout, no PR code; only dispatches a workflow on main
     workflows: ['Verify', 'Commit policy', 'Lighthouse', 'CodeQL']
     types: [completed]
@@ -27,7 +31,13 @@ jobs:
            && (github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.head_branch == 'main'))
         || (github.event_name == 'pull_request_target'
            && (github.event.label.name == 'merge-train'
-               || (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'merge-train'))))) }}
+               || (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'merge-train')))
+           && !startsWith(github.event.action, 'auto_merge_'))
+        || (github.event_name == 'pull_request_target'
+           && (vars.MERGE_TRAIN_SIGNAL == 'both' || vars.MERGE_TRAIN_SIGNAL == 'automerge')
+           && (github.event.action == 'auto_merge_enabled' || github.event.action == 'auto_merge_disabled'
+               || (github.event.action == 'labeled' && github.event.pull_request.auto_merge
+                   && (github.event.label.name == 'blocked' || github.event.label.name == 'needs-coordinator'))))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     # A burst of completed runs needs one dispatch, not twenty: a newer kick replaces a waiting one.

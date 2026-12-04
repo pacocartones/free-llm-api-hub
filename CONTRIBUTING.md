@@ -47,9 +47,9 @@ Fixing a rate limit means editing one field (plus, outside push mode, the files 
 
 **Describe your change in a changelog fragment, not in `CHANGELOG.md`.** Add one small file, `changes/unreleased/<short-name>.md` (lowercase letters, digits and hyphens), in the changelog's own format: a section heading line such as `### Changed and fixed`, a blank line, then one entry per line such as `- Modal re-verified: the Starter plan's monthly credit is still not settled for commercial use (#688).` (see [changes/README.md](changes/README.md)).
 
-Use one or more of the sections `### Added`, `### Changed and fixed`, `### Removed`, `### Breaking changes and upgrade` and `### Security`, each with entries starting with `- `. End each entry with the pull request number, for example `(#1234)`, once you have opened the pull request. If you leave it out, a maintainer adds it before the release (`npm run release:prepare` refuses an entry without one), together with the `Thanks @user` credit. The release moves every fragment into `CHANGELOG.md` (`npm run release:prepare`), so no two pull requests edit the same lines. A change users would not notice (docs, tests, CI) needs no fragment. `npm test` checks the format.
+Use one or more of the sections `### Added`, `### Changed and fixed`, `### Removed`, `### Breaking changes and upgrade` and `### Security`, each with entries starting with `- `. End each entry with the pull request number, for example `(#1234)`, once you have opened the pull request. In a pull request, the `npm run validate` step of CI prints the exact line to write, with the pull request's number. If you leave it out, a maintainer adds it before the release (`npm run release:prepare` refuses an entry without one), together with the `Thanks @user` credit. The release moves every fragment into `CHANGELOG.md` (`npm run release:prepare`), so no two pull requests edit the same lines. A change users would not notice (docs, tests, CI) needs no fragment. `npm test` checks the format.
 
-**Adding a provider.** Run `npm run add-provider -- <slug> "<Name>"`. The first run writes an intentionally invalid local draft under `.freebuff/provider-drafts/` and separates the core fields that must be completed from tri-state facts that may legitimately remain unknown; it does not change `data/providers.json`. Fill the draft from the provider's own docs, keeping `verified: false` and `last_verified: null` until the evidence is complete, then run the same command again. The command serializes `added` as the installation day (UTC), leaves `generated` (the release stamp) as it is, appending the row only after the full validator accepts it, including category/free-type and cross-dataset slug checks. A repository-local lock prevents two invocations from replacing the dataset concurrently.
+**Adding a provider.** Run `npm run add-provider -- <slug> "<Name>"`. The first run writes an intentionally invalid local draft under `.freebuff/provider-drafts/` and separates the core fields that must be completed from tri-state facts that may legitimately remain unknown; it does not change `data/providers.json`. Fill the draft from the provider's own docs, keeping `verified: false` and `last_verified: null` until the evidence is complete, then run the same command again. The command serializes `added` as the installation day (UTC), leaves `generated` (the release stamp) as it is, appending the row only after the full validator accepts it, including category/free-type and cross-dataset slug checks. A repository-local lock prevents two invocations from replacing the dataset concurrently. The run that appends the provider also writes its changelog fragment, `changes/unreleased/add-<slug>.md`, with a placeholder entry for you to replace, and prints the next steps.
 
 ## Quick start
 
@@ -156,7 +156,7 @@ A `data_policy` row also needs its entries in `data/quotes.json` (the sentence, 
 ## Reporting without a PR
 
 - **Something's outdated or wrong:** the [structured issue form](../../issues/new?template=inaccuracy.yml) takes under a minute.
-- **A new provider to add:** the [new-provider form](../../issues/new?template=new-provider.yml).
+- **A new provider to add:** the [new-provider form](../../issues/new?template=new-provider.yml), or open the pull request yourself with the [first-provider tutorial](docs/tutorial-first-provider.md).
 - **A failure seen by a router, gateway or tool that reads the dataset:** the [integration report form](../../issues/new?template=integration-report.yml); a maintainer re-checks the provider's pages before any change.
 - The PR link check (`check-links.mjs`) validates repository-local targets only. If the on-demand external check (`npm run check-sources`) or a manual visit finds a broken provider source, feel free to comment on the PR or open an [inaccuracy issue](../../issues/new?template=inaccuracy.yml).
 
@@ -348,7 +348,7 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
 
 - **Where these rules are checked:** the `commits / Commit policy` check runs the shared reusable
   workflow `.github/workflows/commit-policy.yml` of [pacocartones/.github](https://github.com/pacocartones/.github)
-  (pinned by full sha in this repository's `.github/workflows/commit-policy.yml`), the same branch,
+  (pinned to the commit of a release tag of pacocartones/.github in this repository's `.github/workflows/commit-policy.yml`; Dependabot proposes newer tags), the same branch,
   identity and attribution rules as the other pacocartones repositories; it also checks the title of
   a pull request opened by the maintainer account (a Conventional Commits header).
 - **If you contribute from a fork, none of the branch rules apply to you:** name your branch as you

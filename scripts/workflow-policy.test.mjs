@@ -2,8 +2,7 @@
 // their own file; this one makes the shared rules hold for every file in .github/workflows, including the next one added,
 // so a new workflow cannot quietly drop a rule the others follow:
 //   1. every action is pinned by a full commit SHA, with the version as a comment (the repository also enforces SHA pinning
-//      in its settings; this fails in the pull request instead of at run time, with the file and line); a shared reusable
-//      workflow of pacocartones/.github, which has no releases, carries `# main YYYY-MM-DD` instead;
+//      in its settings; this fails in the pull request instead of at run time, with the file and line);
 //   2. every workflow sets `permissions:` at the top, so no job inherits the default token scope;
 //   3. every actions/checkout step sets `persist-credentials: false`, so no later step finds a token in .git/config;
 //   4. a `pull_request_target` workflow, or a `workflow_run` workflow whose upstream can run on a pull request (both run
@@ -14,6 +13,8 @@
 //   5. text an outsider controls (pull request or issue title and body, comment body, branch name) never appears inside a
 //      `run:` script, where `${{ }}` is pasted into the shell before it runs; pass it through `env:` instead.
 // Plain line parsing, no YAML dependency: the workflows here are written in one consistent block style.
+// Only one test reads the network, and only in CI: "the copied defaults match the reusable commit policy at the pinned
+// commit" fetches the reusable from raw.githubusercontent.com; without CI set it is skipped.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -81,36 +82,68 @@ test('every action is pinned by a full commit SHA with its version as a comment'
     lines.forEach((line, i) => {
       const m = line.match(/^\s*(?:- )?uses:\s*(\S+)(.*)$/);
       if (!m || m[1].startsWith('./') || m[1].startsWith('docker://')) return;
-      const shared = m[1].startsWith('pacocartones/.github/.github/workflows/') && /^\s*#\s*main \d{4}-\d{2}-\d{2}\s*$/.test(m[2]);
-      if (!/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/.test(m[1]) || !(shared || /#\s*v?\d/.test(m[2]))) bad.push(`${name}:${i + 1} ${line.trim()}`);
+      if (!/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/.test(m[1]) || !/#\s*v?\d/.test(m[2])) bad.push(`${name}:${i + 1} ${line.trim()}`);
     });
   }
-  assert.deepEqual(bad, [], 'pin each action as owner/repo@<40-char SHA> # vX.Y.Z (a shared reusable workflow: # main YYYY-MM-DD)');
+  assert.deepEqual(bad, [], 'pin each action as owner/repo@<40-char SHA> # vX.Y.Z');
 });
 
 // --- the shared reusable workflows of pacocartones/.github -------------------------------------------------------
 
-const SHARED = /^ {4}uses: pacocartones\/\.github\/\.github\/workflows\/([\w-]+\.yml)@([0-9a-f]{40}) # main \d{4}-\d{2}-\d{2}$/m;
+const SHARED = /^ {4}uses: pacocartones\/\.github\/\.github\/workflows\/([\w-]+\.yml)@([0-9a-f]{40}) # v\d+\.\d+\.\d+$/m;
 const wf = (name) => WORKFLOWS.find((w) => w.name === name)?.lines.join('\n') ?? '';
-// The reusable commit policy's default maintainer-patterns at the pinned sha.
+// The reusable commit policy's default maintainer-patterns at the pinned commit; "the copied defaults match the reusable
+// commit policy at the pinned commit" checks it in CI.
 const REUSABLE_MAINTAINER_PATTERNS = '^(maintainer|agent:.*)$|@hq\\.local$';
 
 test('commit-policy.yml and not-blocked.yml call the shared reusable workflows at the same full sha', () => {
   const policy = wf('commit-policy.yml').match(SHARED);
   const blocked = wf('not-blocked.yml').match(SHARED);
-  assert.ok(policy && blocked, 'both callers pin pacocartones/.github by full sha with a # main YYYY-MM-DD comment');
+  assert.ok(policy && blocked, 'both callers pin pacocartones/.github by full sha with a # vX.Y.Z comment');
   assert.equal(policy[1], 'commit-policy.yml');
   assert.equal(blocked[1], 'not-blocked.yml');
-  assert.equal(policy[2], blocked[2], 'bump both pins together');
+  const tag = (m) => m[0].slice(m[0].lastIndexOf(' # ') + 3);
+  assert.deepEqual([policy[2], tag(policy)], [blocked[2], tag(blocked)],
+    'pin both to the same release tag of pacocartones/.github; Dependabot moves them together');
 });
 
 test('the branch-pattern fixture comes from the pinned sha of the reusable commit policy', () => {
   const [comment, pattern, rest] = readFileSync(join(ROOT, 'scripts/fixtures/commit-policy-branch-pattern.txt'), 'utf8').split('\n');
-  const sha = wf('commit-policy.yml').match(SHARED)[2];
-  assert.equal(comment, `# pacocartones/.github commit-policy.yml @${sha}`, 'after bumping the pin, copy the default branch-pattern at the new sha');
+  assert.ok(comment.startsWith('# '), 'a comment line, then the pattern');
   assert.ok(pattern.startsWith('^') && pattern.endsWith('$'));
   assert.equal(rest, '', 'one pattern line');
   assert.doesNotThrow(() => new RegExp(pattern));
+});
+
+/** The default of a workflow_call input, read line by line from a reusable workflow (a single-quoted YAML scalar). */
+function inputDefault(text, input) {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const at = lines.findIndex((l) => l === `      ${input}:`);
+  assert.ok(at >= 0, `input ${input} not found`);
+  for (let i = at + 1; i < lines.length && indent(lines[i]) > 6; i++) {
+    const m = lines[i].match(/^ {8}default: '(.*)'$/);
+    if (m) return m[1].replace(/''/g, "'");
+  }
+  assert.fail(`input ${input} has no single-quoted default`);
+}
+
+test('the copied defaults match the reusable commit policy at the pinned commit', { skip: process.env.CI ? false : 'reads the network: runs in CI' }, async () => {
+  const sha = wf('commit-policy.yml').match(SHARED)[2];
+  const url = `https://raw.githubusercontent.com/pacocartones/.github/${sha}/.github/workflows/commit-policy.yml`;
+  let text;
+  let error;
+  for (let attempt = 0; attempt < 2 && text === undefined; attempt++) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      text = await res.text();
+    } catch (err) { error = err; }
+  }
+  assert.ok(text !== undefined, `${url}: ${error?.message} (twice)`);
+  const pattern = readFileSync(join(ROOT, 'scripts/fixtures/commit-policy-branch-pattern.txt'), 'utf8').split('\n')[1];
+  const copy = 'copy the default again from pacocartones/.github at the pinned commit';
+  assert.equal(inputDefault(text, 'branch-pattern'), pattern, copy);
+  assert.equal(inputDefault(text, 'maintainer-patterns'), REUSABLE_MAINTAINER_PATTERNS, copy);
 });
 
 test('commit-policy.yml: Leon\'s pairs, maintainer patterns and the description job', () => {
