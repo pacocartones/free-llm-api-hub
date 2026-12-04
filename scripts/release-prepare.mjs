@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { serialize, roundTripError } from './_serialize.mjs';
-import { collectFragments, readFragments, uncitedEntries, FRAGMENT_DIR } from './lib/changelog-fragments.mjs';
+import { collectFragments, issueOnlyEntries, mergedPullRequests, readFragments, uncitedEntries, FRAGMENT_DIR } from './lib/changelog-fragments.mjs';
 import { newestProviderDate, utcToday, DATE_RE } from './lib/release-stamp.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -57,6 +57,9 @@ export function prepareRelease(version, { root = ROOT, date = utcToday(process.e
   const uncited = fragments.flatMap((f) => uncitedEntries(f.name, f.text));
   if (uncited.length) throw new Error(`every changelog entry must cite its pull request (RELEASING.md rule 5); add (#NNN) to: ${uncited.join('; ')}`);
   const changelog = collectFragments(readFileSync(changelogPath, 'utf8'), fragments, { version, date });
+  // A warning, not a refusal: entries whose numbers are none of the merged pull requests (likely an issue number).
+  const prs = mergedPullRequests(root);
+  const issueOnly = fragments.flatMap((f) => issueOnlyEntries(f.name, f.text, prs));
 
   const pkgPath = join(root, 'package.json');
   const lockPath = join(root, 'package-lock.json');
@@ -71,7 +74,7 @@ export function prepareRelease(version, { root = ROOT, date = utcToday(process.e
   writeFileSync(lockPath, JSON.stringify(lock, null, 2) + '\n');
   writeFileSync(changelogPath, changelog);
   for (const f of fragments) unlinkSync(join(root, FRAGMENT_DIR, f.name));
-  return { from: data.version, version, date, fragments: fragments.map((f) => f.name) };
+  return { from: data.version, version, date, fragments: fragments.map((f) => f.name), issueOnly };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -83,6 +86,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     } else {
       const at = args.indexOf('--date');
       const r = prepareRelease(args[0], at >= 0 ? { date: args[at + 1] } : {});
+      if (r.issueOnly.length) console.warn(`release-prepare: warning: ${r.issueOnly.length} changelog entr${r.issueOnly.length > 1 ? 'ies cite' : 'y cites'} no merged pull request, only numbers that look like issues; cite the pull request (RELEASING.md rule 5):\n${r.issueOnly.map((e) => `  - ${e}`).join('\n')}`);
       console.log(`Release ${r.from} → ${r.version}, dated ${r.date}; ${r.fragments.length} changelog fragment(s) collected.`);
       console.log('Next: write the summary paragraph under the new heading in CHANGELOG.md, run `npm run contributors`, `npm run build && npm test`, commit, and open the release pull request (RELEASING.md).');
     }
