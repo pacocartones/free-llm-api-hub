@@ -348,7 +348,7 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
 
 - **Where these rules are checked:** the `commits / Commit policy` check runs the shared reusable
   workflow `.github/workflows/commit-policy.yml` of [pacocartones/.github](https://github.com/pacocartones/.github)
-  (pinned by full sha in this repository's `.github/workflows/commit-policy.yml`), the same branch,
+  (pinned to the commit of a release tag of pacocartones/.github in this repository's `.github/workflows/commit-policy.yml`; Dependabot proposes newer tags), the same branch,
   identity and attribution rules as the other pacocartones repositories; it also checks the title of
   a pull request opened by the maintainer account (a Conventional Commits header).
 - **If you contribute from a fork, none of the branch rules apply to you:** name your branch as you

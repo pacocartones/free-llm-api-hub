@@ -23,7 +23,7 @@ jobs:
     name: commits
     permissions:
       contents: read
-    uses: pacocartones/.github/.github/workflows/commit-policy.yml@e5c8c5714d14cf2be874eeaee22821fd8228fd7d # main 2026-12-01
+    uses: pacocartones/.github/.github/workflows/commit-policy.yml@7e346de4c3014bc8a721054358c082e97de6c7a5 # v1.2.0
     with:
       # Leon's verified pairs (CONTRIBUTING.md, "Branch names and commit identity").
       extra-identities: |
