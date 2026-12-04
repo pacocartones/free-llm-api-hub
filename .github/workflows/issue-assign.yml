@@ -30,7 +30,6 @@ jobs:
           REPO: ${{ github.repository }}
           ISSUE: ${{ github.event.issue.number }}
           AUTHOR: ${{ github.event.comment.user.login }}
-          BODY: ${{ github.event.comment.body }}
           LABELS: ${{ toJSON(github.event.issue.labels.*.name) }}
           ISSUE_TYPE: ${{ github.event.issue.type.name }}
           ASSIGNEES: ${{ toJSON(github.event.issue.assignees.*.login) }}
@@ -38,7 +37,13 @@ jobs:
           RULES: https://github.com/pacocartones/free-llm-api-hub/blob/main/CONTRIBUTING.md#claiming-an-issue
         run: |
           set -u
-          cmd=$(printf '%s\n' "$BODY" | head -n 1 | tr -d '\r' | awk '{print tolower($1)}')
+          # The comment is read from the event file, not passed through env: (GitHub prints a step's env in its
+          # public log). Only its first word is kept, and nothing of it is printed.
+          if ! line=$(jq -er '.comment.body // "" | split("\n") | .[0] // ""' "${GITHUB_EVENT_PATH:-}" 2>/dev/null); then
+            echo "::error::Could not read the comment from the event file."
+            exit 1
+          fi
+          cmd=$(printf '%s\n' "$line" | tr -d '\r' | awk '{print tolower($1)}')
           say() { gh issue comment "$ISSUE" --repo "$REPO" --body "$1" >/dev/null; }
           case $cmd in
             /take)
