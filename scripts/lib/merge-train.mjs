@@ -27,7 +27,7 @@ export const LABELS = Object.freeze({
 });
 
 export const DEFAULT_REQUIRED_CHECKS = Object.freeze([
-  'Dataset integrity', 'Windows tests', 'commit policy', 'Lighthouse accessibility and performance', 'Analyze (javascript-typescript)',
+  'Dataset integrity', 'Windows tests', 'commits / Commit policy', 'Lighthouse accessibility and performance', 'Analyze (javascript-typescript)',
 ]);
 export const DEFAULT_MAX_TRAIN = 6;
 export const TRAIN_TIMEOUT_MS = 4 * 60 * 60 * 1000; // a train still pending after 4 h is closed and rebuilt

@@ -125,6 +125,8 @@ Free on a public repository (Actions minutes are free). Per run: one GraphQL que
 
 The manager creates missing labels on its first acting run, except `blocked`, which people manage.
 
+The `not-blocked / Not blocked` check (`.github/workflows/not-blocked.yml`) fails while a pull request is labelled `blocked`; it is required in the ruleset but not in `MERGE_TRAIN_REQUIRED_CHECKS`, because the manager already skips a `blocked` pull request when it plans and again right before each merge, and the check re-runs on every label change, so requiring it here would make the queue wait on its own `merge-train` label.
+
 ### Variables (Settings → Secrets and variables → Actions → Variables)
 
 | Variable | Default | Meaning |
@@ -132,7 +134,7 @@ The manager creates missing labels on its first acting run, except `blocked`, wh
 | `MERGE_TRAIN_MODE` | unset = off | `shadow` or `on` |
 | `MERGE_TRAIN_LABELERS` | repository owner | comma-separated logins allowed to add `merge-train` |
 | `MERGE_TRAIN_MAX` | 6 | most pull requests in one train (1–20) |
-| `MERGE_TRAIN_REQUIRED_CHECKS` | Dataset integrity, Windows tests, commit policy, Lighthouse accessibility and performance, Analyze (javascript-typescript) | comma- or newline-separated check names |
+| `MERGE_TRAIN_REQUIRED_CHECKS` | Dataset integrity, Windows tests, commits / Commit policy, Lighthouse accessibility and performance, Analyze (javascript-typescript) | comma- or newline-separated check names |
 | `MERGE_TRAIN_METHOD` | `merge` | `merge`, `squash` or `rebase` |
 
 It reuses `REGEN_APP_CLIENT_ID`, `REGEN_APP_SLUG` and the `regenerate` environment's `REGEN_APP_PRIVATE_KEY` (see [regeneration-bot.md](../regeneration-bot.md)). The token is requested with `contents: write` and `pull-requests: write` only.
