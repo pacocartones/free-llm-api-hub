@@ -12,6 +12,8 @@
     "release:pr": "node scripts/release-pr.mjs",
     "changelog:collect": "node scripts/release-prepare.mjs --collect",
     "build": "node scripts/build.mjs",
+    "dataset": "node scripts/dataset.mjs",
+    "repo-docs": "node scripts/repo-docs.mjs",
     "sync-main": "node scripts/sync-main.mjs",
     "validate": "node scripts/validate.mjs",
     "verify-quotes": "node scripts/verify-quotes.mjs",

@@ -36,6 +36,9 @@ site/consent.js
 site/badge-freshness.json
 badge-freshness.json
 
+# The dataset as `npm run dataset` writes it (dist/dataset/, scripts/dataset.mjs): a build output, never committed
+/dist/
+
 # Local tooling
 .claude/settings.local.json
 node_modules/
