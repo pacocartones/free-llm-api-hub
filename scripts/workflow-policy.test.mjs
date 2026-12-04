@@ -13,6 +13,8 @@
 //   5. text an outsider controls (pull request or issue title and body, comment body, branch name) never appears inside a
 //      `run:` script, where `${{ }}` is pasted into the shell before it runs; pass it through `env:` instead.
 // Plain line parsing, no YAML dependency: the workflows here are written in one consistent block style.
+// Only one test reads the network, and only in CI: "the copied defaults match the reusable commit policy at the pinned
+// commit" fetches the reusable from raw.githubusercontent.com; without CI set it is skipped.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -84,6 +86,100 @@ test('every action is pinned by a full commit SHA with its version as a comment'
     });
   }
   assert.deepEqual(bad, [], 'pin each action as owner/repo@<40-char SHA> # vX.Y.Z');
+});
+
+// --- the shared reusable workflows of pacocartones/.github -------------------------------------------------------
+
+const SHARED = /^ {4}uses: pacocartones\/\.github\/\.github\/workflows\/([\w-]+\.yml)@([0-9a-f]{40}) # v\d+\.\d+\.\d+$/m;
+const wf = (name) => WORKFLOWS.find((w) => w.name === name)?.lines.join('\n') ?? '';
+// The reusable commit policy's default maintainer-patterns at the pinned commit; "the copied defaults match the reusable
+// commit policy at the pinned commit" checks it in CI.
+const REUSABLE_MAINTAINER_PATTERNS = '^(maintainer|agent:.*)$|@hq\\.local$';
+
+test('commit-policy.yml and not-blocked.yml call the shared reusable workflows at the same full sha', () => {
+  const policy = wf('commit-policy.yml').match(SHARED);
+  const blocked = wf('not-blocked.yml').match(SHARED);
+  assert.ok(policy && blocked, 'both callers pin pacocartones/.github by full sha with a # vX.Y.Z comment');
+  assert.equal(policy[1], 'commit-policy.yml');
+  assert.equal(blocked[1], 'not-blocked.yml');
+  const tag = (m) => m[0].slice(m[0].lastIndexOf(' # ') + 3);
+  assert.deepEqual([policy[2], tag(policy)], [blocked[2], tag(blocked)],
+    'pin both to the same release tag of pacocartones/.github; Dependabot moves them together');
+});
+
+test('the branch-pattern fixture comes from the pinned sha of the reusable commit policy', () => {
+  const [comment, pattern, rest] = readFileSync(join(ROOT, 'scripts/fixtures/commit-policy-branch-pattern.txt'), 'utf8').split('\n');
+  assert.ok(comment.startsWith('# '), 'a comment line, then the pattern');
+  assert.ok(pattern.startsWith('^') && pattern.endsWith('$'));
+  assert.equal(rest, '', 'one pattern line');
+  assert.doesNotThrow(() => new RegExp(pattern));
+});
+
+/** The default of a workflow_call input, read line by line from a reusable workflow (a single-quoted YAML scalar). */
+function inputDefault(text, input) {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const at = lines.findIndex((l) => l === `      ${input}:`);
+  assert.ok(at >= 0, `input ${input} not found`);
+  for (let i = at + 1; i < lines.length && indent(lines[i]) > 6; i++) {
+    const m = lines[i].match(/^ {8}default: '(.*)'$/);
+    if (m) return m[1].replace(/''/g, "'");
+  }
+  assert.fail(`input ${input} has no single-quoted default`);
+}
+
+test('the copied defaults match the reusable commit policy at the pinned commit', { skip: process.env.CI ? false : 'reads the network: runs in CI' }, async () => {
+  const sha = wf('commit-policy.yml').match(SHARED)[2];
+  const url = `https://raw.githubusercontent.com/pacocartones/.github/${sha}/.github/workflows/commit-policy.yml`;
+  let text;
+  let error;
+  for (let attempt = 0; attempt < 2 && text === undefined; attempt++) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      text = await res.text();
+    } catch (err) { error = err; }
+  }
+  assert.ok(text !== undefined, `${url}: ${error?.message} (twice)`);
+  const pattern = readFileSync(join(ROOT, 'scripts/fixtures/commit-policy-branch-pattern.txt'), 'utf8').split('\n')[1];
+  const copy = 'copy the default again from pacocartones/.github at the pinned commit';
+  assert.equal(inputDefault(text, 'branch-pattern'), pattern, copy);
+  assert.equal(inputDefault(text, 'maintainer-patterns'), REUSABLE_MAINTAINER_PATTERNS, copy);
+});
+
+test('commit-policy.yml: Leon\'s pairs, maintainer patterns and the description job', () => {
+  const text = wf('commit-policy.yml');
+  assert.match(text, /^on:\n {2}pull_request:\n(?: {4}#.*\n)* {4}types: \[opened, edited, synchronize, reopened\]$/m, 'edited reruns it on a corrected title');
+  assert.match(text, /^permissions: \{\}$/m);
+  const commits = text.split(/\n {2}commits:\n/)[1].split(/\n {2}[a-z-]+:\n/)[0];
+  assert.match(commits, /^ {4}name: commits$/m, 'the check is "commits / Commit policy"');
+  assert.match(commits, /^ {4}permissions:\n {6}contents: read$/m);
+  assert.doesNotMatch(commits, /branch-pattern:/, 'the default branch rule applies');
+  const extra = commits.split(/\n {6}extra-identities: \|\n/)[1].split('\n').filter((l) => /^ {8}\S/.test(l)).map((l) => l.trim());
+  // Leon's two pairs, as CONTRIBUTING.md documents them (his personal address stays out of this file: see the mailbox test).
+  const row = readFileSync(join(ROOT, 'CONTRIBUTING.md'), 'utf8').split('\n').find((l) => l.trim().startsWith('| @LeonMAG |'));
+  const [leonName, ...leonEmails] = [...row.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+  assert.equal(leonEmails.length, 2);
+  assert.deepEqual(extra, leonEmails.map((e) => `${leonName} <${e}>`));
+  assert.ok(extra.some((p) => p.endsWith(' <261010486+LeonMAG@users.noreply.github.com>')) && extra.some((p) => /@gmail\.com>$/.test(p)));
+  const patterns = commits.match(/^ {6}maintainer-patterns: '([^']+)'$/m)[1];
+  assert.ok(patterns.startsWith(`${REUSABLE_MAINTAINER_PATTERNS}|`), 'extends the reusable default');
+  const re = new RegExp(patterns, 'i');
+  for (const alias of ['LeonMAG', 'leonmag@users.noreply.github.com', '1+LeonMAG@users.noreply.github.com', 'agent:x', 'a@hq.local']) assert.match(alias, re);
+  for (const other of ['Leon', 'notleonmag', 'someone@users.noreply.github.com']) assert.doesNotMatch(other, re);
+  const description = text.split(/\n {2}description:\n/)[1];
+  assert.ok(description, 'a separate description job');
+  assert.match(description, /^ {4}if: github\.event\.pull_request\.user\.login == 'pacocartones'$/m);
+  assert.match(description, /^ {4}permissions:\n(?: {6}#.*\n)* {6}pull-requests: write$/m);
+  assert.match(description, /- name: Check the description of a maintainer pull request\n/);
+  assert.match(description, /gh api -X PATCH "repos\/\$REPO\/pulls\/\$PR" -F "body=@\$RUNNER_TEMP\/clean\.md"/, 'the footer is removed');
+});
+
+test('not-blocked.yml: runs on every label change, no paths filter, job id not-blocked', () => {
+  const text = wf('not-blocked.yml');
+  assert.match(text, /^on:\n {2}pull_request:\n {4}types: \[opened, synchronize, reopened, labeled, unlabeled\]\n\n/m);
+  assert.doesNotMatch(text, /paths(?:-ignore)?:/);
+  assert.match(text, /^permissions: \{\}$/m);
+  assert.match(text, /\njobs:\n {2}not-blocked:\n {4}permissions: \{\}\n {4}uses: /, 'the check is "not-blocked / Not blocked"');
 });
 
 test('every workflow sets top-level permissions', () => {

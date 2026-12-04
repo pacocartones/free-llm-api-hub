@@ -104,7 +104,7 @@ Every field is defined in [comparison-dimensions.md](comparison-dimensions.md). 
 
 Leave the `version` and `generated` fields at the top of the file as they are. They are the dataset release: `generated` is the day of the release and changes only together with `version`, in a release pull request. A data pull request that moves `generated` fails the *Dataset integrity* check, because every other open data pull request would conflict on that line. Your dates go in `last_verified`, `added` and `checked`; none may be after today in UTC.
 
-Then describe your change for the changelog in a new file, `changes/unreleased/add-your-provider.md` (not in `CHANGELOG.md`):
+Then describe your change for the changelog in `changes/unreleased/add-<slug>.md` (not in `CHANGELOG.md`). The `npm run add-provider` run that appends your entry writes that file with a placeholder entry; replace the placeholder with one line on what is free:
 
 ```markdown
 ### Added
@@ -193,8 +193,8 @@ The repository runs the [regeneration bot](regeneration-bot.md) in push mode (`.
 ```bash
 git status --short
 git diff -- data changes
-# Stage only what you wrote by hand:
-git add -- data changes
+# Stage only what you wrote by hand (data/quotes.json only if it changed; your slug in place of ai21):
+git add -- data/providers.json data/quotes.json changes/unreleased/add-ai21.md
 git commit -m "feat: add your provider"
 git restore .   # discard what the build rewrote (README tables, site/, collections/, fingerprints)
 git push -u fork add-your-provider
