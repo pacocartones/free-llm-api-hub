@@ -2,8 +2,9 @@
 // (site/api/v1/history.json + the provider /p/ pages) and the fast integrity
 // check (scripts/check-history.mjs + build.test.mjs) so the miner has ONE home.
 //
-// Deterministic given the history; returns {} if git is unavailable (tarball
-// build). The byte-exact batch walk below reads the raw Buffer because the
+// Deterministic given the history; returns {} when there is no git history to
+// read (git not installed, not a git work tree, no commit yet: a tarball build)
+// and throws on any other git failure. The byte-exact batch walk below reads the raw Buffer because the
 // header size is in BYTES and slicing a utf8-decoded string by that size
 // misaligns on multi-byte characters — the exact bug this code is the fix for.
 
@@ -19,7 +20,7 @@ export const HISTORY_FIELDS = {
 
 // Reads every revision of data/providers.json on the checked-out branch's
 // first-parent line, oldest first, as [{ hash, date, parsed }]. Throws if git
-// is unavailable; callers degrade.
+// is unavailable or fails, or if its output is larger than maxBuffer (ENOBUFS).
 //
 // --first-parent matters: without it `git log` lists the commits of every
 // merged pull request branch by date, so two branches open at the same time
@@ -28,8 +29,16 @@ export const HISTORY_FIELDS = {
 // of 171) and a month-end snapshot could be a branch's state, not main's. On
 // the first-parent line each merge is one revision with the merged result,
 // dated on the day it landed; direct and squash-merged commits are unchanged.
-export const readProviderRevisions = (cwd) => {
-  const log = execSync('git log --first-parent --reverse --date=short --format=%H%x1f%ad -- data/providers.json', { cwd, encoding: 'utf8', maxBuffer: 1024 * 1024 * 40 }).trim();
+// The output of `git cat-file --batch` below holds every first-parent revision
+// of data/providers.json in full: above 41 MB already on 2026-12-01 (243
+// revisions), and each new revision adds about 0.4 MB. The old limit of 40 MiB
+// (41.9 MB) was a couple of revisions away, and an overflow would have published
+// an empty history. 512 MiB leaves room for years of revisions; past it, the
+// read throws ENOBUFS (see mineHistoryAndSnapshots) instead of degrading.
+export const GIT_MAX_BUFFER = 512 * 1024 * 1024;
+
+export const readProviderRevisions = (cwd, maxBuffer = GIT_MAX_BUFFER) => {
+  const log = execSync('git log --first-parent --reverse --date=short --format=%H%x1f%ad -- data/providers.json', { cwd, encoding: 'utf8', maxBuffer }).trim();
   const revs = log ? log.split('\n').map((l) => { const [hash, date] = l.split('\x1f'); return { hash, date }; }) : [];
   // Read every revision's file in ONE process instead of one `git show` spawn
   // per commit (which made the build take minutes on slow checkouts).
@@ -40,7 +49,7 @@ export const readProviderRevisions = (cwd) => {
   const blobsByRev = new Map();
   if (specs.length) {
     const batch = spawnSync('git', ['cat-file', '--batch'], {
-      cwd, input: specs.join('\n') + '\n', maxBuffer: 1024 * 1024 * 40,
+      cwd, input: specs.join('\n') + '\n', maxBuffer,
     });
     if (batch.error || batch.status !== 0) throw batch.error || new Error(`git cat-file --batch exited ${batch.status}`);
     // Stream format per input spec: "<oid> blob <size>\n<content>\n" | "<spec> missing\n".
@@ -66,7 +75,7 @@ export const readProviderRevisions = (cwd) => {
 };
 
 // Pure: turns an ordered list of parsed revisions ([{ date, parsed }], oldest
-// first) into the per-provider history plus one snapshot per calendar month
+// first; `hash` optional) into the per-provider history plus one snapshot per calendar month
 // (the last revision committed in that month). A 'changed' event carries the
 // field-level before/after values in `changes`, which feed the weekly change
 // feed; api/v1/history.json strips them to keep its published shape.
@@ -84,6 +93,9 @@ export const historyFromRevisions = (revisions) => {
         if (changed.length) {
           (historyBySlug[pp.slug] ||= []).push({
             date, kind: 'changed', fields: changed,
+            // The commit that changed data/providers.json, when the revision carries one (api/v1/changes.json
+            // publishes it; history.json strips it to keep its published shape).
+            ...(typeof hash === 'string' && /^[0-9a-f]{40}$/.test(hash) ? { commit: hash } : {}),
             text: `Updated ${changed.map((k) => HISTORY_FIELDS[k]).join(', ')}`,
             changes: changed.map((k) => ({ field: k, from: prior[k] ?? null, to: pp[k] ?? null })),
           });
@@ -117,14 +129,17 @@ export const collapseSameDay = (events) => {
     const changes = e.changes || (e.fields || []).map((field) => ({ field, from: null, to: null }));
     let day = byDate.get(e.date);
     if (!day) {
-      day = { date: e.date, kind: 'changed', changes: [] };
+      day = { date: e.date, kind: 'changed', changes: [], order: [] };
       byDate.set(e.date, day);
       out.push(day);
     }
+    // The commit that set a field's final value of the day travels with that field (api/v1/changes.json).
+    const commit = typeof e.commit === 'string' ? { commit: e.commit } : {};
+    if (commit.commit) day.order.push(commit.commit);
     for (const c of changes) {
       const seen = day.changes.find((x) => x.field === c.field);
-      if (seen) seen.to = c.to ?? null;
-      else day.changes.push({ field: c.field, from: c.from ?? null, to: c.to ?? null });
+      if (seen) Object.assign(seen, { to: c.to ?? null }, commit);
+      else day.changes.push({ field: c.field, from: c.from ?? null, to: c.to ?? null, ...commit });
     }
   }
   return out.flatMap((e) => {
@@ -133,20 +148,33 @@ export const collapseSameDay = (events) => {
       .sort((a, b) => fieldOrder.indexOf(a.field) - fieldOrder.indexOf(b.field));
     if (!changes.length) return [];
     const fields = changes.map((c) => c.field);
-    return [{ date: e.date, kind: 'changed', fields, text: `Updated ${fields.map((k) => HISTORY_FIELDS[k] || k).join(', ')}`, changes }];
+    // The day's event carries the last commit among its kept changes (in commit order), when any is known.
+    const commits = changes.map((c) => c.commit).filter(Boolean);
+    const last = commits.length ? e.order.filter((h) => commits.includes(h)).pop() : undefined;
+    return [{ date: e.date, kind: 'changed', fields, ...(last ? { commit: last } : {}), text: `Updated ${fields.map((k) => HISTORY_FIELDS[k] || k).join(', ')}`, changes }];
   });
 };
 
-// History plus month-end snapshots in one git pass. Both are {} without git.
-export const mineHistoryAndSnapshots = ({ cwd }) => {
-  try {
-    return historyFromRevisions(readProviderRevisions(cwd));
-  } catch (_) {
-    return { historyBySlug: {}, monthEnd: {} }; // no git — the history-derived pages degrade to empty
-  }
+// True when cwd is inside a git work tree with at least one commit and git runs.
+// False when git is not installed, cwd is not a git work tree, or it has no
+// commit yet: the only cases where there is no history to read.
+const hasGitHistory = (cwd) => {
+  const head = spawnSync('git', ['rev-parse', '--verify', '--quiet', 'HEAD'], { cwd, stdio: 'ignore' });
+  return !head.error && head.status === 0;
 };
 
-export const mineProviderHistory = ({ cwd }) => mineHistoryAndSnapshots({ cwd }).historyBySlug;
+// History plus month-end snapshots in one git pass. Both are {} when there is
+// no git history to read (see hasGitHistory) — the history-derived pages then
+// degrade to empty — or when no commit has data/providers.json. Any other
+// failure (an output larger than maxBuffer, a failed cat-file, a broken
+// object) throws, so a build never publishes an empty history by accident.
+// maxBuffer defaults to GIT_MAX_BUFFER; the tests pass a smaller one.
+export const mineHistoryAndSnapshots = ({ cwd, maxBuffer } = {}) => {
+  if (!hasGitHistory(cwd)) return { historyBySlug: {}, monthEnd: {} };
+  return historyFromRevisions(readProviderRevisions(cwd, maxBuffer));
+};
+
+export const mineProviderHistory = ({ cwd, maxBuffer } = {}) => mineHistoryAndSnapshots({ cwd, maxBuffer }).historyBySlug;
 
 // Plausibility invariants shared by scripts/check-history.mjs and the test
 // suite. Throws with a specific message on the first violation: a healthy
