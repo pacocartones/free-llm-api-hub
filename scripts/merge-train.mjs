@@ -15,9 +15,9 @@ import { appendFileSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  LABEL, LABELS, NEEDS_COORDINATOR, SOLO, TRAIN_LABEL, TRAIN_PREFIX, checksState, closedByMergeComment, conflictStrategy,
+  LABEL, LABELS, NEEDS_COORDINATOR, SOLO, TRAIN_LABEL, TRAIN_PREFIX, autoMergeApproved, automergeOn, checksState, closedByMergeComment, conflictStrategy,
   formatTrainState, infoAttributes, issuesToClose, lastLabeler, mergeTrainMembers, normalizeContexts, parkComment, parseConfig, planRun,
-  recheckBeforeMerge, resolveStampConflicts, revokeComment, safeBranch, trainBranch,
+  recheckBeforeMerge, resolveStampConflicts, revokeComment, runsToApprove, safeBranch, trainBranch, updateOneBranch,
 } from './lib/merge-train.mjs';
 
 const env = process.env;
@@ -53,16 +53,35 @@ async function api(token, method, path, body) {
   return { status: res.status, ok: res.ok, data };
 }
 
+// MERGE_TRAIN_SIGNAL both | automerge only: the auto-merge request of each pull request (objects, no connection: no
+// extra cost), and one cheap list of the open pull requests that says which have auto-merge enabled (+1 request).
+const AUTO = automergeOn(config);
+const AUTO_FIELDS = AUTO ? ' id autoMergeRequest { enabledAt enabledBy { login } }' : '';
+const AUTO_LIST = AUTO ? '\n    open: pullRequests(states: OPEN, first: 100, orderBy: {field: CREATED_AT, direction: DESC}) { totalCount nodes { number autoMergeRequest { enabledAt } } }' : '';
+const AUTO_MAX = 20; // auto-merge pull requests read in detail per run, oldest enabled first
+
 const QUERY = `query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
     ${Object.keys(LABELS).map((name, i) => `l${i}: label(name: ${JSON.stringify(name)}) { name }`).join('\n    ')}
     prs: pullRequests(states: OPEN, labels: [${JSON.stringify(LABEL)}], first: 50, orderBy: {field: CREATED_AT, direction: ASC}) { nodes { ...P } }
-    trains: pullRequests(states: OPEN, labels: [${JSON.stringify(TRAIN_LABEL)}], first: 5) { nodes { ...P body } }
+    trains: pullRequests(states: OPEN, labels: [${JSON.stringify(TRAIN_LABEL)}], first: 5) { nodes { ...P body } }${AUTO_LIST}
   }
   rateLimit { cost remaining }
 }
-fragment P on PullRequest {
-  number isDraft isCrossRepository headRefName headRefOid mergeable createdAt
+${FRAGMENT_P()}`;
+
+/** The auto-merge pull requests without the label, read in detail (only when there are some): one alias each. */
+const autoQuery = (numbers) => `query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    ${numbers.map((n) => `p${Number(n)}: pullRequest(number: ${Number(n)}) { ...P }`).join('\n    ')}
+  }
+  rateLimit { cost remaining }
+}
+${FRAGMENT_P()}`;
+
+function FRAGMENT_P() {
+  return `fragment P on PullRequest {
+  number isDraft isCrossRepository headRefName headRefOid mergeable createdAt${AUTO_FIELDS}
   author { login }
   labels(first: 100) { nodes { name } }
   reviewThreads(first: 100) { nodes { isResolved } pageInfo { hasNextPage } }
@@ -73,9 +92,10 @@ fragment P on PullRequest {
     ... on StatusContext { context state createdAt }
   } } } } } }
 }`;
+}
 
-async function readState(token) {
-  const res = await api(token, 'POST', '/graphql', { query: QUERY, variables: { owner: OWNER, name: NAME } });
+async function readState(token, query = QUERY) {
+  const res = await api(token, 'POST', '/graphql', { query, variables: { owner: OWNER, name: NAME } });
   if (!res.ok || res.data?.errors) throw new Error(`GraphQL: ${res.status} ${JSON.stringify(res.data?.errors ?? res.data).slice(0, 500)}`);
   return res.data.data;
 }
@@ -126,6 +146,11 @@ export function normalizePr(node) {
     labeledBy: lastLabeler(node.timelineItems?.nodes ?? []),
     checks: checksState(head?.oid === node.headRefOid ? contexts : [], config.requiredChecks),
     body: node.body,
+    // Read only with MERGE_TRAIN_SIGNAL both | automerge; undefined otherwise, so the label path is unchanged.
+    ...('autoMergeRequest' in node ? {
+      id: node.id,
+      autoMerge: node.autoMergeRequest ? { enabledAt: node.autoMergeRequest.enabledAt ?? '', enabledBy: node.autoMergeRequest.enabledBy?.login ?? null } : null,
+    } : {}),
   };
 }
 
@@ -137,15 +162,40 @@ async function plan() {
   const trains = repo.trains.nodes.map(normalizePr).filter((t) => t.headRef.startsWith(TRAIN_PREFIX))
     .map((t) => ({ number: t.number, branch: t.headRef, author: t.author, createdAt: t.createdAt, body: t.body, checks: t.checks }));
 
-  fetchRefs(prs.map((p) => p.number));
+  const notes = [];
+  let autoPrs = [];
+  let autoCost = 0;
+  if (AUTO) {
+    const labelled = new Set(repo.prs.nodes.map((n) => n.number));
+    const open = repo.open?.nodes ?? [];
+    if ((repo.open?.totalCount ?? 0) > open.length) notes.push(`auto-merge: only the newest ${open.length} of ${repo.open.totalCount} open pull requests were checked for auto-merge`);
+    const enabled = open.filter((n) => n.autoMergeRequest && !labelled.has(n.number))
+      .sort((a, b) => String(a.autoMergeRequest.enabledAt).localeCompare(String(b.autoMergeRequest.enabledAt)));
+    if (enabled.length > AUTO_MAX) notes.push(`auto-merge: ${enabled.length} pull requests have auto-merge enabled; this run reads the ${AUTO_MAX} enabled first`);
+    const numbers = enabled.slice(0, AUTO_MAX).map((n) => n.number);
+    if (numbers.length) {
+      const more = await readState(env.GH_TOKEN, autoQuery(numbers));
+      autoCost = more.rateLimit?.cost ?? 0;
+      autoPrs = numbers.map((n) => more.repository[`p${n}`]).filter(Boolean).map(normalizePr)
+        .filter((p) => p.autoMerge && !p.headRef.startsWith(TRAIN_PREFIX) && !p.labels.includes(LABEL));
+    }
+  }
+
+  fetchRefs([...prs, ...autoPrs].map((p) => p.number));
   const main = revOf('refs/remotes/origin/main');
+  for (const pr of autoPrs) {
+    const local = revOf(`refs/remotes/pr/${pr.number}`);
+    pr.touchesWorkflows = false;
+    pr.upToDate = local === pr.headOid ? gitOk(['merge-base', '--is-ancestor', main, local]) : null;
+  }
   for (const pr of prs) {
     const local = revOf(`refs/remotes/pr/${pr.number}`);
     if (local !== pr.headOid) { pr.upToDate = null; pr.touchesWorkflows = false; continue; }
     pr.upToDate = gitOk(['merge-base', '--is-ancestor', main, local]);
     pr.touchesWorkflows = nul(git(['diff', '--name-only', '-z', `${main}...${local}`])).some((f) => f.startsWith('.github/workflows/'));
   }
-  const pendingForks = prs.filter((p) => p.isFork && p.checks.state === 'pending' && p.checks.missing.length === config.requiredChecks.length);
+  const pendingForks = [...prs, ...autoPrs.filter((p) => autoMergeApproved(p, config))]
+    .filter((p) => p.isFork && p.checks.state === 'pending' && p.checks.missing.length === config.requiredChecks.length);
   if (pendingForks.length) {
     // One call, and only when a labelled fork pull request has no required check at all yet.
     const res = await api(env.GH_TOKEN, 'GET', '/repos/' + REPO + '/actions/runs?status=action_required&per_page=100');
@@ -156,13 +206,14 @@ async function plan() {
   const orphanBranches = git(['ls-remote', '--heads', 'origin', `${TRAIN_PREFIX}*`]).split('\n').filter(Boolean)
     .map((l) => l.split('\t')[1].replace('refs/heads/', '')).filter((b) => !trainBranches.has(b));
 
-  const { actions, log } = planRun({ prs, trains, orphanBranches, main, mainCommitsSince, missingLabels }, config, Date.now());
+  const { actions, log } = planRun({ prs, trains, orphanBranches, main, mainCommitsSince, missingLabels, autoPrs }, config, Date.now());
+  log.push(...notes);
   const compact = actions.map((a) => (a.train ? { ...a, train: { number: a.train.number, branch: a.train.branch } } : a));
 
-  console.log(`mode ${config.mode}; ${prs.length} labelled pull request(s), ${trains.length} train(s); GraphQL cost ${data.rateLimit?.cost}, remaining ${data.rateLimit?.remaining}; ${calls} API call(s)`);
+  console.log(`mode ${config.mode}; signal ${config.signal}; ${prs.length} labelled pull request(s)${AUTO ? `, ${autoPrs.length} with auto-merge` : ''}, ${trains.length} train(s); GraphQL cost ${data.rateLimit?.cost}${autoCost ? ` + ${autoCost}` : ''}, remaining ${data.rateLimit?.remaining}; ${calls} API call(s)`);
   for (const line of log) console.log(`  ${line}`);
   for (const a of compact) console.log(`  -> ${describe(a)}`);
-  summary([`### Merge manager (${config.mode})`, '', ...log.map((l) => `- ${l}`), '', '**Actions**', '',
+  summary([`### Merge manager (${config.mode}${config.signal === 'label' ? '' : `, signal ${config.signal}`})`, '', ...log.map((l) => `- ${l}`), '', '**Actions**', '',
     ...(compact.length ? compact.map((a) => `- ${describe(a)}`) : ['- none']),
     ...(config.mode === 'shadow' ? ['', 'Shadow mode: nothing was changed.'] : [])].join('\n'));
   output('act', String(config.mode === 'on' && compact.length > 0));
@@ -178,7 +229,10 @@ function describe(a) {
     case 'merge': return `merge #${a.number} directly (${a.reason})`;
     case 'build-train': return `build a train from ${a.candidates.map((c) => `#${c.number}`).join(', ')}`;
     case 'sync': return `merge main into #${a.number} (${a.reason})`;
-    case 'approve': return `approve the waiting fork runs of #${a.number}`;
+    case 'approve': return `approve the waiting fork runs of #${a.number} on ${String(a.head).slice(0, 7)}`;
+    case 'update-branch': return `update the branch of #${a.candidates[0].number} with main (auto-merge)${a.candidates.length > 1 ? `; if GitHub refuses, park it and try ${a.candidates.slice(1).map((c) => `#${c.number}`).join(', ')}` : ''}`;
+    case 'disable-automerge': return `turn auto-merge off on #${a.number} (${a.reason})`;
+    case 'park': return `park #${a.number} (${a.reason})${a.autoMergeId ? ' and turn auto-merge off' : ''}`;
     default: return `${a.type} #${a.number} (${a.reason})`;
   }
 }
@@ -191,10 +245,30 @@ const comment = (number, body) => gh('POST', `/issues/${number}/comments`, { bod
 const addLabel = (number, name) => gh('POST', `/issues/${number}/labels`, { labels: [name] });
 const removeLabel = (number, name) => gh('DELETE', `/issues/${number}/labels/${encodeURIComponent(name)}`);
 
-async function park(number, reason) {
+const DISABLE_AUTO_MERGE = `mutation($id: ID!) { disablePullRequestAutoMerge(input: {pullRequestId: $id}) { clientMutationId } }`;
+
+/** Turn auto-merge off with the App token (never enabled again by the manager). A refusal is logged and written to
+ * the run summary; it never stops the run. */
+async function disableAutoMerge(number, id, reason) {
+  const res = id ? await api(env.APP_TOKEN, 'POST', '/graphql', { query: DISABLE_AUTO_MERGE, variables: { id } }) : { ok: false, data: { message: 'no pull request id' } };
+  if (res.ok && !res.data?.errors) {
+    console.log(`#${number}: auto-merge turned off (${reason})`);
+    summary(`- #${number}: auto-merge turned off (${reason})`);
+    return true;
+  }
+  const why = JSON.stringify(res.data?.errors ?? res.data?.message ?? res.status).slice(0, 300);
+  console.log(`::warning title=Merge manager::#${number}: GitHub refused to turn auto-merge off: ${why}`);
+  summary(`- #${number}: GitHub refused to turn auto-merge off (${why}); disable it by hand or GitHub may merge it`);
+  return false;
+}
+
+/** Park: `needs-coordinator` and one comment. With `autoMergeId` (an auto-merge approved pull request), auto-merge is
+ * turned off first, since GitHub merges it whatever its labels, and the comment says so. */
+async function park(number, reason, autoMergeId) {
   console.log(`park #${number}: ${reason}`);
+  const off = autoMergeId ? ((await disableAutoMerge(number, autoMergeId, 'parked')) ? 'off' : 'failed') : undefined;
   await addLabel(number, NEEDS_COORDINATOR);
-  await comment(number, parkComment(reason));
+  await comment(number, parkComment(reason, off));
 }
 
 let identity = null;
@@ -287,6 +361,12 @@ async function mergePr(number, head) {
   }
   const message = res.data?.message ?? `HTTP ${res.status}`;
   if (res.status === 409) { console.log(`#${number}: head changed (${message}); next run`); return { ok: false }; }
+  if (automergeOn(config) && (await readPrNow(number))?.state === 'MERGED') {
+    // GitHub's auto-merge got there first: merged, not a failure, nothing to park.
+    console.log(`#${number}: already merged by GitHub (auto-merge)`);
+    await closeLinkedIssues(number);
+    return { ok: false, mergedElsewhere: true };
+  }
   await park(number, `GitHub refused the merge: ${message}`);
   return { ok: false };
 }
@@ -350,7 +430,7 @@ async function doBuildTrain(a) {
 async function doMergeTrain(a) {
   if (lsRemote('refs/heads/main') !== a.main) return console.log('main moved since the plan; next run');
   const { reason } = await mergeTrainMembers(a.members, {
-    readPr: readPrNow, merge: mergePr, mainAt: async (sha) => lsRemote('refs/heads/main') === sha,
+    readPr: readPrNow, merge: mergePr, mainAt: async (sha) => lsRemote('refs/heads/main') === sha, acceptMerged: automergeOn(config),
   });
   await closeTrain(a.train, reason);
 }
@@ -365,12 +445,48 @@ async function doMerge(a) {
 
 async function doApprove(a) {
   const res = await gh('GET', `/actions/runs?status=action_required&head_sha=${a.head}&per_page=20`);
-  const runs = (res.data?.workflow_runs ?? []).filter((r) => r.head_sha === a.head && r.event === 'pull_request');
+  const runs = runsToApprove(res.data?.workflow_runs, a.head);
   for (const run of runs) {
     const r = await gh('POST', `/actions/runs/${run.id}/approve`);
-    if (!r.ok) return park(a.number, `approving its waiting workflow runs failed (${r.status} ${r.data?.message ?? ''}); approve them in the Actions tab`);
+    if (!r.ok) return park(a.number, `approving its waiting workflow runs failed (${r.status} ${r.data?.message ?? ''}); approve them in the Actions tab`, a.autoMergeId);
   }
   console.log(`#${a.number}: approved ${runs.length} run(s)`);
+}
+
+const PR_UPDATE_QUERY = `query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) { pullRequest(number: $number) {
+    id state headRefOid mergeable labels(first: 100) { nodes { name } } autoMergeRequest { enabledBy { login } }
+  } }
+}`;
+
+/** An auto-merge pull request as GitHub has it now (state, head, labels, mergeability, auto-merge), read just before
+ * its branch update; null when the read fails, which updates nothing. */
+async function readPrForUpdate(number) {
+  try {
+    const res = await api(env.GH_TOKEN, 'POST', '/graphql', { query: PR_UPDATE_QUERY, variables: { owner: OWNER, name: NAME, number } });
+    const node = res.ok && !res.data?.errors ? res.data?.data?.repository?.pullRequest : null;
+    if (!node) return null;
+    return {
+      id: node.id, state: node.state, headOid: node.headRefOid, mergeable: node.mergeable, labels: (node.labels?.nodes ?? []).map((l) => l.name),
+      autoMerge: node.autoMergeRequest ? { enabledBy: node.autoMergeRequest.enabledBy?.login ?? null } : null,
+    };
+  } catch { return null; }
+}
+
+/** The one branch update of the auto-merge path: GitHub merges main into the branch (update-branch, App token, so the
+ * new head's checks run), only if the head is still the one the plan read (expected_head_sha). */
+async function doUpdateBranch(a) {
+  const { updated, log } = await updateOneBranch(a.candidates, {
+    readPr: readPrForUpdate,
+    updateBranch: async (number, head) => {
+      const res = await app('PUT', `/pulls/${number}/update-branch`, { expected_head_sha: head });
+      return { ok: res.ok, status: res.status, message: res.data?.message ?? '' };
+    },
+    park: (number, reason, id) => park(number, reason, id),
+    disable: (number, id, reason) => disableAutoMerge(number, id, reason),
+  }, config);
+  for (const line of log) console.log(line);
+  summary(`- auto-merge: ${updated ? `updated the branch of #${updated}` : 'no branch updated'}${log.length ? ` (${log.join('; ')})` : ''}`);
 }
 
 async function act() {
@@ -389,10 +505,12 @@ async function act() {
           break;
         case 'close-train':
           await closeTrain(a.train, a.reason);
-          for (const p of a.park) await park(p.number, p.reason);
+          for (const p of a.park) await park(p.number, p.reason, p.autoMergeId);
           for (const n of a.solo) await addLabel(n, SOLO);
           break;
-        case 'park': await park(a.number, a.reason); break;
+        case 'park': await park(a.number, a.reason, a.autoMergeId); break;
+        case 'disable-automerge': await disableAutoMerge(a.number, a.id, a.reason); break;
+        case 'update-branch': await doUpdateBranch(a); break;
         case 'revoke': await removeLabel(a.number, LABEL); await comment(a.number, revokeComment(a.reason)); break;
         case 'sync': await doSync(a); break;
         case 'approve': await doApprove(a); break;
