@@ -44,6 +44,8 @@ When a claim can't be confirmed against an accessible official source — the co
 - Third-party lists, blog posts and videos are acceptable for *discovering* a provider but never as the cited source for a number.
 - When a provider publishes no exact figure, the entry says so plainly rather than inventing one.
 
+`scripts/validate.mjs` also gives a warning when an HTTP(S) URL in `notes` has no registrable domain in common with the provider's `docs_url`, `models_url`, `data_policy.source`, `free_limits.source` or `field_checks` sources. This is advisory only: it is a review lead, not proof that a URL is wrong, and it does not make validation fail. Its simplified registrable-domain calculation recognizes selected two-part suffixes but does not use a public-suffix list, so unrelated customers on a shared-host domain such as `github.io` can appear to match.
+
 ## Corrections
 
 Found something wrong or stale? The [inaccuracy form](https://github.com/pacocartones/free-llm-api-hub/issues/new?template=inaccuracy.yml) is the fastest path, and PRs editing `data/providers.json` are welcome. See [CONTRIBUTING.md](../CONTRIBUTING.md).
