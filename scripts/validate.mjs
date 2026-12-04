@@ -24,15 +24,17 @@ import { hasHiddenChars } from './lib/hidden-chars.mjs';
 import { quoteErrors } from './lib/quotes.mjs';
 import { reportErrors } from './lib/quotes-report.mjs';
 import { keyHostErrors } from './lib/key-hosts.mjs';
-import { summaryErrors } from './lib/provider-summaries.mjs';
+import { registrableDomain, summaryErrors } from './lib/provider-summaries.mjs';
 import { publicHttpsUrlError } from './lib/public-fetch.mjs';
 import { fieldCheckErrors, unsourcedFlagErrors, unsourcedAllowlistErrors, TERMS_FLAG_FIELDS } from './lib/field-checks.mjs';
 import { publishedSpeedErrors } from './lib/published-speed.mjs';
+import { perModelLimitErrors } from './lib/free-limits.mjs';
 import { notFreeErrors } from './lib/not-free-data.mjs';
 import { staleClaimErrors } from './lib/stale-claims-data.mjs';
 import { redirectErrors } from './lib/redirects.mjs';
 import { selectComparePairs } from './lib/compare-pairs.mjs';
 import { publishableClientConfigs } from './lib/client-config.mjs';
+import { readFragments, uncitedEntries } from './lib/changelog-fragments.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FILE = process.argv[2] ? resolve(process.argv[2]) : join(ROOT, 'data/providers.json');
@@ -50,6 +52,7 @@ const TRISTATE = [true, false, null];
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const URL_RE = /^https?:\/\/.+/;
+const NOTE_URL_RE = /https?:\/\/[^\s<>"'`]+/gi;
 
 const errors = [];
 const seenSlugs = new Set();
@@ -60,6 +63,43 @@ function check(cond, msg) {
 }
 
 const isPublicHttpsUrl = (value) => publicHttpsUrlError(value) === null;
+
+function registrableDomainFromUrl(value) {
+  if (typeof value !== 'string') return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    return registrableDomain(url.hostname);
+  } catch {
+    return null;
+  }
+}
+
+function notesSourceHostWarnings(providers) {
+  const warnings = [];
+  for (const p of providers) {
+    if (typeof p.notes !== 'string') continue;
+    const sourceUrls = [
+      p.docs_url,
+      p.models_url,
+      p.data_policy?.source,
+      p.free_limits?.source,
+      ...Object.values(p.field_checks ?? {}).flatMap((field) => field?.sources ?? []),
+    ];
+    const sourceDomains = [...new Set(sourceUrls.map(registrableDomainFromUrl).filter(Boolean))].sort();
+    const coveredDomains = new Set(sourceDomains);
+    const noteUrls = new Set([...p.notes.matchAll(NOTE_URL_RE)].map(([url]) => url.replace(/[.,;:!?)}\]]+$/, '')));
+    for (const url of noteUrls) {
+      const domain = registrableDomainFromUrl(url);
+      if (!domain || coveredDomains.has(domain)) continue;
+      warnings.push({ provider: p.slug || p.name || '(unknown)', url, host: new URL(url).hostname, sourceDomains });
+    }
+  }
+  return warnings.sort((a, b) =>
+    (a.provider < b.provider ? -1 : a.provider > b.provider ? 1 : 0) ||
+    (a.url < b.url ? -1 : a.url > b.url ? 1 : 0)
+  );
+}
 
 function jsonPointer(path, property) {
   const escapedProperty = String(property).replace(/~/g, '~0').replace(/\//g, '~1');
@@ -225,6 +265,8 @@ for (const p of data.providers ?? []) {
     check(p.free_type !== 'trial-credit', `${id}: a one-time trial credit is not continuous free access, so it carries no free_limits`);
     check(DATE_RE.test(p.free_limits.checked || '') && p.free_limits.checked <= todayUtc, `${id}: free_limits.checked must be a date not after today in UTC`);
     check(URL_RE.test(p.free_limits.source || ''), `${id}: free_limits.source must be the provider's page (http/https)`);
+    // free_limits.per_model: numbers for one exact ID of models_free, once per ID, never empty (lib/free-limits.mjs).
+    errors.push(...perModelLimitErrors(p));
   }
 
   // data_policy: what the provider itself says about prompts (see docs/comparison-dimensions.md).
@@ -457,10 +499,23 @@ if (!FIXTURE_MODE) {
   try { publishableClientConfigs({ version: data.version, generated: data.generated, providers }); } catch (e) { errors.push(e.message); }
 }
 
+const notesWarnings = notesSourceHostWarnings(data.providers ?? []);
+if (notesWarnings.length) {
+  const providerCount = new Set(notesWarnings.map(({ provider }) => provider)).size;
+  console.log(`⚠ notes source-host warnings (${providerCount} provider${providerCount === 1 ? '' : 's'}):`);
+  for (const warning of notesWarnings) {
+    const sources = warning.sourceDomains.length ? warning.sourceDomains.join(', ') : 'none';
+    console.log(`  - ${warning.provider}: ${warning.url} (host ${warning.host} is not covered by structured source domains: ${sources})`);
+  }
+}
+
 if (errors.length) {
   console.error(`✗ validation failed (${errors.length} issue${errors.length > 1 ? 's' : ''}):`);
   for (const e of errors) console.error('  - ' + e);
   process.exit(1);
 }
 
+// RELEASING.md rule 5, as a warning only: a contributor knows the pull request number only after opening it.
+const uncitedFragments = readFragments(ROOT).flatMap((f) => uncitedEntries(f.name, f.text));
+if (uncitedFragments.length) console.warn(`⚠ changelog entries in changes/unreleased/ with no #NNN (add the pull request number before release):\n${uncitedFragments.map((e) => `  - ${e}`).join('\n')}`);
 console.log(`✓ valid — ${data.providers.length} providers (dataset v${data.version}) + ${programCount} credit programs.`);
