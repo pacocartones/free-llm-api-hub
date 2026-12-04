@@ -286,3 +286,63 @@ test('a workflow_run is exempt only when its upstream never runs on a pull reque
   const exempt = WORKFLOWS.filter(({ lines }) => triggers(lines).includes('workflow_run') && !workflowRunPrivileged(lines)).map((w) => w.name);
   assert.deepEqual(exempt.sort(), ['pages.yml', 'web-deploy-trigger.yml']);
 });
+
+/** The jobs of a workflow, { id: [lines] }, split at the two-space keys under `jobs:`; comment lines are dropped. */
+function jobsOf(lines) {
+  const at = lines.indexOf('jobs:');
+  const out = {};
+  let current = null;
+  for (const line of lines.slice(at + 1)) {
+    if (/^\S/.test(line)) break;
+    const m = line.match(/^ {2}([\w-]+):\s*$/);
+    if (m) { current = m[1]; out[current] = []; continue; }
+    if (current && !/^\s*#/.test(line)) out[current].push(line);
+  }
+  return out;
+}
+
+/** The `permissions:` block of a job, { scope: access }. */
+function jobPermissions(jobLines) {
+  const at = jobLines.indexOf('    permissions:');
+  if (at < 0) return null;
+  const out = {};
+  for (const line of jobLines.slice(at + 1)) {
+    const m = code(line).match(/^ {6}([\w-]+): (\w+)$/);
+    if (!m) break;
+    out[m[1]] = m[2];
+  }
+  return out;
+}
+
+test('tag-release.yml: no manual run, nothing at the top, write only in tag and draft, no repository code in draft', () => {
+  const lines = WORKFLOWS.find((w) => w.name === 'tag-release.yml').lines;
+  assert.deepEqual(triggers(lines), ['push'], 'no workflow_dispatch: a manual run could select an unreviewed ref');
+  assert.ok(!lines.some((l) => /^\s*workflow_dispatch:/.test(code(l))), 'no workflow_dispatch anywhere');
+  assert.equal(lines.find((l) => /^permissions:/.test(l)), 'permissions: {}');
+  const jobs = jobsOf(lines);
+  assert.deepEqual(Object.keys(jobs), ['tag', 'snapshot', 'draft']);
+  assert.deepEqual(jobPermissions(jobs.tag), { contents: 'write' });
+  assert.deepEqual(jobPermissions(jobs.snapshot), { contents: 'read' });
+  assert.deepEqual(jobPermissions(jobs.draft), { contents: 'write' });
+  for (const [id, job] of Object.entries(jobs)) {
+    const text = job.join('\n');
+    if (id !== 'tag' && id !== 'draft') assert.doesNotMatch(text, /: write\b/, `${id}: no write scope`);
+  }
+
+  const snapshot = jobs.snapshot.join('\n');
+  assert.match(snapshot, /^ {4}needs: tag$/m);
+  assert.match(snapshot, /^ {4}if: needs\.tag\.outputs\.created == 'true'$/m, 'only when this run created the tag');
+  assert.match(snapshot, /ref: \$\{\{ needs\.tag\.outputs\.commit \}\}\n {10}persist-credentials: false\n {10}fetch-depth: 0/);
+  assert.match(snapshot, /node-version: 24\b/);
+  for (const step of [/run: npm ci --ignore-scripts$/m, /run: npm run check -- --strict$/m, /run: npm test$/m,
+    /npm run release-snapshot -- "\$TAG" /, /sha256sum -c SHA256SUMS/, /actions\/upload-artifact@/]) assert.match(snapshot, step);
+
+  const draft = jobs.draft.join('\n');
+  assert.match(draft, /^ {4}needs: snapshot$/m);
+  assert.doesNotMatch(draft, /actions\/checkout@/, 'the draft job checks out nothing');
+  assert.deepEqual([...draft.matchAll(/uses: ([\w./-]+)@/g)].map((m) => m[1]), ['actions/download-artifact'], 'the only action is the artifact download');
+  assert.doesNotMatch(draft, /\bnpm\b|\bnode\b|\bnpx\b|scripts\//, 'no npm, node or repository script in the draft job');
+  assert.match(draft, /sha256sum -c SHA256SUMS/);
+  assert.match(draft, /gh release create "\$TAG" --verify-tag --draft /, 'a draft on the existing tag');
+  assert.doesNotMatch(draft, /--prerelease|draft=false|make_latest|git (?:tag|push)/, 'never publishes and never tags');
+});

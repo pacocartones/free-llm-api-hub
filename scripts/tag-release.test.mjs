@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { makeTmpDir } from './lib/tmp.mjs';
+import { shellSkip } from './lib/test-tools.mjs';
 
 const skip = process.platform === 'win32' ? 'release shell is checked on Linux' : false;
 const workflow = readFileSync(new URL('../.github/workflows/tag-release.yml', import.meta.url), 'utf8');
@@ -39,9 +40,13 @@ function fixture({ beforeVersion = '1.2.2', afterVersion = '1.2.3' } = {}) {
   git('remote', 'add', 'origin', remote);
   git('push', '-q', 'origin', 'main');
   const remoteGit = (...args) => git('--git-dir=' + remote, ...args);
+  const outputFile = join(root, 'github-output');
+  writeFileSync(outputFile, '');
+  const output = () => readFileSync(outputFile, 'utf8');
   const run = (env = {}) => {
+    // GITHUB_OUTPUT is this fixture's own file, so a run inside CI never writes into the CI step's outputs.
     const releaseEnv = { ...process.env, DATASET_VERSION: '1.2.3', GH_TOKEN: 'dummy-test-token', GITHUB_SHA: head,
-      GITHUB_REF: 'refs/heads/main', TAG_SCRIPT: fileURLToPath(new URL('./tag-release.sh', import.meta.url)) };
+      GITHUB_REF: 'refs/heads/main', TAG_SCRIPT: fileURLToPath(new URL('./tag-release.sh', import.meta.url)), GITHUB_OUTPUT: outputFile };
     delete releaseEnv.EVENT_BEFORE_SHA;
     if (beforeEnvName) releaseEnv[beforeEnvName] = base;
     const result = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], {
@@ -55,7 +60,7 @@ function fixture({ beforeVersion = '1.2.2', afterVersion = '1.2.3' } = {}) {
     git('tag', ...(annotated ? ['-a', '-m', 'Dataset v1.2.3'] : []), 'v1.2.3', target);
     git('push', '-q', 'origin', 'refs/tags/v1.2.3');
   };
-  return { git, remoteGit, run, publishTag, base, head };
+  return { git, remoteGit, run, publishTag, output, base, head };
 }
 
 function succeeds(result) { assert.equal(result.status, 0, result.stdout + result.stderr); }
@@ -179,4 +184,82 @@ test('initial pushes with an all-zero before ref can publish the trusted event c
   const f = fixture();
   succeeds(f.run({ EVENT_BEFORE_SHA: '0'.repeat(40) }));
   assert.equal(f.remoteGit('rev-parse', 'refs/tags/v1.2.3^{commit}'), f.head);
+});
+
+test('a new tag sets the step output created=true with the tag and commit; any other path sets nothing', { skip }, () => {
+  const f = fixture();
+  succeeds(f.run());
+  assert.equal(f.output(), `created=true\ntag=v1.2.3\ncommit=${f.head}\n`);
+  succeeds(f.run());
+  assert.equal(f.output(), `created=true\ntag=v1.2.3\ncommit=${f.head}\n`, 'a re-run finds the tag and adds nothing');
+  const g = fixture({ beforeVersion: '1.2.3' });
+  succeeds(g.run({ GH_TOKEN: '' }));
+  assert.equal(g.output(), '', 'no version change: no output');
+  const h = fixture(); h.publishTag();
+  succeeds(h.run());
+  assert.equal(h.output(), '', 'an existing tag at this commit is not created again');
+  assert.match(workflow, /^ {6}- name: Verify or create the dataset tag\n {8}id: tag\n/m, 'the step the outputs come from');
+  assert.match(workflow, /^ {6}created: \$\{\{ steps\.tag\.outputs\.created \}\}$/m);
+});
+
+// --- the draft job: the step that reads the release pull request, with gh as a shell function -------------------
+
+const draftJob = workflow.split(/^ {2}draft:\n/m)[1] ?? '';
+const fillStep = draftJob.split(/^ {6}- /m).find((t) => t.startsWith('name: Read the release pull request and fill the notes'));
+const fillScript = fillStep?.split('        run: |\n')[1]?.replace(/^ {10}/gm, '');
+const draftSkip = skip || shellSkip('the draft job of tag-release.yml', ['jq']);
+
+function draftFixture(body, { mergeSha } = {}) {
+  const root = makeTmpDir('tag-release-draft-');
+  const commit = 'a'.repeat(40);
+  mkdirSync(join(root, 'snapshot'));
+  writeFileSync(join(root, 'snapshot/snapshot.json'), JSON.stringify({ tag: 'v2.15.1', commit, toolingCommit: 'b'.repeat(40), nodeVersion: '24.22.3' }));
+  writeFileSync(join(root, 'snapshot/SHA256SUMS'), `${'c'.repeat(64)}  providers.canonical.json\n${'d'.repeat(64)}  schema.json\n`);
+  writeFileSync(join(root, 'pulls.json'), JSON.stringify([
+    { number: 7, merged_at: '2026-12-05T10:00:00Z', merge_commit_sha: mergeSha ?? commit, head: { ref: 'chore/release-2-15-1' } },
+    { number: 6, merged_at: null, merge_commit_sha: commit, head: { ref: 'chore/release-2-15-1' } },
+  ]));
+  writeFileSync(join(root, 'body.md'), body);
+  // gh is a function in the same shell, never a program on PATH.
+  const gh = `gh() {
+  case "$*" in
+    "api repos/o/r/pulls?state=closed&head=o:chore/release-2-15-1&per_page=100") cat "$FIX/pulls.json" ;;
+    'api repos/o/r/pulls/7 --jq .body // ""') cat "$FIX/body.md" ;;
+    *) echo "unexpected gh $*" >&2; return 1 ;;
+  esac
+}
+`;
+  const r = spawnSync('bash', ['-c', gh + fillScript], { encoding: 'utf8', timeout: 20000,
+    env: { ...process.env, FIX: root, RUNNER_TEMP: root, TAG: 'v2.15.1', COMMIT: commit, GH_REPO: 'o/r' } });
+  if (r.error) throw r.error;
+  const read = (name) => readFileSync(join(root, 'release', name), 'utf8');
+  return { r, read };
+}
+
+test('the draft job takes the title and notes between the markers and fills the four placeholders', { skip: draftSkip }, async () => {
+  assert.ok(fillScript, 'the step is in the draft job');
+  const { prBody, verifySection } = await import('./lib/release-pr.mjs');
+  const notes = `Summary.\n\nNo breaking changes.\n\n### Added\n\n- X (#1).\n\n${verifySection('2.15.1')}\n`;
+  const body = prBody({ version: '2.15.1', reason: 'a', ok: 'OK (a)', title: 'v2.15.1 — A fix', checklist: [], notes });
+  const ok = draftFixture(body.replace(/\n/g, '\r\n'));
+  assert.equal(ok.r.status, 0, ok.r.stdout + ok.r.stderr);
+  assert.equal(ok.read('title.txt'), 'v2.15.1 — A fix');
+  const filled = ok.read('notes.md');
+  assert.ok(filled.startsWith('Summary.\n\nNo breaking changes.\n'));
+  assert.match(filled, new RegExp(`Data commit: \`${'a'.repeat(40)}\`\\.\nTooling commit: \`${'b'.repeat(40)}\`; Node: \`24\\.22\\.3\`\\.\nCanonical JSON SHA-256: \`${'c'.repeat(64)}\`\\.`));
+  assert.doesNotMatch(filled, /\{\{|end of release notes|After merge/);
+  assert.match(ok.r.stdout, /Release pull request #7; title: v2\.15\.1 — A fix/);
+
+  const fails = (text, message, opts) => {
+    const { r } = draftFixture(text, opts);
+    assert.notEqual(r.status, 0, r.stdout);
+    assert.match(r.stdout + r.stderr, message);
+  };
+  fails(body, /expected one merged pull request .* found 0/, { mergeSha: 'e'.repeat(40) });
+  fails(body.replace('Release title: ', 'Title: '), /marker '\^Release title: \.\+\$' appears 0/);
+  fails(`${body}\n## Release notes (v2.15.1)\n`, /appears 2 time/);
+  fails(body.replace('{{nodeVersion}}', 'none'), /\{\{nodeVersion\}\} appears 0 time/);
+  fails(body.replace('### Verify\n', '### Verify\n\n{{commit}}\n'), /\{\{commit\}\} appears 2 time/);
+  fails(body.replace('- X (#1).', '- X (#1). {{other}}'), /unknown \{\{…\}\} placeholder/);
+  fails(body.replace('Release title: v2.15.1 — A fix', 'Release title: v2.15.2 — A fix'), /must read "v2\.15\.1 — <one line>"/);
 });

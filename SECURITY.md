@@ -9,7 +9,7 @@ If you find a security issue — for example, a way the build/validation scripts
 - Use **[GitHub's private vulnerability reporting](https://github.com/pacocartones/free-llm-api-hub/security/advisories/new)** (Security → Report a vulnerability), **or**
 - Email **admin@freellmapihub.com** (alternative to the private report above; please don't put exploit details in a public issue).
 
-Please **don't** open a public issue for a genuine vulnerability until it's been addressed. We aim to acknowledge reports within 48 hours (best effort).
+Please **don't** open a public issue for a genuine vulnerability until it's been addressed. You should get a first answer within 3 working days (best effort).
 
 ## Scope
 
@@ -45,7 +45,7 @@ Two workflows write to `main`, both with a one-hour token of the regeneration Gi
 | `issue-assign.yml` | issue comment | job-scoped `issues: write` — handles `/take` and `/release` without checking out repository code |
 | `regenerate.yml` | relevant push to `main` (`data/**`, `scripts/**`, `CONTRIBUTING.md`, `docs/methodology.md`, the workflow), daily schedule, manual | workflow default none; job-scoped `contents: read` (the gate, build and publish jobs) and `issues: write` (the failure report); the publish job, in the `regenerate` environment, mints the App token (`contents: write`, `pull-requests: write`) that commits the derived files to `main` |
 | `merge-train.yml` | manual (dispatched on `main`), schedule every 30 minutes | workflow default none; the plan job reads only (`contents`, `pull-requests`, `issues`, `checks`, `statuses`, `actions`); the act job has `pull-requests: write`, `issues: write`, `actions: write` and, in the `regenerate` environment, mints the App token (`contents: write`, `pull-requests: write`) that pushes train branches and merges |
-| `merge-train-kick.yml` | `pull_request_target` (labeled, synchronize, ready for review), `workflow_run` of Verify, Commit policy, Lighthouse and CodeQL | workflow default none; job-scoped `actions: write` to dispatch `merge-train.yml` on `main`, or `issues: write`, `pull-requests: write` to remove the `merge-train` label from a fork pull request with new commits; checks out nothing |
+| `merge-train-kick.yml` | `pull_request_target` (auto-merge enabled or disabled; labeled `blocked` or `needs-coordinator` while auto-merge is enabled), `workflow_run` of Verify, Commit policy, Lighthouse and CodeQL | workflow default none; job-scoped `actions: write` to dispatch `merge-train.yml` on `main`; checks out nothing |
 | `source-watch.yml` | weekly schedule, manual on `main` | job-scoped `contents: read`, `issues: write` — reports quote drift in one issue; never edits data |
 | `monthly-checks.yml` | monthly schedule, manual on `main` | job-scoped `contents: read`, `issues: write` — reports link, URL and quote checks in one issue; never edits data |
 | `monthly-issues.yml` | monthly schedule, manual on `main` | job-scoped `contents: read`, `issues: write` — opens the two monthly contributor issues; never edits data |
