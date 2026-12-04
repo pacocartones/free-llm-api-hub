@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
-import { collectFragments, fragmentErrors, issueOnlyEntries, mergedPullRequests, readFragments, uncitedEntries, FRAGMENT_DIR } from './lib/changelog-fragments.mjs';
+import { collectFragments, fragmentErrors, issueOnlyEntries, mergedPullRequests, pullRequestChangedFiles, pullRequestHints, pullRequestNumber, readFragments, uncitedEntries, warningAnnotation, FRAGMENT_DIR } from './lib/changelog-fragments.mjs';
 import { prepareRelease, collectOnly, semverGreater } from './release-prepare.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -168,4 +168,81 @@ test('mergedPullRequests is null with no git repository or a shallow clone', () 
   const shallow = join(makeTmpDir('changelog-shallow-'), 'clone');
   execFileSync('git', ['clone', '-q', '--depth', '1', `file://${cwd}`, shallow]);
   assert.equal(mergedPullRequests(shallow), null);
+});
+
+test('pullRequestNumber: only a pull_request or pull_request_target run on refs/pull/<N>/merge', () => {
+  assert.equal(pullRequestNumber({ GITHUB_EVENT_NAME: 'pull_request', GITHUB_REF: 'refs/pull/1234/merge' }), 1234);
+  assert.equal(pullRequestNumber({ GITHUB_EVENT_NAME: 'pull_request_target', GITHUB_REF: 'refs/pull/7/merge' }), 7);
+  assert.equal(pullRequestNumber({ GITHUB_EVENT_NAME: 'push', GITHUB_REF: 'refs/pull/1234/merge' }), null, 'push');
+  assert.equal(pullRequestNumber({ GITHUB_EVENT_NAME: 'pull_request', GITHUB_REF: 'refs/heads/main' }), null, 'a branch ref');
+  for (const ref of ['refs/pull/abc/merge', 'refs/pull/12/head', 'refs/pull//merge', 'refs/pull/0/merge', 'refs/pull/12/merge\n', ' refs/pull/12/merge']) {
+    assert.equal(pullRequestNumber({ GITHUB_EVENT_NAME: 'pull_request', GITHUB_REF: ref }), null, `malformed ${JSON.stringify(ref)}`);
+  }
+  assert.equal(pullRequestNumber({}), null, 'unset');
+  assert.equal(pullRequestNumber({ GITHUB_EVENT_NAME: 'pull_request' }), null, 'no ref');
+});
+
+const isGen = (p) => p === 'data/probe-report.json' || p.startsWith('site/');
+
+test('pullRequestHints: an entry with no number in a fragment of this pull request gets the exact line and file', () => {
+  const fragments = [frag('mine.md', '### Added\n\n- Something new.\n- Wrapped\n  over lines\n- Cited already (#3).\n'), frag('other.md', '### Added\n\n- Not mine.\n')];
+  const hints = pullRequestHints({ pr: 42, changed: ['changes/unreleased/mine.md', 'scripts/x.mjs'], fragments, isGenerated: isGen });
+  assert.deepEqual([...hints.handled], ['mine.md']);
+  assert.deepEqual(hints.lines, [
+    '⚠ changelog entries of this pull request with no #NNN; write them exactly like this:',
+    '  changes/unreleased/mine.md:', '    - Something new (#42).',
+    '  changes/unreleased/mine.md:', '    - Wrapped over lines (#42)',
+  ]);
+  assert.deepEqual(hints.annotations, ['In changes/unreleased/mine.md, write the entry as: - Something new (#42).', 'In changes/unreleased/mine.md, write the entry as: - Wrapped over lines (#42)']);
+});
+
+test('pullRequestHints: an entry in another fragment is left to the generic warning', () => {
+  const fragments = [frag('other.md', '### Added\n\n- Not mine.\n')];
+  const hints = pullRequestHints({ pr: 42, changed: ['README.md'], fragments, isGenerated: isGen });
+  assert.deepEqual(hints, { handled: new Set(), lines: [], annotations: [] });
+});
+
+test('pullRequestHints: a data change with no fragment gets a ready fragment; with a fragment, nothing', () => {
+  const hints = pullRequestHints({ pr: 9, changed: ['data/providers.json', 'site/index.html'], fragments: [frag('other.md', '### Added\n\n- X (#1).\n')], isGenerated: isGen });
+  assert.deepEqual(hints.lines, [
+    '⚠ this pull request changes data/ and adds no changelog fragment; add changes/unreleased/pr-9.md with:',
+    '    ### Changed and fixed', '', '    - <one line on what changed for users> (#9).', '  A change users would not notice needs no fragment.',
+  ]);
+  assert.deepEqual(hints.annotations, [
+    'This pull request changes data/ and adds no changelog fragment: add changes/unreleased/pr-9.md with a "### Changed and fixed" heading, a blank line and "- <one line on what changed for users> (#9)."',
+    'A change users would not notice needs no fragment.',
+  ]);
+  const withFragment = pullRequestHints({ pr: 9, changed: ['data/providers.json', 'changes/unreleased/mine.md'], fragments: [frag('mine.md', '### Added\n\n- X (#9).\n')], isGenerated: isGen });
+  assert.deepEqual([withFragment.lines, withFragment.annotations], [[], []]);
+});
+
+test('pullRequestHints: a change only to generated or non-data files, or no pull request, says nothing', () => {
+  const fragments = [frag('mine.md', '### Added\n\n- No number.\n')];
+  for (const changed of [['data/probe-report.json', 'site/p/x.html'], ['scripts/validate.mjs', 'docs/data/x.md', 'site/data/providers.json']]) {
+    const hints = pullRequestHints({ pr: 5, changed, fragments, isGenerated: isGen });
+    assert.deepEqual([hints.lines, hints.annotations], [[], []], changed.join());
+  }
+  for (const [pr, changed] of [[null, ['data/providers.json', 'changes/unreleased/mine.md']], [5, null]]) {
+    assert.deepEqual(pullRequestHints({ pr, changed, fragments, isGenerated: isGen }), { handled: new Set(), lines: [], annotations: [] });
+  }
+});
+
+test('warningAnnotation escapes %, CR and LF and nothing else, so a message stays one workflow command', () => {
+  assert.equal(warningAnnotation('100% done'), '::warning title=Changelog fragment::100%25 done');
+  assert.equal(warningAnnotation('a\r\n::error::b, c: d'), '::warning title=Changelog fragment::a%0D%0A::error::b, c: d');
+});
+
+test('pullRequestChangedFiles: the merge commit\'s files against its first parent; null for one parent or no git', () => {
+  const { cwd, git } = gitFixture();
+  assert.deepEqual(pullRequestChangedFiles(cwd), [], 'HEAD merges empty commits: two parents, no files');
+  git('switch', '-q', '-c', 'feature');
+  mkdirSync(join(cwd, 'data'), { recursive: true });
+  writeFileSync(join(cwd, 'data/café.json'), '{}\n');
+  git('add', '.');
+  git('commit', '-q', '-m', 'data');
+  assert.equal(pullRequestChangedFiles(cwd), null, 'one parent');
+  git('switch', '-q', 'main');
+  git('merge', '-q', '--no-ff', 'feature', '-m', 'Merge feature');
+  assert.deepEqual(pullRequestChangedFiles(cwd), ['data/café.json']);
+  assert.equal(pullRequestChangedFiles(makeTmpDir('changelog-no-git-')), null);
 });

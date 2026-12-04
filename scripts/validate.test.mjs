@@ -2,7 +2,7 @@
 import { test } from './lib/test-part.mjs';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
@@ -601,6 +601,7 @@ for (const [rule, mutate, pointer] of SCHEMA_GATED_CASES) {
 function repositoryCopy() {
   const root = makeTmpDir('flah-validate-repo-');
   cpSync(VALIDATE, join(root, 'scripts/validate.mjs'));
+  cpSync(join(ROOT, 'scripts/generated-targets.mjs'), join(root, 'scripts/generated-targets.mjs'));
   cpSync(join(ROOT, 'scripts/lib'), join(root, 'scripts/lib'), { recursive: true, filter: (src) => !src.endsWith('.test.mjs') });
   cpSync(join(ROOT, 'data'), join(root, 'data'), { recursive: true });
   for (const file of readdirSync(join(ROOT, 'docs')).filter((f) => f.endsWith('.md'))) cpSync(join(ROOT, 'docs', file), join(root, 'docs', file));
@@ -610,7 +611,8 @@ function repositoryCopy() {
   return root;
 }
 
-function runRepositoryCopy(edit = () => {}) {
+// The CI of a pull request sets GITHUB_EVENT_NAME and GITHUB_REF; a case sees them only when it passes them in `env`.
+function runRepositoryCopy(edit = () => {}, env = {}) {
   const root = repositoryCopy();
   const editJson = (file, mutate) => {
     const path = join(root, 'data', file);
@@ -619,7 +621,8 @@ function runRepositoryCopy(edit = () => {}) {
     writeFileSync(path, JSON.stringify(value));
   };
   edit({ root, editJson, writeData: (file, text) => writeFileSync(join(root, 'data', file), text) });
-  const result = spawnSync(process.execPath, [join(root, 'scripts/validate.mjs')], { cwd: root, encoding: 'utf8' });
+  const { GITHUB_EVENT_NAME, GITHUB_REF, ...base } = process.env;
+  const result = spawnSync(process.execPath, [join(root, 'scripts/validate.mjs')], { cwd: root, encoding: 'utf8', env: { ...base, ...env } });
   return { ...result, output: `${result.stdout}${result.stderr}` };
 }
 
@@ -638,6 +641,56 @@ test('validate repository: a changelog fragment entry with no #NNN is a warning,
   const lines = outputLines(result.stderr);
   assert.deepEqual(lines, ['⚠ changelog entries in changes/unreleased/ with no #NNN (add the pull request number before release):', '- no-number.md: Something new without a number.…']);
   assert.match(result.stdout, /^✓ valid — /m);
+});
+
+// In a pull request's CI, actions/checkout makes a merge commit (HEAD^1 is the base branch): the warning names the exact
+// entry with the pull request's number, also as a GitHub annotation, and validation still passes.
+function pullRequestCopy(change) {
+  return ({ root }) => {
+    const git = (...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', ...args], { cwd: root, encoding: 'utf8', env: { ...process.env,
+      GIT_AUTHOR_NAME: 'Fixture', GIT_AUTHOR_EMAIL: 'fixture@example.com', GIT_COMMITTER_NAME: 'Fixture', GIT_COMMITTER_EMAIL: 'fixture@example.com' } });
+    mkdirSync(join(root, 'changes/unreleased'), { recursive: true });
+    writeFileSync(join(root, 'changes/unreleased/older.md'), '### Added\n\n- An older entry without a number.\n');
+    git('init', '-q', '-b', 'main');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'base');
+    git('switch', '-q', '-c', 'contribution');
+    change(root);
+    git('add', '-A');
+    git('commit', '-q', '--allow-empty', '-m', 'contribution');
+    git('switch', '-q', 'main');
+    git('merge', '-q', '--no-ff', 'contribution', '-m', 'Merge contribution into main');
+  };
+}
+const PR_ENV = { GITHUB_EVENT_NAME: 'pull_request', GITHUB_REF: 'refs/pull/4321/merge' };
+
+test('validate repository: in a pull request, an entry with no #NNN is told with its number, as a warning annotation', () => {
+  const result = runRepositoryCopy(pullRequestCopy((root) => {
+    writeFileSync(join(root, 'changes/unreleased/mine.md'), '### Changed and fixed\n\n- Fixed 100% of the thing.\n');
+  }), PR_ENV);
+  assert.equal(result.status, 0, result.output);
+  assert.deepEqual(outputLines(result.stdout).filter((l) => l.startsWith('::')), ['::warning title=Changelog fragment::In changes/unreleased/mine.md, write the entry as: - Fixed 100%25 of the thing (#4321).']);
+  assert.deepEqual(outputLines(result.stderr), [
+    '⚠ changelog entries of this pull request with no #NNN; write them exactly like this:', 'changes/unreleased/mine.md:', '- Fixed 100% of the thing (#4321).',
+    '⚠ changelog entries in changes/unreleased/ with no #NNN (add the pull request number before release):', '- older.md: An older entry without a number.…',
+  ]);
+  assert.doesNotMatch(result.output, /::error/);
+  assert.match(result.stdout, /^✓ valid — /m);
+});
+
+test('validate repository: in a pull request, a data change with no fragment is told the fragment to add', () => {
+  const result = runRepositoryCopy(pullRequestCopy((root) => {
+    writeFileSync(join(root, 'data/programs.json'), readFileSync(join(root, 'data/programs.json'), 'utf8') + '\n');
+  }), PR_ENV);
+  assert.equal(result.status, 0, result.output);
+  assert.deepEqual(outputLines(result.stdout).filter((l) => l.startsWith('::')), [
+    '::warning title=Changelog fragment::This pull request changes data/ and adds no changelog fragment: add changes/unreleased/pr-4321.md with a "### Changed and fixed" heading, a blank line and "- <one line on what changed for users> (#4321)."',
+    '::warning title=Changelog fragment::A change users would not notice needs no fragment.',
+  ]);
+  // Outside a pull request (a push to main) the same repository prints only the generic warning.
+  const push = runRepositoryCopy(pullRequestCopy(() => {}), { GITHUB_EVENT_NAME: 'push', GITHUB_REF: 'refs/heads/main' });
+  assert.equal(push.status, 0, push.output);
+  assert.doesNotMatch(push.output, /::warning|#4321/);
 });
 
 // rule | protects | edit of the copy | exact issues, in order.
