@@ -144,14 +144,15 @@ It reuses `REGEN_APP_CLIENT_ID`, `REGEN_APP_SLUG` and the `regenerate` environme
 
 GitHub's merge queue is not available here: it exists only for repositories owned by an organization (public), or private ones of an organization on GitHub Enterprise Cloud, and this repository belongs to a personal account. Native auto-merge is: GitHub merges a pull request by itself once its required checks (and reviews) pass. With `MERGE_TRAIN_SIGNAL=both` or `automerge`, the manager accepts "Enable auto-merge" as the maintainer's approval, next to the `merge-train` label, and keeps **one** approved pull request at a time up to date with `main` so that GitHub can merge it. Nothing of the label path is removed: trains, `merge-train-solo`, the `revoke` job and the closing of linked issues work as before.
 
-**Approved.** A pull request is *auto-merge approved* when auto-merge is enabled on it and the account that enabled it (`autoMergeRequest.enabledBy`) is in `MERGE_TRAIN_LABELERS`. Auto-merge enabled by anyone else is only mentioned in the run summary: no comment, no label, no disabling, no update.
+**Approved.** A pull request is *auto-merge approved* when auto-merge is enabled on it and the account that enabled it (`autoMergeRequest.enabledBy`) is in `MERGE_TRAIN_LABELERS`. Auto-merge enabled by anyone else is only mentioned in the run summary: no comment, no label, no disabling, no update, except on a pull request labelled `blocked` or `needs-coordinator`, where auto-merge is turned off whoever enabled it.
 
 **One at a time.** Each run:
 
 | Situation (checked in this order) | Decision |
 |---|---|
 | It also has `merge-train` | the label path only (the summary says so) |
-| Labelled `blocked` or `needs-coordinator` | turn auto-merge off, nothing else |
+| Labelled `blocked` or `needs-coordinator` | turn auto-merge off, whoever enabled it, nothing else |
+| Auto-merge enabled by an account outside `MERGE_TRAIN_LABELERS` | only the run summary mentions it |
 | A member of the train in flight, or a draft; mergeability or whether the head contains `main` not known yet | leave it |
 | Conflicts with `main` | park, and turn auto-merge off |
 | Up to date with `main` (its head contains `main`'s tip), a required check failed | park, and turn auto-merge off |
