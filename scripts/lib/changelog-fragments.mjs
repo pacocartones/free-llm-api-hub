@@ -119,6 +119,76 @@ export function issueOnlyEntries(name, text, prs) {
   });
 }
 
+/**
+ * The number of the pull request a CI run is for: GITHUB_EVENT_NAME is pull_request or pull_request_target and
+ * GITHUB_REF is refs/pull/<N>/merge. Null for a local run, a push and any other shape.
+ */
+export function pullRequestNumber(env = process.env) {
+  if (env.GITHUB_EVENT_NAME !== 'pull_request' && env.GITHUB_EVENT_NAME !== 'pull_request_target') return null;
+  const m = /^refs\/pull\/([1-9]\d{0,9})\/merge$/.exec(env.GITHUB_REF ?? '');
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * The files a pull request changes, from the merge commit actions/checkout makes for it (HEAD^1 is the base branch):
+ * `git diff --name-only HEAD^1 HEAD`. Null when HEAD does not have exactly two parents or git fails.
+ */
+export function pullRequestChangedFiles(root) {
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1024 * 1024 * 64 });
+  try {
+    if (git('rev-list', '--parents', '-n', '1', 'HEAD').trim().split(/\s+/).length !== 3) return null;
+    // -z: a path with a non-ASCII character is written as it is, not quoted.
+    return git('diff', '--name-only', '-z', 'HEAD^1', 'HEAD').split('\0').filter(Boolean);
+  } catch { return null; }
+}
+
+/** An entry with its pull request number: "(#N)" before a final period, or at the end. Whitespace collapsed to one line. */
+export function citedEntry(entry, pr) {
+  const line = entry.replace(/^- /, '').trim().replace(/\s+/g, ' ');
+  return line.endsWith('.') ? `- ${line.slice(0, -1)} (#${pr}).` : `- ${line} (#${pr})`;
+}
+
+/**
+ * What the changelog warning says in a pull request. `pr` from pullRequestNumber, `changed` from
+ * pullRequestChangedFiles, `fragments` from readFragments, `isGenerated(path)` true for a file the build writes.
+ * Returns { handled, lines, annotations }: the fragments this pull request adds or changes (their entries with no
+ * number are told here, so the generic warning leaves them out), the console lines, and one line per annotation.
+ * With no pull request number or no list of changed files it says nothing.
+ */
+export function pullRequestHints({ pr, changed, fragments, isGenerated }) {
+  const out = { handled: new Set(), lines: [], annotations: [] };
+  if (!pr || !changed) return out;
+  const touched = new Set(changed.filter((p) => p.startsWith(`${FRAGMENT_DIR}/`)).map((p) => p.slice(FRAGMENT_DIR.length + 1)));
+  const own = fragments.filter((f) => touched.has(f.name));
+  for (const f of own) out.handled.add(f.name);
+
+  const fixes = own.flatMap((f) => normalise(f.text).split(/\n(?=- )/).filter((b) => b.startsWith('- ')).filter((b) => !/#\d+/.test(b))
+    .map((b) => ({ file: `${FRAGMENT_DIR}/${f.name}`, entry: citedEntry(b, pr) })));
+  if (fixes.length) {
+    out.lines.push(`⚠ changelog entries of this pull request with no #NNN; write them exactly like this:`);
+    for (const { file, entry } of fixes) {
+      out.lines.push(`  ${file}:`, `    ${entry}`);
+      out.annotations.push(`In ${file}, write the entry as: ${entry}`);
+    }
+  }
+
+  const dataChanged = changed.some((p) => p.startsWith('data/') && !isGenerated(p));
+  if (dataChanged && !own.length) {
+    const file = `${FRAGMENT_DIR}/pr-${pr}.md`;
+    const entry = `- <one line on what changed for users> (#${pr}).`;
+    out.lines.push(`⚠ this pull request changes data/ and adds no changelog fragment; add ${file} with:`,
+      '    ### Changed and fixed', '', `    ${entry}`, '  A change users would not notice needs no fragment.');
+    out.annotations.push(`This pull request changes data/ and adds no changelog fragment: add ${file} with a "### Changed and fixed" heading, a blank line and "${entry}"`,
+      'A change users would not notice needs no fragment.');
+  }
+  return out;
+}
+
+/** A GitHub warning annotation; the message is escaped (%, CR, LF) so it stays one workflow command. */
+export function warningAnnotation(message) {
+  return `::warning title=Changelog fragment::${String(message).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`;
+}
+
 /** The fragments on disk, sorted by name: [{ name, text }]. */
 export function readFragments(root) {
   const dir = join(root, FRAGMENT_DIR);
