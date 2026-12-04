@@ -15,13 +15,14 @@ import {
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ORDER, serialize } from './_serialize.mjs';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const FILE = process.env.ADD_PROVIDER_DATA_FILE || join(ROOT, 'data/providers.json');
 export const DRAFT_DIR = process.env.ADD_PROVIDER_DRAFT_DIR || join(ROOT, '.freebuff/provider-drafts');
+export const FRAGMENT_DIR = process.env.ADD_PROVIDER_FRAGMENT_DIR || join(ROOT, 'changes/unreleased');
 const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const LOCK_STALE_MS = 5 * 60 * 1000;
@@ -67,6 +68,23 @@ export function createProvider(slug, name) {
   return Object.fromEntries(ORDER.filter((key) => key in values).map((key) => [key, values[key]]));
 }
 
+/** The changelog fragment the added run writes; the person replaces the placeholder (CONTRIBUTING.md). */
+export function fragmentText(name) {
+  return `### Added\n\n- ${name}: TODO: replace with one line on what is free.\n`;
+}
+
+function writeFragment(fragmentDir, slug, name) {
+  const path = join(fragmentDir, `add-${slug}.md`);
+  mkdirSync(fragmentDir, { recursive: true });
+  try {
+    writeFileSync(path, fragmentText(name), { encoding: 'utf8', flag: 'wx' });
+  } catch (error) {
+    if (error.code === 'EEXIST') return { path, existed: true };
+    throw error;
+  }
+  return { path, existed: false };
+}
+
 function draftFile(draftDir, slug) {
   return join(draftDir, `${slug}.json`);
 }
@@ -94,10 +112,10 @@ function todayUtc() {
   return today;
 }
 
-export function addProvider(dataFile, draftDir, slug, name) {
+export function addProvider(dataFile, draftDir, slug, name, fragmentDir = FRAGMENT_DIR) {
   const release = acquireDatasetLock(dataFile);
   try {
-    return addProviderLocked(dataFile, draftDir, slug, name);
+    return addProviderLocked(dataFile, draftDir, slug, name, fragmentDir);
   } finally {
     release();
   }
@@ -151,7 +169,7 @@ function acquireDatasetLock(dataFile) {
   throw new Error('another add-provider process holds the dataset lock');
 }
 
-function addProviderLocked(dataFile, draftDir, slug, name) {
+function addProviderLocked(dataFile, draftDir, slug, name, fragmentDir) {
   const raw = readFileSync(dataFile, 'utf8');
   const data = JSON.parse(raw);
   if (data.providers.some((provider) => provider.slug === slug)) {
@@ -222,7 +240,23 @@ function addProviderLocked(dataFile, draftDir, slug, name) {
   }
   renameSync(temporary, dataFile);
   unlinkSync(draft);
-  return { status: 'added', draft, required: [], optionalUnknown: [] };
+  const fragment = writeFragment(fragmentDir, slug, name);
+  return { status: 'added', draft, fragment, required: [], optionalUnknown: [] };
+}
+
+function displayPath(path) {
+  const rel = relative(ROOT, path);
+  return rel && !rel.startsWith('..') && !isAbsolute(rel) ? rel.split('\\').join('/') : path;
+}
+
+export function nextSteps(slug, fragment) {
+  return [
+    'next steps:',
+    `  1. In ${fragment}, replace the placeholder with one line on what is free; once the pull request is open, end the entry with (#<number>).`,
+    `  2. If the entry has a data_policy quote or passages in «...», run npm run quotes:add -- ${slug} (docs/tutorial-first-provider.md).`,
+    '  3. Run npm run validate and npm test.',
+    `  4. Commit only data/providers.json, data/quotes.json if it changed, and ${fragment}; nothing generated (CONTRIBUTING.md).`,
+  ];
 }
 
 function usage() {
@@ -256,6 +290,11 @@ export function main(args = process.argv.slice(2)) {
   }
   if (result.status === 'added') {
     console.log(`added ${slug} (${name}) to data/providers.json`);
+    const fragment = displayPath(result.fragment.path);
+    console.log(result.fragment.existed
+      ? `changelog fragment already exists, left unchanged: ${fragment}`
+      : `changelog fragment written: ${fragment}`);
+    for (const line of nextSteps(slug, fragment)) console.log(line);
     return 0;
   }
 

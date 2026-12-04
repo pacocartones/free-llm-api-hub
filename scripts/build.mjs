@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Regenerates derived artifacts from canonical datasets, companion metadata and authored inputs.
 // See docs/architecture.md for source inputs, generated regions and separate OG generation.
-//   - README provider tables (between AUTOGEN markers)
-//   - site/badge-freshness.json (served by the site, for the shields.io endpoint badge; built on deploy, not committed)
-//   - site/providers.json so the interactive site ships the data
-//   - site/providers.csv, the documented scalar projection for spreadsheets
+//   - the repository docs, with one call (lib/repo-docs-outputs.mjs; `npm run repo-docs` writes the same files): the README
+//     regions between AUTOGEN markers, docs/schema.md, docs/api.md, CITATION.cff, collections/*.md and others
+//   - the dataset files, with one call (lib/dataset-outputs.mjs; `npm run dataset` writes the same files to dist/dataset/):
+//     site/providers.json, site/providers.csv, site/scores.json, the badges (badge-freshness.json is built on deploy, not
+//     committed), the change feeds and every file of site/api/v1/
+//   - every page of the site
 // Zero dependencies. Run with: node scripts/build.mjs   (or `npm run build`)
 
-import { shortenProse } from './lib/short-text.mjs';
 import { measurementId, analyticsCspSources, consentScript, withAnalytics, CLOUDFLARE_WEB_ANALYTICS_CSP as CF_WA_CSP } from './lib/analytics.mjs';
 import { contentSecurityPolicy, cspMeta, REDIRECT_CSP } from './lib/csp.mjs';
 import { providerLinkTargets, tagProviderLinks } from './lib/provider-links.mjs';
@@ -18,26 +19,24 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { recScore, intentRank, recommendedCmp, FREE_TYPE_RANK, freeTypeRank, FLAG_PAIRS, SLA_DAYS, DUE_SOON_DAYS, ageInDays, freshnessColor, freshnessBadge, freshnessStatus } from './lib/rules.mjs';
 import * as rows from './lib/rows.mjs';
-import { escapeAttr, escapeText } from './lib/html.mjs';
+import { escapeAttr, escapeHtml, escapeText } from './lib/html.mjs';
 import { updatesRss } from './lib/updates-feed.mjs';
 import * as sortLib from './lib/sort.mjs';
-import { esc, stripTags } from './lib/escape.mjs';
-import { mineHistoryAndSnapshots, HISTORY_FIELDS } from './lib/history.mjs';
-import { flattenFieldChanges, groupChangesByWeek, changesRss, changesAtom, ATOM_PATH, latestWeek, latestWeekSentence, summaryValue, BEFORE_AFTER_FIELDS, weekTitle, formatValue, beforeAfter } from './lib/changes.mjs';
-import { monthlyReport, reportMonths, pct, monthSummary, monthBrief } from './lib/state.mjs';
+import { stripTags } from './lib/escape.mjs';
+import { groupChangesByWeek, ATOM_PATH, latestWeek, latestWeekSentence, summaryValue, BEFORE_AFTER_FIELDS, weekTitle, formatValue, beforeAfter, CHANGES_WINDOW_WEEKS } from './lib/changes.mjs';
+import { pct, monthSummary, monthBrief } from './lib/state.mjs';
 import { monthEndDate, monthName, monthLabel, shortMonthLabel, humanDate, humanDates, timeHtml } from './lib/dates.mjs';
+import { UPDATES_GIT_LOG } from './lib/updates-feed.mjs';
 import { NOT_STATED, NOT_STATED_HTML } from './lib/not-stated.mjs';
-import { monthlyChangesReport, renderReport, renderGenerated, reportFeedItem } from './lib/monthly-report.mjs';
-import { monthChanges } from './monthly-issues.mjs';
-import { resolveBestEntries, topEntries, PODIUM_SIZE } from './lib/best.mjs';
+import { renderReport, renderGenerated } from './lib/monthly-report.mjs';
+import { resolveBestEntries, PODIUM_SIZE } from './lib/best.mjs';
 import { agreementsTableHtml, sponsoredBlockHtml, disclosureHtml, inForce, NOT_IN_DATA_SENTENCE, MACHINE_SENTENCE } from './lib/agreements.mjs';
 import { coverage, coverageMainHtml } from './lib/coverage.mjs';
 import { freshnessHistogram, CLUSTER_LIMIT } from './lib/freshness-histogram.mjs';
 import { quality, qualityMainHtml } from './lib/quality.mjs';
 import { fieldCheck, REASON_LABEL } from './lib/field-checks.mjs';
 import { publishedSpeed, speedFigure } from './lib/published-speed.mjs';
-import { apiV1ProviderSchema, projectApiV1Changes, toApiV1Provider } from './lib/api-v1.mjs';
-import { statusPayload } from './lib/status.mjs';
+import { projectApiV1Changes } from './lib/api-v1.mjs';
 import { freeGpuMainHtml } from './lib/free-gpu.mjs';
 import { labelTables } from './lib/tables.mjs';
 import { markNewTabLinks } from './lib/links.mjs';
@@ -46,34 +45,29 @@ import { dataPolicyRows, dataPolicyMainHtml, trainState } from './lib/data-polic
 import { contributorsMainHtml } from './lib/contributors-page.mjs';
 import { latestRelease } from './lib/contributors.mjs';
 import { quotesReportHtml } from './lib/quotes-report.mjs';
-import { SCORE_WEIGHTS, EDITORIAL_WEIGHT, EDITORIAL_DEFAULT, MATH_INPUTS, MIN_CONFIRMED, TOP_SIZE, EDITORIAL_NOTE_THRESHOLD, STABILITY_MIN_DAYS, STABILITY_MIN_SAMPLES, rankProviders, editorialRating, inputFractions, stabilityFromProbe } from './lib/score.mjs';
+import { SCORE_WEIGHTS, EDITORIAL_WEIGHT, EDITORIAL_DEFAULT, MATH_INPUTS, MIN_CONFIRMED, TOP_SIZE, EDITORIAL_NOTE_THRESHOLD, STABILITY_MIN_DAYS, STABILITY_MIN_SAMPLES, editorialRating, inputFractions, stabilityFromProbe } from './lib/score.mjs';
 import { scoreBlockHtml } from './lib/score-bar.mjs';
-import { publishableClientConfigs } from './lib/client-config.mjs';
-import { opencodeFiles } from './lib/opencode-config.mjs';
-import { COLLECTIONS as SHARED_COLLECTIONS } from './lib/collections.mjs';
+import { COLLECTIONS, quickstartExample } from './lib/collection-copy.mjs';
 import * as compareLib from './lib/compare.mjs';
 import { redirectErrors, redirectEntries, redirectFile } from './lib/redirects.mjs';
 import * as findLib from './lib/find.mjs';
 import { FIND_PATH, FIND_TITLE, FIND_DESC, findMainHtml, findJsonLd } from './lib/find-page.mjs';
-import { requirementsHtml, limitsHtml, glanceHtml, modelsHtml, dataPolicyHtml, speedHtml } from './lib/provider-sections.mjs';
+import { requirementsHtml, limitsHtml, glanceHtml, modelsHtml, dataPolicyHtml, speedHtml, keysButtonHtml } from './lib/provider-sections.mjs';
 import { aboutHtml } from './lib/provider-summaries.mjs';
 import { fontHead, fingerprintSite } from './lib/assets.mjs';
 import { auraHtml, auraSpec } from './lib/aura.mjs';
-import { TAGLINE, taglineParts } from './lib/brand.mjs';
+import { taglineParts } from './lib/brand.mjs';
 import { logoSymbol } from './icons.mjs';
 import { stampHtml, stampSource } from './lib/stamp.mjs';
 import { securityTxt } from './lib/security-txt.mjs';
 import { markdownToHtml } from './lib/markdown.mjs';
 import { bestFactsHtml } from './lib/best-facts.mjs';
-import { providerFigures, expandFigures, injectInlineFigures, figureErrors } from './lib/figures.mjs';
+import { expandFigures } from './lib/figures.mjs';
 import { firstUseHtml } from './lib/home-first-use.mjs';
 import { homeFaq, homeFaqHtml, homeFaqJsonLd } from './lib/home-faq.mjs';
 import { ticketBadgeSvg } from './lib/badge-svg.mjs';
 import { providerMarkdown, llmsProviderLine } from './lib/provider-markdown.mjs';
 import { curlChatQuickstart, pythonChatQuickstart, pythonEmbeddingsQuickstart, pythonStringLiteral } from './lib/quickstart.mjs';
-import { providersCsv } from './lib/provider-csv.mjs';
-import { writeSchemaDocs } from './schema-docs.mjs';
-import { datasetAsOf } from './lib/release-stamp.mjs';
 import { parseCitation, homeJsonLd, datasetJsonLdScript } from './lib/dataset-jsonld.mjs';
 import { websiteRef, datasetRef, authorshipLine } from './lib/site-entity.mjs';
 import { isoDateTime, datasetFacts, licenseUrl, guideArticle, reportArticle } from './lib/structured-data.mjs';
@@ -91,25 +85,37 @@ import { isIndexable, modelPageMainHtml, modelPageTitle, modelPageDescription, m
 import { modelIndexRows, modelIndexStats, modelIndexAnswerHtml, modelIndexTableHtml, modelIndexDescription } from './lib/model-index.mjs';
 import { FAMILY_PATH, familyGroups, isFamilyIndexable, familyUrl, familyH1, familyPageTitle, familyPageDescription, familyBlurb, familyPageMainHtml, familyNavHtml } from './lib/model-families.mjs';
 import { collectionPageJsonLd as pageJsonLd, comparePageJsonLd } from './lib/page-jsonld.mjs';
-import { notFreeErrors, notFreeReadmeMd, notFreeModel, notFreeMainHtml, notFreeJsonLd, notFreeTitle, notFreeDescription, NOT_FREE_PATH } from './lib/not-free.mjs';
+import { notFreeErrors, notFreeModel, notFreeMainHtml, notFreeJsonLd, notFreeTitle, notFreeDescription, NOT_FREE_PATH } from './lib/not-free.mjs';
 import { embedMainHtml, embedTitle, embedDescription, EMBED_PATH } from './lib/embed-page.mjs';
 import { BADGES_PATH, BADGE_DIR, LISTED_SLUG, providerBadgeSvg, listedBadgeSvg, badgesMainHtml, badgesTitle, badgesDescription } from './lib/provider-badges.mjs';
 import { citationRecord, citeBlockHtml } from './lib/citation.mjs';
 import { LONG_GUIDES, longGuidePage } from './lib/long-guides.mjs';
 import { staleClaimErrors, staleClaimsFor, staleClaimsHtml } from './lib/stale-claims.mjs';
-import { readmeHeadline, withReadmeHeadline } from './lib/readme-headline.mjs';
-import { apiExamplesHtml, apiExamplesMarkdown } from './lib/api-examples.mjs';
+import { apiExamplesHtml } from './lib/api-examples.mjs';
+import {
+  hasLimitsPage, limitsPageTitle, limitsPageDescription, limitsPageMainHtml, limitsPageJsonLd,
+  alternativesPages, notFreeOriginals, alternativesPageTitle, alternativesPageDescription, alternativesPageMainHtml, alternativesPageJsonLd, providerLongtailHtml,
+} from './lib/longtail-pages.mjs';
+import { SITE, API_SLICES, API_MODS, datasetInputs } from './lib/dataset-inputs.mjs';
+import { writeDatasetFiles } from './lib/dataset-outputs.mjs';
+import { writeRepoDocs } from './lib/repo-docs-outputs.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FRESH_DAYS = SLA_DAYS; // the freshness SLA, defined once in lib/rules.mjs
 
-const data = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'));
+// ---------- the dataset's values, computed once (lib/dataset-inputs.mjs) ----------
+// The data, its date, the scores, the git-mined history, the monthly reports of the change feeds and the client configs:
+// the pages below read them from here, and writeDatasetFiles() (lib/dataset-outputs.mjs) writes the dataset files from the
+// same object, as `npm run dataset` does.
+const today = new Date();
+const DS = datasetInputs({ root: ROOT, site: SITE, today });
+const data = DS.data;
 // `data.generated` in data/providers.json is the release stamp: it moves only with `version` (lib/release-stamp.mjs), and only
 // CITATION.cff (`date-released`) prints it. Every public "generated"/"data of" date — the API envelopes, the CSV column,
 // providers.json on the site, llms.txt, sitemap lastmod, "Data of …" lines — and every age the build computes keep their
 // documented meaning, "the date of the last dataset change": ASOF, the newest date recorded in the data (datasetAsOf). It is
 // derived from the committed data only (no clock), so the build stays byte-stable for a given dataset.
-const ASOF = datasetAsOf(data);
+const ASOF = DS.asOf;
 // The dataset month in page titles ("Free LLM APIs (Nov 2026): ..."), Q10: from ASOF, the date of the last dataset
 // change, never the clock, so a title moves only when the data does and the build stays deterministic.
 const TITLE_MONTH = shortMonthLabel(ASOF.slice(0, 7));
@@ -117,12 +123,11 @@ const datedTitle = (t) => (t.includes(' · Free LLM API Hub') ? t.replace(' · F
 const providers = data.providers;
 const summaryBySlug = new Map(JSON.parse(readFileSync(join(ROOT, 'data/provider-summaries.json'), 'utf8')).summaries.map((x) => [x.id, x]));
 // Counts quoted in prose come from the data, never from a typed number (lib/figures.mjs).
-const FIGS = providerFigures(providers);
+const FIGS = DS.figures;
 // What every nested Dataset node in the JSON-LD says (description and licence, lib/structured-data.mjs).
 const DATASET_FACTS = datasetFacts({ verified: FIGS.verified, asOf: ASOF, license: licenseUrl(parseCitation(readFileSync(join(ROOT, 'CITATION.cff'), 'utf8')).license) });
 
 // ---------- freshness ----------
-const today = new Date();
 const isFresh = (p) => {
   if (!p.verified || !p.last_verified) return false;
   const a = ageInDays(p.last_verified, today);
@@ -133,240 +138,19 @@ const ongoing = providers.filter((p) => p.category === 'ongoing');
 const trial = providers.filter((p) => p.category === 'trial');
 const freshCount = providers.filter(isFresh).length;
 const verifiedCount = providers.filter((p) => p.verified).length;
-// The footer badge: its data is one object (written as badge-verified.json and drawn as badge-verified.svg), and its width
+// The footer badge: its data is one object (served as badge-verified.json and drawn as badge-verified.svg), and its width
 // goes into every <img> so the footer does not move when the image arrives.
-const badgeVerified = { schemaVersion: 1, label: 'verified', message: `${verifiedCount}/${total}`, color: 'brightgreen' };
+const badgeVerified = DS.badgeVerified;
 const BADGE_W = ticketBadgeSvg(badgeVerified).width;
-
-// ---------- markdown helpers ----------
-function flags(p) {
-  const parts = [];
-  if (p.card_required === false) parts.push('💳 no card');
-  if (p.card_required === true) parts.push('💳 card required');
-  if (p.phone_required === false) parts.push('📵 no phone');
-  if (p.phone_required === true) parts.push('📱 phone');
-  if (p.commercial_ok === true) parts.push('🏢 commercial OK');
-  if (p.commercial_ok === 'conditional') parts.push('🏢 commercial OK (conditional)');
-  if (p.commercial_ok === false) parts.push('🔬 eval only');
-  if (p.openai_compatible === true) parts.push('🔌 OpenAI-compat');
-  return parts.length ? `<br><sub>${parts.join(' · ')}</sub>` : '';
-}
 
 // docs_url becomes a link only when it is an https URL. The validator enforces
 // this for every entry; the guard keeps an unexpected value (an empty string,
 // another scheme) from ever turning into a self-link or a script URL.
 const docsHref = (u) => (typeof u === 'string' && /^https:\/\/[^\s]+$/i.test(u) ? u : '');
 
-function nameCell(p) {
-  const label = `**${esc(p.name)}**`;
-  const linked = docsHref(p.docs_url) ? `**[${esc(p.name)}](${docsHref(p.docs_url)})**` : label;
-  return `${linked}${flags(p)}`;
-}
-
-function verifiedCell(p) {
-  return p.verified ? `✅ ${humanDate(p.last_verified) || p.last_verified}` : '⚠️ unverified';
-}
-
-// The single README table: the top 10 by the FLLMAPIHUB score, in rank order. The score and
-// how many of its six inputs are confirmed sit next to the name; the method is on /best/methodology/.
-function bestTable(entries) {
-  const head =
-    '| # | Provider | Score | What\'s free | The catch | Verified |\n' +
-    '|---|---|---|---|---|---|';
-  const body = entries
-    .map((e) => {
-      const { p } = e;
-      const label = docsHref(p.docs_url) ? `**[${esc(p.name)}](${docsHref(p.docs_url)})**` : `**${esc(p.name)}**`;
-      // Long catches are cut at a sentence for the README; the provider page keeps the full text.
-      const catchText = shortenProse(p.notes);
-      const catchCell = esc(catchText.text) + (catchText.shortened ? ` [More ↗](${SITE}/p/${p.slug})` : '');
-      return `| ${e.rank} | ${label}${flags(p)} | ${e.total.toFixed(1)}<br><sub>${e.confirmed} of ${e.of} inputs</sub> | ${esc(p.free_tier)} | ${catchCell} | ${verifiedCell(p)} |`;
-    })
-    .join('\n');
-  return `${head}\n${body}`;
-}
-
-// ---------- editorial collections (generated from the data) ----------
-const SITE = 'https://freellmapihub.com';
+// ---------- editorial collections (generated from the data; their words are lib/collection-copy.mjs) ----------
 const collectionPageJsonLd = (args) => pageJsonLd({ site: SITE, ...args });
 
-const COLLECTION_COPY = [
-  {
-    slug: 'no-credit-card',
-    answer: '{n} of {total} tracked providers need no payment method to start. That includes trial credits as well as permanent free tiers, so read the Type column. Each row says what is free and the catch. This collection is a live filter and changes when a provider changes its terms.',
-    metaDesc: '{n} LLM APIs you can start calling without a payment method, filtered live from a dated dataset. Dataset of {date}.',
-    title: 'Free LLM APIs with no credit card',
-    h1: 'Free LLM APIs with no credit card required',
-    desc: 'LLM APIs you can start calling without entering a payment method — filtered live from a continuously-verified dataset.',
-    intro: 'Every provider below offers free API access with **no card required** to get started (`card_required: false`, confirmed against their own docs). Rows where the requirement is not stated are excluded rather than assumed.',
-    guides: ['free-llm-api-without-credit-card', 'free-llm-api-no-signup', 'free-llm-api-no-credit-card-no-phone'],
-    faq: [
-      { q: 'Can I use an LLM API for free without a credit card?', a: 'Yes — every provider on this page offers a free tier with no card required, confirmed against its own docs. You are limited by rate, not billing.' },
-      { q: 'Will I be charged if I go over the free limit?', a: 'Usually not. Without a payment method on file there is nothing to charge, so reaching a limit means being rate-limited (HTTP 429). Read the catch on each row, because terms change.' },
-      { q: 'How often does this collection change?', a: 'It is a live filter of the dataset: it is regenerated whenever the dataset changes, and every row shows the day its source was read.' },
-      { q: 'How do I report a mistake?', a: 'Open an issue on GitHub with the row and the evidence; the maintainers re-read the provider’s own page.' },
-    ],
-  },
-  {
-    slug: 'no-phone',
-    answer: '{n} of {total} tracked providers do not ask for a phone number at signup. Some still require an email or a sign-in with another account. A provider whose phone rule is not known is left out rather than assumed, and this collection updates when a provider changes its signup.',
-    metaDesc: '{n} LLM APIs whose signup needs no SMS or phone verification, filtered live from a dated dataset. Dataset of {date}.',
-    title: 'Free LLM APIs with no phone verification',
-    h1: 'Free LLM APIs with no phone number required',
-    desc: 'LLM APIs whose signup needs no SMS/phone verification — a live slice of a continuously-verified dataset.',
-    intro: 'Providers you can sign up for **without phone verification** (`phone_required: false`). Providers that gate signup behind a phone number, or whose rule is not known, are left out.',
-    guides: ['free-llm-api-no-signup', 'free-llm-api-no-credit-card-no-phone'],
-    faq: [
-      { q: 'Is there a free LLM API with no phone verification?', a: 'Yes — every provider on this page asks for no phone number at signup, according to its own docs. A provider whose rule is not known is not listed.' },
-      { q: 'Do these APIs need any account at all?', a: 'Almost always: they ask for an email or a sign-in with an existing account, only not for a phone number.' },
-      { q: 'How often does this collection change?', a: 'It is a live filter of the dataset: it is regenerated whenever the dataset changes, and every row shows the day its source was read.' },
-      { q: 'How do I report a mistake?', a: 'Open an issue on GitHub with the row and the evidence; the maintainers re-read the provider’s own page.' },
-    ],
-  },
-  {
-    slug: 'anonymous-access',
-    answer: '{n} of {total} tracked providers say on their own pages that their API can be called with no account, through an anonymous endpoint or a shared key. Anonymous use has the tightest limits and lowest priority, and each row quotes the sentence it rests on. Providers whose pages do not say so are left out.',
-    metaDesc: '{n} AI APIs whose own pages say they can be called with no account: anonymous endpoint or shared key, each with the quoted sentence. Dataset of {date}.',
-    title: 'Free AI APIs with no account needed',
-    h1: 'Free AI APIs you can call with no account',
-    desc: 'APIs whose own pages say they work with no account at all: an anonymous endpoint or a shared public key. Each row quotes the provider. A live slice of a verified dataset.',
-    intro: 'Providers whose **own page says the API can be called with no account** (`anonymous_access`: the page, the day it was read and the sentence). Expect the lowest limits and queue priority. A provider whose pages do not say it is not listed, which never means it needs an account.',
-    header: 'Each row ends with the provider’s own sentence about anonymous access and any condition its pages attach to it.',
-    rowMark: (p) => anonMark(p.anonymous_access),
-    guides: ['free-llm-api-no-signup', 'free-llm-api-no-credit-card-no-phone'],
-    faq: [
-      { q: 'Can I call an AI API with no account at all?', a: 'Yes, a few providers allow it, according to their own pages: each row on this page quotes the sentence and the day it was read. Anonymous use has the tightest limits and the lowest priority.' },
-      { q: 'Is anonymous access the same as no signup form?', a: 'No. Most providers with no card and no phone still ask for an email or a sign-in; those are in the no-card and no-phone collections. This page lists only APIs that work with no account.' },
-      { q: 'How often does this collection change?', a: 'It is a live filter of the dataset: it is regenerated whenever the dataset changes, and every row shows the day its source was read.' },
-      { q: 'How do I report a mistake?', a: 'Open an issue on GitHub with the row and the evidence; the maintainers re-read the provider’s own page.' },
-    ],
-  },
-  {
-    slug: 'commercial-use',
-    answer: '{n} of {total} tracked free tiers say commercial or production use is allowed, according to each provider’s own terms. Evaluation-only tiers are left out, and so is any tier whose terms do not say. Confirm with the provider before you launch.',
-    metaDesc: '{n} free LLM API tiers that allow production use, checked against each provider’s terms. Dataset of {date}.',
-    title: 'Free LLM APIs for commercial use',
-    // The question as it is asked and the count (AEO baseline, 27 Nov 2026). `title` stays the short name of the chips.
-    pageTitle: 'Free LLM API for commercial use: what each provider’s terms allow ({n} checked)',
-    h1: 'Free LLM API for commercial use: what each provider’s terms allow ({n} checked)',
-    desc: 'Free LLM API tiers that permit production/commercial use — not restricted to evaluation. Verified against each provider’s terms.',
-    intro: 'Free tiers that **allow commercial/production use** (`commercial_ok: true`). Evaluation-only tiers (`commercial_ok: false`) and tiers whose terms do not say are deliberately left out — read their rows in the main list for the restriction.',
-    guides: ['openai-compatible-free-apis', 'free-llm-api-without-credit-card', 'choose-free-llm-api-for-production'],
-    faq: [
-      { q: 'Can I use this collection in a commercial product?', a: 'Yes. Free LLM API Hub and its dataset are MIT licensed, so you can reuse, fork and adapt them, including commercially. A link back is appreciated but not required. Each provider’s page has a Commercial use line that reads allowed, evaluation only or not stated, and the explorer on the home page marks the first two with an icon. Not stated means the provider’s terms, as we read them, do not say that commercial use is allowed: some terms do not clearly say so, and for other providers the question is still open. It is not a permission. The data describes other companies’ free tiers, whose terms change without notice, so confirm against the provider’s own docs before you ship. This dataset is independent: it is not affiliated with, endorsed by or sponsored by any provider on it, and it is not legal advice.' },
-      { q: 'Which free LLM APIs allow commercial use?', a: 'Every provider on this page permits commercial/production use on its free tier (`commercial_ok: true`), confirmed against its own terms. Evaluation-only tiers are excluded.' },
-      { q: 'Is a free tier safe to ship to production?', a: 'Check the rate limits and whether the free tier is renewing or a one-time credit — both are on each provider’s row. For steady load, a renewing free tier or a paid plan is safer than a trial credit.' },
-      { q: 'How often does this collection change?', a: 'It is a live filter of the dataset: it is regenerated whenever the dataset changes, and every row shows the day its source was read.' },
-      { q: 'How do I report a mistake?', a: 'Open an issue on GitHub with the row and the evidence; the maintainers re-read the provider’s own page.' },
-    ],
-  },
-  {
-    slug: 'openai-compatible',
-    answer: '{n} of {total} tracked free APIs accept OpenAI-style requests, so you point the OpenAI SDK at a new base_url and key and keep your code. The table gives each provider’s base URL. Compatibility can be partial: the catch column notes limits.',
-    metaDesc: '{n} free LLM APIs with an OpenAI-compatible endpoint: change base_url and key, keep your SDK. Dataset of {date}.',
-    title: 'OpenAI-compatible free LLM APIs',
-    h1: 'Free LLM APIs with an OpenAI-compatible endpoint',
-    desc: 'Free LLM APIs that expose an OpenAI-compatible endpoint — point the OpenAI SDK at a new base_url and you are done.',
-    intro: 'These providers expose an **OpenAI-compatible endpoint** (`openai_compatible: true`), so migrating is usually a one-line change: keep the OpenAI SDK, swap `base_url` and `api_key`. Grab each provider’s exact base URL from its linked docs.',
-    quickstart: true,
-    guides: ['openai-compatible-free-apis', 'openai-api-alternatives'],
-    faq: [
-      { q: 'What does OpenAI-compatible mean?', a: 'The API accepts the same request format as OpenAI’s <code>/chat/completions</code>, so the OpenAI SDK works by changing only <code>base_url</code> and the API key.' },
-      { q: 'Is every feature supported?', a: 'Not necessarily: compatibility can be partial, and a feature a provider lacks fails at the provider. Read the catch on each row.' },
-      { q: 'How often does this collection change?', a: 'It is a live filter of the dataset: it is regenerated whenever the dataset changes, and every row shows the day its source was read.' },
-      { q: 'How do I report a mistake?', a: 'Open an issue on GitHub with the row and the evidence; the maintainers re-read the provider’s own page.' },
-    ],
-  },
-  {
-    slug: 'always-free',
-    answer: '{n} of {total} tracked providers list models at $0 on a perpetual basis, with no trial window counting down. That describes what the provider says today, not a promise: prices and limits can change, so each row shows the day it was read.',
-    metaDesc: '{n} LLM APIs with models priced at $0 on an ongoing basis, not a trial countdown. Dataset of {date}.',
-    title: 'Permanently free LLM APIs',
-    h1: 'Permanently free LLM APIs (no trial clock)',
-    desc: 'LLM APIs with models priced at $0 on an ongoing basis — no trial window counting down. Verified from a live dataset.',
-    intro: 'Providers with models that are **free on a permanent basis** (`free_type: perpetual`) — not a trial credit that runs out. Rate limits still apply; check each row.',
-    faq: [
-      { q: 'Are there LLM APIs that are free with no trial clock?', a: 'Yes — the providers on this page list models at $0 on a perpetual basis, according to their own pages. Rate limits still apply.' },
-      { q: 'Does permanently free mean free forever?', a: 'No. It describes what the provider says today; prices and limits can change, so every row shows the day it was read.' },
-      { q: 'How often does this collection change?', a: 'It is a live filter of the dataset: it is regenerated whenever the dataset changes, and every row shows the day its source was read.' },
-      { q: 'How do I report a mistake?', a: 'Open an issue on GitHub with the row and the evidence; the maintainers re-read the provider’s own page.' },
-    ],
-  },
-  {
-    slug: 'multimodal',
-    answer: '{n} of {total} tracked free tiers go beyond text: vision, image, speech, embeddings, rerank or OCR. The What’s free column describes each tier and the catch column its limits. The guides linked below go deeper on each modality, with the limits side by side.',
-    metaDesc: '{n} free API tiers beyond text: vision, image, audio, embeddings, rerank and OCR. Dataset of {date}.',
-    title: 'Free multimodal LLM APIs',
-    h1: 'Free multimodal APIs — vision, audio, embeddings',
-    desc: 'Free API tiers that go beyond text: vision, image, audio/speech, embeddings and rerank. A live slice of a verified dataset.',
-    intro: 'Free tiers that reach **beyond plain text** — vision, image, audio/speech, embeddings or rerank on the free plan.',
-    guides: ['free-embeddings-apis', 'free-speech-to-text-apis', 'free-image-generation-apis', 'free-ocr-document-ai-apis'],
-    faq: [
-      { q: 'Are there free APIs for images, speech and embeddings — not just text?', a: 'Yes — the providers here reach beyond text on their free tier: vision, image generation, speech (STT/TTS), embeddings or rerank. See the modality-specific guides linked above.' },
-      { q: 'Can one free API cover several modalities?', a: 'Some do: a provider can span text, vision, audio and embeddings on a single free key. The What’s free column of each row says which modalities that provider offers free.' },
-      { q: 'How often does this collection change?', a: 'It is a live filter of the dataset: it is regenerated whenever the dataset changes, and every row shows the day its source was read.' },
-      { q: 'How do I report a mistake?', a: 'Open an issue on GitHub with the row and the evidence; the maintainers re-read the provider’s own page.' },
-    ],
-  },
-  {
-    slug: 'no-training',
-    answer: 'Only providers with a sentence of their own saying they do not train on prompts are listed: {n} of {total}. Each provider page cites its source and read date. A provider that says nothing is not listed, which does not mean it trains. Many sources do not say if it covers the free plan.',
-    metaDesc: '{n} of {total} tracked providers say in their own terms that they do not train on your prompts. Source and date on each provider page.',
-    title: 'Free LLM APIs that say they do not train on your prompts',
-    h1: 'Free LLM APIs that say they do not train on your prompts',
-    desc: 'Free LLM and AI APIs whose own terms or privacy page say they do not use your prompts to train their models; each provider’s page on this site cites the source and the day it was read. A live slice of a verified dataset.',
-    intro: 'Providers whose **own page says they do not train on your prompts** (`data_policy.trains_on_prompts: false`). Each provider’s own page on this site shows the page its policy rests on (a link, with the day it was read). Read the conditions: some say it only holds unless you opt in, or in a privacy notice rather than a contract. Providers that do not state it are not listed, which never means they train.',
-    // A row is the provider's own sentence; whether it covers the free plan is a separate fact, shown per row (see planMark).
-    header: 'Each row is the provider’s own sentence. Many sources do not say whether it covers the free plan; read the row’s note.',
-    rowMark: (p) => planMark(p.data_policy),
-    guides: ['choose-free-llm-api-for-production'],
-    faq: [
-      { q: 'Which free LLM APIs say they do not train on my prompts?', a: 'The providers on this page, each according to its own terms or privacy page, cited with the day it was read on the provider’s page on this site. The wording differs: for some it holds only while you have not opted in to training, and a privacy notice is not a contract.' },
-      { q: 'Does a provider missing from this collection train on my data?', a: 'Not necessarily. A provider is missing when its own page says it may train on prompts, says nothing we could cite, or could not be read. Check the provider before you send sensitive data.' },
-      { q: 'How often does this collection change?', a: 'It is a live filter of the dataset: it is regenerated whenever the dataset changes, and every row shows the day its source was read.' },
-      { q: 'How do I report a mistake?', a: 'Open an issue on GitHub with the row and the evidence; the maintainers re-read the provider’s own page.' },
-    ],
-  },
-  {
-    slug: 'renewing-free-tier',
-    answer: '{n} of {total} tracked providers give a free allowance that renews: a daily or monthly quota or credit that resets, not a one-time balance. Renewing does not mean unlimited — limits are hard and some tiers are evaluation-only, so read the Type and catch columns. This collection is a live filter.',
-    metaDesc: '{n} AI APIs whose free allowance renews instead of running out once, filtered live from a dated dataset. Dataset of {date}.',
-    title: 'Free LLM APIs whose free tier renews',
-    h1: 'Free LLM APIs with a renewing free allowance',
-    desc: 'LLM and AI APIs whose free allowance resets (daily, monthly or per minute) instead of running out once — a live slice of a verified dataset.',
-    intro: 'Providers whose free access **renews**: a quota (`free_type: renewing-quota`) or a credit (`free_type: recurring-credit`) that resets on a schedule. One-time signup credits and permanently free models are listed in other collections. A renewing allowance can still be evaluation-only (for example Cohere) — read the catch.',
-    guides: ['free-llm-api-without-credit-card', 'openai-compatible-free-apis'],
-    faq: [
-      { q: 'Which free LLM APIs reset their limits?', a: 'The providers on this page: their free allowance renews on a schedule rather than being a one-time credit.' },
-      { q: 'Is a renewing allowance the same as permanently free?', a: 'No. Permanently free (see that collection) means models priced at $0 with no trial window; a renewing allowance resets and may change or carry commercial restrictions.' },
-      { q: 'How often does this collection change?', a: 'It is a live filter of the dataset: it is regenerated whenever the dataset changes, and every row shows the day its source was read.' },
-      { q: 'How do I report a mistake?', a: 'Open an issue on GitHub with the row and the evidence; the maintainers re-read the provider’s own page.' },
-    ],
-  },
-  {
-    slug: 'free-signup-credit',
-    answer: '{n} of {total} tracked providers start you with a one-time credit or token balance rather than a renewing quota. It is the right choice for a prototype or an evaluation, and it ends: check whether it expires and whether a card is needed.',
-    metaDesc: '{n} AI APIs that start with a one-time free credit, filtered live from a dated dataset. Dataset of {date}.',
-    title: 'Free LLM APIs with a free signup credit',
-    h1: 'Free LLM APIs that start with a free credit',
-    desc: 'AI APIs that give a one-time free credit or token balance at signup, which runs out instead of renewing — a live slice of a verified dataset.',
-    intro: 'Providers whose free access is a **one-time credit** (`free_type: trial-credit`): it is spent, not renewed. Renewing allowances are in their own collection. Some credits expire, with windows from 30 days to a year in the dataset, and a provider that has not been re-verified is left out.',
-    guides: ['free-llm-api-without-credit-card'],
-    faq: [
-      { q: 'Do free signup credits expire?', a: 'Some do, with windows from 30 days to a year in the dataset; others say the credit does not expire. Each row shows the catch.' },
-      { q: 'Is a signup credit the same as a free tier?', a: 'No. A credit is a balance that runs out; a free tier renews or is permanent. See the renewing and permanently free collections.' },
-      { q: 'How often does this collection change?', a: 'It is a live filter of the dataset: it is regenerated whenever the dataset changes, and every row shows the day its source was read.' },
-      { q: 'How do I report a mistake?', a: 'Open an issue on GitHub with the row and the evidence; the maintainers re-read the provider’s own page.' },
-    ],
-  },
-];
-
-const COLLECTIONS = SHARED_COLLECTIONS.map(({ slug, filter }) => {
-  const copy = COLLECTION_COPY.find((c) => c.slug === slug);
-  if (!copy) throw new Error(`Missing collection copy: ${slug}`);
-  return { ...copy, filter };
-});
-if (COLLECTION_COPY.length !== COLLECTIONS.length) throw new Error('Collection copy and filters must cover the same collections');
 
 // SEO guides — intent-matched landing pages generated from the data. Declared
 // here (before the provider loop) so provider pages can cross-link to them.
@@ -485,64 +269,9 @@ for (const g of GUIDES.filter((x) => x.titleDated)) {
 const collRows = (c) => providers.filter(c.filter);
 const typeLabel = (p) => (p.category === 'ongoing' ? 'Ongoing' : 'Trial');
 
-// Markdown table for a collection. With opts.baseUrl, the 2nd column shows the
-// OpenAI base URL instead of the tier type (used on the openai-compatible page).
-// The plan mark of a data_policy row. `plan_named` is an optional field (true | false | null) that records whether the source
-// itself names the plan; until it is set the row says it was not checked, never that the source names no plan.
-function planMark(dp) {
-  if (dp && dp.plan_named === true) return 'plan named in the source';
-  if (dp && dp.plan_named === false) return 'plan not named in the source';
-  return 'plan: not checked yet';
-}
+// The runnable quickstart of the OpenAI-compatible collection (lib/collection-copy.mjs), shown on its page.
+const { name: QS_NAME, python: QS_PYTHON, curl: QS_CURL } = quickstartExample(providers);
 
-// The row mark of an anonymous_access row: the provider's own sentence, its reading date and any condition, as plain text
-// (both table renderers escape it).
-function anonMark(aa) {
-  if (!aa) return '';
-  return `“${aa.quote}” (read ${humanDate(aa.checked) || aa.checked})${aa.note ? ` — ${aa.note}` : ''}`;
-}
-
-function collectionTableMd(rows, opts = {}) {
-  const bu = opts.baseUrl;
-  const head = bu
-    ? "| Provider | OpenAI base URL | What's free | The catch | Verified |\n|---|---|---|---|---|"
-    : "| Provider | Type | What's free | The catch | Verified |\n|---|---|---|---|---|";
-  const body = rows
-    .map((p) => {
-      const col2 = bu ? (p.openai_base_url ? `\`${esc(p.openai_base_url)}\`` : '_see docs_') : typeLabel(p);
-      const mark = opts.rowMark ? `<br>_${esc(opts.rowMark(p))}_` : '';
-      return `| ${nameCell(p)}${mark} | ${col2} | ${esc(p.free_tier)} | ${esc(p.notes)} | ${verifiedCell(p)} |`;
-    })
-    .join('\n');
-  return `${head}\n${body}`;
-}
-
-// Concrete, runnable example drawn from the data (Groq: verified, no card, well-known free models).
-const QUICKSTART_EXAMPLE = providers.find((p) => p.slug === 'groq' && p.openai_base_url) || providers.find((p) => p.openai_base_url);
-const QS_BASE = QUICKSTART_EXAMPLE ? QUICKSTART_EXAMPLE.openai_base_url : 'https://<provider-base-url>/v1';
-const QS_NAME = QUICKSTART_EXAMPLE ? QUICKSTART_EXAMPLE.name : 'the provider';
-const QS_MODEL = QUICKSTART_EXAMPLE && QUICKSTART_EXAMPLE.slug === 'groq' ? 'llama-3.1-8b-instant' : '<a-free-model>';
-const QS_PYTHON = pythonChatQuickstart(QS_BASE, QS_MODEL);
-const QS_CURL = curlChatQuickstart(QS_BASE, QS_MODEL, { apiKeyVariable: 'YOUR_FREE_API_KEY', spacedJson: true });
-
-const QUICKSTART_MD = `## Quickstart — reuse the OpenAI SDK
-
-Most of these accept the OpenAI SDK with two changes: point \`base_url\` at the provider and use its free key. The base URLs are in the table above; grab a key from each provider's console.
-
-### Python — example: ${QS_NAME}
-
-\`\`\`python
-${QS_PYTHON}
-\`\`\`
-
-### curl
-
-\`\`\`bash
-${QS_CURL}
-\`\`\`
-
-Swap the \`base_url\` (and a model that provider offers free) for any row above.
-`;
 
 // ---------- HTML page shell (shared by collection pages) ----------
 function collectionTableHtml(rows, opts = {}) {
@@ -670,7 +399,7 @@ ${contributeBtn(p)}
 
 const siteFooter = (p) => `<footer class="site-footer"><div class="wrap footer-top">
 <div class="footer-brand"><a class="foot-brand-link" href="${p}" aria-label="Free LLM API Hub — home"><svg class="logo-mark"><use href="#logo"/></svg><span class="brand-name">Free LLM API <span class="grad">Hub</span></span></a><p>The <strong>continuously-verified</strong>, <strong>machine-readable</strong> dataset of <strong>free LLM &amp; AI-model APIs</strong> and <strong>trial credits</strong> — every entry <strong>dated</strong>, <strong>sourced</strong>, and <strong>free of dead links</strong>.</p><img class="trust-badge" src="${p}badge-verified.svg" alt="Verified providers" width="${BADGE_W}" height="20" loading="lazy"><a class="star-btn" href="${REPO}" target="_blank" rel="noopener"><span class="sb-label">${GH_ICON} Star on GitHub</span><span class="sb-count" data-stars>★</span></a></div>
-<div class="footer-col"><h2 class="footer-h">Explore</h2><a href="${p}models/">Free model index</a><a href="${p}guides-and-collections/">Guides &amp; collections</a><a href="${p}programs/startups">Startup credits</a><a href="${p}programs/research">Student &amp; research credits</a><a href="${p}free-gpu/">Free GPU compute</a><a href="${p}coding-tools/">Free AI coding tools</a><a href="${p}not-free/">Not free (and why)</a></div>
+<div class="footer-col"><h2 class="footer-h">Explore</h2><a href="${p}models/">Free model index</a><a href="${p}limits/">Free tier limits</a><a href="${p}alternatives/">Free alternatives</a><a href="${p}guides-and-collections/">Guides &amp; collections</a><a href="${p}programs/startups">Startup credits</a><a href="${p}programs/research">Student &amp; research credits</a><a href="${p}free-gpu/">Free GPU compute</a><a href="${p}coding-tools/">Free AI coding tools</a><a href="${p}not-free/">Not free (and why)</a></div>
 <div class="footer-col"><h2 class="footer-h">Data</h2><a href="${p}providers.json">providers.json</a><a href="${p}api/">JSON API</a><a href="${p}llms.txt">llms.txt</a><a href="${p}data-policy/">Who trains on your data</a><a href="${p}coverage/">Data coverage</a><a href="${p}quality/">Data quality</a><a href="${p}embed/">Use the data</a></div>
 <div class="footer-col"><h2 class="footer-h">Project</h2><a href="${p}updates">Updates</a><a href="${p}changes/">What changed</a><a href="${p}submit/">Submit</a><a href="${p}methodology/">Methodology</a><a href="${p}contributing/">Contributing</a><a href="${p}contributors/">Contributors</a><a href="${p}agreements/">Agreements</a></div>
 </div><div class="wrap footer-bottom"><p>Terms change without notice; always confirm against each provider's own docs. MIT licensed.</p><p class="foot-legal"><a href="${p}legal/privacy">Privacy</a> · <a href="${p}legal/terms">Terms</a></p><p class="foot-email"><a href="mailto:admin@freellmapihub.com">admin@freellmapihub.com</a></p></div></footer>`;
@@ -796,39 +525,6 @@ function inject(md, name, content) {
   return md.replace(re, (_m, start, _mid, end) => `${start}\n${content}\n${end}`);
 }
 
-const BLURB = {
-  'no-credit-card': 'start without a payment method',
-  'no-phone': 'no SMS/phone verification',
-  'anonymous-access': 'call the API with no account at all',
-  'commercial-use': 'safe to ship, not eval-only',
-  'openai-compatible': 'drop-in OpenAI SDK swap',
-  'always-free': '$0 models, no trial clock',
-  'multimodal': 'vision, audio, embeddings',
-  'no-training': 'says it does not train on your prompts (some only without opt-in)',
-  'renewing-free-tier': 'free quotas or credits that reset',
-  'free-signup-credit': 'one-time signup credits, not renewing allowances',
-};
-const collectionsIndexMd = COLLECTIONS.map((c) => {
-  const n = collRows(c).length;
-  return `- **[${c.title}](collections/${c.slug}.md)** (${n}) — ${BLURB[c.slug]} · [live page ↗](${SITE}/collections/${c.slug})`;
-}).join('\n');
-
-// "What's covered" — modality breakdown, generated from the data so it never goes stale.
-const MODALITY_LABELS = {
-  text: 'Text / LLM', audio: 'Speech (STT / TTS)', image: 'Image generation',
-  vision: 'Vision', embeddings: 'Embeddings', rerank: 'Rerank', ocr: 'OCR / documents',
-};
-const coverageRows = Object.entries(MODALITY_LABELS)
-  .map(([m, label]) => {
-    const ps = providers.filter((p) => (p.modalities || []).includes(m));
-    return { label, count: ps.length, ex: ps.slice(0, 3).map((p) => p.name.replace(/\s*\(.*\)/, '')) };
-  })
-  .filter((r) => r.count > 0)
-  .sort((a, b) => b.count - a.count);
-const coverageTable =
-  '| Category | Providers | Examples |\n|---|---|---|\n' +
-  coverageRows.map((r) => `| **${r.label}** | ${r.count} | ${r.ex.join(', ')} |`).join('\n');
-
 // ---------- editorial /best (data/best.json) ----------
 // Parsed once, up front, so the README table and the /best page render from the
 // same validated list. data/best.json declares the order and the "why" for each
@@ -844,13 +540,12 @@ const bestEntries = resolveBestEntries(BEST, providers);
 // from the data on every build at the dataset's own date, so the output is reproducible. It is never padded.
 // data/sponsorships.json: read by /agreements/ and the provider-page disclosure only (see lib/agreements.mjs).
 const AGREEMENTS_FILE = JSON.parse(readFileSync(join(ROOT, 'data/sponsorships.json'), 'utf8'));
-const EDITORIAL = JSON.parse(readFileSync(join(ROOT, 'data/editorial.json'), 'utf8'));
-const PROBE_REPORT = JSON.parse(readFileSync(join(ROOT, 'data/probe-report.json'), 'utf8'));
-const topList = topEntries(providers, { editorial: EDITORIAL, probeReport: PROBE_REPORT, now: new Date(ASOF + 'T12:00:00Z') });
+const EDITORIAL = DS.editorial;
+const PROBE_REPORT = DS.probeReport;
+const topList = DS.topList;
 // The score of every eligible provider, for the /compare/ tables (static pages and the browser view).
-const rankedAll = rankProviders(providers, { editorial: EDITORIAL, probeReport: PROBE_REPORT, now: new Date(ASOF + 'T12:00:00Z'), minConfirmed: 0 });
-const scoreMap = Object.fromEntries(rankedAll
-  .map((r) => [r.slug, { total: Math.round(r.total * 10) / 10, confirmed: r.confirmed, of: r.of, rank: topList.find((e) => e.p.slug === r.slug)?.rank ?? null }]));
+const rankedAll = DS.rankedAll;
+const scoreMap = DS.scoreMap;
 // A provider page's place among every scored provider ("#1 of 69") and its editorial points (Q13). Kept apart from
 // scoreMap, which is published as site/scores.json with its own shape.
 const scorePlace = new Map(rankedAll.map((r, i) => [r.slug, { position: i + 1, editorial: r.editorial }]));
@@ -863,7 +558,7 @@ const suggestedPairs = comparePairs.filter((cp) => compareLib.sameComparisonCate
 const COMPARE_PATHS = new Set(comparePairs.map((cp) => cp.path));
 
 // "Notably NOT free": one source (data/not-free.json) for the README section and the /not-free/ page.
-const NOT_FREE = JSON.parse(readFileSync(join(ROOT, 'data/not-free.json'), 'utf8'));
+const NOT_FREE = DS.notFree;
 const QUOTE_REGISTRY = JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8'));
 const QUOTES = QUOTE_REGISTRY.entries;
 {
@@ -888,58 +583,14 @@ const LATEST_RELEASE = latestRelease(readFileSync(join(ROOT, 'CHANGELOG.md'), 'u
   if (errs.length) throw new Error('data/redirects.json:\n' + errs.join('\n'));
 }
 
-let readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
-// Line 1 is generated: "# Free LLM API list: N providers, checked <as-of day>" (lib/readme-headline.mjs).
-readme = withReadmeHeadline(readme, readmeHeadline({ providers, asOf: ASOF }));
-readme = inject(readme, 'tagline', `**${TAGLINE}**`);
-readme = inject(readme, 'not-free', notFreeReadmeMd(NOT_FREE, { site: SITE }));
-readme = inject(readme, 'coverage', coverageTable);
-readme = inject(readme, 'collections', collectionsIndexMd);
-readme = inject(readme, 'best', bestTable(topList));
-readme = injectInlineFigures(readme, FIGS);
-{
-  const stale = figureErrors(readme, FIGS, 'README.md');
-  if (stale.length) throw new Error(stale.join('\n'));
-}
-
-writeFileSync(join(ROOT, 'README.md'), readme);
-
-// The field reference follows the schema, without hand-maintained descriptions.
-writeSchemaDocs();
-
-// The copy-paste examples of docs/api.md come from the same list as the /api/ page (scripts/lib/api-examples.mjs).
-const apiDocPath = join(ROOT, 'docs/api.md');
-const apiDoc = readFileSync(apiDocPath, 'utf8');
-if (!apiDoc.includes('<!-- AUTOGEN:api-examples:start -->') || !apiDoc.includes('<!-- AUTOGEN:api-examples:end -->')) {
-  throw new Error('Missing api-examples markers in docs/api.md');
-}
-writeFileSync(apiDocPath, apiDoc.replace(
-  /(<!-- AUTOGEN:api-examples:start -->)[\s\S]*?(<!-- AUTOGEN:api-examples:end -->)/,
-  (_m, start, end) => `${start}\n${apiExamplesMarkdown()}\n${end}`,
-));
-
-// Counts in the field reference follow the data, just like README tables.
-const dimensionsPath = join(ROOT, 'docs/comparison-dimensions.md');
-const gapCounts = ['phone_required', 'commercial_ok', 'card_required']
-  .map((key) => `\`${key}\` ${providers.filter((p) => p[key] === null).length}/${providers.length}`)
-  .join(', ');
-const dimensions = readFileSync(dimensionsPath, 'utf8');
-if (!dimensions.includes('<!-- AUTOGEN:flag-gaps:start -->') || !dimensions.includes('<!-- AUTOGEN:flag-gaps:end -->')) {
-  throw new Error('Missing flag-gaps markers in docs/comparison-dimensions.md');
-}
-writeFileSync(dimensionsPath, dimensions.replace(
-  /(<!-- AUTOGEN:flag-gaps:start -->)[\s\S]*?(<!-- AUTOGEN:flag-gaps:end -->)/,
-  `$1\nCurrent gaps: ${gapCounts}.\n$2`,
-));
-
-// ---------- keep CITATION.cff pinned to the dataset it describes ----------
-// The citation metadata is derived, not hand-maintained: it drifted to 2.3.0
-// while the dataset shipped 2.6.0. Same rule as everything else here.
-const citationPath = join(ROOT, 'CITATION.cff');
-const citation = readFileSync(citationPath, 'utf8')
-  .replace(/^version: .*$/m, `version: "${data.version}"`)
-  .replace(/^date-released: .*$/m, `date-released: "${data.generated}"`);
-writeFileSync(citationPath, citation);
+// ---------- repository docs (lib/repo-docs-outputs.mjs) ----------
+// The committed public files generated from the data: the README regions, docs/schema.md, the examples of docs/api.md, the
+// flag gaps of docs/comparison-dimensions.md, CITATION.cff, the root badge-verified.json, collections/*.md and the tables of
+// docs/credit-programs.md. `npm run repo-docs` writes the same files without building the site.
+writeRepoDocs(ROOT, DS);
+// CITATION.cff as the repository docs keep it (its version and date-released follow the data): the cite blocks of the
+// pages read it, as the home page's Dataset JSON-LD does.
+const citation = readFileSync(join(ROOT, 'CITATION.cff'), 'utf8');
 
 // Long-form guides (lib/long-guides.mjs): editorial copy whose every number, limit, flag and provider list is computed
 // from data/providers.json and data/not-free.json here, at build time. They share /guides/, the hub, the sitemap and
@@ -960,7 +611,7 @@ const ALL_GUIDE_LINKS = [...GUIDES, ...LONG_GUIDE_PAGES].map((g) => ({ slug: g.s
 // The month-end snapshots (last committed revision per month) feed the monthly
 // /state/ reports; the field-level before/after values in each 'changed' event
 // feed the weekly change feed (/changes/, changes.xml, api/v1/changes.json).
-const { historyBySlug, monthEnd: monthEndSnapshots } = mineHistoryAndSnapshots({ cwd: ROOT });
+const { historyBySlug } = DS;
 
 // ---------- server-render the homepage explorer (SEO + no-JS + instant paint) ----------
 // Row markup lives in lib/rows.mjs — the SAME function the client loads as
@@ -1008,7 +659,7 @@ writeFileSync(join(ROOT, 'site/shared-rows.js'), rows.clientBundle());
 // shared-rules.js / shared-rows.js).
 writeFileSync(join(ROOT, 'site/shared-sort.js'), sortLib.clientBundle());
 // env_key is operational (which secret to use) — strip it from anything public.
-const publicProviders = providers.map(({ env_key, ...rest }) => rest);
+const publicProviders = DS.publicProviders;
 // The home page inlines only the fields the explorer reads (search, filters, sort, rows and stats: site/explorer.js,
 // lib/rows.mjs, lib/sort.mjs, lib/rules.mjs). The full record stays in /providers.json and /api/v1/, which the explorer
 // falls back to if the inline data is missing. data_policy is reduced to trains_on_prompts, the one part the filter reads.
@@ -1123,43 +774,27 @@ writeFileSync(join(ROOT, 'site/index.html'), withAnalytics(indexHtml, GA_ID, '')
 // Graded on the oldest verified entry (see freshnessBadge in lib/rules.mjs):
 // the share-inside-the-SLA number it replaced could not reach amber or red
 // without months of total silence, so it reported liveness, not freshness.
-const { badge, oldest: oldestAge, median: medianAge } = freshnessBadge(providers, today);
-const color = badge.color;
-// Served by the site (https://freellmapihub.com/badge-freshness.json), rebuilt by every deploy including the daily one, and
-// gitignored: a file that moves with the calendar is not committed, so no pull request carries it.
-writeFileSync(join(ROOT, 'site/badge-freshness.json'), JSON.stringify(badge, null, 2) + '\n');
-
-// badge-verified.json — live shields.io endpoint badge for the companion doc
-// (docs/credit-programs.md). Deterministic per dataset snapshot (NOT date-relative
-// like badge-freshness.json), so it IS a diff-gate target: the doc links the endpoint,
-// never a hardcoded count, so the number can't go stale between build passes.
-// One object, two homes: the repo root (raw.githubusercontent badge in the docs)
-// and site/ (hero badge served from this domain) — same content, same build pass,
-// so the two copies can never drift.
-writeFileSync(join(ROOT, 'badge-verified.json'), JSON.stringify(badgeVerified, null, 2) + '\n');
-writeFileSync(join(ROOT, 'site/badge-verified.json'), JSON.stringify(badgeVerified, null, 2) + '\n');
+const { oldest: oldestAge, median: medianAge } = DS.freshness;
+const color = DS.freshness.badge.color;
+// badge-freshness.json (served by the site, rebuilt by every deploy including the daily one, and gitignored: a file that
+// moves with the calendar is not committed) and badge-verified.json are dataset files (lib/dataset-outputs.mjs); the root
+// copy of badge-verified.json is a repository doc. Both badges are written with the other dataset files below.
 // The footer badge is this SVG, served by the site itself: no page asks a third party for it (see the privacy page).
 // Brand H1: it is the perforated ticket, the main receipt (lib/badge-svg.mjs ticketBadgeSvg).
 const verifiedBadge = ticketBadgeSvg(badgeVerified);
 writeFileSync(join(ROOT, 'site/badge-verified.svg'), verifiedBadge.svg);
 
 // ---------- ship data with the site ----------
+// site/providers.json and site/providers.csv are dataset files, written with the others below.
 mkdirSync(join(ROOT, 'site'), { recursive: true });
-writeFileSync(join(ROOT, 'site/providers.json'), JSON.stringify({ ...data, providers: publicProviders }, null, 2) + '\n');
-writeFileSync(join(ROOT, 'site/providers.csv'), providersCsv({ version: data.version, generated: ASOF, providers: publicProviders }));
 for (const rel of ['data/providers.csv', 'data/providers.yaml', 'site/providers.yaml']) {
   rmSync(join(ROOT, rel), { force: true });
 }
 
-// ---------- generate collection pages (repo markdown + live HTML) ----------
-// These directories contain only generated pages; retired slugs must disappear.
-rmSync(join(ROOT, 'collections'), { recursive: true, force: true });
+// ---------- generate collection pages (live HTML; their Markdown twins are repository docs) ----------
+// This directory contains only generated pages; retired slugs must disappear.
 rmSync(join(ROOT, 'site/collections'), { recursive: true, force: true });
-mkdirSync(join(ROOT, 'collections'), { recursive: true });
 mkdirSync(join(ROOT, 'site/collections'), { recursive: true });
-
-const GEN_NOTE = '<!-- Generated from data/providers.json by scripts/build.mjs — do not edit by hand. -->';
-const collNavMd = COLLECTIONS.map((c) => `[${c.title}](${c.slug}.md)`).join(' · ');
 
 for (const c of COLLECTIONS) {
   const rows = collRows(c);
@@ -1175,17 +810,6 @@ for (const c of COLLECTIONS) {
   const collFaqHtml = (c.faq && c.faq.length)
     ? `<h2>FAQ</h2>` + c.faq.map((f) => `<div class="faq-item"><h3>${escapeAttr(f.q)}</h3><p>${f.a}</p></div>`).join('')
     : '';
-
-  // --- repo markdown ---
-  const md =
-    `${GEN_NOTE}\n\n# ${h1}\n\n${c.desc}\n\n` +
-    `[← All collections](README.md) · [Interactive explorer ↗](${SITE}/) · [Main list](../README.md)\n\n` +
-    `${c.intro}\n\n**${rows.length} of ${total} tracked providers** match.\n\n` +
-    `${c.header ? `${c.header}\n\n` : ''}${collectionTableMd(rows, { baseUrl: c.quickstart, rowMark: c.rowMark })}\n\n` +
-    (c.quickstart ? `${QUICKSTART_MD}\n` : '') +
-    `---\n\nOther collections: ${collNavMd}\n\n` +
-    `_Generated from [providers.json](../data/providers.json). Terms change without notice — always confirm against each provider's own docs._\n`;
-  writeFileSync(join(ROOT, `collections/${c.slug}.md`), md);
 
   // --- live HTML page ---
   const jsonld = JSON.stringify({
@@ -1235,14 +859,6 @@ for (const c of COLLECTIONS) {
     htmlPage({ title: c.pageTitle ? fill(c.pageTitle) : `${c.title} · Free LLM API Hub`, desc: metaDesc, canonical: `${SITE}/collections/${c.slug}`, main, jsonld, ogImage: `${SITE}/og/collections/${c.slug}.png` })
   );
 }
-
-// --- collections hub (repo markdown) ---
-const hubMd =
-  `${GEN_NOTE}\n\n# Collections\n\n` +
-  `Curated, always-current slices of the [dataset](../data/providers.json) — each one filters the list by a single constraint a builder actually has. Generated on every change; each has a [live web page](${SITE}/guides-and-collections/).\n\n` +
-  COLLECTIONS.map((c) => `- **[${c.title}](${c.slug}.md)** — ${c.desc} _(${collRows(c).length} providers)_`).join('\n') +
-  `\n\n[← Back to the main list](../README.md)\n`;
-writeFileSync(join(ROOT, 'collections/README.md'), hubMd);
 
 // --- unified Guides & Collections hub (live HTML) ---
 const hubCards = COLLECTIONS.map((c) =>
@@ -1358,6 +974,15 @@ const modelPageHref = (prefix) => (id) => { const k = modelKey(id); return k && 
 // The model-family pages behind /free-api/<family>/ (lib/model-families.mjs), built after the model pages.
 const FAMILY_GROUPS = familyGroups(providers);
 
+// Long-tail pages (lib/longtail-pages.mjs): /limits/<slug>/ and /alternatives/<slug>/, built only for the entries that pass
+// their template's threshold. Provider pages link to the ones that exist; the pages are written after the model pages.
+const LIMIT_PROVIDERS = providers.filter((p) => hasLimitsPage(p, ASOF));
+const LIMIT_SLUGS = new Set(LIMIT_PROVIDERS.map((p) => p.slug));
+const ALT_PAGES = alternativesPages(providers, ASOF, { notFree: NOT_FREE });
+const ALT_SLUGS = new Set(ALT_PAGES.map(({ p }) => p.slug));
+// The long-tail pages and the model-family pages (/free-api/<family>/) link each other instead of repeating each other.
+const INDEXABLE_FAMILIES = FAMILY_GROUPS.filter(isFamilyIndexable);
+const NOT_FREE_ORIGINALS = notFreeOriginals(NOT_FREE);
 // The last block of every provider page: its badge on /embed/ and, for a provider on /not-free/, why. One function,
 // appended after the change history, so a change to the section order elsewhere does not touch it.
 const notFreeBySlug = new Map(NOT_FREE.entries.filter((e) => e.slug).map((e) => [e.slug, e]));
@@ -1405,7 +1030,7 @@ for (const p of providers) {
   // What's free (only when the record says it: no empty box), then, further down, the requirement cards behind one
   // summary line and the score on one line.
   const summary = p.free_tier ? `<div class="prov-summary"><h2 id="whats-free">What's free</h2><p>${escapeAttr(p.free_tier)}</p></div>` : '';
-  const reqsHtml = `<details class="prov-reqs-box"><summary>What you need to start: card, phone, commercial use</summary>${requirementsHtml(p, { anchors: true })}</details>`;
+  const reqsHtml = `<details class="prov-reqs-box"><summary>What you need to start: card, phone, commercial use, account rules</summary>${requirementsHtml(p, { anchors: true, terms: true })}</details>`;
   // Freshness relative to the current day (provider pages are regenerated on deploy, not diff-gated).
   const daysAgo = p.verified && p.last_verified ? ageInDays(p.last_verified, today) : null;
   // The receipt stamp (lib/stamp.mjs), the perforated ticket: "✓ | Verified 24 Nov 2026 · 7 sources", the quoted sentence in its title.
@@ -1422,21 +1047,10 @@ for (const p of providers) {
         ? ` <span class="v warn" title="The key authenticated but the free tier appears gone">${IC('ic-warn')} free tier unconfirmed live</span>`
         : ''));
   const docsBtn = docsHref(p.docs_url) ? `<a class="btn primary" href="${escapeAttr(docsHref(p.docs_url))}" target="_blank" rel="noopener">Official docs ↗</a>` : '';
-  // "Get a free key": the provider's own key page, exactly as its docs link it (keys_url), next to the limits and the
-  // quickstart. Tagged data-link="keys" by tagProviderLinks, so a click is an outbound_provider_click (consent-gated).
-  // "Copy base URL": the OpenAI-compatible base URL to the clipboard (site.js, the .api-copy handler: the result is
-  // announced in the status line next to it). Both sit right under What's free, before the quickstart.
-  const baseCopy = p.openai_base_url
-    ? `<button type="button" class="btn api-copy base-copy" data-api-url="${escapeAttr(p.openai_base_url)}" data-label="Copy base URL" data-copy-fail="Copy failed. Select the base URL in the quickstart and copy it by hand.">Copy base URL</button>`
-    : '';
-  const keysHtml = p.keys_url || baseCopy
-    ? `<div class="prov-actions prov-key">` +
-      (p.keys_url ? `<a class="btn primary" href="${escapeAttr(p.keys_url)}" target="_blank" rel="noopener">Get a free key ↗</a>` : '') +
-      baseCopy + `<a class="prov-compare" href="#compare">Compare with…</a>` +
-      (baseCopy ? `<span class="api-copy-status" role="status"></span>` : '') +
-      (p.keys_url ? `<p class="muted prov-key-hint">Sign up or sign in on ${escapeAttr(p.name)}'s own site, then create an API key there.</p>` : '') +
-      `</div>`
-    : '';
+  // "Get a free key" and "Copy base URL" (lib/provider-sections.mjs keysButtonHtml), right under What's free, before the
+  // quickstart. The /limits/ page shows the same key button. Tagged data-link="keys" by tagProviderLinks, so a click is an
+  // outbound_provider_click (consent-gated); the copy button is handled by site.js (.api-copy).
+  const keysHtml = keysButtonHtml(p, { providerPage: true });
   const playgroundBtn = p.playground_url ? `<a class="btn" href="${escapeAttr(p.playground_url)}" target="_blank" rel="noopener">Try it ↗</a>` : '';
   // "Visit website": the provider's main site, derived from the docs URL by stripping
   // common docs/console/api subdomains so it points at the marketing homepage.
@@ -1496,6 +1110,7 @@ for (const p of providers) {
     aboutHtml(summaryBySlug.get(p.slug), p.name) +
     disclosureHtml(AGREEMENTS_FILE, p.slug) +
     (crossChips ? `<h2>Appears in</h2><div class="colls">${crossChips}</div>` : '') +
+    providerLongtailHtml(p, providers, { asOf: ASOF, prefix: '../', limitPages: LIMIT_SLUGS, altPages: ALT_SLUGS }) +
     compareHtml +
     providerFaqHtml(p, faq) +
     // At the end of the FAQ, the way to flag a wrong value: the data-correction form, prefilled (lib/report-mistake.mjs).
@@ -1688,7 +1303,7 @@ legalPage('terms', 'Terms of Use', `
 const UPDATES_PER_PAGE = 20;
 let commits = [];
 try {
-  const raw = execSync('git log --no-merges --date=short --pretty=format:%h%x1f%ad%x1f%s', { cwd: ROOT, encoding: 'utf8' });
+  const raw = execSync(UPDATES_GIT_LOG, { cwd: ROOT, encoding: 'utf8' });
   commits = raw.split('\n')
     .map((l) => { const [hash, date, subject] = l.split('\x1f'); return { hash, date, subject }; })
     .filter((c) => c.subject && !/\[skip ci\]|refresh freshness badge/i.test(c.subject));
@@ -1710,7 +1325,7 @@ if (commits.length) {
       .map((c) => `<li class="upd"><span class="upd-date">${timeHtml(c.date, escapeAttr)}</span> <a href="${REPO}/commit/${c.hash}" target="_blank" rel="noopener">${escapeAttr(c.subject)}</a></li>`)
       .join('\n');
     const updMain =
-      pageHero({ crumbs: `<a href="${prefix}">Home</a> / Updates`, h1: `Updates`, lede: `Every published change to the dataset and site, newest first. Subscribe via <a href="${prefix}feed.xml">RSS</a>. For field-level changes to the providers themselves, week by week, see <a href="${prefix}changes/">what changed this week</a>.` }) +
+      pageHero({ crumbs: `<a href="${prefix}">Home</a> / Updates`, h1: `Updates`, lede: `Every published change to the dataset and site, newest first. Subscribe via <a href="${prefix}feed.xml">RSS</a> (without maintenance commits). For field-level changes to the providers themselves, week by week, see <a href="${prefix}changes/">what changed this week</a>.` }) +
       `<main id="main"><div class="wrap"><ul class="upd-list">${updItems}</ul>${pagination(page, prefix)}</div></main>`;
     const target = page === 1 ? join(ROOT, 'site/updates.html') : join(ROOT, `site/updates/page/${page}/index.html`);
     if (page > 1) mkdirSync(dirname(target), { recursive: true });
@@ -1735,18 +1350,15 @@ if (commits.length) {
 // derived-fingerprints.json (isGitLogDerived). Without git they render empty.
 const nameBySlug = Object.fromEntries(providers.map((p) => [p.slug, p.name]));
 const currentSlugs = new Set(providers.map((p) => p.slug));
-const allFieldChanges = flattenFieldChanges(historyBySlug, nameBySlug);
-const changeWeeks = groupChangesByWeek(allFieldChanges, { weeks: 12 }); // the human feed: the page is by month
-const apiV1ChangeWeeks = groupChangesByWeek(projectApiV1Changes(allFieldChanges), { weeks: 12 });
+const { allFieldChanges } = DS;
+const changeWeeks = groupChangesByWeek(allFieldChanges, { weeks: CHANGES_WINDOW_WEEKS }); // the human feed: the page is by month
 const provLink = (slug, name, prefix) => currentSlugs.has(slug) ? `<a href="${prefix}p/${slug}">${escapeAttr(name)}</a>` : escapeAttr(name);
 
 const changeRowHtml = (c, prefix = '../') =>
   `<tr><td class="notes">${timeHtml(c.date, escapeAttr)}</td><td class="name">${provLink(c.slug, c.name, prefix)}</td><td>${escapeAttr(c.label)}</td>` +
   `<td class="notes">${escapeAttr(summaryValue(c.from))}</td><td>${escapeAttr(summaryValue(c.to))}</td></tr>`;
 
-const addedBySlug = Object.fromEntries(providers.filter((p) => p.added).map((p) => [p.slug, p.added]));
-const stateMonths = reportMonths(monthEndSnapshots);
-const stateReports = stateMonths.map((m) => ({ ...monthlyReport({ ...m, historyBySlug, addedBySlug }), snapshotDate: m.snapshotDate }));
+const { stateReports } = DS;
 const kvTable = (head, rowsArr) =>
   `<table class="model-table"><thead><tr>${head.map((h) => `<th>${escapeAttr(h)}</th>`).join('')}</tr></thead><tbody>` +
   rowsArr.map((r) => `<tr>${r.map((v, i) => `<td${i === 0 ? ' class="name"' : ''}>${v}</td>`).join('')}</tr>`).join('') + `</tbody></table>`;
@@ -1763,21 +1375,15 @@ const stat = (num, lbl) => `<div class="stat"><div class="num">${num}</div><div 
 
 // Monthly reports (lib/monthly-report.mjs): a month with a reviewed content/state/YYYY-MM.md gets the editorial report on
 // top of its /state/ page, every figure filled from the data; the computed sections follow under "The numbers". Months
-// without a file keep the computed page only. Without git there are no months, so nothing is rendered.
-const CHANGELOG_TEXT = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8');
-const stateModelOf = (month) => {
-  const beforeKey = Object.keys(monthEndSnapshots).filter((k) => k < month).sort().pop();
-  if (!monthEndSnapshots[month] || !beforeKey) return null;
-  const changes = monthChanges({ month, historyBySlug, monthEnd: monthEndSnapshots, nameBySlug });
-  return monthlyChangesReport({ month, before: monthEndSnapshots[beforeKey], after: monthEndSnapshots[month], changes, notFree: NOT_FREE, changelog: CHANGELOG_TEXT });
-};
+// without a file keep the computed page only. Without git there are no months, so nothing is rendered. The report models
+// and the published files come from lib/dataset-inputs.mjs, which also gives the feed items of changes.xml and changes.atom.
 const REPORT_OPTS = { site: SITE, repo: REPO, prefix: '../../', current: currentSlugs };
-const stateReportOf = (month, model) => {
-  const file = join(ROOT, `content/state/${month}.md`);
-  if (!model || !existsSync(file)) return null;
-  return { model, ...renderReport(readFileSync(file, 'utf8'), model, REPORT_OPTS) };
+const stateReportOf = (month) => {
+  const published = DS.publishedReports.get(month);
+  if (!published) return null;
+  return { model: published.model, published, ...renderReport(published.text, published.model, REPORT_OPTS) };
 };
-const reportFeed = [];
+const { reportFeed } = DS;
 
 rmSync(join(ROOT, 'site/state'), { recursive: true, force: true });
 mkdirSync(join(ROOT, 'site/state'), { recursive: true });
@@ -1786,9 +1392,8 @@ stateReports.forEach((r, i) => {
   const prev = stateReports[i - 1];
   const next = stateReports[i + 1];
   const days = (d) => (d === null ? NOT_STATED : `${d}d`);
-  const model = r.carried ? null : stateModelOf(r.month);
-  const report = stateReportOf(r.month, model);
-  if (report) reportFeed.push(reportFeedItem(r.month, report, SITE));
+  const model = r.carried ? null : (DS.stateModels.get(r.month) ?? null);
+  const report = model ? stateReportOf(r.month) : null;
   const main =
     pageHero({ crumbs: `<a href="../../">Home</a> / <a href="../../changes/#months">What changed</a> / ${label}`, h1: report ? escapeText(report.title) : `State of free LLM APIs — ${label}`, lede: r.carried
       ? `No revision of providers.json was committed in ${label}: the figures repeat the last revision, of ${r.snapshotDate}, and ages are measured at the end of ${label}, ${r.asOf}.`
@@ -1834,7 +1439,7 @@ stateReports.forEach((r, i) => {
       '@graph': [
         reportArticle({
           site: SITE, month: r.month, headline: report.title, description: report.description,
-          published: reportFeedItem(r.month, report, SITE).date, modified: report.model.after.date,
+          published: report.published.item.date, modified: report.model.after.date,
           extra: { isPartOf: websiteRef(SITE), about: datasetRef(SITE, DATASET_FACTS) },
         }),
         {
@@ -1849,10 +1454,8 @@ stateReports.forEach((r, i) => {
     }) : undefined,
   }));
 });
-// Both feeds read the projected weeks of api/v1/changes.json, so a subscriber and an API client see the same changes;
-// each published monthly report is one more item in both.
-writeFileSync(join(ROOT, 'site/changes.xml'), changesRss(apiV1ChangeWeeks, { site: SITE, reports: reportFeed }));
-writeFileSync(join(ROOT, 'site' + ATOM_PATH), changesAtom(apiV1ChangeWeeks, { site: SITE, updated: ASOF, reports: reportFeed }));
+// changes.xml and changes.atom (the projected weeks of api/v1/changes.json plus one item per published monthly report) are
+// dataset files, written with the others below.
 const reportMonthsSet = new Set(reportFeed.map((x) => x.link.match(/state\/(\d{4}-\d{2})\//)[1]));
 // /changes/ is the one page for what changed: one table, by year and month, newest first. Every month between the first
 // and the last revision is listed (a month without a revision says "no changes"); each links to its report, which holds
@@ -1921,14 +1524,13 @@ writeFileSync(join(ROOT, 'site/changes/index.html'), htmlPage({
 writeFileSync(join(ROOT, 'site/state/index.html'), redirectPage('../changes/#months'));
 
 // ---------- credit programs: site pages + doc, from data/programs.json ----------
-const programs = JSON.parse(readFileSync(join(ROOT, 'data/programs.json'), 'utf8'));
+const { programs } = DS;
 mkdirSync(join(ROOT, 'site/programs'), { recursive: true });
 const FUNDS_HTML = {
   yes: '<span class="funds yes">✅ LLM API</span>',
   partial: '<span class="funds partial">◐ via cloud</span>',
   no: '<span class="funds no">✖ perks only</span>',
 };
-const FUNDS_MD = { yes: '✅ LLM API', partial: '◐ via cloud', no: '✖ perks only' };
 const LEGEND = 'Funds LLM API? — ✅ first-party LLM-API credits · ◐ cloud/compute usable for managed LLM APIs (Bedrock, Vertex AI, Azure OpenAI) · ✖ training / perks only.';
 const startupsRowHtml = (r) => `<tr><td class="name"><a href="${escapeAttr(r.url)}" target="_blank" rel="noopener">${escapeAttr(r.name)}</a></td><td>${escapeAttr(r.what)}</td><td>${FUNDS_HTML[r.funds]}</td><td class="notes">${escapeAttr(r.who)}</td></tr>`;
 const researchRowHtml = (r) => `<tr><td class="name"><a href="${escapeAttr(r.url)}" target="_blank" rel="noopener">${escapeAttr(r.name)}</a></td><td><span class="type">${escapeAttr(r.audience)}</span></td><td>${escapeAttr(r.what)}</td><td>${FUNDS_HTML[r.funds]}</td><td class="notes">${escapeAttr(r.who)}</td></tr>`;
@@ -1975,15 +1577,7 @@ writeFileSync(join(ROOT, 'site/programs/index.html'), htmlPage({
     `<li><a href="research">Free credits for students &amp; researchers</a> — ${programs.research.length} programs</li></ul></div></main>`,
 }));
 
-// regenerate the companion doc tables from the same source (data-first)
-const startupsMd = '| Program | What you get | Funds LLM API? | Who qualifies |\n|---|---|---|---|\n' +
-  programs.startups.map((r) => `| **[${esc(r.name)}](${r.url})** | ${esc(r.what)} | ${FUNDS_MD[r.funds]} | ${esc(r.who)} |`).join('\n');
-const researchMd = '| Program | Audience | What you get | Funds LLM API? | Who qualifies |\n|---|---|---|---|---|\n' +
-  programs.research.map((r) => `| **[${esc(r.name)}](${r.url})** | ${esc(r.audience)} | ${esc(r.what)} | ${FUNDS_MD[r.funds]} | ${esc(r.who)} |`).join('\n');
-let creditDoc = readFileSync(join(ROOT, 'docs/credit-programs.md'), 'utf8');
-creditDoc = inject(creditDoc, 'startups', startupsMd);
-creditDoc = inject(creditDoc, 'research', researchMd);
-writeFileSync(join(ROOT, 'docs/credit-programs.md'), creditDoc);
+// docs/credit-programs.md takes its tables from the same data: it is a repository doc (lib/repo-docs-outputs.mjs).
 
 // ---------- free model index: model -> provider, searchable ----------
 mkdirSync(join(ROOT, 'site/models'), { recursive: true });
@@ -1994,7 +1588,7 @@ const modelsMain =
   pageHero({ crumbs: `<a href="../">Home</a> / Free model index`, h1: `Free AI models API index`, lede: `Every model our verified providers expose on a free tier — <strong>${modelIndex.length}</strong> entries across <strong>${modelProviderCount}</strong> providers, pulled from each provider's own <code>/models</code> endpoint where possible. The same model can appear under more than one provider.` }) +
   `<main id="main"><div class="wrap">${modelIndexAnswerHtml(MODEL_INDEX_STATS)}<h2 class="eyebrow">Free API by model family</h2>${familyNavHtml(FAMILY_GROUPS, '../')}` +
   modelIndexTableHtml(modelIndex, { modelHref: (m) => (MODEL_PAGE_KEYS.has(modelKey(m)) ? `${modelKey(m)}/` : ''), familyPrefix: '../', families: FAMILY_GROUPS }) +
-  `<p class="muted" style="margin-top:18px">Model lists are a live sample and change often — always confirm against the provider. A provider missing here usually needs an API key to list its models; <a href="${REPO}/blob/main/docs/update-playbook.md">see how the list is refreshed</a>.</p></div></main>`;
+  `<p class="muted" style="margin-top:18px">Model lists are a live sample and change often — always confirm against the provider. The same models as data, one record per model with the limits that apply to it: <a href="../api/v1/models.json"><code>/api/v1/models.json</code></a>. A provider missing here usually needs an API key to list its models; <a href="${REPO}/blob/main/docs/update-playbook.md">see how the list is refreshed</a>.</p></div></main>`;
 writeFileSync(join(ROOT, 'site/models/index.html'), htmlPage({
   title: datedTitle('Free AI models API index — which free API serves which model · Free LLM API Hub'),
   desc: modelIndexDescription(MODEL_INDEX_STATS),
@@ -2031,6 +1625,76 @@ for (const g of MODEL_GROUPS) {
   }));
 }
 
+// ---------- long-tail pages: /limits/<slug>/ and /alternatives/<slug>/ (lib/longtail-pages.mjs) ----------
+// Only the entries over their template's threshold get a page; the rest get none (no noindex page, no sitemap entry). Both
+// depend on the dataset only, so they are pinned in derived-fingerprints.json like the model pages. Stale folders go first.
+for (const dir of ['limits', 'alternatives']) {
+  rmSync(join(ROOT, `site/${dir}`), { recursive: true, force: true });
+  mkdirSync(join(ROOT, `site/${dir}`), { recursive: true });
+}
+const limitsCaps = (p) => [['requests_per_minute', 'RPM'], ['requests_per_day', 'RPD'], ['tokens_per_day', 'TPD']]
+  .filter(([k]) => Number.isInteger(p.free_limits[k])).map(([k, u]) => `${p.free_limits[k].toLocaleString('en-US')} ${u}`).join(' · ');
+writeFileSync(join(ROOT, 'site/limits/index.html'), htmlPage({
+  title: 'Free tier limits of LLM APIs, with sources · Free LLM API Hub',
+  desc: `Free tier limits of ${LIMIT_PROVIDERS.length} LLM and AI-model APIs: requests and tokens per minute and day, card, phone and data policy, each with its source.`,
+  canonical: `${SITE}/limits/`,
+  ogImage: `${SITE}/og/limits.png`,
+  jsonld: collectionPageJsonLd({
+    name: 'Free tier limits', url: `${SITE}/limits/`, crumbs: [['Free tier limits', `${SITE}/limits/`]],
+    description: 'Free tier limits of LLM and AI-model APIs, each with its source and the day it was read.',
+    items: LIMIT_PROVIDERS.map((p) => ({ name: `${p.name} free tier limits`, url: `${SITE}/limits/${p.slug}/` })),
+  }),
+  main:
+    pageHero({ crumbs: `<a href="../">Home</a> / Free tier limits`, h1: 'Free tier limits', lede: `The providers whose free limits the dataset records in numbers, with a source and a reading date, plus sourced card, phone, commercial use and data policy checks: ${LIMIT_PROVIDERS.length} of ${providers.length} today. The others keep their limits in the provider's own words on their <a href="../#explorer">provider page</a>.` }) +
+    `<main id="main"><div class="wrap prose"><table><caption>Providers with a free tier limits page</caption><thead><tr><th scope="col">Provider</th><th scope="col">Published free limits</th><th scope="col">Limits read</th></tr></thead><tbody>` +
+    LIMIT_PROVIDERS.map((p) => `<tr><th scope="row" class="name"><a href="${p.slug}/">${escapeHtml(p.name)} free tier limits</a></th><td>${escapeHtml(limitsCaps(p) || 'see the page')}</td><td><time datetime="${escapeHtml(p.free_limits.checked)}">${escapeHtml(p.free_limits.checked)}</time></td></tr>`).join('') +
+    `</tbody></table><p class="muted">A page exists only when the entry is verified within the freshness window, its free limits are recorded in numbers with a source, and at least four of its five free-tier facts carry a recorded source. Limits change without notice: confirm on the provider's page.</p></div></main>`,
+}));
+for (const p of LIMIT_PROVIDERS) {
+  mkdirSync(join(ROOT, `site/limits/${p.slug}`), { recursive: true });
+  writeFileSync(join(ROOT, `site/limits/${p.slug}/index.html`), htmlPage({
+    title: limitsPageTitle(p, ASOF),
+    desc: limitsPageDescription(p),
+    canonical: `${SITE}/limits/${p.slug}/`,
+    // The provider's own links (docs, limits source, "Get a free key") carry data-provider/data-link as on its provider page.
+    main: tagProviderLinks(limitsPageMainHtml(p, { asOf: ASOF, pageHero, prefix: '../../', alternatives: ALT_SLUGS.has(p.slug), families: INDEXABLE_FAMILIES }), providerLinkTargets(p)),
+    jsonld: limitsPageJsonLd(p, { site: SITE, facts: DATASET_FACTS }),
+    prefix: '../../',
+    ogImage: `${SITE}/og/limits.png`,
+  }));
+}
+writeFileSync(join(ROOT, 'site/alternatives/index.html'), htmlPage({
+  title: 'Free alternatives to popular LLM APIs · Free LLM API Hub',
+  desc: `Free alternatives to ${ALT_PAGES.map(({ p }) => p.name).join(', ')}: verified providers with the same primary modality, compared on card, phone and limits.`,
+  canonical: `${SITE}/alternatives/`,
+  ogImage: `${SITE}/og/alternatives.png`,
+  jsonld: collectionPageJsonLd({
+    name: 'Free alternatives', url: `${SITE}/alternatives/`, crumbs: [['Free alternatives', `${SITE}/alternatives/`]],
+    description: 'Free alternatives to popular LLM APIs, chosen from recorded fields of the dataset.',
+    items: ALT_PAGES.map(({ p }) => ({ name: `Free ${p.name} alternatives`, url: `${SITE}/alternatives/${p.slug}/` })),
+  }),
+  main:
+    pageHero({ crumbs: `<a href="../">Home</a> / Free alternatives`, h1: 'Free alternatives', lede: 'For each provider below: verified providers with the same primary modality, OpenAI-compatible when the original is, and a comparable free offer, with how each one differs on recorded fields.' }) +
+    `<main id="main"><div class="wrap prose"><ul>` +
+    ALT_PAGES.map(({ p, alts }) => `<li><a href="${p.slug}/">Free ${escapeHtml(p.name)} alternatives</a> — ${alts.length} providers</li>`).join('') +
+    `</ul>` +
+    // No second list of the same alternatives: an original that is not free (any more) is on /not-free/, with its closest free ones.
+    (NOT_FREE_ORIGINALS.length ? `<h2 id="not-free">Not free, or not any more</h2><p>${NOT_FREE_ORIGINALS.map((e) => `<a href="../not-free/#${escapeHtml(e.id)}">${escapeHtml(e.name)}</a>`).join(' · ')}: each is on the <a href="../not-free/">Not free</a> list, with the provider's own words and the closest free alternatives.</p>` : '') +
+    `<p class="muted">A page exists only when at least five verified providers qualify. OpenAI has no free API tier: see <a href="../not-free/#openai">Not free</a> and the <a href="../guides/openai-api-alternatives">free OpenAI API alternatives</a> guide.</p></div></main>`,
+}));
+for (const { p, alts } of ALT_PAGES) {
+  mkdirSync(join(ROOT, `site/alternatives/${p.slug}`), { recursive: true });
+  writeFileSync(join(ROOT, `site/alternatives/${p.slug}/index.html`), htmlPage({
+    title: alternativesPageTitle(p, alts),
+    desc: alternativesPageDescription(p, alts),
+    canonical: `${SITE}/alternatives/${p.slug}/`,
+    main: alternativesPageMainHtml(p, alts, { pageHero, prefix: '../../', limitPages: LIMIT_SLUGS, families: INDEXABLE_FAMILIES }),
+    jsonld: alternativesPageJsonLd(p, alts, { site: SITE }),
+    prefix: '../../',
+    ogImage: `${SITE}/og/alternatives.png`,
+  }));
+}
+
 // One page per open model family: /free-api/<family>/ ("Where can I use Llama for free via API?"). The verified
 // providers whose free-model sample lists a model of the family, with limits, flags and dates from the data
 // (lib/model-families.mjs). The folder is removed and written again, so a family dropped from the list leaves no page.
@@ -2042,7 +1706,7 @@ for (const g of FAMILY_GROUPS) {
     title: datedTitle(familyPageTitle(g)),
     desc: familyPageDescription(g),
     canonical: url,
-    main: familyPageMainHtml(g, { asOf: ASOF, prefix: '../../', modelHref: modelPageHref('../../'), others: FAMILY_GROUPS, repo: REPO, pageUrl: url }),
+    main: familyPageMainHtml(g, { asOf: ASOF, prefix: '../../', modelHref: modelPageHref('../../'), others: FAMILY_GROUPS, repo: REPO, pageUrl: url, limitPages: LIMIT_SLUGS }),
     jsonld: pageJsonLd({
       site: SITE, type: 'WebPage', name: familyH1(g), url, description: familyPageDescription(g),
       about: datasetRef(SITE, DATASET_FACTS),
@@ -2166,159 +1830,16 @@ for (const g of LONG_GUIDE_PAGES) {
 // Deterministic slices of the dataset at stable, versioned URLs — a "public API"
 // that works on static hosting (no server, no query params, CORS-open). Plus
 // llms.txt / llms-full.txt (llmstxt.org) so AI agents can consume the hub directly.
-mkdirSync(join(ROOT, 'site/api/v1/modality'), { recursive: true });
-const apiBase = { dataset: 'free-llm-api-hub', version: data.version, generated: ASOF, license: 'MIT', homepage: `${SITE}/`, docs: `${SITE}/api/` };
-const writeApi = (rel, obj) => writeFileSync(join(ROOT, `site/api/v1/${rel}`), JSON.stringify(obj, null, 2) + '\n');
-// v1 published commercial_ok as boolean|null. Keep that type stable while the
-// additive commercial_ok_condition field carries the reason for conditional use.
-const apiProviders = publicProviders.map(toApiV1Provider);
-writeApi('providers.json', { ...apiBase, count: apiProviders.length, providers: apiProviders });
-writeApi('programs.json', { ...apiBase, startups: programs.startups, research: programs.research });
-// The field-level before/after values live in changes.json; history.json keeps
-// its published shape (date, kind, fields, text).
-const historyPublic = Object.fromEntries(Object.entries(historyBySlug).map(([slug, events]) => [slug, events.map(({ changes, ...e }) => e)]));
-writeApi('history.json', { ...apiBase, description: 'Per-provider change history mined from the git log of providers.json.', history: historyPublic });
-writeApi('changes.json', { ...apiBase, description: 'Field-level provider changes (from/to), grouped by ISO week, newest first: the last 12 weeks ending at the newest change. Mined from the git log of providers.json.', weeks: apiV1ChangeWeeks.map(({ week, start, end, count, changes }) => ({ week, start, end, count, changes: changes.map(({ date, slug, name, field, from, to }) => ({ date, slug, name, field, from, to })) })) });
-writeApi('best.json', { ...apiBase, description: 'The top 10 free LLM APIs by the FLLMAPIHUB score, in rank order, with the score and its parts. Never padded to ten. Every pick carries its full verified profile. Method: ' + SITE + '/best/methodology/', updated: ASOF, count: topList.length, picks: topList.map((e) => ({ rank: e.rank, podium: e.podium, score: Math.round(e.total * 10) / 10, math: Math.round(e.math * 10) / 10, editorial: Math.round(e.editorial * 10) / 10, confirmed: e.confirmed, of: e.of, parts: Object.fromEntries(Object.entries(e.parts).map(([k, v]) => [k, Math.round(v * 10) / 10])), tier_near_threshold: e.boundary, ...toApiV1Provider(e.p) })) });
-// /api/v1/score.json: the whole score, not only the top 10. Same numbers as best.json (one rounding rule, one source).
-const r1 = (x) => Math.round(x * 10) / 10;
-const SCORE_SCHEMA_URL = SITE + '/api/v1/score.schema.json';
-writeApi('score.json', {
-  ...apiBase,
-  description: 'The FLLMAPIHUB score of every eligible provider (verified and inside the freshness window), best first, with its parts and how many of its inputs the data confirms. Method: ' + SITE + '/best/methodology/',
-  schema: SCORE_SCHEMA_URL,
-  method: SITE + '/best/methodology/',
-  weights: { ...SCORE_WEIGHTS, editorial: EDITORIAL_WEIGHT },
-  editorial_default: EDITORIAL_DEFAULT,
-  editorial_neutral: providers.every((p) => editorialRating(EDITORIAL, p.slug) === EDITORIAL_DEFAULT),
-  min_confirmed: MIN_CONFIRMED,
-  top_size: TOP_SIZE,
-  podium_size: PODIUM_SIZE,
-  count: rankedAll.length,
-  providers: rankedAll.map((r) => {
-    const top = topList.find((e) => e.p.slug === r.slug);
-    return {
-      slug: r.slug, name: r.name, is_text_llm: r.provider.is_text_llm === true,
-      score: r1(r.total), math: r1(r.math), editorial: r1(r.editorial), confirmed: r.confirmed, of: r.of,
-      parts: Object.fromEntries(Object.entries(r.parts).map(([k, v]) => [k, r1(v)])),
-      meets_minimum: r.confirmed >= MIN_CONFIRMED, in_top: !!top, top_rank: top ? top.rank : null, tier_near_threshold: r.boundary,
-    };
-  }),
-});
-writeFileSync(join(ROOT, 'site/api/v1/score.schema.json'), readFileSync(join(ROOT, 'data/score.schema.json')));
-// /api/v1/free-gpu.json: the Free GPU compute section, apart from the provider ranking. It is the data file
-// as it is (data/gpu-compute.json), with its contract v1 and a JSON Schema at a stable URL; it carries no count of
-// providers and nothing here is read by any other file of the API.
+// The dataset files (lib/dataset-outputs.mjs), at their served paths under site/: providers.json, providers.csv,
+// scores.json, the two badges, changes.xml, changes.atom and every file of /api/v1/. `npm run dataset` writes the same
+// files to dist/dataset/ with the same call.
+writeDatasetFiles(join(ROOT, 'site'), DS);
+// The client configs behind openai-clients.json, litellm.yaml and opencode.json (lib/dataset-inputs.mjs, ADVISORY-007).
+const clientList = DS.clientConfigs.clients;
+// The sections apart from the ranking, for their pages and the rows of /api/ (their API files are dataset files).
 const freeGpu = JSON.parse(readFileSync(join(ROOT, 'data/gpu-compute.json'), 'utf8'));
-const FREE_GPU_SCHEMA_URL = SITE + '/api/v1/free-gpu.schema.json';
-writeApi('free-gpu.json', {
-  ...apiBase,
-  description: 'Services that give free GPU time, apart from the provider ranking: each value with the sentence it rests on and the day it was read; a value the provider did not state reads not_stated. Page: ' + SITE + '/free-gpu/',
-  schema: FREE_GPU_SCHEMA_URL,
-  page: SITE + '/free-gpu/',
-  count: freeGpu.entries.length,
-  entries: freeGpu.entries,
-  notes: freeGpu.notes || [],
-});
-writeFileSync(join(ROOT, 'site/api/v1/free-gpu.schema.json'), readFileSync(join(ROOT, 'data/free-gpu.schema.json')));
-// /api/v1/coding-tools.json: the Free AI coding tools section, apart from the provider ranking. It is the data file
-// as it is (data/coding-tools.json), with its contract v1 and a JSON Schema at a stable URL; it carries no count of
-// providers and nothing here is read by any other file of the API.
 const codingTools = JSON.parse(readFileSync(join(ROOT, 'data/coding-tools.json'), 'utf8'));
-const CODING_TOOLS_SCHEMA_URL = SITE + '/api/v1/coding-tools.schema.json';
-writeApi('coding-tools.json', {
-  ...apiBase,
-  description: 'Coding tools that say they have a free plan, apart from the provider ranking: each value with the sentence it rests on and the day it was read; a value the tool did not state reads not_stated, which is never no. Page: ' + SITE + '/coding-tools/',
-  schema: CODING_TOOLS_SCHEMA_URL,
-  page: SITE + '/coding-tools/',
-  count: codingTools.entries.length,
-  entries: codingTools.entries,
-  notes: codingTools.notes || [],
-});
-writeFileSync(join(ROOT, 'site/api/v1/coding-tools.schema.json'), readFileSync(join(ROOT, 'data/coding-tools-api.schema.json')));
-// /api/v1/coding-tools-own-key.json: the coding tools that are free themselves while inference is paid with your own key
-// or a free API. A file of its own so the contract of coding-tools.json never changes and the two lists never mix in a client.
 const codingToolsOwnKey = JSON.parse(readFileSync(join(ROOT, 'data/coding-tools-own-key.json'), 'utf8'));
-writeApi('coding-tools-own-key.json', {
-  ...apiBase,
-  description: 'Coding tools that are free themselves while inference is paid with your own key or a free API, apart from the provider ranking and from the tools with their own free plan: each value with the sentence it rests on and the day it was read; a value the tool did not state reads not_stated, which is never no. Page: ' + SITE + '/coding-tools/#own-key',
-  schema: SITE + '/api/v1/coding-tools-own-key.schema.json',
-  page: SITE + '/coding-tools/#own-key',
-  count: codingToolsOwnKey.entries.length,
-  entries: codingToolsOwnKey.entries,
-  notes: codingToolsOwnKey.notes || [],
-});
-writeFileSync(join(ROOT, 'site/api/v1/coding-tools-own-key.schema.json'), readFileSync(join(ROOT, 'data/coding-tools-own-key-api.schema.json')));
-// /api/v1/status.json: one small freshness record per provider, keyed by slug, for routers that poll (lib/status.mjs).
-// Graded at ASOF, never the clock; its last_change comes from the git-mined change list, so it is git-log derived.
-const STATUS_SCHEMA_URL = SITE + '/api/v1/status.schema.json';
-writeApi('status.json', statusPayload({ base: apiBase, asOf: ASOF, providers: publicProviders, changes: projectApiV1Changes(allFieldChanges), schemaUrl: STATUS_SCHEMA_URL }));
-writeFileSync(join(ROOT, 'site/api/v1/status.schema.json'), readFileSync(join(ROOT, 'data/status.schema.json')));
-const API_SLICES = {
-  ongoing: (p) => p.category === 'ongoing',
-  trial: (p) => p.category === 'trial',
-  perpetual: (p) => p.free_type === 'perpetual',
-  'no-card': (p) => p.card_required === false,
-  'no-phone': (p) => p.phone_required === false,
-  commercial: (p) => p.commercial_ok === true,
-  'openai-compatible': (p) => p.openai_compatible === true,
-};
-for (const [name, fn] of Object.entries(API_SLICES)) {
-  const list = publicProviders.filter(fn).map(toApiV1Provider);
-  writeApi(`${name}.json`, { ...apiBase, slice: name, count: list.length, providers: list });
-}
-const API_MODS = ['text', 'vision', 'image', 'audio', 'embeddings', 'rerank', 'ocr'];
-for (const m of API_MODS) {
-  const list = publicProviders.filter((p) => (p.modalities || []).includes(m)).map(toApiV1Provider);
-  writeApi(`modality/${m}.json`, { ...apiBase, modality: m, count: list.length, providers: list });
-}
-// Client configs (LiteLLM proxy + OpenAI SDK) for the verified OpenAI-compatible
-// providers, and the JSON Schema the dataset is validated against. These are the
-// only API files that publish env_key: the NAME of the variable holding the
-// user's own key, never a value (see scripts/lib/client-config.mjs).
-// ADVISORY-007: the deploy builds without running validate.mjs, so the build itself refuses to publish a client config whose key
-// points at a host that is not pinned for it (publishableClientConfigs throws).
-let clientConfigs;
-try {
-  clientConfigs = publishableClientConfigs({ version: data.version, generated: ASOF, providers });
-} catch (error) {
-  console.error('✗ ' + error.message);
-  process.exit(1);
-}
-const clientList = clientConfigs.clients;
-writeApi('openai-clients.json', { ...apiBase, description: 'Base URL, API-key env var name and sampled free models for every verified OpenAI-compatible provider. Plug into any OpenAI SDK; confirm free-tier terms in docs_url first.', count: clientList.length, clients: clientList });
-writeFileSync(join(ROOT, 'site/api/v1/litellm.yaml'), clientConfigs.yaml);
-// OpenCode fragment for the same providers (published only once publishableClientConfigs accepted their hosts).
-const opencode = opencodeFiles({ version: data.version, generated: ASOF, providers });
-writeFileSync(join(ROOT, 'site/api/v1/opencode.json'), opencode.config);
-writeFileSync(join(ROOT, 'site/api/v1/opencode.meta.json'), opencode.meta);
-const canonicalProviderSchema = JSON.parse(readFileSync(join(ROOT, 'data/schema.json'), 'utf8'));
-writeApi('schema.json', apiV1ProviderSchema(canonicalProviderSchema));
-const apiEndpoints = {
-  providers: 'v1/providers.json',
-  programs: 'v1/programs.json',
-  history: 'v1/history.json',
-  changes: 'v1/changes.json',
-  status: 'v1/status.json',
-  'status-schema': 'v1/status.schema.json',
-  best: 'v1/best.json',
-  score: 'v1/score.json',
-  'score-schema': 'v1/score.schema.json',
-  'free-gpu': 'v1/free-gpu.json',
-  'free-gpu-schema': 'v1/free-gpu.schema.json',
-  'coding-tools': 'v1/coding-tools.json',
-  'coding-tools-schema': 'v1/coding-tools.schema.json',
-  'coding-tools-own-key': 'v1/coding-tools-own-key.json',
-  'coding-tools-own-key-schema': 'v1/coding-tools-own-key.schema.json',
-  schema: 'v1/schema.json',
-  'openai-clients': 'v1/openai-clients.json',
-  litellm: 'v1/litellm.yaml',
-  opencode: 'v1/opencode.json',
-  'opencode-meta': 'v1/opencode.meta.json',
-  slices: Object.fromEntries(Object.keys(API_SLICES).map((s) => [s, `v1/${s}.json`])),
-  modality: Object.fromEntries(API_MODS.map((m) => [m, `v1/modality/${m}.json`])),
-};
-writeApi('index.json', { ...apiBase, description: 'Static, versioned JSON over the free-llm-api-hub dataset. Paths are relative to /api/v1/. Regenerated on every dataset change; no query params, no auth, no rate limits.', counts: { providers: publicProviders.length, ongoing: ongoing.length, trial: trial.length, programs: programs.startups.length + programs.research.length }, endpoints: apiEndpoints });
 
 // human-facing API docs page
 const apiRow = (label, path, count) => {
@@ -2372,6 +1893,9 @@ const apiDocMain =
   apiRow('Free AI coding tools you connect your own key to, apart from the ranking (not a count of providers)', 'coding-tools-own-key.json', codingToolsOwnKey.entries.length) +
   apiRow('JSON Schema of coding-tools-own-key.json (contract v1)', 'coding-tools-own-key.schema.json', null) +
   apiRow('Field-level provider changes by ISO week (last 12 weeks)', 'changes.json', null) +
+  apiRow('JSON Schema of changes.json (contract v1)', 'changes.schema.json', null) +
+  apiRow('Free-model matrix: each model with the providers that list it (model keys)', 'models.json', MODEL_GROUPS.length) +
+  apiRow('JSON Schema of models.json (contract v1)', 'models.schema.json', null) +
   apiRow('Freshness per provider, keyed by slug: last verified, SLA state, free now, last change', 'status.json', publicProviders.length) +
   apiRow('JSON Schema of status.json (contract v1)', 'status.schema.json', null) +
   apiRow('Endpoint manifest', 'index.json', null) +
@@ -2882,7 +2406,7 @@ writeFileSync(join(ROOT, 'site/embed/index.html'), htmlPage({
 // current date), because the pages are gitignored and pinned in
 // derived-fingerprints.json.
 writeFileSync(join(ROOT, 'site/shared-compare.js'), compareLib.clientBundle());
-writeFileSync(join(ROOT, 'site/scores.json'), JSON.stringify({ generated: ASOF, scores: scoreMap }, null, 2) + '\n');
+// site/scores.json (scoreMap, the scores the tables read) is a dataset file, written with the others.
 rmSync(join(ROOT, 'site/compare'), { recursive: true, force: true });
 mkdirSync(join(ROOT, 'site/compare'), { recursive: true });
 const compareLinksHtml = (prefix, except = null) => suggestedPairs
@@ -2987,6 +2511,10 @@ const sitemapEntries = [
   [`${SITE}/`, ASOF],
   [`${SITE}/models/`, ASOF],
   ...MODEL_GROUPS.filter((g) => isIndexable(g)).map((g) => [`${SITE}/models/${g.key}/`, lastVerified(g.entries.map((e) => e.p))]),
+  [`${SITE}/limits/`, ASOF],
+  ...LIMIT_PROVIDERS.map((p) => [`${SITE}/limits/${p.slug}/`, p.last_verified]),
+  [`${SITE}/alternatives/`, ASOF],
+  ...ALT_PAGES.map(({ p, alts }) => [`${SITE}/alternatives/${p.slug}/`, lastVerified([p, ...alts])]),
   ...FAMILY_GROUPS.filter(isFamilyIndexable).map((g) => [familyUrl(SITE, g), lastVerified(g.entries.map((e) => e.p))]),
   [`${SITE}/guides-and-collections/`, ASOF],
   [`${SITE}/best/`, ASOF],

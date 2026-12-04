@@ -4,30 +4,30 @@
 // async helper, mergeTrainMembers, only calls the functions it is given), so the whole state machine is unit-tested (scripts/merge-train.test.mjs). The design is in docs/maintenance/merge-train.md.
 //
 // Vocabulary:
-//   candidate  an open pull request a maintainer approved with the `merge-train` label, green and mergeable
+//   approved   an open pull request on which an account of MERGE_TRAIN_LABELERS clicked "Enable auto-merge" (GitHub's
+//              native auto-merge): the only approval the manager acts on
+//   candidate  an approved pull request, green and mergeable
 //   train      a branch ci/merge-train-<ts> = main + candidates merged in order, opened as a pull request so the
-//              required checks run once on the combination; when it is green the original pull requests are merged
-//   park       hand a pull request to the coordinator: label `needs-coordinator`, one short comment, never touch it again
-//              until a human removes the label
+//              required checks run once on the combination; when it is green the original pull requests are merged.
+//              A train is recognised by its branch prefix and its author (the App); its state (base, members, the
+//              pull requests still to be retried alone) lives in a JSON block in its body
+//   park       hand a pull request to the coordinator: auto-merge off, label `needs-coordinator`, one short comment,
+//              never touch it again until a human removes the label
 import { isGeneratedOutput } from '../generated-targets.mjs';
 
-export const LABEL = 'merge-train';
 export const NEEDS_COORDINATOR = 'needs-coordinator';
 // Set by a person when a pull request waits on something outside it; never merged, never touched. Not in LABELS: the
 // manager does not create or remove it.
 export const BLOCKED = 'blocked';
-export const SOLO = 'merge-train-solo';
-export const TRAIN_LABEL = 'merge-train-run';
 export const TRAIN_PREFIX = 'ci/merge-train-';
+// The one label the manager sets. It no longer creates it (it exists in the repository); .github/labels.extra.tsv
+// keeps the same name, color and description.
 export const LABELS = Object.freeze({
-  [LABEL]: { color: '0e8a16', description: 'Approved: the merge manager may merge this pull request (maintainers only)' },
   [NEEDS_COORDINATOR]: { color: 'd93f0b', description: 'The merge manager stopped: a human must look at this pull request' },
-  [SOLO]: { color: 'fbca04', description: 'Merge manager: test this pull request alone in the next train' },
-  [TRAIN_LABEL]: { color: 'c5def5', description: 'A merge-train pull request opened by the merge manager' },
 });
 
 export const DEFAULT_REQUIRED_CHECKS = Object.freeze([
-  'Dataset integrity', 'Windows tests', 'commit policy', 'Lighthouse accessibility and performance', 'Analyze (javascript-typescript)',
+  'Dataset integrity', 'Windows tests', 'commits / Commit policy', 'Lighthouse accessibility and performance', 'Analyze (javascript-typescript)',
 ]);
 export const DEFAULT_MAX_TRAIN = 6;
 export const TRAIN_TIMEOUT_MS = 4 * 60 * 60 * 1000; // a train still pending after 4 h is closed and rebuilt
@@ -44,13 +44,16 @@ export const parseMode = (value) => {
 
 const list = (value) => String(value ?? '').split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
 
-/** The configuration from the environment of the workflow (repository variables), with safe defaults. */
+/** The configuration from the environment of the workflow (repository variables), with safe defaults.
+ * MERGE_TRAIN_SIGNAL is gone (native auto-merge is the only approval): if it is still set, it is ignored and
+ * `signalIgnored` makes the run summary say so once. */
 export function parseConfig(env = {}) {
   const max = Number.parseInt(env.MERGE_TRAIN_MAX ?? '', 10);
   const owner = String(env.GITHUB_REPOSITORY ?? '').split('/')[0];
   const labelers = list(env.MERGE_TRAIN_LABELERS);
   return {
     mode: parseMode(env.MERGE_TRAIN_MODE),
+    signalIgnored: String(env.MERGE_TRAIN_SIGNAL ?? '').trim() !== '',
     requiredChecks: list(env.MERGE_TRAIN_REQUIRED_CHECKS).length ? list(env.MERGE_TRAIN_REQUIRED_CHECKS) : [...DEFAULT_REQUIRED_CHECKS],
     maxTrain: Number.isInteger(max) && max >= 1 && max <= 20 ? max : DEFAULT_MAX_TRAIN,
     labelers: labelers.length ? labelers : (owner ? [owner] : []),
@@ -97,37 +100,39 @@ export function checksState(contexts, required) {
 
 // --- one pull request --------------------------------------------------------------------------------------------
 
-/** Who last added the `merge-train` label, from LabeledEvent timeline nodes (oldest first); null when unknown. */
-export function lastLabeler(events = [], label = LABEL) {
-  const hits = (events ?? []).filter((e) => e?.label?.name === label);
-  return hits.length ? (hits[hits.length - 1].actor?.login ?? null) : null;
-}
+/** Approved: auto-merge is enabled and the account that enabled it is in MERGE_TRAIN_LABELERS. The only approval:
+ * any label a pull request carries (the retired merge-train label included) is not one. `pr.autoMerge`: { enabledAt, enabledBy }
+ * or null. */
+export const autoMergeApproved = (pr, config) => Boolean(pr?.autoMerge && pr.autoMerge.enabledBy && config.labelers.includes(pr.autoMerge.enabledBy));
 
 /**
- * What to do with one labelled pull request. `pr`:
+ * What to do with one open pull request that has auto-merge enabled. `pr`:
  *   number, isDraft, isFork, mergeable ('MERGEABLE'|'CONFLICTING'|'UNKNOWN'), labels [names], unresolvedThreads,
  *   moreThreads (the snapshot did not read every review thread: treated as unresolved),
- *   checks (checksState), labeledBy (login|null), upToDate (head contains main: true|false|null when unknown),
- *   touchesWorkflows (bool), inTrain (member of the train in flight)
+ *   checks (checksState), autoMerge ({ enabledAt, enabledBy } or null), upToDate (head contains main: true|false|null
+ *   when unknown), touchesWorkflows (bool), inTrain (member of the train in flight)
  * Returns { action, reason } with action one of:
- *   skip      parked already, labelled `blocked`, or a member of the train in flight: nothing to do
+ *   disable   labelled `blocked` or `needs-coordinator`: turn auto-merge off (GitHub would merge it whatever its
+ *             labels), whoever enabled it, nothing else
+ *   ignore    auto-merge enabled by someone outside MERGE_TRAIN_LABELERS: only the run summary mentions it
+ *   skip      a member of the train in flight: nothing to do
  *   wait      draft, mergeability being computed, checks running
- *   revoke    the label was not added by an allowed maintainer: remove it
- *   park      needs a human (conflict outside the auto-resolvable files, red on an up-to-date head, review threads…)
+ *   park      needs a human (conflict outside the auto-resolvable files, red on an up-to-date head, review threads…);
+ *             auto-merge is turned off with it
  *   sync      merge main into the branch (behind and red, or conflicting): same-repository branches only
  *   approve   first-time contributor runs from a fork wait for approval
  *   candidate green and mergeable: may join the next train
  */
 export function classifyPr(pr, config) {
   const labels = new Set(pr.labels ?? []);
-  if (labels.has(NEEDS_COORDINATOR)) return { action: 'skip', reason: `labelled ${NEEDS_COORDINATOR}` };
-  // A person set it, and removing it puts the pull request back: never parked, revoked or commented on.
-  if (labels.has(BLOCKED)) return { action: 'skip', reason: `labelled ${BLOCKED}` };
-  if (pr.inTrain) return { action: 'skip', reason: 'in the train in flight' };
-  if (pr.labeledBy === null || pr.labeledBy === undefined) return { action: 'wait', reason: 'who added the label is not known yet' };
-  if (!config.labelers.includes(pr.labeledBy)) {
-    return { action: 'revoke', reason: `the ${LABEL} label was added by @${pr.labeledBy}, who is not in MERGE_TRAIN_LABELERS` };
+  // A person set `blocked`, and removing it (then enabling auto-merge again) puts the pull request back: never parked
+  // or commented on.
+  if (labels.has(BLOCKED)) return { action: 'disable', reason: `labelled ${BLOCKED}: auto-merge is turned off; enable it again after unblocking` };
+  if (labels.has(NEEDS_COORDINATOR)) return { action: 'disable', reason: `labelled ${NEEDS_COORDINATOR}: auto-merge is turned off` };
+  if (!autoMergeApproved(pr, config)) {
+    return { action: 'ignore', reason: `auto-merge was enabled by @${pr.autoMerge?.enabledBy ?? 'unknown'}, who is not in MERGE_TRAIN_LABELERS; left alone` };
   }
+  if (pr.inTrain) return { action: 'skip', reason: 'in the train in flight' };
   if (pr.isDraft) return { action: 'wait', reason: 'draft' };
   if (pr.touchesWorkflows) {
     return { action: 'park', reason: 'it changes .github/workflows/, which the App token cannot push or merge (no `workflows` permission); merge it by hand' };
@@ -161,8 +166,13 @@ export function classifyPr(pr, config) {
 /** The train branch for a moment: ci/merge-train-YYYYMMDD-HHMMSS (passes the commit-policy branch rule). */
 export const trainBranch = (date) => `${TRAIN_PREFIX}${date.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)}`;
 
-/** The machine-readable block in a train pull request's body. */
-export const formatTrainState = (state) => `<!-- ${STATE_MARKER} ${JSON.stringify(state)} -->`;
+/** The machine-readable block in a train pull request's body: { base, members: [{ number, head }], solo? }. `solo`
+ * (optional, absent when empty) lists the pull requests that must each travel alone (a train with them failed); the
+ * manager carries it from train to train, and writes it into a train's body when it closes it, so a run with no open
+ * train reads it from the last closed one. */
+export const formatTrainState = (state) => `<!-- ${STATE_MARKER} ${JSON.stringify(state.solo?.length ? state : { base: state.base, members: state.members })} -->`;
+
+const isNumber = (x) => Number.isInteger(x) && x > 0;
 
 export function parseTrainState(body) {
   const m = String(body ?? '').match(new RegExp(`<!-- ${STATE_MARKER} (\\{.*?\\}) -->`));
@@ -171,17 +181,22 @@ export function parseTrainState(body) {
     const s = JSON.parse(m[1]);
     const sha = (v) => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v);
     if (!sha(s.base) || !Array.isArray(s.members) || !s.members.length) return null;
-    if (!s.members.every((x) => Number.isInteger(x.number) && x.number > 0 && sha(x.head))) return null;
-    return { base: s.base, members: s.members.map(({ number, head }) => ({ number, head })) };
+    if (!s.members.every((x) => isNumber(x.number) && sha(x.head))) return null;
+    if (s.solo !== undefined && !(Array.isArray(s.solo) && s.solo.every(isNumber))) return null;
+    const state = { base: s.base, members: s.members.map(({ number, head }) => ({ number, head })) };
+    return s.solo?.length ? { ...state, solo: [...new Set(s.solo)] } : state;
   } catch { return null; }
 }
 
-/** The candidates of the next train, oldest pull request first. A candidate marked solo (a train with it failed)
+/** A train body with its state block replaced by `state` (the record written when the train is closed). */
+export const withTrainState = (body, state) => String(body ?? '').replace(new RegExp(`<!-- ${STATE_MARKER} \\{.*?\\} -->`), formatTrainState(state));
+
+/** The candidates of the next train, oldest pull request first. A candidate in `solo` (a train with it failed)
  * travels alone. */
-export function pickTrain(candidates, maxTrain) {
+export function pickTrain(candidates, maxTrain, solo = new Set()) {
   const sorted = [...candidates].sort((a, b) => a.number - b.number);
-  const solo = sorted.find((c) => (c.labels ?? []).includes(SOLO));
-  if (solo) return [solo];
+  const alone = sorted.find((c) => solo.has(c.number));
+  if (alone) return [alone];
   return sorted.slice(0, maxTrain);
 }
 
@@ -198,8 +213,8 @@ const bare = (login) => String(login ?? '').replace(/\[bot\]$/, '');
 
 /**
  * What to do with the open train. `train`: { number, author, createdAt, state (parseTrainState), checks }.
- * `now`: ms. `members`: Map number -> the labelled pull request as it is now (or undefined when it lost the label or
- * closed). `mainOk`: main is still the train's base, or moved only by the bot.
+ * `now`: ms. `members`: Map number -> the approved pull request as it is now (or undefined when it closed or is no
+ * longer approved). `mainOk`: main is still the train's base, or moved only by the bot.
  * Returns { action: 'wait'|'merge'|'abandon'|'fail', reason }.
  */
 export function evaluateTrain({ train, members, mainOk, now, botLogin }) {
@@ -207,7 +222,7 @@ export function evaluateTrain({ train, members, mainOk, now, botLogin }) {
   if (botLogin && bare(train.author) !== bare(botLogin)) return { action: 'abandon', reason: `opened by @${train.author}, not by the merge manager` };
   for (const m of train.state.members) {
     const pr = members.get(m.number);
-    if (!pr) return { action: 'abandon', reason: `#${m.number} closed or lost the ${LABEL} label` };
+    if (!pr) return { action: 'abandon', reason: `#${m.number} closed or no longer has auto-merge enabled by a maintainer` };
     if (pr.headOid !== m.head) return { action: 'abandon', reason: `#${m.number} has new commits` };
     if ((pr.labels ?? []).includes(NEEDS_COORDINATOR)) return { action: 'abandon', reason: `#${m.number} was handed to the coordinator` };
     if ((pr.labels ?? []).includes(BLOCKED)) return { action: 'abandon', reason: `#${m.number} was marked ${BLOCKED}` };
@@ -231,110 +246,156 @@ export const blameFailedTrain = (state, reason) => (state.members.length === 1
 
 /**
  * Why pull request `expected` ({ number, head }) must not be merged now, from what GitHub says about it right before
- * the merge call (`current`: { state, headOid, labels } or null when it could not be read); null when it may be
- * merged. The plan decided from a snapshot: a person may have added `blocked` or `needs-coordinator`, removed
- * `merge-train` or pushed since.
+ * the merge call (`current`: { state, headOid, labels, autoMerge } or null when it could not be read); null when it
+ * may be merged. The plan decided from a snapshot: a person may have added `blocked` or `needs-coordinator`, disabled
+ * auto-merge or pushed since.
  */
-export function recheckBeforeMerge(expected, current) {
+export function recheckBeforeMerge(expected, current, config) {
   const n = `#${expected.number}`;
   if (!current) return `${n} could not be read again before its merge`;
   if (current.state && current.state !== 'OPEN') return `${n} was ${String(current.state).toLowerCase()} before its merge`;
   const labels = new Set(current.labels ?? []);
   if (labels.has(BLOCKED)) return `${n} was marked ${BLOCKED} before its merge`;
   if (labels.has(NEEDS_COORDINATOR)) return `${n} was handed to the coordinator before its merge`;
-  if (!labels.has(LABEL)) return `${n} lost the ${LABEL} label before its merge`;
+  if (!autoMergeApproved(current, config)) return `${n} no longer has auto-merge enabled by a maintainer before its merge`;
   if (current.headOid !== expected.head) return `${n} has new commits since the plan`;
   return null;
 }
 
 /**
  * Merge the members of a green train in order. No I/O of its own: the executor passes
- *   readPr(number)        -> { state, headOid, labels } as GitHub has it now, or null
- *   merge(number, head)   -> { ok, sha }
+ *   readPr(number)        -> { state, headOid, labels, autoMerge } as GitHub has it now, or null
+ *   merge(number, head)   -> { ok, sha } (mergedElsewhere: true when GitHub refused because it was already merged)
  *   mainAt(expected)      -> true while main is still `expected` (where the previous merge left it)
  * Before each merge, main must be where the previous merge left it and the member is read again
  * (recheckBeforeMerge); the first member that fails stops the train, and nothing after it is merged. Members merged
  * before it stay merged. Returns { merged: [numbers], reason } with the reason to close the train with.
+ *
+ * Every member has auto-merge enabled, so GitHub can merge one itself while the train runs (it was up to date and
+ * green). Such a member, found MERGED, counts as merged, not as a failure, and `outside` lists it. Where main is after
+ * that merge is not known here, so the members after it go in the next train.
  */
-export async function mergeTrainMembers(members, { readPr, merge, mainAt }) {
-  const merged = [];
+export async function mergeTrainMembers(members, { readPr, merge, mainAt }, config) {
+  const merged = []; const outside = [];
   let expected = null;
   const before = () => (merged.length ? ` (merged before it: ${merged.map((n) => `#${n}`).join(', ')})` : '');
+  const done = (reason) => (outside.length ? { merged, outside, reason } : { merged, reason });
+  const byGitHub = (n) => `#${n} was already merged by GitHub (auto-merge), outside the train`;
   for (const m of members) {
+    if (outside.length) return done(`${byGitHub(outside[0])}, so main moved; the rest goes in the next train`);
     if (merged.length && !(await mainAt(expected))) {
-      return { merged, reason: `main moved while merging (after ${merged.map((n) => `#${n}`).join(', ')}); the rest goes in the next train` };
+      return done(`main moved while merging (after ${merged.map((n) => `#${n}`).join(', ')}); the rest goes in the next train`);
     }
-    const why = recheckBeforeMerge(m, await readPr(m.number));
-    if (why) return { merged, reason: `${why}${before()}` };
+    const current = await readPr(m.number);
+    if (current?.state === 'MERGED') { merged.push(m.number); outside.push(m.number); continue; }
+    const why = recheckBeforeMerge(m, current, config);
+    if (why) return done(`${why}${before()}`);
     const res = await merge(m.number, m.head);
-    if (!res.ok) return { merged, reason: `#${m.number} could not be merged${before()}` };
+    if (!res.ok && res.mergedElsewhere) { merged.push(m.number); outside.push(m.number); continue; }
+    if (!res.ok) return done(`#${m.number} could not be merged${before()}`);
     merged.push(m.number); expected = res.sha;
   }
-  return { merged, reason: `merged ${merged.map((n) => `#${n}`).join(', ')}` };
+  if (outside.length) return done(`merged ${merged.map((n) => `#${n}`).join(', ')} (${outside.map(byGitHub).join('; ')})`);
+  return done(`merged ${merged.map((n) => `#${n}`).join(', ')}`);
 }
+
+/** The waiting workflow runs to approve for a fork pull request: runs of a pull_request event on exactly `head`, the
+ * head the manager read in this run (never a newer one it has not seen). */
+export const runsToApprove = (runs = [], head = '') => (runs ?? []).filter((r) => head && r.head_sha === head && r.event === 'pull_request');
+
+/** A train pull request: its branch starts with TRAIN_PREFIX, it comes from this repository (not a fork) and the
+ * manager's App opened it (when the App is known). No label marks it. `pr`: { headRef, isFork, author }. */
+export const isTrainPr = (pr, botLogin) => String(pr?.headRef ?? '').startsWith(TRAIN_PREFIX) && !pr.isFork
+  && (!botLogin || bare(pr.author) === bare(botLogin));
 
 // --- the whole run -----------------------------------------------------------------------------------------------
 
 /**
  * The plan of one run, from a snapshot. `snapshot`:
- *   prs     labelled pull requests, each with the fields classifyPr reads plus headOid, headRef, labels
+ *   prs     open pull requests with auto-merge enabled (trains excluded), each with the fields classifyPr reads plus
+ *           id, headOid, headRef
  *   trains  open train pull requests ({ number, branch, author, createdAt, body, checks })
+ *   lastClosedTrain  when no train is open: the most recently closed train pull request ({ number, author, body }), whose
+ *           state block holds the pull requests still to be retried alone; null or absent when there is none
  *   orphanBranches  ci/merge-train-* branches with no open train pull request
  *   main    main's tip; mainCommitsSince(base) -> commits for movedOnlyByBot
- *   missingLabels   names of LABELS not yet in the repository
  * Returns { actions, log } where each action is a plain object the executor understands.
  */
 export function planRun(snapshot, config, now) {
   const actions = []; const log = [];
-  if (snapshot.missingLabels?.length) actions.push({ type: 'ensure-labels', names: snapshot.missingLabels });
   for (const branch of snapshot.orphanBranches ?? []) actions.push({ type: 'delete-branch', branch, reason: 'train branch without an open train pull request' });
 
-  const byNumber = new Map(snapshot.prs.map((p) => [p.number, p]));
+  const approved = new Map(snapshot.prs.filter((p) => autoMergeApproved(p, config)).map((p) => [p.number, p]));
   const [train, ...extra] = [...(snapshot.trains ?? [])].sort((a, b) => b.number - a.number);
-  for (const t of extra) actions.push({ type: 'close-train', train: t, reason: 'more than one train was open', park: [], solo: [] });
+  for (const t of extra) actions.push({ type: 'close-train', train: t, reason: 'more than one train was open', park: [] });
 
-  let inFlight = null;
-  const soloNow = new Set(); const parkedNow = new Set(); // decided this run, before the labels exist
+  // The pull requests still to be retried alone: from the open train's state, else from the last closed train's.
+  let soloIn = [];
+  if (train) soloIn = parseTrainState(train.body)?.solo ?? [];
+  else if (snapshot.lastClosedTrain) {
+    const last = snapshot.lastClosedTrain;
+    const fromBot = !config.botLogin || bare(last.author) === bare(config.botLogin);
+    soloIn = fromBot ? (parseTrainState(last.body)?.solo ?? []) : [];
+    if (soloIn.length) log.push(`solo record from closed train #${last.number}: ${soloIn.map((n) => `#${n}`).join(' ')}`);
+  }
+
+  let inFlight = null; let closing = null;
+  const soloNow = new Set(soloIn); const parkedNow = new Set();
   if (train) {
     const state = parseTrainState(train.body);
     const mainOk = state ? (snapshot.main === state.base || movedOnlyByBot(snapshot.mainCommitsSince(state.base), config.botLogin)) : false;
-    const verdict = evaluateTrain({ train: { ...train, state }, members: byNumber, mainOk, now, botLogin: config.botLogin });
+    const verdict = evaluateTrain({ train: { ...train, state }, members: approved, mainOk, now, botLogin: config.botLogin });
     log.push(`train #${train.number}: ${verdict.action} (${verdict.reason})`);
     if (verdict.action === 'wait') inFlight = state;
     else if (verdict.action === 'merge') {
-      actions.push({ type: 'merge-train', train, members: state.members, main: snapshot.main });
+      closing = { type: 'merge-train', train, state, members: state.members, main: snapshot.main };
       inFlight = state;
     } else if (verdict.action === 'fail') {
       const blame = blameFailedTrain(state, verdict.reason);
       blame.solo.forEach((n) => soloNow.add(n));
-      blame.park.forEach((p) => parkedNow.add(p.number));
-      actions.push({ type: 'close-train', train, reason: verdict.reason, ...blame });
+      blame.park.forEach((p) => { parkedNow.add(p.number); soloNow.delete(p.number); });
+      const park = blame.park.map((p) => (approved.has(p.number) ? { ...p, autoMergeId: approved.get(p.number).id } : p));
+      closing = { type: 'close-train', train, state, reason: verdict.reason, park };
     } else {
-      actions.push({ type: 'close-train', train, reason: verdict.reason, park: [], solo: [] });
+      closing = { type: 'close-train', train, state, reason: verdict.reason, park: [] };
     }
+  }
+  // Only open, approved pull requests stay on the record; a merged, closed or parked one leaves it.
+  const solo = [...soloNow].filter((n) => approved.has(n) && !parkedNow.has(n)).sort((a, b) => a - b);
+  if (closing) {
+    const { state, ...action } = closing;
+    // The record goes into the body of the train being closed, so the next run finds it even if no train opens now.
+    const body = state && (solo.length || state.solo?.length) ? withTrainState(train.body, { ...state, solo }) : undefined;
+    actions.push({ ...action, ...(body ? { body } : {}) });
   }
   const members = new Set((inFlight?.members ?? []).map((m) => m.number));
 
   const candidates = [];
-  for (const raw of snapshot.prs) {
-    if (parkedNow.has(raw.number)) continue;
-    const pr = soloNow.has(raw.number) ? { ...raw, labels: [...(raw.labels ?? []), SOLO] } : raw;
+  for (const pr of snapshot.prs) {
+    if (parkedNow.has(pr.number)) continue;
     const { action, reason } = classifyPr({ ...pr, inTrain: members.has(pr.number) }, config);
     log.push(`#${pr.number}: ${action} (${reason})`);
     if (action === 'candidate') candidates.push(pr);
-    else if (action === 'park' || action === 'revoke') actions.push({ type: action, number: pr.number, reason });
-    else if (action === 'sync') actions.push({ type: 'sync', number: pr.number, head: pr.headOid, branch: pr.headRef, reason });
-    else if (action === 'approve') actions.push({ type: 'approve', number: pr.number, head: pr.headOid });
+    // GitHub merges a pull request with auto-merge enabled whatever its labels, so auto-merge goes off when it is
+    // parked, blocked or handed over (blocked or handed over: whoever enabled it).
+    else if (action === 'disable') actions.push({ type: 'disable-automerge', number: pr.number, id: pr.id, reason });
+    else if (action === 'park') actions.push({ type: 'park', number: pr.number, reason, autoMergeId: pr.id });
+    else if (action === 'sync') actions.push({ type: 'sync', number: pr.number, head: pr.headOid, branch: pr.headRef, reason, autoMergeId: pr.id });
+    else if (action === 'approve') actions.push({ type: 'approve', number: pr.number, head: pr.headOid, autoMergeId: pr.id });
   }
 
   if (!inFlight && candidates.length) {
+    const soloSet = new Set(solo);
     if (candidates.length === 1 && candidates[0].upToDate === true) {
       // Its checks already ran on main + this pull request: a train would test the same tree again.
       const [c] = candidates;
       actions.push({ type: 'merge', number: c.number, head: c.headOid, main: snapshot.main, reason: 'the only candidate, green and up to date with main' });
     } else {
-      const picked = pickTrain(candidates, config.maxTrain);
-      actions.push({ type: 'build-train', main: snapshot.main, candidates: picked.map(({ number, headOid, headRef, isFork, labels }) => ({ number, head: headOid, headRef, isFork, solo: (labels ?? []).includes(SOLO) })) });
+      const picked = pickTrain(candidates, config.maxTrain, soloSet);
+      actions.push({
+        type: 'build-train', main: snapshot.main, solo,
+        candidates: picked.map(({ number, headOid, headRef, isFork }) => ({ number, head: headOid, headRef, isFork, solo: soloSet.has(number) })),
+      });
     }
   }
   return { actions, log };
@@ -385,8 +446,10 @@ export function resolveStampConflicts(text) {
 
 // --- messages ----------------------------------------------------------------------------------------------------
 
-export const parkComment = (reason) => `The merge manager stopped on this pull request: ${reason}.\n\nIt added \`${NEEDS_COORDINATOR}\` and will not touch it again. Fix it, then remove \`${NEEDS_COORDINATOR}\` to put it back in the queue (docs/maintenance/merge-train.md).`;
-export const revokeComment = (reason) => `The merge manager removed \`${LABEL}\`: ${reason}. A maintainer can add it again.`;
+/** `autoMerge`: undefined (auto-merge was already off), 'off' (the manager turned it off) or 'failed' (GitHub refused). */
+export const parkComment = (reason, autoMerge) => `The merge manager stopped on this pull request: ${reason}.\n\nIt added \`${NEEDS_COORDINATOR}\` and will not touch it again. Fix it, then remove \`${NEEDS_COORDINATOR}\` and enable auto-merge again to put it back in the queue (docs/maintenance/merge-train.md).${
+  autoMerge === 'off' ? '\n\nIt also turned auto-merge off, so GitHub does not merge it meanwhile.'
+    : autoMerge === 'failed' ? '\n\nIt tried to turn auto-merge off and GitHub refused: disable auto-merge by hand, or GitHub may still merge it.' : ''}`;
 
 /** A branch name the manager is willing to pass to git (they come from GitHub, but are checked anyway). */
 export const safeBranch = (name) => typeof name === 'string' && /^[A-Za-z0-9._/-]{1,200}$/.test(name) && !name.includes('..') && !name.startsWith('-');

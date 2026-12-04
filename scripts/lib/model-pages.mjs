@@ -11,24 +11,16 @@
 import { escapeHtml, escapeText } from './html.mjs';
 import { timeHtml } from './dates.mjs';
 import { NOT_STATED } from './not-stated.mjs';
-import { comparator } from './sort.mjs';
 import { expiryHtml } from './expiry.mjs';
 import { requirementsHtml, freeLimitsTableHtml } from './provider-sections.mjs';
 import { curlChatQuickstart } from './quickstart.mjs';
 import { safeUrl, plural } from './text.mjs';
 
-/** The fixed sample caveat. Every model page carries it, word for word (the tests look for it). */
-export const MODEL_SAMPLE_CAVEAT = "Model lists are a sample and change often; confirm on the provider's catalogue before you build.";
+// The sample caveat, the index rule and the provider order are a data module of their own (lib/model-groups.mjs), which
+// the models API reads too; they are re-exported here so callers of this module keep working.
+import { MODEL_SAMPLE_CAVEAT, MODEL_PAGE_INDEX_RULES, MODEL_PAGE_INDEX_RULE, hasQuickstart, isIndexable, sortedEntries } from './model-groups.mjs';
 
-/**
- * Which model pages search engines may index (the rest are built, linked from /models/, and carry noindex):
- *   'multi-provider' - two or more verified providers list the model. The default until the maintainer
- *                      chooses (spec 1.6 leaves the rule open; this is the narrower, thin-content-safe one).
- *   'quickstart'     - the spec's proposal: two or more verified providers, or one verified provider with its
- *                      own quickstart (openai_compatible and a base URL).
- */
-export const MODEL_PAGE_INDEX_RULES = Object.freeze(['multi-provider', 'quickstart']);
-export const MODEL_PAGE_INDEX_RULE = 'multi-provider';
+export { MODEL_SAMPLE_CAVEAT, MODEL_PAGE_INDEX_RULES, MODEL_PAGE_INDEX_RULE, hasQuickstart, isIndexable, sortedEntries };
 
 export const FREE_TYPE_LABEL = {
   'renewing-quota': 'Free quota that renews',
@@ -38,19 +30,6 @@ export const FREE_TYPE_LABEL = {
 };
 
 const ENV_NAME = /^[A-Z][A-Z0-9_]*$/;
-
-export const hasQuickstart = (p) => p.openai_compatible === true && typeof p.openai_base_url === 'string' && /^https:\/\//i.test(p.openai_base_url);
-
-/** Whether the page may be indexed. An unverified provider never counts. */
-export function isIndexable(group, rule = MODEL_PAGE_INDEX_RULE) {
-  if (!MODEL_PAGE_INDEX_RULES.includes(rule)) throw new Error(`unknown model page index rule: ${rule}`);
-  const verified = group.entries.filter((e) => e.p.verified === true);
-  if (verified.length >= 2) return true;
-  return rule === 'quickstart' && verified.some((e) => hasQuickstart(e.p));
-}
-
-/** Entries in the explorer's "recommended" order (the same comparator the explorer runs). */
-export const sortedEntries = (group) => [...group.entries].sort((a, b) => comparator('recommended', 1, a.p, b.p));
 
 export function modelPageTitle(group) {
   return `Free API for ${group.name} — ${plural(group.entries.length, 'provider')} with a free tier · Free LLM API Hub`;
@@ -113,7 +92,7 @@ function entryHtml({ id, p }, prefix) {
     (p.rate_limits ? `<div class="prov-card"><h3>In the provider's words</h3><p>${escapeHtml(p.rate_limits)}</p></div>` : '') +
     (p.notes ? `<div class="prov-card"><h3>The catch</h3><p>${escapeHtml(p.notes)}</p></div>` : '') +
     `</div>` +
-    freeLimitsTableHtml(p) +
+    freeLimitsTableHtml(p, { model: id }) +
     requirementsHtml(p) +
     tierHtml(p, id) +
     quickstartHtml(p, id) +

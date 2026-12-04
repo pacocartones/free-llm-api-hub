@@ -1,15 +1,18 @@
 // test comes from lib/test-part.mjs: node:test's own, unless run-tests.mjs runs this file in parts.
 import { test } from './lib/test-part.mjs';
 import assert from 'node:assert/strict';
-import { cpSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
 import { linkDir } from './lib/private-tree.mjs';
+import { registrableDomain } from './lib/provider-summaries.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DATA = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'));
+const PROGRAMS = JSON.parse(readFileSync(join(ROOT, 'data/programs.json'), 'utf8'));
+const PROGRAM_COUNT = ['startups', 'research'].reduce((count, group) => count + PROGRAMS[group].length, 0);
 const VALIDATE = join(ROOT, 'scripts/validate.mjs');
 
 // Check/error-site inventory at main 1ec1562 (source line | diagnostic/protection | evidence).
@@ -210,7 +213,7 @@ for (const [rule, protects, mutate, diagnostic, pick = provider] of INTEGRITY_CA
     mutate(p, data);
     const result = runValidate(data);
     assert.equal(result.status, 1, result.output);
-    assert.deepEqual(result.output.trim().split(/\r?\n/).map((line) => line.trim()), [
+    assert.deepEqual(outputLines(result.output), [
       '✗ validation failed (1 issue):',
       `- ${p.slug}: ${diagnostic}`,
     ]);
@@ -407,6 +410,159 @@ test('the fixture harness leaves a valid fixture valid', () => {
   assert.equal(result.status, 0, result.output);
 });
 
+function noteSourceFixture({ structuredDomain = 'notes-source-test.example.com', sourceDomains = {}, notes }) {
+  const data = structuredClone(DATA);
+  const p = data.providers.find((row) => !row.env_key && row.data_policy && row.free_limits && row.field_checks);
+  assert.ok(p, 'dataset needs a provider without a pinned API key and with structured sources');
+  for (const row of data.providers) row.notes = '';
+  const domains = {
+    docs: structuredDomain,
+    models: structuredDomain,
+    dataPolicy: structuredDomain,
+    freeLimits: structuredDomain,
+    fieldChecks: structuredDomain,
+    ...sourceDomains,
+  };
+  p.docs_url = `https://docs.${domains.docs}/`;
+  p.models_url = `https://models.${domains.models}/`;
+  p.data_policy.source = `https://policy.${domains.dataPolicy}/`;
+  p.free_limits.source = `https://limits.${domains.freeLimits}/`;
+  for (const check of Object.values(p.field_checks)) check.sources = [`https://checks.${domains.fieldChecks}/`];
+  p.notes = notes;
+  return { data, provider: p };
+}
+
+test('validate notes source warning accepts sibling subdomains from structured sources', () => {
+  const { data } = noteSourceFixture({ notes: 'See https://api.notes-source-test.example.com/guide.' });
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  assert.doesNotMatch(result.output, /notes source-host warnings/);
+});
+
+test('validate notes source warning handles two-part public suffixes', () => {
+  const { data } = noteSourceFixture({
+    structuredDomain: 'notes-source-test.co.uk',
+    notes: 'See https://api.notes-source-test.co.uk/guide.',
+  });
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  assert.doesNotMatch(result.output, /notes source-host warnings/);
+});
+
+test('validate notes source warning checks every structured source field', () => {
+  const sourceDomains = {
+    docs: 'docs-source.com',
+    models: 'models-source.net',
+    dataPolicy: 'policy-source.org',
+    freeLimits: 'limits-source.io',
+    fieldChecks: 'checks-source.dev',
+  };
+  const notes = Object.values(sourceDomains).map((domain) => `https://api.${domain}/guide`).join(' ');
+  const { data } = noteSourceFixture({ sourceDomains, notes });
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  assert.doesNotMatch(result.output, /notes source-host warnings/);
+});
+
+test('validate notes source warning is advisory and sorts providers and URLs', () => {
+  const { data, provider } = noteSourceFixture({
+    notes: 'See https://z.third-party.test/article and https://a.third-party.test/article.',
+  });
+  const secondProvider = data.providers.find((row) => row.slug === 'google-gemini');
+  assert.ok(secondProvider && secondProvider !== provider, 'dataset needs a second provider for warning ordering');
+  secondProvider.notes = 'See https://b.third-party.test/article';
+  data.providers.reverse();
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  const lines = outputLines(result.output, { notes: true });
+  assert.equal(lines[0], '⚠ notes source-host warnings (2 providers):');
+  assert.deepEqual(lines.slice(1, 3), [
+    `- ${provider.slug}: https://a.third-party.test/article (host a.third-party.test is not covered by structured source domains: example.com)`,
+    `- ${provider.slug}: https://z.third-party.test/article (host z.third-party.test is not covered by structured source domains: example.com)`,
+  ]);
+  assert.ok(lines[3].startsWith(`- ${secondProvider.slug}: https://b.third-party.test/article (host b.third-party.test is not covered by structured source domains:`), lines[3]);
+  assert.equal(lines[4], `✓ valid — ${data.providers.length} providers (dataset v${data.version}) + ${PROGRAM_COUNT} credit programs.`);
+});
+
+test('validate notes source warning rejects lookalike suffixes', () => {
+  const { data, provider } = noteSourceFixture({
+    notes: 'See https://notes-source-test.example.com.attacker.test/article.',
+  });
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  assert.match(result.output, new RegExp(escapeRegExp(`${provider.slug}: https://notes-source-test.example.com.attacker.test/article`)));
+});
+
+test('validate notes source warning ignores malformed and non-HTTP URLs and preserves clean output', () => {
+  const { data } = noteSourceFixture({ notes: 'ftp://third-party.test/article https://[ malformed https://' });
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  assert.deepEqual(outputLines(result.output), [
+    `✓ valid — ${data.providers.length} providers (dataset v${data.version}) + ${PROGRAM_COUNT} credit programs.`,
+  ]);
+});
+
+const CITATION_ADVICE = "Cite the provider's own page, or say in the pull request why another page is the official source.";
+
+// A provider whose every citation source is on its own docs_url domain, so a case changes one source and sees only that line.
+function citationSourceFixture() {
+  const data = structuredClone(DATA);
+  const p = data.providers.find((row) => !row.env_key && row.data_policy && row.free_limits && row.field_checks && row.docs_url);
+  assert.ok(p, 'dataset needs a provider without a pinned API key and with structured sources');
+  const official = registrableDomain(new URL(p.docs_url).hostname);
+  const own = `https://${official}/terms`;
+  p.data_policy.source = own;
+  p.free_limits.source = own;
+  for (const check of Object.values(p.field_checks)) check.sources = [own];
+  for (const field of ['no_expiry', 'anonymous_access']) if (p[field]) p[field].source = own;
+  for (const entry of p.published_speed ?? []) entry.source = own;
+  if (p.keys_url_source) p.keys_url_source = own;
+  return { data, provider: p, official };
+}
+
+const citationLinesOf = (output, slug) => outputLines(output, { citations: true }).filter((line) => line.startsWith(`- ${slug}: `));
+
+test('validate citation warning accepts sources on the provider domain and its subdomains', () => {
+  const { data, provider: p, official } = citationSourceFixture();
+  p.data_policy.source = `https://legal.${official}/privacy`;
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  assert.deepEqual(citationLinesOf(result.output, p.slug), []);
+});
+
+test('validate citation warning names the provider, field and URL of a source on another domain, and exits 0', () => {
+  const { data, provider: p } = citationSourceFixture();
+  p.free_limits.source = 'https://blog.third-party.test/limits';
+  const [flag] = Object.keys(p.field_checks);
+  p.field_checks[flag].sources = ['https://mirror.third-party.test/terms'];
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  const official = [p.docs_url, p.models_url, p.keys_url, p.openai_base_url, p.playground_url]
+    .filter((url) => typeof url === 'string' && /^https?:/.test(url)).map((url) => registrableDomain(new URL(url).hostname));
+  const domains = [...new Set(official)].sort().join(', ');
+  assert.deepEqual(citationLinesOf(result.output, p.slug), [
+    `- ${p.slug}: free_limits.source: https://blog.third-party.test/limits (host blog.third-party.test is not on the provider's official domains: ${domains})`,
+    `- ${p.slug}: field_checks.${flag}.sources[0]: https://mirror.third-party.test/terms (host mirror.third-party.test is not on the provider's official domains: ${domains})`,
+  ]);
+  const lines = outputLines(result.output, { citations: true });
+  assert.match(lines.find((line) => line.startsWith('⚠ citation')), /^⚠ citation source-host warnings \(\d+ providers?\):$/);
+  assert.equal(lines.at(-2), CITATION_ADVICE);
+  assert.equal(lines.at(-1), `✓ valid — ${data.providers.length} providers (dataset v${data.version}) + ${PROGRAM_COUNT} credit programs.`);
+});
+
+test('validate citation warning skips a provider with no official domain', () => {
+  const { data, provider: p } = citationSourceFixture();
+  p.verified = false;
+  p.last_verified = null;
+  p.docs_url = '';
+  for (const field of ['models_url', 'keys_url', 'keys_url_source', 'playground_url']) delete p[field];
+  p.openai_base_url = null;
+  p.free_limits.source = 'https://blog.third-party.test/limits';
+  const result = runValidate(data);
+  assert.equal(result.status, 0, result.output);
+  assert.deepEqual(citationLinesOf(result.output, p.slug), []);
+});
+
 test('validate accepts conditional commercial use only with a non-empty condition', () => {
   const valid = structuredClone(DATA);
   const conditional = provider(valid);
@@ -441,7 +597,7 @@ test('validate rejects an OpenAI-compatible endpoint outside the API key host pi
   p.openai_base_url = 'https://untrusted.example/v1';
   const rejected = runValidate(data);
   assert.equal(rejected.status, 1, rejected.output);
-  assert.deepEqual(rejected.output.trim().split(/\r?\n/).map((line) => line.trim()), [
+  assert.deepEqual(outputLines(rejected.output), [
     '✗ validation failed (1 issue):',
     `- ${p.slug}: ${p.env_key} may only be sent to ${pinnedHost}, not untrusted.example`,
   ]);
@@ -507,6 +663,7 @@ for (const [rule, mutate, pointer] of SCHEMA_GATED_CASES) {
 function repositoryCopy() {
   const root = makeTmpDir('flah-validate-repo-');
   cpSync(VALIDATE, join(root, 'scripts/validate.mjs'));
+  cpSync(join(ROOT, 'scripts/generated-targets.mjs'), join(root, 'scripts/generated-targets.mjs'));
   cpSync(join(ROOT, 'scripts/lib'), join(root, 'scripts/lib'), { recursive: true, filter: (src) => !src.endsWith('.test.mjs') });
   cpSync(join(ROOT, 'data'), join(root, 'data'), { recursive: true });
   for (const file of readdirSync(join(ROOT, 'docs')).filter((f) => f.endsWith('.md'))) cpSync(join(ROOT, 'docs', file), join(root, 'docs', file));
@@ -516,7 +673,8 @@ function repositoryCopy() {
   return root;
 }
 
-function runRepositoryCopy(edit = () => {}) {
+// The CI of a pull request sets GITHUB_EVENT_NAME and GITHUB_REF; a case sees them only when it passes them in `env`.
+function runRepositoryCopy(edit = () => {}, env = {}) {
   const root = repositoryCopy();
   const editJson = (file, mutate) => {
     const path = join(root, 'data', file);
@@ -525,13 +683,88 @@ function runRepositoryCopy(edit = () => {}) {
     writeFileSync(path, JSON.stringify(value));
   };
   edit({ root, editJson, writeData: (file, text) => writeFileSync(join(root, 'data', file), text) });
-  const result = spawnSync(process.execPath, [join(root, 'scripts/validate.mjs')], { cwd: root, encoding: 'utf8' });
+  const { GITHUB_EVENT_NAME, GITHUB_REF, ...base } = process.env;
+  const result = spawnSync(process.execPath, [join(root, 'scripts/validate.mjs')], { cwd: root, encoding: 'utf8', env: { ...base, ...env } });
   return { ...result, output: `${result.stdout}${result.stderr}` };
 }
 
 test('the repository copy validates unchanged (control for the whole-repository cases)', () => {
   const result = runRepositoryCopy();
   assert.equal(result.status, 0, result.output);
+});
+
+test('validate repository: a quotes.json entry on another domain is a citation warning, not a failure', () => {
+  const quotes = JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8')).entries;
+  const entry = quotes.find((e) => e.kind === 'note_passage');
+  assert.ok(entry, 'quotes.json needs a note_passage entry');
+  const url = 'https://mirror.third-party.test/page';
+  const result = runRepositoryCopy(({ editJson }) => editJson('quotes.json', (f) => { f.entries.find((e) => e.id === entry.id).source_url = url; }));
+  assert.equal(result.status, 0, result.output);
+  const lines = outputLines(result.output, { citations: true });
+  assert.ok(lines.some((line) => line.startsWith(`- ${entry.slug}: quotes.json ${entry.id}: ${url} (host mirror.third-party.test is not on the provider's official domains: `)), result.output);
+  assert.ok(lines.includes(CITATION_ADVICE), result.output);
+});
+
+// RELEASING.md rule 5 as a warning: an unreleased changelog entry with no #NNN is named, and validation still passes.
+test('validate repository: a changelog fragment entry with no #NNN is a warning, not a failure', () => {
+  const result = runRepositoryCopy(({ root }) => {
+    mkdirSync(join(root, 'changes/unreleased'), { recursive: true });
+    writeFileSync(join(root, 'changes/unreleased/no-number.md'), '### Added\n\n- Something new without a number.\n- Something cited (#12).\n');
+  });
+  assert.equal(result.status, 0, result.output);
+  const lines = outputLines(result.stderr);
+  assert.deepEqual(lines, ['⚠ changelog entries in changes/unreleased/ with no #NNN (add the pull request number before release):', '- no-number.md: Something new without a number.…']);
+  assert.match(result.stdout, /^✓ valid — /m);
+});
+
+// In a pull request's CI, actions/checkout makes a merge commit (HEAD^1 is the base branch): the warning names the exact
+// entry with the pull request's number, also as a GitHub annotation, and validation still passes.
+function pullRequestCopy(change) {
+  return ({ root }) => {
+    const git = (...args) => execFileSync('git', ['-c', 'commit.gpgsign=false', ...args], { cwd: root, encoding: 'utf8', env: { ...process.env,
+      GIT_AUTHOR_NAME: 'Fixture', GIT_AUTHOR_EMAIL: 'fixture@example.com', GIT_COMMITTER_NAME: 'Fixture', GIT_COMMITTER_EMAIL: 'fixture@example.com' } });
+    mkdirSync(join(root, 'changes/unreleased'), { recursive: true });
+    writeFileSync(join(root, 'changes/unreleased/older.md'), '### Added\n\n- An older entry without a number.\n');
+    git('init', '-q', '-b', 'main');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'base');
+    git('switch', '-q', '-c', 'contribution');
+    change(root);
+    git('add', '-A');
+    git('commit', '-q', '--allow-empty', '-m', 'contribution');
+    git('switch', '-q', 'main');
+    git('merge', '-q', '--no-ff', 'contribution', '-m', 'Merge contribution into main');
+  };
+}
+const PR_ENV = { GITHUB_EVENT_NAME: 'pull_request', GITHUB_REF: 'refs/pull/4321/merge' };
+
+test('validate repository: in a pull request, an entry with no #NNN is told with its number, as a warning annotation', () => {
+  const result = runRepositoryCopy(pullRequestCopy((root) => {
+    writeFileSync(join(root, 'changes/unreleased/mine.md'), '### Changed and fixed\n\n- Fixed 100% of the thing.\n');
+  }), PR_ENV);
+  assert.equal(result.status, 0, result.output);
+  assert.deepEqual(outputLines(result.stdout).filter((l) => l.startsWith('::')), ['::warning title=Changelog fragment::In changes/unreleased/mine.md, write the entry as: - Fixed 100%25 of the thing (#4321).']);
+  assert.deepEqual(outputLines(result.stderr), [
+    '⚠ changelog entries of this pull request with no #NNN; write them exactly like this:', 'changes/unreleased/mine.md:', '- Fixed 100% of the thing (#4321).',
+    '⚠ changelog entries in changes/unreleased/ with no #NNN (add the pull request number before release):', '- older.md: An older entry without a number.…',
+  ]);
+  assert.doesNotMatch(result.output, /::error/);
+  assert.match(result.stdout, /^✓ valid — /m);
+});
+
+test('validate repository: in a pull request, a data change with no fragment is told the fragment to add', () => {
+  const result = runRepositoryCopy(pullRequestCopy((root) => {
+    writeFileSync(join(root, 'data/programs.json'), readFileSync(join(root, 'data/programs.json'), 'utf8') + '\n');
+  }), PR_ENV);
+  assert.equal(result.status, 0, result.output);
+  assert.deepEqual(outputLines(result.stdout).filter((l) => l.startsWith('::')), [
+    '::warning title=Changelog fragment::This pull request changes data/ and adds no changelog fragment: add changes/unreleased/pr-4321.md with a "### Changed and fixed" heading, a blank line and "- <one line on what changed for users> (#4321)."',
+    '::warning title=Changelog fragment::A change users would not notice needs no fragment.',
+  ]);
+  // Outside a pull request (a push to main) the same repository prints only the generic warning.
+  const push = runRepositoryCopy(pullRequestCopy(() => {}), { GITHUB_EVENT_NAME: 'push', GITHUB_REF: 'refs/heads/main' });
+  assert.equal(push.status, 0, push.output);
+  assert.doesNotMatch(push.output, /::warning|#4321/);
 });
 
 // rule | protects | edit of the copy | exact issues, in order.
@@ -631,8 +864,13 @@ function firstQuoted() {
   return DATA.providers.find((p) => p.data_policy?.quote).slug;
 }
 
-function outputLines(output) {
-  return output.trim().split(/\r?\n/).map((line) => line.trim());
+const isNotesWarning = (line) => line.startsWith('⚠ notes source-host warnings') || line.includes(' is not covered by structured source domains: ');
+const isCitationWarning = (line) => line.startsWith('⚠ citation source-host warnings') || line.includes(" is not on the provider's official domains: ") || line === CITATION_ADVICE;
+
+// The output lines without the advisory warnings, or with the kinds asked for ({ notes: true }, { citations: true }).
+function outputLines(output, { notes = false, citations = false } = {}) {
+  const lines = output.trim().split(/\r?\n/).map((line) => line.trim());
+  return lines.filter((line) => (notes || !isNotesWarning(line)) && (citations || !isCitationWarning(line)));
 }
 
 function jsonParseMessage(text) {

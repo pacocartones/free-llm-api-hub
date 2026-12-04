@@ -8,59 +8,18 @@
 // Pure functions of their arguments (the data, the providers and the scores): the page is drift-gated and deterministic.
 
 import { escapeHtml } from './html.mjs';
-import { timeHtml, humanDate } from './dates.mjs';
+import { timeHtml } from './dates.mjs';
 import { NOT_STATED } from './not-stated.mjs';
 import { inlineHtml } from './markdown.mjs';
 import { breadcrumbList } from './page-jsonld.mjs';
 import { websiteRef, datasetRef } from './site-entity.mjs';
 import { isoDateTime } from './structured-data.mjs';
-// The guard on data/not-free.json is a data module of its own, so validate.mjs runs it without the renderers below.
-export { notFreeErrors } from './not-free-data.mjs';
+// The guard on data/not-free.json, the README section and the choice of alternatives are a data module of their own, so
+// validate.mjs and the repository docs use them without the renderers below; they are re-exported here so callers of this
+// module keep working.
+import { NOT_FREE_PATH, entryQuotes, closestAlternatives } from './not-free-data.mjs';
 
-export const NOT_FREE_PATH = '/not-free/';
-export const ALTERNATIVES_MAX = 3;
-
-/** The quotes of an entry with where they come from: its own (docs/sources.md) and those referenced in data/quotes.json. */
-export function entryQuotes(e, quotes = []) {
-  const own = (e.quotes || []).map((text) => ({ text, sources: e.sources, read: e.checked }));
-  const byId = new Map(quotes.map((q) => [q.id, q]));
-  const referenced = (e.quote_ids || []).map((id) => byId.get(id)).filter(Boolean)
-    .map((q) => ({ text: q.text, sources: [(e.sources || []).find((s) => s.url === q.source_url) || { label: 'Source', url: q.source_url }], read: q.read_on }));
-  return [...own, ...referenced];
-}
-
-/**
- * The closest free alternatives in the dataset: verified providers with an ongoing free tier (not a trial) that share a
- * modality with the entry, best score first (then name), never the entry's own provider.
- */
-export function closestAlternatives(e, providers, scoreOf = () => null, max = ALTERNATIVES_MAX) {
-  const mods = new Set(e.modalities);
-  return providers
-    .filter((p) => p.verified === true && p.category === 'ongoing' && p.slug !== e.slug && (p.modalities || []).some((m) => mods.has(m)))
-    .map((p) => ({ p, s: scoreOf(p.slug) }))
-    .sort((a, b) => (b.s ?? -1) - (a.s ?? -1) || (a.p.name < b.p.name ? -1 : a.p.name > b.p.name ? 1 : 0))
-    .slice(0, max)
-    .map((x) => x.p);
-}
-
-const sourceLinksMd = (sources) => sources.map((s) => `[${s.label}](${s.url})`).join(' · ');
-
-/** The README section (between the AUTOGEN:not-free markers). */
-export function notFreeReadmeMd(doc, { site }) {
-  const out = [
-    `Worth saying plainly: these are the APIs people most often expect to be free. Each line says what the provider's own page says and the day it was read (UTC). The [Not free page](${site}${NOT_FREE_PATH}) adds the provider's own words and the closest free alternatives in the dataset; the quotes are also in [docs/sources.md](docs/sources.md#checked-with-what-each-page-says).`,
-  ];
-  for (const g of doc.groups) {
-    out.push('', `**${g.title}.** ${g.intro}`, '');
-    for (const e of doc.entries.filter((x) => x.group === g.id)) {
-      const tail = [e.checked ? `checked ${humanDate(e.checked) || e.checked}` : 'date not stated'];
-      if (e.sources.length) tail.push(sourceLinksMd(e.sources));
-      out.push(`- **${e.name}** — ${e.short} (${tail.join(' · ')})`);
-    }
-  }
-  out.push('', doc.alternatives_note);
-  return out.join('\n');
-}
+export { notFreeErrors, NOT_FREE_PATH, ALTERNATIVES_MAX, entryQuotes, closestAlternatives, notFreeReadmeMd } from './not-free-data.mjs';
 
 const mdInline = (s, site) => inlineHtml(s, { repo: '', site });
 const sourcesHtml = (sources) => sources.map((s) => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.label)}</a>`).join(' · ');

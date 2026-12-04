@@ -32,6 +32,7 @@ node --input-type=module -e 'import { readFileSync } from "node:fs"; const { pro
 - **Vaporware / waitlists** — the free access must be reachable today, not "coming soon."
 - **Pure infra with no model access** — general cloud credits (unless they specifically fund model inference, e.g. self-hosting on free GPU credit, which is noted as such).
 - **Offers with no citable source** — if the only "evidence" is a Reddit thread or another list, it's a research lead, not an entry.
+- **Providers run by entities under EU or US sanctions** — see the GigaChat decision in the [backlog](backlog.md#provider-leads--verify-before-adding).
 
 ## Borderline cases, handled explicitly
 

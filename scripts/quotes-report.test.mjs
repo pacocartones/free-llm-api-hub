@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { verifyEntries, buildReport, reportErrors, reportCoverage, reportAge, quotesReportHtml, AMBER_DAYS, RED_DAYS, PERSISTENT_RUNS, RESULTS } from './lib/quotes-report.mjs';
+import { verifyEntries, buildReport, buildJsonReport, humanReportLines, reportErrors, reportCoverage, reportAge, quotesReportHtml, AMBER_DAYS, RED_DAYS, PERSISTENT_RUNS, RESULTS } from './lib/quotes-report.mjs';
 import * as pageText from './lib/page-text.mjs';
 
 const { METHOD, READ_HEADERS, methodFor, readHeaders, htmlToText, sha256 } = pageText;
@@ -36,7 +36,10 @@ test('verifyEntries: the four results, a page read once for many entries, and th
   const r = Object.fromEntries((await verifyEntries(entries, readPage)).map((x) => [x.id, x]));
   assert.deepEqual(['ok', 'ok', 'expired', 'unreachable', 'other_language', 'unreachable'], entries.map((e) => r[e.id].result));
   assert.equal(r['ok.sentence'].page_changed, false); assert.equal(r['ok2.note_passage.1'].page_changed, true, 'a different hash only says the page moved');
+  assert.equal(r['ok.sentence'].observed_page_sha256, sha);
+  assert.equal(r['spanish.sentence'].observed_page_sha256, sha256(htmlToText(pages['https://d.example/x'].html)), 'a readable page in another language still has an observed hash');
   assert.equal(r['blocked.sentence'].page_changed, null);
+  assert.equal(r['blocked.sentence'].observed_page_sha256, null);
   assert.equal(reads.filter((u) => u === 'https://a.example/x').length, 1, 'one request for two entries of the same page');
 });
 test('verifyEntries: an absence check holds only while the four words stay at zero in a page that was really read', async () => {
@@ -95,6 +98,55 @@ test('buildReport: a streak counts only the same non-ok result in a row; ok and 
   const r3 = run([['a.sentence', 'unreachable'], ['b.sentence', 'ok'], ['c.sentence', 'unreachable']], r2);
   assert.deepEqual(r3.results.map((r) => r.runs_in_a_row), [3, 0, 1]);
   assert.equal(r3.runner, 'server');
+});
+test('buildJsonReport: emits the agreed fields, observed hashes, and partial-run summary', () => {
+  const entries = [
+    { ...E('a.sentence', 'a'), read_on: '2026-10-01' },
+    { ...E('b.card_required.sentence', 'b'), kind: 'field_sentence', field: 'card_required', read_on: '2026-10-02' },
+  ];
+  const results = [
+    { id: 'a.sentence', result: 'ok', page_changed: false, observed_page_sha256: 'a'.repeat(64) },
+    { id: 'b.card_required.sentence', result: 'unreachable', page_changed: null, observed_page_sha256: null },
+  ];
+  const report = buildReport({ ranAt: '2026-10-19T12:00:00Z', runner: 'test', results, entries });
+  assert.deepEqual(buildJsonReport({ report, results, entries }), {
+    version: 1,
+    ran_at: '2026-10-19T12:00:00Z',
+    runner: 'test',
+    summary: { ok: 1, expired: 0, unreachable: 1, other_language: 0, person_only: 0, total: 2 },
+    results: [
+      { id: 'a.sentence', provider: 'a', field: null, source_url: 'https://a.example/x', result: 'ok', read_on: '2026-10-01', observed_page_sha256: 'a'.repeat(64) },
+      { id: 'b.card_required.sentence', provider: 'b', field: 'card_required', source_url: 'https://a.example/x', result: 'unreachable', read_on: '2026-10-02', observed_page_sha256: null },
+    ],
+  });
+});
+test('buildJsonReport: a person_only result carries its detail (the robots.txt rule) and no observed hash', () => {
+  const entries = [{ ...E('a.sentence', 'a'), read_on: '2026-10-01' }, { ...E('b.sentence', 'b'), read_on: '2026-10-02' }];
+  const results = [
+    { id: 'a.sentence', result: 'person_only', page_changed: null, observed_page_sha256: null, detail: 'robots.txt answered HTTP 403' },
+    { id: 'b.sentence', result: 'ok', page_changed: false, observed_page_sha256: 'b'.repeat(64) },
+  ];
+  const report = buildReport({ ranAt: '2026-10-19T12:00:00Z', runner: 'test', results, entries });
+  const json = buildJsonReport({ report, results, entries });
+  assert.equal(json.summary.person_only, 1);
+  assert.deepEqual(json.results, [
+    { id: 'a.sentence', provider: 'a', field: null, source_url: 'https://a.example/x', result: 'person_only', read_on: '2026-10-01', observed_page_sha256: null, detail: 'robots.txt answered HTTP 403' },
+    { id: 'b.sentence', provider: 'b', field: null, source_url: 'https://a.example/x', result: 'ok', read_on: '2026-10-02', observed_page_sha256: 'b'.repeat(64) },
+  ]);
+});
+test('humanReportLines preserves the default text output', () => {
+  const report = {
+    summary: { ok: 1, total: 2, expired: 1, unreachable: 0, other_language: 0, person_only: 0 },
+    results: [
+      { id: 'a.sentence', source_url: 'https://a.example/x', result: 'expired', runs_in_a_row: 2, page_changed: true },
+      { id: 'b.sentence', source_url: 'https://b.example/x', result: 'ok', runs_in_a_row: 0, page_changed: false },
+    ],
+  };
+  assert.deepEqual(humanReportLines(report, 'strict'), [
+    'EXPIRED         a.sentence  https://a.example/x  (2 runs in a row)',
+    '1 of 2 found; expired 1, unreachable 0, other language 0, person only 0 (robots.txt, strict mode: a person reads these pages)',
+    '1 page(s) have a different text from the one in the register (the hash changed): this is not an error, it only says the page moved',
+  ]);
 });
 const registry = { entries: [E('a.sentence', 'a'), E('b.sentence', 'b')] };
 const goodReport = () => buildReport({ ranAt: '2026-10-19T12:00:00Z', results: [{ id: 'a.sentence', result: 'ok', page_changed: false }, { id: 'b.sentence', result: 'expired', page_changed: null }], entries: registry.entries });
@@ -173,8 +225,8 @@ test('person_only: verifyEntries reports a page robots.txt does not let it read,
   const entries = [{ ...E('a.sentence', 'a'), text: 'x', lang: 'en', page_sha256: null }, { ...E('b.absence_check', 'b'), kind: 'absence_check', lang: 'en' }];
   const results = await verifyEntries(entries, async () => ({ person_only: 'robots.txt answered HTTP 403' }));
   assert.deepEqual(results, [
-    { id: 'a.sentence', result: 'person_only', page_changed: null, detail: 'robots.txt answered HTTP 403' },
-    { id: 'b.absence_check', result: 'person_only', page_changed: null, detail: 'robots.txt answered HTTP 403' },
+    { id: 'a.sentence', result: 'person_only', page_changed: null, observed_page_sha256: null, detail: 'robots.txt answered HTTP 403' },
+    { id: 'b.absence_check', result: 'person_only', page_changed: null, observed_page_sha256: null, detail: 'robots.txt answered HTTP 403' },
   ]);
   const reg = { entries };
   const report = buildReport({ ranAt: '2026-12-01T12:00:00Z', results, entries });

@@ -10,7 +10,7 @@ name: Web watch
 #     https://freellmapihub.com the home page must send HSTS and a CSP. Once vars.WEB_HOST is `cloudflare` (pages.yml
 #     then no longer announces deploys) and the origin is production, the URLs whose <lastmod> changed since the
 #     previous run (its sitemaps kept in actions/cache) go to IndexNow with scripts/indexnow.mjs --submit. A failed
-#     run opens or updates one issue, "web-watch failing", labelled needs-coordinator.
+#     run opens or updates one issue, "web-watch failing", of type Bug with the label area:site.
 #   parity (by hand): scripts/parity-crawl.mjs --a <a> --b <b> --host-map, with a defaulting to
 #     https://freellmapihub.com and b to WEB_WATCH_ORIGIN; the report is uploaded and written to the run summary.
 #
@@ -211,7 +211,9 @@ jobs:
           if [ -n "$number" ]; then
             gh issue comment "$number" --body-file "$body"
           else
-            gh issue create --title "$title" --label needs-coordinator --body-file "$body"
+            # gh issue create cannot set an issue type; the REST API can, and drops it silently without push access.
+            created=$(gh api -X POST "repos/$GH_REPO/issues" -f title="$title" -F body=@"$body" -f type=Bug -f 'labels[]=area:site' --jq '"\(.number) \(.type.name // "")"')
+            [ "${created#* }" = Bug ] || echo "::warning title=Issue type not set::Issue #${created%% *} ($title) was opened without the type Bug; GITHUB_TOKEN may not be allowed to set issue types."
           fi
 
   parity:

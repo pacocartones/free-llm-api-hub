@@ -1,7 +1,8 @@
 name: Merge train
 
-# The merge manager: merges the pull requests a maintainer approved with the `merge-train` label, in "trains" that
-# run the required checks once on main + every approved pull request before anything is merged. It replaces the
+# The merge manager: merges the pull requests a maintainer approved by enabling GitHub's native auto-merge (the only
+# approval), in "trains" that run the required checks once on main + every approved pull request before anything is
+# merged. It replaces the
 # local queue.sh/train.sh/heal.sh loop and spends no personal API quota. Design, failure modes, how to add or remove a
 # pull request and how to stop it: docs/maintenance/merge-train.md.
 #
@@ -9,7 +10,8 @@ name: Merge train
 #   MERGE_TRAIN_MODE=on      plan, then act
 #   anything else            disabled (the default: the variable is unset)
 #
-# Triggers: merge-train-kick.yml dispatches this workflow when a labelled pull request changes or a CI run completes
+# Triggers: merge-train-kick.yml dispatches this workflow when auto-merge is enabled or disabled, a pull request with
+# auto-merge is labelled blocked or needs-coordinator, or a CI run completes
 # (it is the only part that listens to pull-request events, and it runs no code). The schedule is a fallback for a
 # missed event. Only workflow_dispatch and schedule start it, so it always runs on main's code.
 #
@@ -69,6 +71,8 @@ jobs:
           MERGE_TRAIN_LABELERS: ${{ vars.MERGE_TRAIN_LABELERS }}
           MERGE_TRAIN_MAX: ${{ vars.MERGE_TRAIN_MAX }}
           MERGE_TRAIN_REQUIRED_CHECKS: ${{ vars.MERGE_TRAIN_REQUIRED_CHECKS }}
+          # Retired: read only so that the run summary says it is ignored while it is still set.
+          MERGE_TRAIN_SIGNAL: ${{ vars.MERGE_TRAIN_SIGNAL }}
           REGEN_APP_SLUG: ${{ vars.REGEN_APP_SLUG }}
         run: node scripts/merge-train.mjs plan
 
@@ -81,8 +85,8 @@ jobs:
     environment: regenerate # holds REGEN_APP_PRIVATE_KEY; deployment branches: main only
     permissions:
       contents: read # git writes go through the App token
-      pull-requests: write # labels, comments, closing a train
-      issues: write # creating the labels on the first run
+      pull-requests: write # needs-coordinator, comments, closing a train
+      issues: write # closing the issues a merged pull request links (comment + close)
       actions: write # approving waiting runs of an approved fork pull request
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -96,7 +100,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Mint a one-hour App token
         id: app
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.REGEN_APP_CLIENT_ID }}
           private-key: ${{ secrets.REGEN_APP_PRIVATE_KEY }}

@@ -13,7 +13,7 @@ its page, the day it was read and how the page text was made. It holds three kin
 
 Each entry carries `source_url` (https), `read_on`, `lang` (the language of the passage and of the page it is read in), `method` (how the page
 text was made, see `scripts/lib/page-text.mjs`) and `page_sha256` (the hash of that text, or `null` if the page could not be read). Only the
-quoted fragment is stored, never a copy of the page.
+quoted fragment is stored, never a copy of the page. `npm run validate` warns, without failing, when a source is not on the provider's own site.
 
 ## What CI checks, and what it does not
 
@@ -36,6 +36,19 @@ CI does **not** check that the page says that today, or that it ever did. Nothin
 needs a reading with the network, which is a separate job (`npm run verify-quotes`) with four results: `ok`, `expired` (the page was read, in
 the right language, and the passage is no longer in it), `unreachable` (no page: a 403, a page that needs scripts, no network) and
 `other_language` (the page declares a language other than `lang`; never "expired").
+
+For machine-readable output, pass `--json`; the command writes one JSON object to stdout and leaves the default human-readable output
+unchanged. The same shape is used for a full run and a partial run with `--only <slug>`:
+
+```
+npm run verify-quotes -- --json
+npm run verify-quotes -- --only <slug> --json
+```
+
+The object contains `version`, `ran_at`, `runner`, `summary` and `results`. Each result carries `id`, `provider` (the slug), `field`
+(`null` when it is not a field-specific quote), `source_url`, `result`, `read_on` and `observed_page_sha256` (the hash of the page text read
+in this run, or `null` when the page could not be read). `--json` cannot be combined with `--offline`, because that mode does not read pages
+and therefore has no per-quote result.
 
 A search that finds none of the four words does not prove the page says nothing about plans in other words. A note says "has no mention of a
 free, trial, paid or other plan": what was measured, no more.
