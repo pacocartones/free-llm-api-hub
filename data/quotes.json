@@ -716,10 +716,10 @@
    "field": "openai_compatible",
    "text": "Set the OpenAI client’s base URL to https://inference.baseten.co/v1 and pass your Baseten API key.",
    "source_url": "https://docs.baseten.co/inference/model-apis/overview",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "47389a80d1eecb5ef11d0d11c89520a0752d2ecc2de72a065cda39d4dffcee58"
+   "page_sha256": "32723322f26d015cfee8c0e1df124aff57ed826d30784400275e3323cb5900ed"
   },
   {
    "id": "ai21.sentence",
@@ -1003,7 +1003,7 @@
    "kind": "sentence",
    "text": "Subject to the terms of this Agreement, you hereby grant to SambaNova and its Affiliates a non-exclusive, worldwide, royalty-free right to access, store and/or process the Customer Content during the Term solely to the extent necessary to provide the Service to you or as may be required by law, and for no other purposes.",
    "source_url": "https://sambanova.ai/cloud-end-user-license-agreement",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "36871dd2544bcb509129cc7416492e879549f7785f31516430bf50bbc6d02897"
@@ -1014,7 +1014,7 @@
    "kind": "note_passage",
    "text": "but not Customer Content",
    "source_url": "https://sambanova.ai/cloud-end-user-license-agreement",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "36871dd2544bcb509129cc7416492e879549f7785f31516430bf50bbc6d02897"
@@ -1025,7 +1025,7 @@
    "kind": "note_passage",
    "text": "develop, improve, support, and operate",
    "source_url": "https://sambanova.ai/cloud-end-user-license-agreement",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "36871dd2544bcb509129cc7416492e879549f7785f31516430bf50bbc6d02897"
@@ -1037,10 +1037,22 @@
    "field": "commercial_ok",
    "text": "All SambaCloud models are Preview models: they are intended for evaluation purposes and developer experimentation only, and should not be used in production environments.",
    "source_url": "https://docs.sambanova.ai/docs/en/models/rate-limits",
-   "read_on": "2026-11-24",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "474add61f6efb00213cc7b4cc044bad7214e624cc0665f1a39b2fabc9e48a5a5"
+  },
+  {
+   "id": "sambanova.openai_compatible.sentence",
+   "slug": "sambanova",
+   "kind": "field_sentence",
+   "field": "openai_compatible",
+   "text": "SambaNova inference APIs are designed to be compliant with OpenAI client libraries to simplify the adoption of SambaNova inference technologies to enhance your AI applications.",
+   "source_url": "https://docs.sambanova.ai/docs/en/features/openai-compatibility",
+   "read_on": "2026-12-01",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "d2ad5982de2dac235ca6a3a75376aedf21a01c1c1f50eb8118502a2e479006f0"
   },
   {
    "id": "sambanova.speed.gpt-oss-120b.output_tokens_per_second",
@@ -1050,7 +1062,7 @@
    "metric": "output_tokens_per_second",
    "text": "SambaCloud is running the model at the full 131K context length and at speeds over 700 tokens/seconds/user powered by the SambaNova RDU.",
    "source_url": "https://sambanova.ai/blog/start-building-with-lightning-fast-gpt-oss-120b-on-sambacloud",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "7c937debf47c0be8766266fba294564792ebcb44bb7b8f1926ac00d3f49d8ec2"
@@ -2399,10 +2411,10 @@
    "field": "openai_compatible",
    "text": "Is the CAMB.AI API a drop-in replacement? No. CAMB.AI has its own endpoints, request format and voices.",
    "source_url": "https://www.camb.ai/solutions/text-to-speech/open-ai-tts-api",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "b98fa3ea0a9a9cdc1a1b4336cfac3332abdf6478f4918b9724efca812645e4bb"
+   "page_sha256": "703009f3729fda4a23b4d346f72d14d0995fe331d45c54a7e9d87b2cc6f8730a"
   },
   {
    "id": "rev-ai.sentence",
@@ -2992,7 +3004,7 @@
    "kind": "sentence",
    "text": "the prompts you send through the API or browser chat and the responses you receive are processed to generate the response and returned to you. We do not store them.",
    "source_url": "https://www.aionlabs.ai/privacy/",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "209753b06b05289bb6bca30bef191fe33c27e5825d019ace8f64478c87ae492f"
@@ -3004,10 +3016,10 @@
    "field": "card_required",
    "text": "Free-tier API keys are activated by verifying a payment card on the Billing page of your dashboard.",
    "source_url": "https://www.aionlabs.ai/docs/rate-limits/",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "02fcc85088207f38488fcbd13f8ecea3ac5a9c5f974ec51ddc32115e881ace7d"
+   "page_sha256": "d78161947470449db8e460813ad0045dbb1d872a53bd031280c2d9830538933d"
   },
   {
    "id": "aion-labs.commercial_ok.sentence",
@@ -3016,7 +3028,19 @@
    "field": "commercial_ok",
    "text": "You may use the Service for any lawful purpose, including commercially — building products on the API, serving your own users and reselling access to the models through a product or API of your own, including an API gateway or model marketplace, as long as your customers authenticate with credentials you issue and are billed by you.",
    "source_url": "https://www.aionlabs.ai/terms/",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "1947fa93108fe60af1381216110156c93d996ac6516ec21c7e70deedbbe736a0"
+  },
+  {
+   "id": "aion-labs.limit_circumvention_forbidden.sentence",
+   "slug": "aion-labs",
+   "kind": "field_sentence",
+   "field": "limit_circumvention_forbidden",
+   "text": "or try to bypass our security, limits or billing",
+   "source_url": "https://www.aionlabs.ai/terms/",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "1947fa93108fe60af1381216110156c93d996ac6516ec21c7e70deedbbe736a0"
@@ -3028,10 +3052,10 @@
    "field": "multi_account_forbidden",
    "text": "You may hold one Account; if your organisation needs shared access, contact us.",
    "source_url": "https://www.aionlabs.ai/terms/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "1947fa93108fe60af1381216110156c93d996ac6516ec21c7e70deedbbe736a0"
   },
   {
    "id": "aion-labs.openai_compatible.sentence",
@@ -3040,7 +3064,7 @@
    "field": "openai_compatible",
    "text": "Aion Labs provides AI models through an OpenAI-compatible REST API.",
    "source_url": "https://www.aionlabs.ai/docs/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "d83e31e0ce037dfc837fc61d517fc39af8b619a95de4d14f74f9ef49c7e6a4ee"
@@ -3135,10 +3159,10 @@
    "kind": "sentence",
    "text": "When doing real-time speech to text, fast transcription, pronunciation assessment, and speech translation, Microsoft does not retain or store the data provided by customers.",
    "source_url": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/speech-service/speech-to-text/data-privacy-security",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "1c6812ecec7d87015d91d768063013a9ed089e11551d247c9b641f35a9ad7331"
+   "page_sha256": "f1929f7c8cab726a50765b22f22bcd297770786e67629862195e1227c4acdefc"
   },
   {
    "id": "azure-speech.card_required.sentence",
@@ -3147,10 +3171,10 @@
    "field": "card_required",
    "text": "All you need is a phone number, a credit card or a debit card (non-prepaid), and a Microsoft account or a GitHub account.",
    "source_url": "https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "b2386342568a64b6b38afa2273d150eaa2eb09ab5d77e0560c7d6c09fc3a5823"
+   "page_sha256": "c43a12a0b78014f344b66cd5886bf4d21d4d3c6b65723ea7e0bfa53874fdbd40"
   },
   {
    "id": "azure-speech.limit_circumvention_forbidden.sentence",
@@ -3159,10 +3183,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "Customer must comply with, and may not work around, any technical limitations in an Online Service that only allow Customer to use it in certain ways.",
    "source_url": "https://www.microsoft.com/licensing/terms/product/ForOnlineServices/all",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "3017ad6b6c62d8ecc8a3eedcdfd1e71f1296def2d224187ccb0916a1d4765a67"
   },
   {
    "id": "azure-speech.phone_required.sentence",
@@ -3171,10 +3195,10 @@
    "field": "phone_required",
    "text": "All you need is a phone number, a credit card or a debit card (non-prepaid), and a Microsoft account or a GitHub account.",
    "source_url": "https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "2d8fe2e644c929b51afac82ffbdc2eccf7bbd903cb0ed9cf2710e2e03d1e039c"
+   "page_sha256": "6c459b90aa956e5ed5e0ee20d0dbffd738113bfff9594e7f64cb09e2fa68b2a5"
   },
   {
    "id": "lemonfox.sentence",
@@ -3206,7 +3230,7 @@
    "field": "openai_compatible",
    "text": "Use OpenAI-compatible endpoints for chat and text completions via OpenAI clients, supporting streaming and custom parameters.",
    "source_url": "https://docs.bytez.com/http-reference/examples/openai-compliant/chatCompletionsExample",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "cfaabcdc6e87325be011decd0b0803780f2ab0abccaf81eb729ca23deb734eb0"
