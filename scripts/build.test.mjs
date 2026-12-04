@@ -1587,10 +1587,10 @@ describe('read-only generated output', () => {
     assert.ok(api.weeks.length > 0 && api.weeks.length <= 12);
     assert.deepEqual((atom.match(/<id>tag:freellmapihub\.com,2026:changes:(\d{4}-W\d{2})<\/id>/g) || []).map((id) => id.slice(-13, -5)), api.weeks.map((w) => w.week), 'one Atom entry per week of changes.json');
     for (let i = 1; i < api.weeks.length; i++) assert.ok(api.weeks[i - 1].start > api.weeks[i].start, 'weeks newest first');
-    for (const c of api.weeks[0].changes) assert.deepEqual(Object.keys(c), ['date', 'slug', 'name', 'field', 'from', 'to']);
+    for (const c of api.weeks[0].changes) assert.deepEqual(Object.keys(c).slice(0, 6), ['date', 'slug', 'name', 'field', 'from', 'to'], 'the original keys first; later ones are additive (label, commit)');
     assert.equal(JSON.parse(readFileSync(join(ROOT, 'site/api/v1/index.json'), 'utf8')).endpoints.changes, 'v1/changes.json');
     const history = JSON.parse(readFileSync(join(ROOT, 'site/api/v1/history.json'), 'utf8')).history;
-    assert.equal(Object.values(history).flat().some((e) => 'changes' in e), false, 'history.json keeps its published shape');
+    assert.equal(Object.values(history).flat().some((e) => 'changes' in e || 'commit' in e), false, 'history.json keeps its published shape');
 
     const pins = Object.keys(JSON.parse(readFileSync(join(ROOT, 'derived-fingerprints.json'), 'utf8')));
     for (const k of pins) {
@@ -1816,7 +1816,7 @@ test('header menu: Providers (with Find my free API and The Best inside), Models
 test('footer columns: where each link lives, and no GitHub star entry in Project', () => {
   run(['scripts/build.mjs']);
   const expected = {
-    Explore: ['models/', 'guides-and-collections/', 'programs/startups', 'programs/research', 'free-gpu/', 'coding-tools/', 'not-free/'],
+    Explore: ['models/', 'limits/', 'alternatives/', 'guides-and-collections/', 'programs/startups', 'programs/research', 'free-gpu/', 'coding-tools/', 'not-free/'],
     Data: ['providers.json', 'api/', 'llms.txt', 'data-policy/', 'coverage/', 'quality/', 'embed/'],
     Project: ['updates', 'changes/', 'submit/', 'methodology/', 'contributing/', 'contributors/', 'agreements/'],
   };
@@ -2820,7 +2820,8 @@ test('field_checks reach every public surface: provider page, API v1, llms-full.
     assert.deepEqual(api.get(p.slug).field_checks, p.field_checks, `${p.slug}: API v1 carries field_checks unchanged`);
     const page = readFileSync(join(ROOT, `site/p/${p.slug}.html`), 'utf8');
     for (const [f, c] of Object.entries(p.field_checks)) {
-      if (p[f] !== null || !LABEL[c.status] || f === 'openai_compatible') continue;
+      // The terms flags read "Not stated" with their source line instead (scripts/terms-flags.test.mjs).
+      if (p[f] !== null || !LABEL[c.status] || f === 'openai_compatible' || f === 'multi_account_forbidden' || f === 'limit_circumvention_forbidden') continue;
       assert.ok(page.includes(`${escapeHtml(LABEL[c.status])} (checked ${humanDate(c.checked)})`), `${p.slug}.${f}: the page says the reason and the day`);
       assert.ok(full.includes(`${LABEL[c.status]} (checked ${c.checked})`), `${p.slug}.${f}: llms-full.txt says the reason`);
     }
