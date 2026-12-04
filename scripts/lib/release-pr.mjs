@@ -195,7 +195,11 @@ export function queueState({ trainBranches, pulls }) {
 
 // --- the CHANGELOG section ---------------------------------------------------------------------------------------
 
-const headingRe = (version) => new RegExp(`^## \\[${version.replace(/\./g, '\\.')}\\] — (\\d{4}-\\d{2}-\\d{2})[ \\t]*$`, 'm');
+const escapeRegExp = (text) => text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+function headingRe(version) {
+  if (!SEMVER_RE.test(version)) throw new Error(`not a version: ${version}`);
+  return new RegExp(`^## \\[${escapeRegExp(version)}\\] — (\\d{4}-\\d{2}-\\d{2})[ \\t]*$`, 'm');
+}
 
 /** The section of `version` in CHANGELOG.md: { start, end, heading, date, body } (body without its heading). */
 export function changelogSection(changelog, version) {

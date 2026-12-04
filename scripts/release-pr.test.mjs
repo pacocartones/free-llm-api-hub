@@ -329,3 +329,8 @@ test('each precondition stops on its own condition', () => {
   assert.match(stopAt({ ...ctxFor(), summaryText: '' }).detail, /summary file is empty/);
   assert.match(stopAt(ctxFor({ git: fakeGit({ fetch: new Error('could not read from remote') }).git })).detail, /could not read from remote/, 'an exception is a STOP');
 });
+
+test('the CHANGELOG heading is matched only for a real version, escaped', () => {
+  assert.throws(() => changelogSection(CHANGELOG, '2.15.1|.*'), /not a version/);
+  assert.throws(() => changelogSection('## [2x15x1] — 2026-12-05\n', '2.15.1'), /no "## \[2\.15\.1\]/, 'dots are literal');
+});
