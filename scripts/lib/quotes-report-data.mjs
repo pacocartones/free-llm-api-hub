@@ -15,7 +15,7 @@ const STAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 /** Reads every source once (many entries share a page) and judges each entry against it.
  * @param {Array} entries the entries of data/quotes.json
  * @param {(url: string, lang: string) => Promise<{status?: number, html?: string, contentLanguage?: string, error?: string}>} readPage
- * @returns {Promise<Array<{id: string, result: string, page_changed: boolean|null}>>} */
+ * @returns {Promise<Array<{id: string, result: string, page_changed: boolean|null, observed_page_sha256: string|null}>>} */
 export async function verifyEntries(entries, readPage) {
   const pages = new Map();
   const read = async (url, lang) => { const key = `${lang}\0${url}`; if (!pages.has(key)) pages.set(key, await readPage(url, lang)); return pages.get(key); };
@@ -27,11 +27,13 @@ export async function verifyEntries(entries, readPage) {
       const judged = judgeReading(reading, '', e.lang);
       let result = judged === 'expired' || judged === 'ok' ? 'ok' : judged; // an empty passage is always "in" the page: only readability and language matter
       if (result === 'ok' && totalHits(absenceHits(readingText(reading))) > 0) result = 'expired';
-      out.push({ id: e.id, result, page_changed: result === 'unreachable' || result === 'other_language' || !e.page_sha256 ? null : sha256(readingText(reading)) !== e.page_sha256 });
+      const observedPageSha256 = result === 'unreachable' ? null : sha256(readingText(reading));
+      out.push({ id: e.id, result, page_changed: result === 'unreachable' || result === 'other_language' || !e.page_sha256 ? null : observedPageSha256 !== e.page_sha256, observed_page_sha256: observedPageSha256 });
       continue;
     }
     const result = judgeReading(reading, e.text, e.lang);
-    out.push({ id: e.id, result, page_changed: result === 'unreachable' || result === 'other_language' || !e.page_sha256 ? null : sha256(readingText(reading)) !== e.page_sha256 });
+    const observedPageSha256 = result === 'unreachable' ? null : sha256(readingText(reading));
+    out.push({ id: e.id, result, page_changed: result === 'unreachable' || result === 'other_language' || !e.page_sha256 ? null : observedPageSha256 !== e.page_sha256, observed_page_sha256: observedPageSha256 });
   }
   return out;
 }
@@ -47,6 +49,43 @@ export function buildReport({ ranAt, runner = 'server', results, entries, previo
   });
   const summary = Object.fromEntries(RESULTS.map((k) => [k, rows.filter((r) => r.result === k).length])); summary.total = rows.length;
   return { version: 1, ran_at: ranAt, runner, summary, results: rows };
+}
+
+/** A machine-readable view of one run, including the page hash observed now. */
+export function buildJsonReport({ report, results, entries }) {
+  const resultById = new Map(results.map((r) => [r.id, r]));
+  const entryById = new Map(entries.map((e) => [e.id, e]));
+  return {
+    version: report.version,
+    ran_at: report.ran_at,
+    runner: report.runner,
+    summary: report.summary,
+    results: report.results.map((r) => {
+      const entry = entryById.get(r.id);
+      const result = resultById.get(r.id);
+      if (!entry || !result) throw new Error(`Cannot build JSON report for missing quote ${r.id}`);
+      return {
+        id: r.id,
+        provider: entry.slug,
+        field: entry.field ?? null,
+        source_url: entry.source_url,
+        result: r.result,
+        read_on: entry.read_on,
+        observed_page_sha256: result.observed_page_sha256,
+      };
+    }),
+  };
+}
+
+/** The lines printed by the default human-readable output. */
+export function humanReportLines(report) {
+  const lines = report.results
+    .filter((r) => r.result !== 'ok')
+    .map((r) => `${r.result.toUpperCase().padEnd(15)} ${r.id}  ${r.source_url}${r.runs_in_a_row > 1 ? `  (${r.runs_in_a_row} runs in a row)` : ''}`);
+  lines.push(`${report.summary.ok} of ${report.summary.total} found; expired ${report.summary.expired}, unreachable ${report.summary.unreachable}, other language ${report.summary.other_language}`);
+  const changed = report.results.filter((r) => r.page_changed).length;
+  if (changed) lines.push(`${changed} page(s) have a different text from the one in the register (the hash changed): this is not an error, it only says the page moved`);
+  return lines;
 }
 
 /** @returns {string[]} one line per problem with the shape of a report, against the register */

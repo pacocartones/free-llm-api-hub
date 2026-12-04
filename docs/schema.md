@@ -28,6 +28,9 @@ Descriptions are copied from each property itself. “No description in schema.�
 | `card_required` | boolean | Yes | No | — | No description in schema. |
 | `commercial_ok` | boolean or string | Yes | No | One of: (Type: boolean or null) OR (Value: <code>"conditional"</code>) | No description in schema. |
 | `commercial_ok_condition` | string | Yes | Conditional | — | Condition summary when commercial_ok is 'conditional'. Required and non-blank for that value; null or absent otherwise. |
+| `multi_account_forbidden` | boolean or string | Yes | No | One of: (Type: boolean or null) OR (Value: <code>"conditional"</code>) | Whether the provider's own terms forbid one person holding more than one account, outright or to exceed limits or get more free usage. true = forbidden; false = an official page explicitly allows several accounts or free keys; 'conditional' = the ban covers only part of the users or of the free offer (multi_account_condition says which); null = not recorded (field_checks says why). null is never permission. |
+| `multi_account_condition` | string | Yes | Conditional | — | Which users or which part of the offer the ban covers, when multi_account_forbidden is 'conditional'. Required and non-blank for that value; null or absent otherwise. |
+| `limit_circumvention_forbidden` | boolean | Yes | No | — | Whether the provider's own terms forbid getting around rate limits, quotas, usage limits or metering, by any means (rotating keys or accounts included). true = forbidden; false = an official page explicitly allows using several keys to raise throughput; null = not recorded (field_checks says why). null is never permission. |
 | `openai_compatible` | boolean | Yes | No | — | Whether the listed free offering exposes an OpenAI-compatible endpoint. Paid-only compatibility does not establish this; null means unconfirmed for the free offering. |
 | `openai_base_url` | string | Yes | No | — | OpenAI-compatible base URL confirmed for the listed free offering. null when no such endpoint is recorded; paid-only endpoints belong in notes, not free client configurations. |
 | `env_key` | string | No | No | — | Name of the environment variable holding this provider's API key, used by scripts/probe.mjs (and fetch-models) for live testing. Its presence marks a provider as probeable; the value itself lives only in the secrets store, never here. |
@@ -40,7 +43,7 @@ Descriptions are copied from each property itself. “No description in schema.�
 | `no_expiry` | object | Yes | No | No additional properties | Present only on a one-time trial credit whose provider says in its own words that the credit does not expire. Null (or absent) means the provider says nothing. expires stays null when this is set; it never carries a literal. |
 | `anonymous_access` | object | Yes | No | No additional properties | Present only when the provider's own page says its API can be called with no account: an anonymous endpoint or a shared public key. Null (or absent) means the provider's pages do not say so, never that an account is required. |
 | `data_policy` | object | Yes | No | No additional properties | What the provider itself says about your prompts on this free access: whether it trains on them and how long it keeps them. Absent or null means nobody has recorded it, never that the answer is no. At least one of trains_on_prompts and retention is set; a part the provider does not state stays null. |
-| `field_checks` | object | No | No | Min properties: 1; No additional properties | Why a tri-state flag holds its value: the official pages read, the day, and what they said. A flag with no entry here has no recorded check (not_checked), which is never 'no'. |
+| `field_checks` | object | No | No | Min properties: 1; No additional properties | Why a tri-state flag (including the two terms flags multi_account_forbidden and limit_circumvention_forbidden) holds its value: the official pages read, the day, and what they said. A flag with no entry here has no recorded check (not_checked), which is never 'no'. |
 | `published_speed` | array | No | No | Min items: 1; max items: 12; Items: object (No additional properties) | Speed figures the provider publishes for models of its free sample, each with the provider's page, the day it was read and its words. Provider claims, not measurements: figures from different providers are not a like-for-like comparison. Absent = not published or not recorded, never 'slow'. |
 | `verified` | boolean | No | Yes | — | true = core facts independently confirmed against the provider's own docs on last_verified. false = sourced from community tracking, flagged for follow-up. |
 | `last_verified` | string | Yes | Conditional | — | Date of the last independent confirmation (YYYY-MM-DD). Must be null when verified is false. |
@@ -127,6 +130,8 @@ Descriptions are copied from each property itself. “No description in schema.�
 | `field_checks.card_required` | object | No | No | No additional properties | No description in schema. |
 | `field_checks.commercial_ok` | object | No | No | No additional properties | No description in schema. |
 | `field_checks.openai_compatible` | object | No | No | No additional properties | No description in schema. |
+| `field_checks.multi_account_forbidden` | object | No | No | No additional properties | No description in schema. |
+| `field_checks.limit_circumvention_forbidden` | object | No | No | No additional properties | No description in schema. |
 
 ## <code>field_checks.phone_required</code>
 
@@ -168,6 +173,26 @@ Descriptions are copied from each property itself. “No description in schema.�
 | `field_checks.openai_compatible.quote` | string | Yes | No | Min length: 1; max length: 400 | For stated: the provider's own sentence, copied as the page words it, from the first source. It has an entry in data/quotes.json. |
 | `field_checks.openai_compatible.note` | string | Yes | No | Min length: 1; max length: 300 | What was read and what it says, in plain words; for sources_disagree, what each page says. |
 
+## <code>field_checks.multi_account_forbidden</code>
+
+| Field | Type (excluding null) | Nullable | Required | Allowed values / constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| `field_checks.multi_account_forbidden.status` | string | No | Yes | Allowed: <code>"stated"</code>, <code>"source_silent"</code>, <code>"needs_account"</code>, <code>"sources_disagree"</code> | stated = an official page says it (the flag is true, false or 'conditional'); source_silent = the official pages that should say it (pricing, terms, sign-up docs or FAQ) were read and do not; needs_account = the public pages do not say it and only creating an account would tell, which this project does not do; sources_disagree = two official pages contradict each other (at least two sources and a note). The last three go with a null flag. |
+| `field_checks.multi_account_forbidden.checked` | string | No | Yes | Format: <code>date</code> | The day the pages were read (UTC). |
+| `field_checks.multi_account_forbidden.sources` | array | No | Yes | Min items: 1; max items: 4; Unique items; Items: string (Format: <code>uri</code>; Pattern: <code>^https://</code>) | The provider's own pages that were read. |
+| `field_checks.multi_account_forbidden.quote` | string | Yes | No | Min length: 1; max length: 400 | For stated: the provider's own sentence, copied as the page words it, from the first source. It has an entry in data/quotes.json. |
+| `field_checks.multi_account_forbidden.note` | string | Yes | No | Min length: 1; max length: 300 | What was read and what it says, in plain words; for sources_disagree, what each page says. |
+
+## <code>field_checks.limit_circumvention_forbidden</code>
+
+| Field | Type (excluding null) | Nullable | Required | Allowed values / constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| `field_checks.limit_circumvention_forbidden.status` | string | No | Yes | Allowed: <code>"stated"</code>, <code>"source_silent"</code>, <code>"needs_account"</code>, <code>"sources_disagree"</code> | stated = an official page says it (the flag is true, false or 'conditional'); source_silent = the official pages that should say it (pricing, terms, sign-up docs or FAQ) were read and do not; needs_account = the public pages do not say it and only creating an account would tell, which this project does not do; sources_disagree = two official pages contradict each other (at least two sources and a note). The last three go with a null flag. |
+| `field_checks.limit_circumvention_forbidden.checked` | string | No | Yes | Format: <code>date</code> | The day the pages were read (UTC). |
+| `field_checks.limit_circumvention_forbidden.sources` | array | No | Yes | Min items: 1; max items: 4; Unique items; Items: string (Format: <code>uri</code>; Pattern: <code>^https://</code>) | The provider's own pages that were read. |
+| `field_checks.limit_circumvention_forbidden.quote` | string | Yes | No | Min length: 1; max length: 400 | For stated: the provider's own sentence, copied as the page words it, from the first source. It has an entry in data/quotes.json. |
+| `field_checks.limit_circumvention_forbidden.note` | string | Yes | No | Min length: 1; max length: 300 | What was read and what it says, in plain words; for sources_disagree, what each page says. |
+
 ## <code>published_speed[]</code>
 
 | Field | Type (excluding null) | Nullable | Required | Allowed values / constraints | Description |
@@ -191,6 +216,8 @@ These schema branches apply in addition to the base field definitions. A require
 | --- | --- | --- | --- |
 | <code>commercial_ok</code> is present; <code>commercial_ok</code>: Value: <code>"conditional"</code> | Condition matches | <code>commercial_ok_condition</code> | <code>commercial_ok_condition</code> — Type: string; Pattern: <code>\S</code> |
 | <code>commercial_ok</code> is present; <code>commercial_ok</code>: Value: <code>"conditional"</code> | Otherwise | — | <code>commercial_ok_condition</code> — Type: null |
+| <code>multi_account_forbidden</code> is present; <code>multi_account_forbidden</code>: Value: <code>"conditional"</code> | Condition matches | <code>multi_account_condition</code> | <code>multi_account_condition</code> — Type: string; Pattern: <code>\S</code> |
+| <code>multi_account_forbidden</code> is present; <code>multi_account_forbidden</code>: Value: <code>"conditional"</code> | Otherwise | — | <code>multi_account_condition</code> — Type: null |
 | <code>model_tier</code> is present; <code>model_tier</code>: Type: integer | Condition matches | <code>model_tier_source</code> | <code>model_tier_source</code> — Type: object |
 | <code>model_tier_source</code> is present; <code>model_tier_source</code>: Type: object | Condition matches | <code>model_tier</code> | <code>model_tier</code> — Type: integer |
 | <code>verified</code>: Value: <code>true</code> | Condition matches | <code>last_verified</code>, <code>docs_url</code> | <code>last_verified</code> — Type: string; Format: <code>date</code><br><code>docs_url</code> — Min length: 1; Format: <code>uri</code> |

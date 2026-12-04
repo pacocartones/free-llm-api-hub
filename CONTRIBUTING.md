@@ -47,9 +47,9 @@ Fixing a rate limit means editing one field (plus, outside push mode, the files 
 
 **Describe your change in a changelog fragment, not in `CHANGELOG.md`.** Add one small file, `changes/unreleased/<short-name>.md` (lowercase letters, digits and hyphens), in the changelog's own format: a section heading line such as `### Changed and fixed`, a blank line, then one entry per line such as `- Modal re-verified: the Starter plan's monthly credit is still not settled for commercial use (#688).` (see [changes/README.md](changes/README.md)).
 
-Use one or more of the sections `### Added`, `### Changed and fixed`, `### Removed`, `### Breaking changes and upgrade` and `### Security`, each with entries starting with `- `. End each entry with the pull request number, for example `(#1234)`, once you have opened the pull request. If you leave it out, a maintainer adds it before the release (`npm run release:prepare` refuses an entry without one), together with the `Thanks @user` credit. The release moves every fragment into `CHANGELOG.md` (`npm run release:prepare`), so no two pull requests edit the same lines. A change users would not notice (docs, tests, CI) needs no fragment. `npm test` checks the format.
+Use one or more of the sections `### Added`, `### Changed and fixed`, `### Removed`, `### Breaking changes and upgrade` and `### Security`, each with entries starting with `- `. End each entry with the pull request number, for example `(#1234)`, once you have opened the pull request. In a pull request, the `npm run validate` step of CI prints the exact line to write, with the pull request's number. If you leave it out, a maintainer adds it before the release (`npm run release:prepare` refuses an entry without one), together with the `Thanks @user` credit. The release moves every fragment into `CHANGELOG.md` (`npm run release:prepare`), so no two pull requests edit the same lines. A change users would not notice (docs, tests, CI) needs no fragment. `npm test` checks the format.
 
-**Adding a provider.** Run `npm run add-provider -- <slug> "<Name>"`. The first run writes an intentionally invalid local draft under `.freebuff/provider-drafts/` and separates the core fields that must be completed from tri-state facts that may legitimately remain unknown; it does not change `data/providers.json`. Fill the draft from the provider's own docs, keeping `verified: false` and `last_verified: null` until the evidence is complete, then run the same command again. The command serializes `added` as the installation day (UTC), leaves `generated` (the release stamp) as it is, appending the row only after the full validator accepts it, including category/free-type and cross-dataset slug checks. A repository-local lock prevents two invocations from replacing the dataset concurrently.
+**Adding a provider.** Run `npm run add-provider -- <slug> "<Name>"`. The first run writes an intentionally invalid local draft under `.freebuff/provider-drafts/` and separates the core fields that must be completed from tri-state facts that may legitimately remain unknown; it does not change `data/providers.json`. Fill the draft from the provider's own docs, keeping `verified: false` and `last_verified: null` until the evidence is complete, then run the same command again. The command serializes `added` as the installation day (UTC), leaves `generated` (the release stamp) as it is, appending the row only after the full validator accepts it, including category/free-type and cross-dataset slug checks. A repository-local lock prevents two invocations from replacing the dataset concurrently. The run that appends the provider also writes its changelog fragment, `changes/unreleased/add-<slug>.md`, with a placeholder entry for you to replace, and prints the next steps.
 
 ## Quick start
 
@@ -77,7 +77,7 @@ Run these commands from the repository root after installing dependencies. Follo
 
 | Change | Local validation before opening a PR |
 | --- | --- |
-| Hand-written docs or issue/PR template text | `npm run links`, then preview the changed Markdown or form and open its links. The link checker checks local paths in tracked and non-ignored new Markdown files, including nested docs and package READMEs. Absolute paths and paths escaping the repository are rejected; it does not validate GitHub forms, external issue searches or heading anchors. |
+| Hand-written docs or issue/PR template text | `npm run links`, then preview the changed Markdown or form and open its links. The link checker checks local paths and heading `#anchors` in tracked and non-ignored new Markdown files, including nested docs and package READMEs. Absolute paths, paths escaping the repository and missing heading anchors in local Markdown files (including same-file `#anchors`) are rejected; it does not validate GitHub forms or external issue searches. |
 | Provider data or build inputs (including `CONTRIBUTING.md`, which generates the site's contributing page) | `npm run build && npm test`. **In push mode** commit only your source changes, not the files the build rewrote (once your changes are committed, `git restore .` discards them). `npm run check` runs CI's push-mode gate there, against the merge base with `origin/main` (fetch it first): it passes when the only stale derived files are ones the bot regenerates, and fails on a derived file your branch edited that does not match the build. **In any other mode** commit your changes and the regenerated files, then run `npm run check` (it must find no drift), and run `npm run og` too if the OG check flags drift. See [For provider data, edit the source](#for-provider-data-edit-the-source). |
 | Code | `npm test`, plus the focused check named in the issue. If the change affects generated output, also follow the build-input row above. |
 | A quote you added or changed (`data_policy`, `field_checks` or `published_speed`) | `npm run verify-quotes -- --only <slug>` for that provider, and paste the result. CI only checks quotes offline; this re-reads the page and reports `ok`, `expired`, `unreachable` or `other_language`. See [docs/quotes.md](docs/quotes.md). |
@@ -156,7 +156,7 @@ A `data_policy` row also needs its entries in `data/quotes.json` (the sentence, 
 ## Reporting without a PR
 
 - **Something's outdated or wrong:** the [structured issue form](../../issues/new?template=inaccuracy.yml) takes under a minute.
-- **A new provider to add:** the [new-provider form](../../issues/new?template=new-provider.yml).
+- **A new provider to add:** the [new-provider form](../../issues/new?template=new-provider.yml), or open the pull request yourself with the [first-provider tutorial](docs/tutorial-first-provider.md).
 - **A failure seen by a router, gateway or tool that reads the dataset:** the [integration report form](../../issues/new?template=integration-report.yml); a maintainer re-checks the provider's pages before any change.
 - The PR link check (`check-links.mjs`) validates repository-local targets only. If the on-demand external check (`npm run check-sources`) or a manual visit finds a broken provider source, feel free to comment on the PR or open an [inaccuracy issue](../../issues/new?template=inaccuracy.yml).
 
@@ -228,7 +228,7 @@ AI-assisted contributions are welcome. Please read [AI_POLICY.md](AI_POLICY.md):
 
 Replies in this repository's issues, pull requests and discussions are prepared by an AI agent working under the supervision of the repository owner.
 
-Commit messages: AI-assisted contributions are welcome when you have verified the change (see above). Contributors outside the maintainer identity rules below may use their own email addresses; declare AI help with `Assisted-by:` rather than listing a tool in `Co-authored-by:`. Commits by either maintainer (as author or committer) must use a documented name/email pair and carry no AI attribution trailers; `scripts/check-commit-policy.sh` checks new non-merge commits in the PR range. See [Branch names and commit identity](#branch-names-and-commit-identity). Only the [maintainers](MAINTAINERS.md) hold maintenance roles and permissions; external contributions do not grant or offer those roles. The merge queue merges each pull request with a merge commit and keeps its commits as they are, so remove an AI `Co-authored-by` line before you push ([AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai)); your authorship stays.
+Commit messages: AI-assisted contributions are welcome when you have verified the change (see above). Contributors outside the maintainer identity rules below may use their own email addresses; declare AI help with `Assisted-by:` rather than listing a tool in `Co-authored-by:`. Commits by either maintainer (as author or committer) must use a documented name/email pair and carry no AI attribution trailers; the `commits / Commit policy` check (the shared reusable workflow `.github/workflows/commit-policy.yml` of [pacocartones/.github](https://github.com/pacocartones/.github), called from this repository's `.github/workflows/commit-policy.yml`) checks new non-merge commits in the PR range. See [Branch names and commit identity](#branch-names-and-commit-identity). Only the [maintainers](MAINTAINERS.md) hold maintenance roles and permissions; external contributions do not grant or offer those roles. The merge queue merges each pull request with a merge commit and keeps its commits as they are, so remove an AI `Co-authored-by` line before you push ([AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai)); your authorship stays.
 
 ## Review
 
@@ -240,15 +240,16 @@ Contributions here are voluntary. We don't pay for comments, reviews or other wo
 
 ### Required checks
 
-The five required checks on `main` (the `main merge gate` ruleset) are:
+The six required checks on `main` (the `main merge gate` ruleset) are:
 
 - `Dataset integrity`
 - `Windows tests`
-- `commit policy`
+- `commits / Commit policy`
+- `not-blocked / Not blocked` (fails while the pull request is labelled `blocked`)
 - `Lighthouse accessibility and performance` (on pull requests it checks accessibility and SEO; performance runs on `main` and nightly)
 - `Analyze (javascript-typescript)` (CodeQL)
 
-All five report on every PR without path filters. CodeQL also runs weekly and
+All six report on every PR without path filters. CodeQL also runs weekly and
 manually. It scans JavaScript/TypeScript code, not Actions
 workflow YAML. There is no push trigger, avoiding a second scan when a PR merges.
 `mcp tests (node 22)`, `mcp tests (node 24)` and `mcp tests (node 26)` run only when the MCP package or its
@@ -345,6 +346,11 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
 
 ### Branch names and commit identity
 
+- **Where these rules are checked:** the `commits / Commit policy` check runs the shared reusable
+  workflow `.github/workflows/commit-policy.yml` of [pacocartones/.github](https://github.com/pacocartones/.github)
+  (pinned to the commit of a release tag of pacocartones/.github in this repository's `.github/workflows/commit-policy.yml`; Dependabot proposes newer tags), the same branch,
+  identity and attribution rules as the other pacocartones repositories; it also checks the title of
+  a pull request opened by the maintainer account (a Conventional Commits header).
 - **If you contribute from a fork, none of the branch rules apply to you:** name your branch as you
   like. They are for the maintainers' branches in this repository.
 - **Maintainers' branch names:** `<type>/<short-slug>`, lower case with hyphens, where the type is
@@ -371,7 +377,10 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
   login `LeonMAG` and account ID `261010486`; the numeric noreply uses GitHub's
   [documented format](https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-email-preferences/setting-your-commit-email-address).
   The bare `LeonMAG@users.noreply.github.com` address is not admitted without evidence.
-  The repository mailbox guard allows Leon's exact historical address only in the policy, its tests
+  The repository mailbox guard allows Leon's exact historical address only in the commit-policy
+  workflow (`.github/workflows/commit-policy.yml`, which passes both pairs to the shared reusable
+  workflow of [pacocartones/.github](https://github.com/pacocartones/.github)), the old policy
+  script `scripts/check-commit-policy.sh` and its test, which stay for now, the mailbox test
   and this document/generated page; contributor records remain login-only.
   These are name/email **pairs**: mixing one maintainer's name with the other's address fails.
   Both author and committer are checked. Recognized account aliases, tool names and internal

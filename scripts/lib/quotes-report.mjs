@@ -8,7 +8,7 @@ import { escapeHtml } from './html.mjs';
 // keep working.
 import { PERSISTENT_RUNS, reportCoverage, reportAge } from './quotes-report-data.mjs';
 
-export { RESULTS, AMBER_DAYS, RED_DAYS, PERSISTENT_RUNS, verifyEntries, buildReport, reportErrors, reportCoverage, reportAge } from './quotes-report-data.mjs';
+export { RESULTS, AMBER_DAYS, RED_DAYS, PERSISTENT_RUNS, verifyEntries, buildReport, buildJsonReport, humanReportLines, reportErrors, reportCoverage, reportAge } from './quotes-report-data.mjs';
 
 const RESULT_TEXT = {
   expired: 'not found: the page was read in its recorded language and the passage is no longer in it. A person decides what changes',
