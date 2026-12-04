@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LABEL, LABELS, NEEDS_COORDINATOR, SOLO, TRAIN_LABEL } from './lib/merge-train.mjs';
+import { LABELS, NEEDS_COORDINATOR } from './lib/merge-train.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const profile = JSON.parse(read('.contributors.json'));
@@ -27,11 +27,12 @@ test('every label in labels.extra.tsv is listed in .contributors.json, and every
   assert.deepEqual([...names].sort(), [...profile.labels.additional].sort());
 });
 
-test('the merge-train rows match LABELS in the merge manager byte for byte', () => {
+test('the needs-coordinator row matches LABELS in the merge manager byte for byte', () => {
   const byName = Object.fromEntries(rows.map(([name, color, description]) => [name, { color, description }]));
-  const queue = [LABEL, TRAIN_LABEL, SOLO, NEEDS_COORDINATOR];
-  assert.deepEqual([...queue].sort(), Object.keys(LABELS).sort(), 'the four queue labels are the ones the manager creates');
-  for (const name of queue) assert.deepEqual(byName[name], LABELS[name], name);
+  assert.deepEqual(Object.keys(LABELS), [NEEDS_COORDINATOR], 'needs-coordinator is the only label the manager sets');
+  assert.deepEqual(byName[NEEDS_COORDINATOR], LABELS[NEEDS_COORDINATOR]);
+  assert.deepEqual(LABELS[NEEDS_COORDINATOR], { color: 'd93f0b', description: 'The merge manager stopped: a human must look at this pull request' });
+  for (const name of ['merge-train', 'merge-train-run', 'merge-train-solo']) assert.ok(!(name in byName), `${name} is retired`);
 });
 
 test('the label profile is the shared v2 set, with no type labels', () => {
