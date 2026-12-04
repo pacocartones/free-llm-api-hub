@@ -26,18 +26,6 @@
    "page_sha256": "c2e65f691948a01f9abdf12423ecb72703e9066255fa8da5335d9f83ba347bf9"
   },
   {
-   "id": "google-gemini.limit_circumvention_forbidden.sentence",
-   "slug": "google-gemini",
-   "kind": "field_sentence",
-   "field": "limit_circumvention_forbidden",
-   "text": "Google sets and enforces limits on your use of the APIs (e.g. limiting the number of API requests that you may make or the number of users you may serve), in our sole discretion. You agree to, and will not attempt to circumvent, such limitations documented with each API.",
-   "source_url": "https://developers.google.com/terms",
-   "read_on": "2026-11-26",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
-  },
-  {
    "id": "google-gemini.commercial_ok.sentence",
    "slug": "google-gemini",
    "kind": "field_sentence",
@@ -48,6 +36,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": null
+  },
+  {
+   "id": "google-gemini.limit_circumvention_forbidden.sentence",
+   "slug": "google-gemini",
+   "kind": "field_sentence",
+   "field": "limit_circumvention_forbidden",
+   "text": "Google sets and enforces limits on your use of the APIs (e.g. limiting the number of API requests that you may make or the number of users you may serve), in our sole discretion. You agree to, and will not attempt to circumvent, such limitations documented with each API.",
+   "source_url": "https://developers.google.com/terms",
+   "read_on": "2026-12-01",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "739d327a3fb7b8463e5263ef522ab55a6dfd50cd51664e7fa89d3c7877bb5737"
   },
   {
    "id": "groq.sentence",
@@ -835,18 +835,6 @@
    "page_sha256": "f1171ac6eebcc2d603b61a68252db7717397255318c726cfe2b3d3f34ac6a85c"
   },
   {
-   "id": "nlpcloud.multi_account_forbidden.sentence",
-   "slug": "nlpcloud",
-   "kind": "field_sentence",
-   "field": "multi_account_forbidden",
-   "text": "Only one free plan is permitted per one application or website, and per one IP address.",
-   "source_url": "https://nlpcloud.com/tos.html",
-   "read_on": "2026-11-27",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
-  },
-  {
    "id": "nlpcloud.card_required.sentence",
    "slug": "nlpcloud",
    "kind": "field_sentence",
@@ -864,6 +852,18 @@
    "kind": "field_sentence",
    "field": "commercial_ok",
    "text": "We grant you a personal, limited, non-exclusive, revocable, non-transferable license, without the right to sublicense, to electronically access and use the Service for your personal or commercial purposes.",
+   "source_url": "https://nlpcloud.com/tos.html",
+   "read_on": "2026-11-27",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
+  },
+  {
+   "id": "nlpcloud.multi_account_forbidden.sentence",
+   "slug": "nlpcloud",
+   "kind": "field_sentence",
+   "field": "multi_account_forbidden",
+   "text": "Only one free plan is permitted per one application or website, and per one IP address.",
    "source_url": "https://nlpcloud.com/tos.html",
    "read_on": "2026-11-27",
    "lang": "en",
@@ -1597,18 +1597,6 @@
    "page_sha256": "ca8175c99de855875520885dbbeff08c0a38d83a9a35b1bad6b44aaf0b44e4f0"
   },
   {
-   "id": "pollinations.limit_circumvention_forbidden.sentence",
-   "slug": "pollinations",
-   "kind": "field_sentence",
-   "field": "limit_circumvention_forbidden",
-   "text": "Do not violate law; infringe IP/likeness/privacy; attack the Service; evade rate limits or spending controls; abuse credit grants, app attribution, or developer earnings; or replicate non-public features to build a competing hosted service.",
-   "source_url": "https://pollinations.ai/terms",
-   "read_on": "2026-11-26",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
-  },
-  {
    "id": "pollinations.commercial_ok.sentence",
    "slug": "pollinations",
    "kind": "field_sentence",
@@ -1616,6 +1604,18 @@
    "text": "Model licences vary; verify before commercial use.",
    "source_url": "https://pollinations.ai/terms",
    "read_on": "2026-11-29",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
+  },
+  {
+   "id": "pollinations.limit_circumvention_forbidden.sentence",
+   "slug": "pollinations",
+   "kind": "field_sentence",
+   "field": "limit_circumvention_forbidden",
+   "text": "Do not violate law; infringe IP/likeness/privacy; attack the Service; evade rate limits or spending controls; abuse credit grants, app attribution, or developer earnings; or replicate non-public features to build a competing hosted service.",
+   "source_url": "https://pollinations.ai/terms",
+   "read_on": "2026-11-26",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": null
@@ -2022,10 +2022,10 @@
    "kind": "sentence",
    "text": "you may opt out of our use of your Content for training at any time by navigating to the 'Data use' menu in the 'Terms and Privacy' section of your ElevenLabs account.",
    "source_url": "https://elevenlabs.io/terms-of-use",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "634017d1f25f9a00f354ead32a5432051ca135086d6e9d61b88b52e3b0549d3f"
+   "page_sha256": "246f1a884b2c6ed919de8d621d595b5b082bcfaee38dd3a88ddcdf3da0d9c151"
   },
   {
    "id": "elevenlabs.commercial_ok.sentence",
@@ -2034,7 +2034,7 @@
    "field": "commercial_ok",
    "text": "if you access or use our Services free of charge (such a user, a “ Free User ”), you may only use the Services for non-commercial purposes",
    "source_url": "https://elevenlabs.io/terms-of-use",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "246f1a884b2c6ed919de8d621d595b5b082bcfaee38dd3a88ddcdf3da0d9c151"
@@ -2046,10 +2046,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "Engaging in or facilitating coordinated, automated, or large-scale activity intended to evade limits or controls we apply to individual accounts",
    "source_url": "https://elevenlabs.io/use-policy",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "325a691242bd1f0552d64e51e07b4536022b3b7c537d86e654e7b18d052aaaed"
   },
   {
    "id": "elevenlabs.multi_account_forbidden.sentence",
@@ -2058,10 +2058,10 @@
    "field": "multi_account_forbidden",
    "text": "Manipulating credits or tokens, creating multiple accounts to abuse free plans or evade enforcement, or artificially inflating Voice Library rewards",
    "source_url": "https://elevenlabs.io/use-policy",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "325a691242bd1f0552d64e51e07b4536022b3b7c537d86e654e7b18d052aaaed"
   },
   {
    "id": "sarvam-ai.sentence",
@@ -2163,7 +2163,7 @@
    "kind": "sentence",
    "text": "By default, Free accounts retain all data types for 1 year",
    "source_url": "https://docs.gladia.io/chapters/limits-and-specifications/data-retention",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "8199a79cf4890054e316b11bd184337978d71b68d2d76a322f0bbb012aac377e"
@@ -2175,10 +2175,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "(c) circumvent any user limits, applicable usage allowances, or timing, use, or functionality restrictions set forth in the applicable Order or built into the Services or the API;",
    "source_url": "https://www.gladia.io/terms-conditions-gladia-inc",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "25e6f5d054f3e21d83134b19c810a579378d9b3da17ef3bb8866f7c0d4a37e8b"
   },
   {
    "id": "gladia.multi_account_forbidden.sentence",
@@ -2187,10 +2187,10 @@
    "field": "multi_account_forbidden",
    "text": "You may establish only one (1) Account per person to participate in the Services, and should Gladia discover that you have opened more than one (1) Account per person, in addition to any other rights that Gladia may have, Gladia reserves the right to suspend or terminate any or all of your Accounts.",
    "source_url": "https://www.gladia.io/general-terms-of-use-gladia-inc",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "d9ddb8c8cc6ceb947b82ff7e4de02cc9b13c37c429c53eb904d84a336d84477e"
   },
   {
    "id": "rime.card_required.sentence",
@@ -2969,7 +2969,7 @@
    "kind": "sentence",
    "text": "we may use User Submissions to provide and maintain our Services, comply with applicable law, enforce our terms and policies, and train our models.",
    "source_url": "https://www.inceptionlabs.ai/docs/terms-of-use",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "29a3bc3e0a9cd6a667346ba8935f73d714567e87bedf29b7c745e51096350060"
@@ -2981,7 +2981,7 @@
    "field": "card_required",
    "text": "Every new account includes 100 million free tokens — no payment details required.",
    "source_url": "https://docs.inceptionlabs.ai/get-started",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "2601d939c7a894e11385498a6d254fb0438d8ef62b6bfa4f19cc1a9ed356459d"
@@ -2993,7 +2993,7 @@
    "field": "openai_compatible",
    "text": "The API is OpenAI-compatible, so you can be up and running in minutes with the tools you already use.",
    "source_url": "https://docs.inceptionlabs.ai/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "f1c357c9bd4aa64c089ce837fd875dea6d9fd5db74bbe2d59d24437f17181703"
@@ -3381,10 +3381,10 @@
    "kind": "sentence",
    "text": "Entrim does not use customer prompts or outputs to train machine learning models.",
    "source_url": "https://entrim.ai/terms-of-service/",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "84f0efb489e7c1e870915cc60fdba2f842777e752f9359f04361add30f7a6ca2"
+   "page_sha256": "508b5ed27b0a2c31afa8db10cc96bd77c0913bdbabf72baaffea211e06c27456"
   },
   {
    "id": "entrim.card_required.sentence",
@@ -3393,10 +3393,10 @@
    "field": "card_required",
    "text": "To claim complimentary card-setup credits, Entrim places a temporary $1 authorization hold on your payment card to verify it, then releases the hold.",
    "source_url": "https://entrim.ai/terms-of-service/",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "84f0efb489e7c1e870915cc60fdba2f842777e752f9359f04361add30f7a6ca2"
+   "page_sha256": "508b5ed27b0a2c31afa8db10cc96bd77c0913bdbabf72baaffea211e06c27456"
   },
   {
    "id": "entrim.limit_circumvention_forbidden.sentence",
@@ -3405,10 +3405,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "bypass rate limits or service safeguards",
    "source_url": "https://entrim.ai/terms-of-service/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "508b5ed27b0a2c31afa8db10cc96bd77c0913bdbabf72baaffea211e06c27456"
   },
   {
    "id": "entrim.multi_account_forbidden.sentence",
@@ -3417,10 +3417,10 @@
    "field": "multi_account_forbidden",
    "text": "use only one account per person or organization. Creating additional accounts to obtain complimentary credits or other promotional benefits is not permitted. Accounts using this practice will be blocked.",
    "source_url": "https://entrim.ai/terms-of-service/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "508b5ed27b0a2c31afa8db10cc96bd77c0913bdbabf72baaffea211e06c27456"
   },
   {
    "id": "entrim.openai_compatible.sentence",
@@ -3429,10 +3429,10 @@
    "field": "openai_compatible",
    "text": "Run open-source models through an OpenAI-compatible API at up to 80% lower cost",
    "source_url": "https://entrim.ai/llm-inference",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "95eb0bda4762d4a0767dc17a7a719d72be545bfd366eac2a78bb37f8251bf8b4"
+   "page_sha256": "c9275457532cbaa1d9eada7aeda916a1bcffc995ae9e1ce6621008556edcf35c"
   },
   {
    "id": "infomaniak.sentence",
@@ -3906,18 +3906,6 @@
    "page_sha256": "ac845708e00735faade9e2d64afa3e5e3ce95e1f66d9f66601b26c714bdfeb20"
   },
   {
-   "id": "gonka-broker.phone_required.sentence",
-   "slug": "gonka-broker",
-   "kind": "field_sentence",
-   "field": "phone_required",
-   "text": "If you choose to activate the free tier, we ask you to verify a mobile phone number.",
-   "source_url": "https://app.gonkabroker.com/privacy-policy",
-   "read_on": "2026-11-29",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
-  },
-  {
    "id": "gonka-broker.card_required.sentence",
    "slug": "gonka-broker",
    "kind": "field_sentence",
@@ -3940,6 +3928,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "3cde927bb14d8213f3b687e56974fd264b167a682bddb4e219c5ee8dd0b17227"
+  },
+  {
+   "id": "gonka-broker.phone_required.sentence",
+   "slug": "gonka-broker",
+   "kind": "field_sentence",
+   "field": "phone_required",
+   "text": "If you choose to activate the free tier, we ask you to verify a mobile phone number.",
+   "source_url": "https://app.gonkabroker.com/privacy-policy",
+   "read_on": "2026-11-29",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
   },
   {
    "id": "moark.openai_compatible.sentence",
