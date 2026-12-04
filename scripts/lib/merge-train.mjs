@@ -309,8 +309,9 @@ export const autoMergeApproved = (pr, config) => Boolean(pr.autoMerge && pr.auto
 /**
  * What to do with one open pull request that has auto-merge enabled and no `merge-train` label (those follow the
  * label path). `pr` has the fields classifyPr reads plus autoMerge and id. Returns { action, reason } with action:
+ *   disable   labelled `blocked` or `needs-coordinator`: turn auto-merge off, nothing else (GitHub would merge it),
+ *             whoever enabled auto-merge
  *   ignore    enabled by someone outside MERGE_TRAIN_LABELERS: only the run summary mentions it
- *   disable   labelled `blocked` or `needs-coordinator`: turn auto-merge off, nothing else (GitHub would merge it)
  *   skip      a member of the train in flight
  *   wait      draft, mergeability or whether the head contains main not known yet
  *   park      conflicting, or red on a head that already contains main (auto-merge is turned off with it)
@@ -320,12 +321,12 @@ export const autoMergeApproved = (pr, config) => Boolean(pr.autoMerge && pr.auto
  *   behind    head does not contain main: may get the one branch update of this run
  */
 export function classifyAutoMergePr(pr, config) {
-  if (!autoMergeApproved(pr, config)) {
-    return { action: 'ignore', reason: `auto-merge was enabled by @${pr.autoMerge?.enabledBy ?? 'unknown'}, who is not in MERGE_TRAIN_LABELERS; left alone` };
-  }
   const labels = new Set(pr.labels ?? []);
   if (labels.has(BLOCKED)) return { action: 'disable', reason: `labelled ${BLOCKED}: auto-merge is turned off; enable it again after unblocking` };
   if (labels.has(NEEDS_COORDINATOR)) return { action: 'disable', reason: `labelled ${NEEDS_COORDINATOR}: auto-merge is turned off` };
+  if (!autoMergeApproved(pr, config)) {
+    return { action: 'ignore', reason: `auto-merge was enabled by @${pr.autoMerge?.enabledBy ?? 'unknown'}, who is not in MERGE_TRAIN_LABELERS; left alone` };
+  }
   if (pr.inTrain) return { action: 'skip', reason: 'in the train in flight' };
   if (pr.isDraft) return { action: 'wait', reason: 'draft' };
   if (pr.mergeable === 'CONFLICTING') return { action: 'park', reason: 'it conflicts with main' };
@@ -495,13 +496,14 @@ export function planRun(snapshot, config, now) {
     const { action, reason } = classifyPr({ ...pr, inTrain: members.has(pr.number) }, config);
     log.push(`#${pr.number}: ${action} (${reason})`);
     // MERGE_TRAIN_SIGNAL both | automerge: a pull request with the label and auto-merge follows the label path only,
-    // but GitHub merges it whatever its labels, so auto-merge goes off when it is parked, blocked or handed over.
+    // but GitHub merges it whatever its labels, so auto-merge goes off when it is parked, blocked or handed over
+    // (blocked or handed over: whoever enabled it).
     const hasAutoMerge = automergeOn(config) && pr.autoMerge;
     const autoMergeId = hasAutoMerge && autoMergeApproved(pr, config) ? pr.id : undefined;
     if (hasAutoMerge) {
       log.push(`#${pr.number}: has ${LABEL} and auto-merge (enabled by @${pr.autoMerge.enabledBy ?? 'unknown'}): the label path only`);
       const hold = (pr.labels ?? []).find((l) => l === BLOCKED || l === NEEDS_COORDINATOR);
-      if (hold && autoMergeId) actions.push({ type: 'disable-automerge', number: pr.number, id: pr.id, reason: `labelled ${hold}: auto-merge is turned off` });
+      if (hold) actions.push({ type: 'disable-automerge', number: pr.number, id: pr.id, reason: `labelled ${hold}: auto-merge is turned off` });
     }
     if (action === 'candidate') candidates.push(pr);
     else if (action === 'park') actions.push({ type: action, number: pr.number, reason, ...(autoMergeId ? { autoMergeId } : {}) });
