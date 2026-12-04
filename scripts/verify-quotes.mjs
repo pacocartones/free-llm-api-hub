@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { quoteErrors } from './lib/quotes.mjs';
 import { readHeaders } from './lib/page-text.mjs';
-import { verifyEntries, buildReport, reportErrors } from './lib/quotes-report.mjs';
+import { verifyEntries, buildReport, buildJsonReport, humanReportLines, reportErrors } from './lib/quotes-report.mjs';
 import { fetchPublicUrl } from './lib/public-fetch.mjs';
 import { isPdf, pdfToText, responseBytes } from './lib/pdf-text.mjs';
 
@@ -26,7 +26,11 @@ const registry = JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8')
 
 const errors = quoteErrors(data, registry);
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
-if (flag('--offline')) { console.log(`quotes: consistent with the data (${registry.entries.length} entries; offline, this does not read any page)`); process.exit(0); }
+if (flag('--offline')) {
+  if (flag('--json')) { console.error('--json cannot be used with --offline because no pages are read'); process.exit(1); }
+  console.log(`quotes: consistent with the data (${registry.entries.length} entries; offline, this does not read any page)`); process.exit(0);
+}
+if (flag('--json') && flag('--write') && only) { console.error('--write needs a run over every entry (no --only)'); process.exit(1); }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function readPage(url, lang = 'en') {
@@ -45,15 +49,17 @@ const reportFile = join(ROOT, 'data/quotes-report.json');
 const previous = existsSync(reportFile) ? JSON.parse(readFileSync(reportFile, 'utf8')) : null;
 const report = buildReport({ ranAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), runner: process.env.VERIFY_RUNNER || 'server', results, entries, previous });
 
-for (const r of report.results.filter((x) => x.result !== 'ok')) console.log(`${r.result.toUpperCase().padEnd(15)} ${r.id}  ${r.source_url}${r.runs_in_a_row > 1 ? `  (${r.runs_in_a_row} runs in a row)` : ''}`);
-console.log(`${report.summary.ok} of ${report.summary.total} found; expired ${report.summary.expired}, unreachable ${report.summary.unreachable}, other language ${report.summary.other_language}`);
-const changed = report.results.filter((r) => r.page_changed).length;
-if (changed) console.log(`${changed} page(s) have a different text from the one in the register (the hash changed): this is not an error, it only says the page moved`);
+if (flag('--json')) {
+  console.log(JSON.stringify(buildJsonReport({ report, results, entries })));
+} else {
+  for (const line of humanReportLines(report)) console.log(line);
+}
 
 if (flag('--write')) {
   if (only) { console.error('--write needs a run over every entry (no --only)'); process.exit(1); }
   const bad = reportErrors(report, registry);
   if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
   writeFileSync(reportFile, JSON.stringify(report, null, 1) + '\n');
-  console.log('written: data/quotes-report.json (commit it with a pull request; nothing commits it by itself)');
+  if (flag('--json')) console.error('written: data/quotes-report.json (commit it with a pull request; nothing commits it by itself)');
+  else console.log('written: data/quotes-report.json (commit it with a pull request; nothing commits it by itself)');
 }
