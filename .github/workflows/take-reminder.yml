@@ -1,0 +1,37 @@
+name: Take reminder
+
+# Once a day, one comment per assignment to a person who claimed an issue at least 7 days ago and has not opened a
+# pull request or commented since (scripts/take-reminder.mjs). Never unassigns, closes or labels anything.
+# TAKE_REMINDER_MODE (a repository variable): `on` posts, `shadow` only lists in the job summary, anything else (or
+# unset) does nothing. It checks out main's code only and installs nothing.
+on:
+  schedule:
+    - cron: '23 11 * * *' # daily, UTC; delivery is best effort.
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  remind:
+    if: ${{ github.repository == 'pacocartones/free-llm-api-hub' && github.ref == 'refs/heads/main' && (vars.TAKE_REMINDER_MODE == 'on' || vars.TAKE_REMINDER_MODE == 'shadow') }}
+    concurrency:
+      group: take-reminder
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Remind assignees after 7 days
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAKE_REMINDER_MODE: ${{ vars.TAKE_REMINDER_MODE }}
+        run: node scripts/take-reminder.mjs

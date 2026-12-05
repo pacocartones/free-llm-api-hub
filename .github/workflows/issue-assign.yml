@@ -1,70 +1,44 @@
 name: Issue assignment
 
-# "/take" in an issue comment assigns the commenter, "/release" unassigns them.
-# Nobody holds more than MAX_OPEN open assigned issues at a time (the limit
-# CONTRIBUTING.md states, also during programs such as Social Winter of Code).
-# A "good first issue" of type Data is not assigned: the first correct pull
-# request wins. Runs on comments only; no code from the repository
-# is checked out.
+# "/take" in an issue comment assigns the commenter, "/release" unassigns them. The command is the first word of the
+# comment's first line or, below other text, a line of its own (outside code blocks, HTML comments and quotes).
+# Nobody holds more than MAX_OPEN open assigned issues at a time (the limit CONTRIBUTING.md states, also during
+# programs such as Social Winter of Code): checked before assigning and counted again after, since runs for different
+# issues are parallel. A "good first issue" of type Data is not assigned: the first correct pull request wins.
+# Runs on comments only. It checks out main's code only, never a pull request's, installs nothing, and runs
+# scripts/issue-assign.mjs, which reads the comment from the event file and never prints it.
 on:
   issue_comment:
     types: [created]
 
 permissions: {}
 
-concurrency:
-  group: issue-assign-${{ github.event.issue.number }}
-
 jobs:
   assign:
     # Skip ordinary comments here, before a runner starts: only a comment that mentions /take or /release can be a command.
-    # contains() is case-insensitive, like the parser below, which still checks that the command is the first word.
+    # contains() is case-insensitive, like the parser in scripts/lib/issue-assign.mjs, which then checks where the command stands.
     if: ${{ !github.event.issue.pull_request && github.event.issue.state == 'open' && github.event.comment.user.type == 'User' && (contains(github.event.comment.body, '/take') || contains(github.event.comment.body, '/release')) }}
+    # One run per issue at a time. At job level, so that an ordinary comment, whose job is skipped, never enters the
+    # group and never replaces a waiting /take.
+    concurrency:
+      group: issue-assign-${{ github.event.issue.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
+      contents: read
       issues: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
       - name: Handle /take and /release
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          ISSUE: ${{ github.event.issue.number }}
-          AUTHOR: ${{ github.event.comment.user.login }}
-          LABELS: ${{ toJSON(github.event.issue.labels.*.name) }}
-          ISSUE_TYPE: ${{ github.event.issue.type.name }}
-          ASSIGNEES: ${{ toJSON(github.event.issue.assignees.*.login) }}
           MAX_OPEN: '2'
           RULES: https://github.com/pacocartones/free-llm-api-hub/blob/main/CONTRIBUTING.md#claiming-an-issue
-        run: |
-          set -u
-          # The comment is read from the event file, not passed through env: (GitHub prints a step's env in its
-          # public log). Only its first word is kept, and nothing of it is printed.
-          if ! line=$(jq -er '.comment.body // "" | split("\n") | .[0] // ""' "${GITHUB_EVENT_PATH:-}" 2>/dev/null); then
-            echo "::error::Could not read the comment from the event file."
-            exit 1
-          fi
-          cmd=$(printf '%s\n' "$line" | tr -d '\r' | awk '{print tolower($1)}')
-          say() { gh issue comment "$ISSUE" --repo "$REPO" --body "$1" >/dev/null; }
-          case $cmd in
-            /take)
-              if [ "${ISSUE_TYPE:-}" = Data ] && jq -e 'index("good first issue")' <<<"$LABELS" >/dev/null; then
-                say "@$AUTHOR no need to claim this one: open a pull request when it's ready. The first correct, sourced PR is merged."
-              elif jq -e --arg a "$AUTHOR" 'index($a)' <<<"$ASSIGNEES" >/dev/null; then
-                exit 0
-              elif [ "$(jq length <<<"$ASSIGNEES")" -gt 0 ]; then
-                say "@$AUTHOR this issue is already assigned to @$(jq -r '.[0]' <<<"$ASSIGNEES"). Any other issue labelled \`good first issue\` without an assignee is free."
-              else
-                open=$(gh issue list --repo "$REPO" --assignee "$AUTHOR" --state open --json number --jq length)
-                if [ "$open" -ge "$MAX_OPEN" ]; then
-                  say "@$AUTHOR you already have $open open issues assigned, and the limit is $MAX_OPEN per person. Finish or /release one of them first."
-                else
-                  gh issue edit "$ISSUE" --repo "$REPO" --add-assignee "$AUTHOR" >/dev/null
-                  say "@$AUTHOR assigned to you. If you can't continue, comment \`/release\`. An assigned issue with no activity may be offered to someone else after a ping: two weeks, or 7 days during a program such as Social Winter of Code ($RULES)."
-                fi
-              fi ;;
-            /release)
-              if jq -e --arg a "$AUTHOR" 'index($a)' <<<"$ASSIGNEES" >/dev/null; then
-                gh issue edit "$ISSUE" --repo "$REPO" --remove-assignee "$AUTHOR" >/dev/null
-                say "@$AUTHOR released, thanks for saying so. The issue is free again."
-              fi ;;
-          esac
+        run: node scripts/issue-assign.mjs
