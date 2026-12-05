@@ -27,7 +27,7 @@ Re-verification is done by a maintainer or, at the owner's request, with AI assi
 
 ## The ⚠️ (unverified) state
 
-When a claim can't be confirmed against an accessible official source — the console is login-walled, `robots.txt`-blocked, or the figure only appears in a community forum — the entry is marked `verified: false`, its `last_verified` is `null`, and `notes` states exactly what couldn't be confirmed. We would rather show a flagged, honest "we're not sure" than a confident number we can't stand behind.
+When nobody can confirm a claim against an accessible official source — the console is login-walled, or the figure only appears in a community forum — the entry is marked `verified: false`, its `last_verified` is `null`, and `notes` states exactly what couldn't be confirmed. A page that `robots.txt` does not let the scripts request is not a reason: the scripts report it as `person_only` and a person reads it in a browser ([update playbook](update-playbook.md#person-only-sources)). We would rather show a flagged, honest "we're not sure" than a confident number we can't stand behind.
 
 ## The freshness engine
 

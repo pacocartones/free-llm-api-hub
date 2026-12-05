@@ -7,6 +7,8 @@
 // Text here means an event body or title (github.event.*.body, github.event.*.title), a commit message
 // (github.event.head_commit.message, github.event.commits) and a review text, in every spelling: dotted, with brackets, or
 // inside toJSON(), including toJSON() of a whole object that holds one (toJSON(github.event), toJSON(github.event.issue)).
+// The guard sees only direct references: a step or job output (steps.*.outputs.*, needs.*.outputs.*) that copies a body or a
+// title and is then passed through env: would get past it, so a step that needs such text reads it itself, as said above.
 // Plain line parsing, like workflow-policy.test.mjs: the workflows here are written in one consistent block style.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,9 +28,12 @@ export function expressions(line) {
   return [...line.matchAll(/\$\{\{([\s\S]*?)\}\}/g)].map((m) => m[1].replace(/\[\s*['"]([^'"\]]+)['"]\s*\]/g, '.$1').replace(/\[\s*\*\s*\]/g, '.*'));
 }
 
-const TEXT_LEAF = /\bgithub\.event(?:\.[\w*-]+)*\.(?:body|title)\b|\bgithub\.event\.head_commit\.message\b|\bgithub\.event\.commits\b/;
-// toJSON() of a whole context or event object serialises every body and title inside it.
-const WHOLE_OBJECT = /\btoJSON\(\s*(?:github|github\.event|github\.event\.[\w-]+)\s*\)/i;
+// display_title (a workflow_run's title) and head_commit.message at any depth (github.event.workflow_run.head_commit.message);
+// commits only as github.event.commits, the list of a push event: github.event.pull_request.commits is a number.
+const TEXT_LEAF = /\bgithub\.event(?:\.[\w*-]+)*\.(?:body|title|display_title)\b|\bgithub\.event(?:\.[\w*-]+)*\.head_commit\.message\b|\bgithub\.event\.commits\b/;
+// toJSON() of a whole context or event object serialises every body and title inside it, and toJSON() of a whole head_commit,
+// at any depth, its message; head_commit.id and head_commit.timestamp alone are not text.
+const WHOLE_OBJECT = /\btoJSON\(\s*(?:github|github\.event|github\.event\.[\w-]+|github\.event(?:\.[\w*-]+)*\.head_commit)\s*\)/i;
 
 /** The first reference to people's text in an expression, or null. */
 export function textReference(expression) {
@@ -86,6 +91,8 @@ test('the guard recognises every spelling, and leaves if: conditions and other f
     '${{ toJSON(github.event.comment.body) }}', '${{ toJSON(github.event) }}', '${{ toJSON(github) }}',
     '${{ toJSON(github.event.issue) }}', '${{ toJson(github.event.pull_request) }}', '${{ toJSON(github.event.commits) }}',
     '${{ toJSON(github.event.review) }}', '${{ format(\'{0}\', github.event.issue.title) }}',
+    '${{ github.event.workflow_run.display_title }}', '${{ github.event.workflow_run.head_commit.message }}',
+    '${{ toJSON(github.event.workflow_run.head_commit) }}',
   ];
   for (const value of caught) assert.ok(textReference(expressions(`X: ${value}`)[0]), value);
   const allowed = [
@@ -93,6 +100,9 @@ test('the guard recognises every spelling, and leaves if: conditions and other f
     '${{ toJSON(github.event.issue.labels.*.name) }}', '${{ toJSON(github.event.issue.assignees.*.login) }}',
     '${{ github.event.issue.type.name }}', '${{ github.event.pull_request.number }}', '${{ github.event.review.state }}',
     '${{ github.event.pull_request.head.sha }}', '${{ github.token }}', '${{ github.event_name }}',
+    '${{ github.event.workflow_run.head_branch }}', '${{ github.event.workflow_run.head_sha }}',
+    '${{ github.event.workflow_run.conclusion }}', '${{ github.event.workflow_run.head_commit.id }}',
+    '${{ github.event.workflow_run.head_commit.timestamp }}', '${{ github.event.pull_request.commits }}',
   ];
   for (const value of allowed) assert.equal(textReference(expressions(`X: ${value}`)[0]), null, value);
 
