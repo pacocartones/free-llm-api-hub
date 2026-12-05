@@ -68,6 +68,8 @@ export const messages = {
   assigned: (author, rules) => `@${author} assigned to you. If you can't continue, comment \`/release\`. An assigned issue with no activity may be offered to someone else after a ping: two weeks, or 7 days during a program such as Social Winter of Code (${rules}).`,
   tracker: (author) => `@${author} trackers aren't claimed: comment here with what you found, or take one of the tasks it links to.`,
   released: (author) => `@${author} released, thanks for saying so. The issue is free again.`,
+  alreadyYours: (author) => `@${author} this issue is already assigned to you. If you can't continue, comment \`/release\`.`,
+  notYours: (author) => `@${author} this issue isn't assigned to you, so there was nothing to release.`,
 };
 
 const names = (list) => (Array.isArray(list) ? list : []).map((x) => (typeof x === 'string' ? x : x?.name ?? x?.login)).filter(Boolean);
@@ -84,22 +86,29 @@ export function actionable(issue) {
 
 /**
  * What /take does before assigning, from the live issue and the author's open assigned issues (`open`, a count).
- * Returns { action: 'none' } | { action: 'reply', body } | { action: 'assign' }.
+ * Every case but `assign` is a reply, so the author always hears back: a Data good first issue, a tracker, an issue
+ * the author already holds, one someone else holds, or an author at the limit.
+ * Returns { action: 'reply', body } | { action: 'assign' }.
  */
 export function decideTake({ author, issue, open, max }) {
   if (isDataGoodFirstIssue(issue)) return { action: 'reply', body: messages.data(author) };
   // A tracker is commented on, not claimed (CONTRIBUTING.md); a holder assigned by hand can still /release it.
   if (names(issue.labels).includes('tracker')) return { action: 'reply', body: messages.tracker(author) };
   const assignees = names(issue.assignees);
-  if (assignees.includes(author)) return { action: 'none' };
+  if (assignees.includes(author)) return { action: 'reply', body: messages.alreadyYours(author) };
   if (assignees.length > 0) return { action: 'reply', body: messages.taken(author, assignees[0]) };
   if (open >= max) return { action: 'reply', body: messages.limit(author, open, max) };
   return { action: 'assign' };
 }
 
-/** What /release does: unassign the author if the issue is theirs, else nothing. */
+/**
+ * What /release does: unassign the author if the issue is theirs, else reply that there was nothing to release.
+ * Returns { action: 'unassign', body } | { action: 'reply', body }.
+ */
 export function decideRelease({ author, issue }) {
-  return names(issue.assignees).includes(author) ? { action: 'unassign', body: messages.released(author) } : { action: 'none' };
+  return names(issue.assignees).includes(author)
+    ? { action: 'unassign', body: messages.released(author) }
+    : { action: 'reply', body: messages.notYours(author) };
 }
 
 /** The latest `assigned` event of `login` in a list of issue events (or timeline items), or null. */

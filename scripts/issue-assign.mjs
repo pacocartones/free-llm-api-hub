@@ -95,6 +95,14 @@ export async function run({ env, api, readFile = (p) => readFileSync(p, 'utf8'),
   if (command === RELEASE) {
     const decision = decideRelease({ author, issue });
     if (decision.action === 'none') return 0;
+    if (decision.action === 'reply') {
+      try { await say(decision.body); } catch (err) {
+        error(`::error::Could not reply on #${n} (${describe(err)}); nothing was changed.`);
+        return 1;
+      }
+      log(`Did not release #${n} for ${author}: not assigned to them.`);
+      return 0;
+    }
     try { await api('DELETE', `${issuePath}/assignees`, { assignees: [author] }); } catch (err) {
       error(`::error::Could not unassign ${author} from #${n} (${describe(err)}); nothing was changed.`);
       return 1;
