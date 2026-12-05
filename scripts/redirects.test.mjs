@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { redirectErrors, redirectEntries, redirectFile } from './lib/redirects.mjs';
 import { resolveBestEntries } from './lib/best.mjs';
-import { selectComparePairs } from './lib/compare.mjs';
+import { selectComparePairs } from './lib/compare-pairs.mjs';
 
 const read = (rel) => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8'));
 const REDIRECTS = read('data/redirects.json');
 const providers = read('data/providers.json').providers;
 const notFree = read('data/not-free.json');
-// The static compare pages, chosen exactly as build.mjs chooses them.
+// The static compare pages, chosen by lib/compare-pairs.mjs.
 const comparePaths = selectComparePairs(resolveBestEntries(read('data/best.json'), providers).map((e) => e.p)).map((cp) => cp.path);
 const ctx = { providerSlugs: providers.map((p) => p.slug), comparePaths, notFree };
 
@@ -24,22 +24,6 @@ test('retired provider pages go to their /not-free/ section', () => {
     const anchor = to.match(/^\/not-free\/#(.+)$/)?.[1];
     assert.ok(anchor, `${from} → ${to}`);
     assert.ok(ids.has(anchor) || anchor === 'removed', `${from} → ${to}`);
-  }
-});
-
-test('the sitemap lists no redirect source', () => {
-  const sitemap = readFileSync(new URL('../site/sitemap.xml', import.meta.url), 'utf8');
-  for (const [from] of redirectEntries(REDIRECTS)) assert.ok(!sitemap.includes(`.com${from}<`), `${from} is in site/sitemap.xml`);
-});
-
-test('a built site serves a noindex stub at every source', { skip: !existsSync(new URL('../site/p/', import.meta.url)) && 'site not built' }, () => {
-  for (const [from, to] of redirectEntries(REDIRECTS)) {
-    const file = new URL(`../site/${redirectFile(from)}`, import.meta.url);
-    assert.ok(existsSync(file), `${from}: no stub (run npm run build)`);
-    const html = readFileSync(file, 'utf8');
-    assert.match(html, /<meta name="robots" content="noindex">/);
-    assert.ok(html.includes(`<meta http-equiv="refresh" content="0; url=${to}">`), `${from}: refresh to ${to}`);
-    assert.match(html, /<link rel="canonical" href="https:\/\/[^"#]+">/);
   }
 });
 

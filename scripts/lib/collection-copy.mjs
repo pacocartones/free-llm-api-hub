@@ -1,7 +1,7 @@
 // collection-copy.mjs — the editorial collections (/collections/<slug> and collections/<slug>.md): the words of each one,
 // joined to its filter (lib/collections.mjs), the row marks some of them print, and the runnable quickstart example the
-// OpenAI-compatible collection shows. No page markup: the site pages (build.mjs) and the repository docs
-// (scripts/repo-docs.mjs) both read it, so the page and the Markdown file of a collection say the same.
+// OpenAI-compatible collection shows. No page markup: the repository docs (scripts/repo-docs.mjs) read it to write the
+// Markdown file of each collection.
 
 import { COLLECTIONS as SHARED_COLLECTIONS } from './collections.mjs';
 import { humanDate } from './dates.mjs';

@@ -11,13 +11,13 @@
 // installs nothing and imports only Node built-ins and scripts/lib. The decisions are pure functions in
 // scripts/lib/merge-train.mjs; the design, the failure modes and how to stop it are in docs/maintenance/merge-train.md.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   NEEDS_COORDINATOR, TRAIN_PREFIX, autoMergeApproved, checksState, closedByMergeComment, conflictStrategy,
   formatTrainState, infoAttributes, isTrainPr, issuesToClose, mergeTrainMembers, normalizeContexts, parkComment, parseConfig, planRun,
-  recheckBeforeMerge, resolveStampConflicts, runsToApprove, safeBranch, trainBranch,
+  recheckBeforeMerge, runsToApprove, safeBranch, trainBranch,
 } from './lib/merge-train.mjs';
 
 const env = process.env;
@@ -294,9 +294,6 @@ export function mergeMainInto(branch, main = 'refs/remotes/origin/main') {
     const stages = git(['ls-files', '-u', '--', path]).split('\n').map((l) => l.split(/\s+/)[2]);
     if (strategy === 'main') {
       if (stages.includes('3')) { git(['checkout', '--theirs', '--', path]); git(['add', '--', path]); } else git(['rm', '--quiet', '--', path]);
-    } else if (strategy === 'stamp' && stages.includes('2') && stages.includes('3')) {
-      const { ok, text } = resolveStampConflicts(readFileSync(join(cwd, path), 'utf8'));
-      if (ok) { writeFileSync(join(cwd, path), text); git(['add', '--', path]); } else manual.push(path);
     } else manual.push(path);
   }
   if (manual.length) return { ok: false, manual };

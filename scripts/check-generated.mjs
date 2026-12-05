@@ -41,9 +41,9 @@ if (mode === 'push' && !process.argv.includes('--strict')) {
   process.exit(r.status ?? 1);
 }
 
-const targets = generatedTargets(gitPaths(['ls-files', '-z', '--', 'site/']));
+const targets = generatedTargets();
 const diff = spawnSync('git', ['diff', '--quiet', '--', ...targets]);
-const untracked = gitPaths(['ls-files', '-z', '--others', '--exclude-standard', '--', 'site/', ...STATIC_TARGETS]).filter(isGeneratedOutput);
+const untracked = gitPaths(['ls-files', '-z', '--others', '--exclude-standard', '--', ...STATIC_TARGETS]).filter(isGeneratedOutput);
 
 if (diff.status === 0 && untracked.length === 0) {
   console.log('Generated files are in sync.');
@@ -59,7 +59,7 @@ if (stat) {
 if (untracked.length) console.error(['Written by the build and not committed:', ...untracked].join('\n'));
 summary([
   '### Regenerate the derived files and commit them in this PR', '',
-  'Run `npm run build` (and `npm run og` if the OG check flagged drift), commit the regenerated files together with the data change, then push again.', '',
+  'Run `npm run build`, commit the regenerated files together with the data change, then push again.', '',
   '```', ...(stat ? [stat] : []), ...(untracked.length ? ['Written by the build and not committed:', ...untracked] : []), '```',
 ]);
 process.exit(1);

@@ -27,7 +27,7 @@ export const LABELS = Object.freeze({
 });
 
 export const DEFAULT_REQUIRED_CHECKS = Object.freeze([
-  'Dataset integrity', 'Windows tests', 'commits / Commit policy', 'Lighthouse accessibility and performance', 'Analyze (javascript-typescript)',
+  'Dataset integrity', 'Windows tests', 'commits / Commit policy', 'Analyze (javascript-typescript)',
 ]);
 export const DEFAULT_MAX_TRAIN = 6;
 export const TRAIN_TIMEOUT_MS = 4 * 60 * 60 * 1000; // a train still pending after 4 h is closed and rebuilt
@@ -202,7 +202,7 @@ export function pickTrain(candidates, maxTrain, solo = new Set()) {
 export function movedOnlyByBot(commits, botLogin) {
   if (!botLogin) return commits.length === 0;
   return commits.every((c) => c.author === botLogin && c.subject.startsWith(BOT_COMMIT_PREFIX)
-    && c.files.every((f) => isGeneratedOutput(f) || /^site\/og\/[^/]+\.(png|svg)$/.test(f)));
+    && c.files.every((f) => isGeneratedOutput(f)));
 }
 
 // GraphQL gives an App's login without the `[bot]` suffix that REST and git use.
@@ -400,46 +400,16 @@ export function planRun(snapshot, config, now) {
 
 // --- conflicts when main is merged into a pull request -----------------------------------------------------------
 
-export const UNION_PATHS = Object.freeze(['site/styles.css', 'scripts/build.test.mjs']);
-export const STAMP_PATHS = Object.freeze(['site/index.html']);
-
 /** How a conflicted path is resolved when main is merged into a pull request branch:
- *   union   both sides kept (git's union driver; listed in .git/info/attributes)
- *   stamp   main's side, only where the two sides differ in nothing but ?v= cache stamps
  *   main    main's side: a generated output the regeneration bot rewrites after the merge anyway
  *   manual  a human resolves it (the pull request is parked) */
 export function conflictStrategy(path) {
-  if (UNION_PATHS.includes(path)) return 'union';
-  if (STAMP_PATHS.includes(path)) return 'stamp';
-  if (isGeneratedOutput(path) || /^site\/og\/[^/]+\.(png|svg)$/.test(path)) return 'main';
-  return 'manual';
+  return isGeneratedOutput(path) ? 'main' : 'manual';
 }
 
 /** The .git/info/attributes the manager writes before merging: it overrides whatever a pull request's .gitattributes
- * says (no custom driver or filter from the branch), then turns on the union driver for UNION_PATHS. */
-export const infoAttributes = () => ['* !merge !filter !diff', ...UNION_PATHS.map((p) => `/${p} merge=union`), ''].join('\n');
-
-const STAMP = /\?v=[\w.-]+/g;
-
-/** Resolve conflict markers in a file whose two sides may differ only in ?v= stamps: take main's side (the second side,
- * "theirs", when main is merged into the branch). Returns { ok, text } with ok false if any hunk differs otherwise. */
-export function resolveStampConflicts(text) {
-  const lines = text.split('\n');
-  const out = []; let i = 0; let hunks = 0;
-  while (i < lines.length) {
-    if (!lines[i].startsWith('<<<<<<< ')) { out.push(lines[i]); i++; continue; }
-    const ours = []; const theirs = []; let j = i + 1;
-    while (j < lines.length && !lines[j].startsWith('=======') && !lines[j].startsWith('||||||| ')) ours.push(lines[j++]);
-    if (j < lines.length && lines[j].startsWith('||||||| ')) while (j < lines.length && !lines[j].startsWith('=======')) j++;
-    if (j >= lines.length) return { ok: false, text };
-    j++;
-    while (j < lines.length && !lines[j].startsWith('>>>>>>> ')) theirs.push(lines[j++]);
-    if (j >= lines.length) return { ok: false, text };
-    if (ours.join('\n').replace(STAMP, '?v=') !== theirs.join('\n').replace(STAMP, '?v=')) return { ok: false, text };
-    out.push(...theirs); hunks++; i = j + 1;
-  }
-  return { ok: hunks > 0, text: out.join('\n') };
-}
+ * says (no custom merge driver, filter or diff from the branch). */
+export const infoAttributes = () => ['* !merge !filter !diff', ''].join('\n');
 
 // --- messages ----------------------------------------------------------------------------------------------------
 

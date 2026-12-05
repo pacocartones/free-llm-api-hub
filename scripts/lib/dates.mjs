@@ -6,8 +6,7 @@
 //   machine  ISO "2026-11-24", in JSON, the API, CSV, JSON-LD, sitemaps, feeds, llms.txt and the .md mirrors.
 // A month on its own (the monthly state pages) is "November 2026".
 //
-// humanDate, DATE_MONTHS and DATE_RE are shipped to the browser as source text (rows.clientBundle), so keep
-// humanDate self-contained: it may only use DATE_MONTHS.
+// Keep humanDate self-contained: it may only use DATE_MONTHS.
 
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const DATE_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

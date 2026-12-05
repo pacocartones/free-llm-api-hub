@@ -1,11 +1,12 @@
 # Monthly changes reports
 
-One file per month, `YYYY-MM.md`, holds the prose of the "Free LLM API changes — <Month YYYY>" report. The
-build (`scripts/lib/monthly-report.mjs`) puts it on `/state/YYYY-MM/`, above the computed sections, and adds an item to
-`changes.xml` and `changes.atom`. A month without a file still gets its generated sections; the file adds the written parts.
+One file per month, `YYYY-MM.md`, holds the prose of the "Free LLM API changes — <Month YYYY>" report. The dataset
+(`scripts/dataset.mjs`, through `scripts/lib/dataset-inputs.mjs` and `scripts/lib/monthly-report-data.mjs`) checks its
+figures and adds an item to `changes.xml` and `changes.atom`; the website shows the report on `/state/YYYY-MM/`, above
+the computed sections. A month without a file still gets its generated sections; the file adds the written parts.
 
-Merging the file publishes the report at the next deploy, so merge it once the month has ended (on or after the 1st of
-the next month), after re-reading the figures on a local build.
+Merging the file publishes the report at the next build, so merge it once the month has ended (on or after the 1st of
+the next month), after re-reading the figures with `npm run dataset`.
 
 ## Format
 
@@ -36,8 +37,7 @@ description: "… at most 155 characters once the figures are filled …"
   that moved to `null` reads "not stated" (the site's wording for an unknown value) and goes under "What we couldn't
   confirm", never under "less free". No "best" or "fastest". Say
   which checks were agent-assisted. Thank only the people credited in that month's changelog.
-- **Markdown.** The site's converter (`scripts/lib/markdown.mjs`): headings, paragraphs, lists, pipe tables, bold,
-  italic, inline code and links. Raw HTML is shown as text. Link site pages with their full `https://freellmapihub.com/…`
-  URL.
+- **Markdown.** Plain Markdown: headings, paragraphs, lists, pipe tables, bold, italic, inline code and links. Raw HTML
+  is shown as text. Link site pages with their full `https://freellmapihub.com/…` URL.
 
 The first report, `2026-11.md`, is the worked example.

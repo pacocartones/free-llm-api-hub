@@ -8,8 +8,8 @@
 //   4. a `pull_request_target` workflow, or a `workflow_run` workflow whose upstream can run on a pull request (both run
 //      with the base repository's token on behalf of a pull request), grants nothing at the top, checks nothing out and
 //      runs no npm or repository script. A `workflow_run` is exempt only when it is limited to `branches: [main]` and
-//      every upstream it names is a workflow of this repository with no pull-request trigger (pages.yml after
-//      "Regenerate derived files");
+//      every upstream it names is a workflow of this repository with no pull-request trigger (web-deploy-trigger.yml
+//      after "Regenerate derived files");
 //   5. text an outsider controls (pull request or issue title and body, comment body, branch name) never appears inside a
 //      `run:` script, where `${{ }}` is pasted into the shell before it runs; the step reads that text itself, from the
 //      event file or the API, into a file, and never prints it; a branch name may still go through `env:`.
@@ -97,15 +97,19 @@ const wf = (name) => WORKFLOWS.find((w) => w.name === name)?.lines.join('\n') ??
 // commit policy at the pinned commit" checks it in CI.
 const REUSABLE_MAINTAINER_PATTERNS = '^(maintainer|agent:.*)$|@hq\\.local$';
 
-test('commit-policy.yml and not-blocked.yml call the shared reusable workflows at the same full sha', () => {
+test('commit-policy.yml, not-blocked.yml and release-reason.yml call the shared reusable workflows at the same full sha', () => {
   const policy = wf('commit-policy.yml').match(SHARED);
   const blocked = wf('not-blocked.yml').match(SHARED);
-  assert.ok(policy && blocked, 'both callers pin pacocartones/.github by full sha with a # vX.Y.Z comment');
+  const reason = wf('release-reason.yml').match(SHARED);
+  assert.ok(policy && blocked && reason, 'all callers pin pacocartones/.github by full sha with a # vX.Y.Z comment');
   assert.equal(policy[1], 'commit-policy.yml');
   assert.equal(blocked[1], 'not-blocked.yml');
+  assert.equal(reason[1], 'release-reason.yml');
   const tag = (m) => m[0].slice(m[0].lastIndexOf(' # ') + 3);
   assert.deepEqual([policy[2], tag(policy)], [blocked[2], tag(blocked)],
-    'pin both to the same release tag of pacocartones/.github; Dependabot moves them together');
+    'pin all to the same release tag of pacocartones/.github; Dependabot moves them together');
+  assert.deepEqual([reason[2], tag(reason)], [policy[2], tag(policy)],
+    'pin all to the same release tag of pacocartones/.github; Dependabot moves them together');
 });
 
 test('the branch-pattern fixture comes from the pinned sha of the reusable commit policy', () => {
@@ -181,6 +185,22 @@ test('not-blocked.yml: runs on every label change, no paths filter, job id not-b
   assert.doesNotMatch(text, /paths(?:-ignore)?:/);
   assert.match(text, /^permissions: \{\}$/m);
   assert.match(text, /\njobs:\n {2}not-blocked:\n {4}permissions: \{\}\n {4}uses: /, 'the check is "not-blocked / Not blocked"');
+});
+
+test('release-reason.yml: version from data/providers.json, read-only permissions', () => {
+  const text = wf('release-reason.yml');
+  assert.match(text, /^permissions: \{\}$/m);
+  const types = text.match(/^ {4}types: \[([^\]]*)\]$/m);
+  assert.ok(types, 'a pull_request types list');
+  const list = types[1].split(',').map((t) => t.trim());
+  for (const t of ['milestoned', 'demilestoned']) assert.ok(list.includes(t), `types include ${t}`);
+  const job = text.split(/\n {2}release-reason:\n/)[1];
+  assert.ok(job, 'the job release-reason');
+  const perms = job.match(/^ {4}permissions:\n((?: {6}.*\n)+)/m);
+  assert.ok(perms, 'job permissions');
+  assert.deepEqual(perms[1].trimEnd().split('\n').map((l) => l.trim()).sort(),
+    ['contents: read', 'issues: read', 'pull-requests: read']);
+  assert.match(job, /^ {6}version-file: data\/providers\.json$/m);
 });
 
 test('every workflow sets top-level permissions', () => {
@@ -282,10 +302,10 @@ test('a workflow_run is exempt only when its upstream never runs on a pull reque
   assert.equal(workflowRunPrivileged(sample(['  workflow_run:', "    workflows: ['Regenerate derived files']", '    types: [completed]'])), true, 'no branch filter');
   assert.equal(workflowRunPrivileged(sample(['  workflow_run:', "    workflows: ['Verify']", '    branches: [main]'])), true, 'Verify runs on pull requests');
   assert.equal(workflowRunPrivileged(sample(['  workflow_run:', "    workflows: ['No such workflow']", '    branches: [main]'])), true, 'an unknown upstream');
-  // Every workflow_run in the repository today: pages.yml after the regeneration bot, and web-deploy-trigger.yml after
-  // "Deploy site" (it checks out nothing and only calls the Worker's deploy hook).
+  // Every workflow_run in the repository today: web-deploy-trigger.yml after the regeneration bot (it checks out nothing
+  // and only calls the deploy hook).
   const exempt = WORKFLOWS.filter(({ lines }) => triggers(lines).includes('workflow_run') && !workflowRunPrivileged(lines)).map((w) => w.name);
-  assert.deepEqual(exempt.sort(), ['pages.yml', 'web-deploy-trigger.yml']);
+  assert.deepEqual(exempt.sort(), ['web-deploy-trigger.yml']);
 });
 
 /** The jobs of a workflow, { id: [lines] }, split at the two-space keys under `jobs:`; comment lines are dropped. */
@@ -377,3 +397,32 @@ test('issue-assign.yml and take-reminder.yml: main\'s code only, the narrowest p
   assert.match(remind, /github\.ref == 'refs\/heads\/main'/);
   assert.match(remind, /^ {8}run: node scripts\/take-reminder\.mjs$/m);
 });
+
+// Moved from scripts/build.test.mjs when the website left this repository (#1280).
+// ---------- CI workflows must not run `gh pr view` (no bot logic) ----------
+// The old regenerate bot is gone (2026-08). Its successor, regenerate.yml
+// (docs/regeneration-bot.md), runs on main only and never inspects pull
+// requests; if a workflow ever runs `gh pr view` it is probably bot logic
+// deciding from pull-request content, which stays banned.
+test('no workflow runs `gh pr view` (bot logic is banned from CI)', () => {
+  const dir = join(ROOT, '.github/workflows');
+  const files = readdirSync(dir).filter((f) => f.endsWith('.yml') || f.endsWith('.yaml'));
+  assert.ok(files.length > 0, `no workflow files found in ${dir}`);
+  const offenders = [];
+  for (const file of files) {
+    const source = readFileSync(join(dir, file), 'utf8');
+    source.split('\n').forEach((raw, i) => {
+      const code = raw.trim().replace(/^#.*$/, '');
+      if (/gh pr view\s/.test(code)) offenders.push(`${file}:${i + 1}: 'gh pr view' is bot logic — not allowed in CI`);
+    });
+  }
+  assert.deepEqual(offenders, [], offenders.join('\n'));
+});
+
+
+// ---------- shared row renderer (lib/rows.mjs → site/shared-rows.js) ----------
+// The home table is SSR'd and client-repainted from ONE function. These tests
+// pin what that function must keep guaranteeing: determinism for a fixed
+// reference date, freshness-aware verified badges, escaping, slug guard, and
+// that the client never re-implements the row markup.
+

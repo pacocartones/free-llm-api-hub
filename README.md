@@ -68,7 +68,7 @@ Starting points, not guarantees — read the full profile before you build on it
 - [How verification works](#how-verification-works) — why you can trust a row, and its limits
 - [How this project is maintained](#how-this-project-is-maintained) — agents under the direction of the maintainers
 - [Use the data](#use-the-data) — dataset, JSON API, badge, widget
-- [Contributing](#contributing) · [Project docs](#project-docs)
+- [Contributing](#contributing) · [Project docs](#project-docs) · [Where things live](#where-things-live)
 
 ---
 
@@ -280,10 +280,27 @@ For a provider fact, cite the provider's own page and the day you read it (UTC);
 | [Changelog](CHANGELOG.md) | What changed, when |
 | [Governance](GOVERNANCE.md) | How decisions get made |
 | [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md) | Reporting & community norms |
+| [Trademarks](TRADEMARKS.md) | The project's name and logo, and what you can do with them |
+
+## Where things live
+
+| What | Where | Open? |
+|---|---|---|
+| Dataset (`data/providers.json`, schema, history) | This repository | Yes, MIT |
+| JSON API files (`/api/v1/*.json`, CSV, feeds, badges) | Built from this repository, served at [freellmapihub.com/api/](https://freellmapihub.com/api/) | Yes, MIT; same URLs as before |
+| MCP server ([`free-llm-api-hub-mcp`](packages/mcp/README.md)) | This repository (`packages/mcp/`), published to npm | Yes, MIT |
+| Methodology, sources, contributing | This repository (`docs/`, `CONTRIBUTING.md`) | Yes |
+| The website (pages, design, search) | [freellmapihub.com](https://freellmapihub.com/), built from this repository's data in a separate private repository | No |
+
+Corrections and new providers still come here: open an issue or a pull request against `data/`. The website picks up every merged change on its next build.
 
 ## License
 
-[MIT](LICENSE) — free to reuse, fork, and adapt, including the dataset. A link back is appreciated but not required.
+[MIT](LICENSE): the dataset, the JSON API files, the MCP server and the tooling in this
+repository are free to reuse, fork and adapt, including for commercial use. A link back is
+appreciated but not required. The freellmapihub.com website is built from this data in a
+separate, private repository; its design, name and logo are not covered by this license
+(see [TRADEMARKS.md](TRADEMARKS.md)).
 
 **Third-party data.** The `model_tier_source` fields (the LMArena rating, interval, votes and snapshot behind each `model_tier`) come from the LMArena [Arena Leaderboard Dataset](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you redistribute those fields, keep the attribution: *Model quality data: LMArena Arena Leaderboard Dataset (CC BY 4.0)*. This project maps Arena rows to providers' free models and derives the 0–4 tiers from the ratings ([methodology](docs/methodology.md#model-tier)).
 

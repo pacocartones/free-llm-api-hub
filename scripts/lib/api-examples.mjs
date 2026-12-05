@@ -1,9 +1,9 @@
 // api-examples.mjs — the copy-paste examples of the static API, in one place.
 //
-// The /api/ page (scripts/build.mjs) and docs/api.md (between AUTOGEN:api-examples markers, written by the
-// build) both render from this list, so the two never drift apart. scripts/api-examples.test.mjs runs every
-// JavaScript and Python snippet (and, where curl and jq exist, every curl one) against the built site/ files,
-// with no network, and checks that the languages print the same thing. Edit a snippet here, never in the output.
+// docs/api.md (between AUTOGEN:api-examples markers, written by `npm run repo-docs`) renders from this list, and so can
+// the /api/ page (apiExamplesHtml), so the two never drift apart. scripts/api-examples.test.mjs runs every JavaScript
+// and Python snippet (and, where curl and jq exist, every curl one) whose file is a file of the dataset against
+// dist/dataset/, with no network, and checks that the languages print the same thing. Edit a snippet here, never in the output.
 //
 // Rules for a snippet: no dependencies (fetch in JavaScript, urllib/json/csv in Python, curl plus jq in a
 // shell), the full https://freellmapihub.com URL, a plain GET with no custom headers (the host answers the
@@ -205,9 +205,9 @@ export function apiExamplesHtml(escapeText, { repo }) {
 export function apiExamplesMarkdown() {
   const url = (file) => file === 'providers.json' || file === 'status.json' ? `${API_EXAMPLES_SITE}/api/v1/${file}` : `${API_EXAMPLES_SITE}/${file}`;
   return [
-    '<!-- Generated from scripts/lib/api-examples.mjs by scripts/build.mjs; edit the snippets there. -->',
+    '<!-- Generated from scripts/lib/api-examples.mjs by scripts/repo-docs.mjs; edit the snippets there. -->',
     '',
-    'Short, dependency-free recipes for the four files most clients start from. The same snippets are on the [API page](https://freellmapihub.com/api/#examples). `scripts/api-examples.test.mjs` runs every one against the built files, with no network, and checks that every language prints the same lines (one record per line, tab-separated fields). The JavaScript uses top-level `await`: save it as an ES module and run `node example.mjs` (Node 18 or later), or paste it into a browser console.',
+    'Short, dependency-free recipes for the four files most clients start from. `scripts/api-examples.test.mjs` runs every one against the files `npm run dataset` writes, with no network, and checks that every language prints the same lines (one record per line, tab-separated fields). The JavaScript uses top-level `await`: save it as an ES module and run `node example.mjs` (Node 18 or later), or paste it into a browser console.',
     '',
     ...API_EXAMPLES.flatMap((ex) => [
       `### ${ex.title} ([\`${ex.file}\`](${url(ex.file)}))`,

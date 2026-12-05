@@ -7,7 +7,7 @@
 // separate key unless MODEL_ALIASES says otherwise (the same rule as model_tier_source.match: exact or
 // a reviewed variant, never "close enough").
 //
-// Pure on purpose: build.mjs, the Lighthouse gate and the tests call the same functions.
+// Pure on purpose: the dataset and the tests call the same functions.
 
 export const MODEL_KEY_RE = /^[a-z0-9]+(?:[.-][a-z0-9]+)*$/;
 // /models/<key>/ shares the folder with /models/index.html; these names would read as something else.

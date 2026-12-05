@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { verifyEntries, buildReport, buildJsonReport, humanReportLines, reportErrors, reportCoverage, reportAge, quotesReportHtml, AMBER_DAYS, RED_DAYS, PERSISTENT_RUNS, RESULTS } from './lib/quotes-report.mjs';
+import { verifyEntries, buildReport, buildJsonReport, humanReportLines, reportErrors, reportCoverage, reportAge, AMBER_DAYS, RED_DAYS, PERSISTENT_RUNS, RESULTS } from './lib/quotes-report.mjs';
 import * as pageText from './lib/page-text.mjs';
 import { STRICT } from './lib/robots-gate.mjs';
 
@@ -180,52 +180,18 @@ test('age of the report: ok until 7 days, amber from 8, red from 15, "none" with
   assert.deepEqual([at(0), at(7), at(8), at(14), at(15), at(40)].map((x) => x.level), ['ok', 'ok', 'amber', 'amber', 'red', 'red']);
   assert.equal(at(8).days, 8); assert.equal(reportAge(null, 0).level, 'none'); assert.equal(reportAge({ ran_at: 'x' }, 0).level, 'none');
   assert.deepEqual([AMBER_DAYS, RED_DAYS, PERSISTENT_RUNS], [8, 15, 3]);
-  const siteJs = readFileSync(join(ROOT, 'site/site.js'), 'utf8');
-  assert.match(siteJs, /days >= 15 \? 'red' : days >= 8 \? 'amber'/, 'the script of the page uses the same limits as the build');
-});
-test('the section of the page: age, only what needs a person, persistence after three runs, HTML escaped, none of our words that promise or rank', () => {
-  const reg = { entries: [{ ...E('a.sentence', 'a'), text: 'We do <b>not</b> train.' }, { ...E('b.sentence', 'b'), text: 'x'.repeat(200) }, { ...E('c.absence_check', 'c'), kind: 'absence_check' }, E('d.sentence', 'd')] };
-  const now = Date.parse('2026-10-26T12:00:00Z');
-  const mk = (rows) => ({ version: 1, ran_at: '2026-10-19T12:00:00Z', runner: 'server', summary: { ok: rows.filter((r) => r.result === 'ok').length, total: rows.length }, results: rows.map((r) => ({ slug: r.id[0], read_on: '2026-10-01', source_url: 'https://a.example/x', ...r })) });
-  const html = quotesReportHtml(mk([{ id: 'a.sentence', result: 'expired', runs_in_a_row: 1 }, { id: 'b.sentence', result: 'unreachable', runs_in_a_row: 2 }, { id: 'c.absence_check', result: 'expired', runs_in_a_row: 1 }, { id: 'd.sentence', result: 'ok', runs_in_a_row: 0 }]), reg, now);
-  assert.match(html, /<strong>1 of 4<\/strong> found/); assert.match(html, /7 days old/); assert.match(html, /data-level="ok"/);
-  assert.match(html, /We do &lt;b&gt;not&lt;\/b&gt; train/, 'the passage is escaped');
-  assert.match(html, /Run 2: a block of the server is not yet a lasting problem/);
-  assert.match(html, /the claim that the page has none of the four words/);
-  assert.match(html, /recorded language/, 'the report describes entries in every supported language');
-  assert.doesNotMatch(html, /read in English/, 'the report does not claim every page was read in English');
-  assert.doesNotMatch(html, /d\.sentence|<th scope="row">d<\/th>/, 'what is ok is not listed');
-  assert.match(html, /&hellip;/, 'a long passage is cut');
-  const persistent = quotesReportHtml(mk([{ id: 'b.sentence', result: 'unreachable', runs_in_a_row: 3 }]), reg, now);
-  assert.match(persistent, /has not been read for 3 runs in a row/); assert.doesNotMatch(persistent, /not yet a lasting problem/);
-  assert.match(quotesReportHtml(mk([{ id: 'a.sentence', result: 'ok', runs_in_a_row: 0 }]), reg, now), /Every passage was found on its page/);
-  assert.match(quotesReportHtml(mk([]), reg, Date.parse('2026-10-30T12:00:00Z')), /data-level="amber"/);
-  assert.match(quotesReportHtml(mk([]), reg, Date.parse('2026-11-20T12:00:00Z')), /data-level="red"/);
-  assert.match(quotesReportHtml(null, reg, now), /No report has been recorded yet/);
-  const ours = html.replace(/<blockquote[\s\S]*?<\/blockquote>/g, ' ').replace(/<[^>]*>/g, ' ');
-  assert.doesNotMatch(ours, /\b(safe|safer|secure|private|privacy|guarantee[sd]?|trustworthy|best|worst|better|worse|always|never trains)\b/i);
-});
-test('the real build: /data-policy/ carries the section, and with no report in the repository it says so', () => {
-  const html = readFileSync(join(ROOT, 'site/data-policy/index.html'), 'utf8');
-  assert.match(html, /<h2 id="quotes-check">Do the quoted pages still say it\?<\/h2>/);
-  assert.equal((html.match(/<h3>/g) || []).length, 5, 'the five questions are still five');
 });
 test('the command: --offline reads no page and agrees with the data', () => {
   const out = execFileSync('node', [join(ROOT, 'scripts/verify-quotes.mjs'), '--offline'], { encoding: 'utf8' });
   assert.match(out, /consistent with the data/); assert.match(out, /this does not read any page/);
 });
-test('coverage: what the register gained or lost since the run is said, not rejected; the page tells it', () => {
+test('coverage: what the register gained or lost since the run is said, not rejected', () => {
   const full = goodReport();
   const grown = { entries: [...registry.entries, E('c.sentence', 'c')] };
   assert.deepEqual(reportCoverage(full, grown), { notRead: ['c.sentence'], stale: [] });
   assert.deepEqual(reportCoverage(full, { entries: [registry.entries[0]] }), { notRead: [], stale: ['b.sentence'] });
   assert.deepEqual(reportCoverage(full, registry), { notRead: [], stale: [] });
   assert.deepEqual(reportErrors(full, grown), [], 'a new row does not make the committed report fail CI');
-  const html = quotesReportHtml(full, grown, Date.parse('2026-10-20T12:00:00Z'));
-  assert.match(html, /1 quoted passage was added after that run and has not been read from the server yet/);
-  assert.doesNotMatch(quotesReportHtml(full, registry, Date.parse('2026-10-20T12:00:00Z')), /added after that run/);
-  const gone = quotesReportHtml(full, { entries: [registry.entries[0]] }, Date.parse('2026-10-20T12:00:00Z'));
-  assert.doesNotMatch(gone, /<th scope="row">b<\/th>/, 'the result of an entry that is no longer in the register is not listed');
 });
 
 test('person_only: verifyEntries reports a page robots.txt does not let it read, and the report and its checks accept it', async () => {
@@ -246,5 +212,4 @@ test('person_only: verifyEntries reports a page robots.txt does not let it read,
   assert.match(reportErrors(stray, reg).join('\n'), /b\.absence_check: a detail/);
   const old = goodReport(); delete old.summary.person_only;
   assert.deepEqual(reportErrors(old, registry), [], 'a report written before person_only existed is still valid');
-  assert.match(quotesReportHtml(report, reg, Date.parse('2026-12-02T12:00:00Z')), /robots\.txt does not let this reader request the page/);
 });

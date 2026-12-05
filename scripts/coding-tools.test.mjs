@@ -1,5 +1,4 @@
 import { test } from 'node:test';
-import { humanDate } from './lib/dates.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -10,8 +9,6 @@ import addFormats from 'ajv-formats';
 import { privateTree } from './lib/private-tree.mjs';
 import { codingToolsErrors, CLAIM_FIELDS, KINDS } from './lib/coding-tools.mjs';
 import { hasHiddenChars } from './lib/hidden-chars.mjs';
-import { codingToolsMainHtml, codingToolsCounts, codingToolTitle, codingToolDescription } from './lib/free-coding-tools.mjs';
-import { escapeHtml } from './lib/html.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const providers = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8')).providers;
@@ -22,7 +19,7 @@ const out = () => privateTree(ROOT);
 let built = false;
 const buildSite = () => {
   if (built) return;
-  execFileSync(process.execPath, [join(out(), 'scripts/build.mjs')], { cwd: out(), stdio: 'pipe' });
+  execFileSync(process.execPath, [join(out(), 'scripts/dataset.mjs'), '--allow-shallow'], { cwd: out(), stdio: 'pipe' });
   built = true;
 };
 
@@ -68,58 +65,7 @@ test('the rules reject what must not be written', () => {
   assert.deepEqual(KINDS, ['ide-extension', 'editor', 'cli']);
 });
 
-test('the page shows every sentence escaped, with its page and day; not stated never reads as no; nothing is ranked', () => {
-  const s = {
-    entries: [entry({ name: 'Tool <b>', claims: { ...entry().claims,
-      free_access: claim('stated', [quote({ text: 'Free for "individuals" <now>.' })]),
-      limits: claim('not_stated', [quote({ text: 'Limits may change.', source: 'javascript:alert(1)' })]) } })],
-    notes: [{ subject: 'Other tool', text: 'Renamed.', quotes: [quote({ text: 'Now called X.' })] }],
-  };
-  const html = codingToolsMainHtml(s, { prefix: '../', repo: 'https://github.com/x/y' });
-  assert.match(html, /Free for &quot;individuals&quot; &lt;now&gt;\./);
-  assert.doesNotMatch(html, /Tool <b>/, 'a name from the data is escaped');
-  assert.doesNotMatch(html, /href="javascript:/, 'only http(s) links are made');
-  assert.match(html, /read <time datetime="2026-10-15">15 Oct 2026<\/time>/);
-  assert.match(html, /Stated by the tool's page/);
-  assert.match(html, /Not stated<\/span> <span class="muted">Context quoted from the page:<\/span>/, 'a sentence under a not-stated value is context, not the value');
-  assert.match(html, /<span class="gpu-unstated">Not stated<\/span>/);
-  assert.match(html, /never the same as <em>no<\/em>/);
-  assert.match(html, /not part of the ranking/);
-  assert.doesNotMatch(ourWords(html), BANNED);
-  assert.deepEqual(codingToolsCounts(s), { tools: 1, stated: 1, total: 6 });
-  assert.match(codingToolsMainHtml({ entries: [] }), /No tool is recorded yet\./);
-});
-
-test('the page of the real data shows its quotations and stays out of every provider count', () => {
-  buildSite();
-  const page = join(out(), 'site/coding-tools/index.html');
-  assert.ok(existsSync(page), 'site/coding-tools/index.html is not generated');
-  const html = readFileSync(page, 'utf8');
-  const s = section();
-  for (const e of s.entries) {
-    assert.ok(html.includes(escapeHtml(e.name)), `${e.name} is missing from the page`);
-    for (const c of Object.values(e.claims)) for (const q of c.quotes) {
-      assert.ok(html.includes(escapeHtml(q.text)), `a sentence of ${e.name} is missing from the page`);
-      assert.ok(html.includes(`read <time datetime="${q.read}">${humanDate(q.read)}</time>`), `the read date of a sentence of ${e.name} is missing`);
-    }
-  }
-  const sitemap = readFileSync(join(out(), 'site/sitemap.xml'), 'utf8');
-  assert.ok(sitemap.includes('/coding-tools/'), 'the page is in the sitemap');
-  assert.equal([...sitemap.matchAll(/\/p\/[a-z0-9-]+</g)].length, providers.length, 'the sitemap lists one provider page per provider and nothing else');
-  for (const e of s.entries) {
-    assert.ok(!slugs.has(e.slug), `${e.slug} is also a provider`);
-    assert.ok(!existsSync(join(out(), `site/p/${e.slug}.html`)), `${e.slug} got a provider page`);
-    for (const f of readdirSync(join(out(), 'collections')).filter((x) => x.endsWith('.md'))) {
-      assert.ok(!readFileSync(join(out(), 'collections', f), 'utf8').includes(`(p/${e.slug}`), `${e.slug} is in a collection (${f})`);
-    }
-  }
-  const home = readFileSync(join(out(), 'site/index.html'), 'utf8');
-  const shared = readFileSync(join(out(), 'site/best/index.html'), 'utf8');
-  assert.match(home, /href="coding-tools\/"/);
-  assert.match(shared, /href="\.\.\/coding-tools\/"/);
-});
-
-const apiFile = () => JSON.parse(readFileSync(join(out(), 'site/api/v1/coding-tools.json'), 'utf8'));
+const apiFile = () => JSON.parse(readFileSync(join(out(), 'dist/dataset/api/v1/coding-tools.json'), 'utf8'));
 const apiSchema = () => JSON.parse(readFileSync(join(ROOT, 'data/coding-tools-api.schema.json'), 'utf8'));
 
 test('coding-tools.json carries the data file as it is and validates against its schema; broken copies fail', () => {
@@ -146,18 +92,18 @@ test('coding-tools.json carries the data file as it is and validates against its
 test('coding-tools.json enters no count of providers, and its schema is published at the stable address', () => {
   buildSite();
   const file = apiFile();
-  const all = JSON.parse(readFileSync(join(out(), 'site/api/v1/providers.json'), 'utf8'));
+  const all = JSON.parse(readFileSync(join(out(), 'dist/dataset/api/v1/providers.json'), 'utf8'));
   assert.equal(all.count, providers.length);
   assert.ok(all.providers.every((p) => !file.entries.some((e) => e.slug === p.slug)));
-  const apiDir = join(out(), 'site/api/v1');
+  const apiDir = join(out(), 'dist/dataset/api/v1');
   for (const f of readdirSync(apiDir).filter((x) => x.endsWith('.json') && !['coding-tools.json', 'coding-tools.schema.json', 'index.json'].includes(x))) {
     const text = readFileSync(join(apiDir, f), 'utf8');
     for (const e of file.entries) assert.ok(!text.includes(`"slug": "${e.slug}"`), `${f} lists the entry ${e.slug}`);
   }
   assert.equal(file.schema, apiSchema().$id);
   assert.equal(file.schema, 'https://freellmapihub.com/api/v1/coding-tools.schema.json');
-  assert.equal(readFileSync(join(out(), 'site/api/v1/coding-tools.schema.json'), 'utf8'), readFileSync(join(ROOT, 'data/coding-tools-api.schema.json'), 'utf8'));
-  const index = JSON.parse(readFileSync(join(out(), 'site/api/v1/index.json'), 'utf8'));
+  assert.equal(readFileSync(join(out(), 'dist/dataset/api/v1/coding-tools.schema.json'), 'utf8'), readFileSync(join(ROOT, 'data/coding-tools-api.schema.json'), 'utf8'));
+  const index = JSON.parse(readFileSync(join(out(), 'dist/dataset/api/v1/index.json'), 'utf8'));
   assert.equal(index.endpoints['coding-tools'], 'v1/coding-tools.json');
   assert.equal(index.endpoints['coding-tools-schema'], 'v1/coding-tools.schema.json');
 });
@@ -179,7 +125,7 @@ test('every field of the coding-tools schema is mentioned in docs/api.md', () =>
 
 // ---- the tools you connect your own key to: a second file, the same rules, a page subsection and an endpoint of its own ----
 const ownKey = () => JSON.parse(readFileSync(join(ROOT, 'data/coding-tools-own-key.json'), 'utf8'));
-const ownKeyApi = () => JSON.parse(readFileSync(join(out(), 'site/api/v1/coding-tools-own-key.json'), 'utf8'));
+const ownKeyApi = () => JSON.parse(readFileSync(join(out(), 'dist/dataset/api/v1/coding-tools-own-key.json'), 'utf8'));
 const ownKeyApiSchema = () => JSON.parse(readFileSync(join(ROOT, 'data/coding-tools-own-key-api.schema.json'), 'utf8'));
 
 test('own-key file: passes the same rules and schema, and shares no slug with the other file or a provider', () => {
@@ -192,26 +138,6 @@ test('own-key file: passes the same rules and schema, and shares no slug with th
   const main = new Set(section().entries.map((e) => e.slug));
   for (const e of o.entries) assert.ok(!main.has(e.slug) && !slugs.has(e.slug), `${e.slug} is in another list`);
   assert.match(o.note, /inference is paid with your own key or a free API/);
-});
-
-test('own-key page: the subsection shows every sentence and links the free APIs, and the page stays out of counts', () => {
-  buildSite();
-  const html = readFileSync(join(out(), 'site/coding-tools/index.html'), 'utf8');
-  assert.match(html, /<h2 id="own-key">Tools you connect your own key to<\/h2>/);
-  assert.match(html, /href="\.\.\/collections\/openai-compatible"/);
-  assert.match(html, /href="\.\.\/#explorer"/);
-  for (const e of ownKey().entries) {
-    assert.ok(html.includes(escapeHtml(e.name)), `${e.name} is missing from the page`);
-    for (const c of Object.values(e.claims)) for (const q of c.quotes) {
-      assert.ok(html.includes(escapeHtml(q.text)), `a sentence of ${e.name} is missing from the page`);
-      assert.ok(html.includes(`read <time datetime="${q.read}">${humanDate(q.read)}</time>`));
-    }
-    assert.ok(!existsSync(join(out(), `site/p/${e.slug}.html`)), `${e.slug} got a provider page`);
-  }
-  // Our own words only: a tool's sentence is quoted as it is and may use any word.
-  const visible = ourWords(html);
-  assert.doesNotMatch(visible, BANNED);
-  assert.doesNotMatch(visible, /\b(you can|you should|we recommend|change often|before you rely|not legal advice)\b/i, 'no advice and no unsourced claim in our voice');
 });
 
 test('own-key endpoint: carries the data file as it is, validates against its own schema and never mixes with coding-tools.json', () => {
@@ -230,10 +156,10 @@ test('own-key endpoint: carries the data file as it is, validates against its ow
   const main = apiFile();
   assert.ok(main.entries.every((e) => !file.entries.some((x) => x.slug === e.slug)), 'no entry is in both endpoints');
   assert.ok(!('own_key_entries' in main), 'the contract of coding-tools.json did not change');
-  const index = JSON.parse(readFileSync(join(out(), 'site/api/v1/index.json'), 'utf8'));
+  const index = JSON.parse(readFileSync(join(out(), 'dist/dataset/api/v1/index.json'), 'utf8'));
   assert.equal(index.endpoints['coding-tools-own-key'], 'v1/coding-tools-own-key.json');
   assert.equal(index.endpoints['coding-tools-own-key-schema'], 'v1/coding-tools-own-key.schema.json');
-  assert.equal(readFileSync(join(out(), 'site/api/v1/coding-tools-own-key.schema.json'), 'utf8'), readFileSync(join(ROOT, 'data/coding-tools-own-key-api.schema.json'), 'utf8'));
+  assert.equal(readFileSync(join(out(), 'dist/dataset/api/v1/coding-tools-own-key.schema.json'), 'utf8'), readFileSync(join(ROOT, 'data/coding-tools-own-key-api.schema.json'), 'utf8'));
 });
 
 test('the same slug in both coding-tools files is rejected by the validator', () => {
@@ -244,19 +170,17 @@ test('the same slug in both coding-tools files is rejected by the validator', ()
   assert.match(readFileSync(join(ROOT, 'scripts/validate.mjs'), 'utf8'), /is in both coding-tools files/);
 });
 
-test('no entry can clash with the page or the other lists: own-key anchor, llms.txt, best.json, the API of the top 10 and the coverage page', () => {
+test('no entry can clash with the other lists: own-key anchor, best.json, the API of the top 10 and scores.json', () => {
   buildSite();
   const all = [...section().entries, ...ownKey().entries].map((e) => e.slug);
   assert.ok(!all.includes('own-key'), 'a slug "own-key" would clash with the id of the subsection');
-  const files = ['site/llms.txt', 'site/llms-full.txt', 'data/best.json', 'site/api/v1/best.json', 'site/coverage/index.html', 'site/scores.json'];
+  const files = ['data/best.json', 'dist/dataset/api/v1/best.json', 'dist/dataset/scores.json'];
   for (const f of files) {
     const path = join(out(), f);
-    if (!existsSync(path)) continue;
+    assert.ok(existsSync(path), `${f} exists`);
     const text = readFileSync(path, 'utf8');
     for (const slug of all) assert.ok(!text.includes(slug), `${f} mentions the coding tool ${slug}`);
   }
-  const page = readFileSync(join(out(), 'site/coding-tools/index.html'), 'utf8');
-  for (const slug of all) assert.equal((page.match(new RegExp('id="' + slug + '"', 'g')) || []).length, 1, `${slug} is the id of exactly one block`);
 });
 
 // ---- hidden characters: one definition (lib/hidden-chars.mjs) shared with data_policy, one test per class ----
@@ -296,49 +220,3 @@ test('hidden characters: the two validators use the shared file and neither defi
 
 // ---- one page per tool (/coding-tools/<slug>/) ----
 const ownKeySection = () => JSON.parse(readFileSync(join(ROOT, 'data/coding-tools-own-key.json'), 'utf8'));
-
-test('each tool has its own page, with its sentences, sources and days, and what it does not state apart', () => {
-  // Mutant: drop a tool from the pages, drop a quotation, or show a value that is not stated as «no»; this test turns red.
-  buildSite();
-  const tools = [...section().entries, ...ownKeySection().entries];
-  const dirs = readdirSync(join(out(), 'site/coding-tools'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
-  assert.deepEqual(dirs, tools.map((t) => t.slug).sort(), 'one page per tool, and no other');
-  const sitemap = readFileSync(join(out(), 'site/sitemap.xml'), 'utf8');
-  for (const t of tools) {
-    const html = readFileSync(join(out(), `site/coding-tools/${t.slug}/index.html`), 'utf8');
-    const title = html.match(/<title>([^<]*)<\/title>/)[1];
-    assert.ok(title.length <= 60, `${t.slug}: title of at most 60 characters (${title.length})`);
-    const desc = html.match(/<meta name="description" content="([^"]*)"/)[1];
-    assert.ok(desc.length >= 70 && desc.length <= 155, `${t.slug}: description of 70 to 155 characters (${desc.length})`);
-    assert.ok(html.includes(`<link rel="canonical" href="https://freellmapihub.com/coding-tools/${t.slug}/">`), `${t.slug}: its own canonical`);
-    assert.ok(sitemap.includes(`/coding-tools/${t.slug}/`), `${t.slug}: in the sitemap`);
-    const main = html.slice(html.indexOf('<main id="main">'));
-    const statedAt = main.indexOf('id="stated"'), notStatedAt = main.indexOf('id="not-stated"'), sourcesAt = main.indexOf('id="sources"');
-    assert.ok(statedAt > 0 && notStatedAt > statedAt && sourcesAt > notStatedAt, `${t.slug}: the three sections, in order`);
-    for (const [field, c] of Object.entries(t.claims)) {
-      for (const q of c.quotes) {
-        assert.ok(main.includes(escapeHtml(q.text)), `${t.slug}: the sentence of ${field} is on the page`);
-        assert.ok(main.includes(`read <time datetime="${q.read}">${humanDate(q.read)}</time>`), `${t.slug}: the day it was read`);
-        assert.ok(main.includes(new URL(q.source).hostname), `${t.slug}: the page it comes from`);
-      }
-      const at = main.indexOf(`id="${t.slug}-${field}"`);
-      assert.ok(at > 0, `${t.slug}: ${field} is shown`);
-      if (c.state !== 'stated') {
-        assert.ok(at > notStatedAt && at < sourcesAt, `${t.slug}: ${field} is under «does not say»`);
-        assert.match(main.slice(at, at + 400), /<span class="gpu-unstated">Not stated<\/span>/, `${t.slug}: ${field} reads Not stated`);
-      } else assert.ok(at < notStatedAt, `${t.slug}: ${field} is under «states»`);
-    }
-    assert.ok(!/<dd>\s*(No|no)\b/.test(main), `${t.slug}: a value that is not stated never reads «no»`);
-    const jsonld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1].replace(/\\u003c/g, '<'));
-    assert.equal(jsonld['@graph'].find((n) => n['@type'] === 'BreadcrumbList').itemListElement.length, 3, `${t.slug}: breadcrumb of three`);
-  }
-  const list = readFileSync(join(out(), 'site/coding-tools/index.html'), 'utf8');
-  for (const t of tools) assert.ok(list.includes(`href="../coding-tools/${t.slug}/"`), `the list links the page of ${t.slug}`);
-});
-
-test('the title and the description of a tool page are bounded and built from the entry', () => {
-  assert.equal(codingToolTitle('Zed'), 'Zed free plan · Free LLM API Hub');
-  assert.ok(codingToolTitle('A tool with an extremely long product name that goes on').length <= 60 || !codingToolTitle('A tool with an extremely long product name that goes on').includes('Free LLM API Hub'), 'a long name drops the suffix');
-  const e = entry({ name: 'Acme', kind: 'editor' });
-  assert.match(codingToolDescription(e), /^Acme \(editor\): /);
-});

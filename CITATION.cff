@@ -1,5 +1,5 @@
 # `version` and `date-released` are kept in sync with data/providers.json by
-# scripts/build.mjs — edit the dataset, not this file.
+# scripts/repo-docs.mjs — edit the dataset, not this file.
 cff-version: 1.2.0
 title: "Free LLM API Hub — a continuously-verified dataset of free-tier and trial-credit LLM APIs"
 message: "If you use this dataset, please cite it and link back to the repository."

@@ -4,7 +4,8 @@ import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { makeTmpDir } from './lib/tmp.mjs';
-import { readProviderRevisions, historyFromRevisions } from './lib/history.mjs';
+import { readProviderRevisions, historyFromRevisions, mineProviderHistory, assertHistoryPlausible } from './lib/history.mjs';
+import { needsHistory } from './lib/test-tools.mjs';
 
 // A repository where two pull request branches are open at the same time and
 // both edit data/providers.json: their commits interleave by date (A1, B1, A2)
@@ -76,4 +77,20 @@ test('the history follows main\'s first-parent line: two overlapping merged bran
   assert.equal(bySlug.alpha.rate_limits, '20 rpm');
   assert.equal(bySlug.alpha.notes, 'card needed');
   assert.equal(bySlug.beta.notes, 'phone needed');
+});
+
+// Moved from scripts/build.test.mjs when the website left this repository (#1280). It reads the history of this
+// repository, so a shallow clone gets the hint of needsHistory instead of a bare count.
+const REPO = join(import.meta.dirname, '..');
+test('the git-mined history miner is plausible directly (no build needed)', () => {
+  // Same invariants as the CI step scripts/check-history.mjs, exercised from
+  // the test suite without waiting for build.mjs to run (and without depending
+  // on the idempotency test above having generated history.json).
+  const history = mineProviderHistory({ cwd: REPO });
+  try {
+    assertHistoryPlausible(history);
+  } catch (err) {
+    err.message = needsHistory(err.message);
+    throw err;
+  }
 });

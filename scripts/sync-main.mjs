@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The imported policy is intentionally frozen before any merge changes repository code.
-import { generatedTargets, STATIC_TARGETS, isGenerated, parseNul } from './generated-targets.mjs';
+import { generatedTargets, isGeneratedOutput, parseNul } from './generated-targets.mjs';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -25,9 +25,8 @@ export function runCommand(command, args, { cwd, signal }) {
 }
 
 export function generatedPathSet(indexPaths) {
-  return new Set(generatedTargets(indexPaths.filter(p => p.startsWith('site/')))
-    .flatMap(p => p === 'collections' && STATIC_TARGETS.includes(p)
-      ? indexPaths.filter(name => name.startsWith(`${p}/`)) : [p]));
+  return new Set(generatedTargets()
+    .flatMap(p => p === 'collections' ? indexPaths.filter(name => name.startsWith(`${p}/`)) : [p]));
 }
 
 export function parseUnmerged(output) {
@@ -46,7 +45,6 @@ export function parseUnmerged(output) {
   return result;
 }
 
-const OG = 'OG files were not regenerated. Run node scripts/check-og.mjs; if it reports drift, run npm run og and commit the resulting OG files yourself.';
 const STATUS = ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--ignore-submodules=none'];
 
 export async function syncMain({ cwd = process.cwd(), run = runCommand, log = console.log, error = console.error } = {}) {
@@ -78,7 +76,7 @@ export async function syncMain({ cwd = process.cwd(), run = runCommand, log = co
     return r.status === 0 ? r.stdout.trim() : '';
   };
   const owned = async () => started && await head() === initial.head && await branch() === initial.branch && await marker() === target;
-  const success = message => { log(message); log(OG); return 0; };
+  const success = message => { log(message); return 0; };
   try {
     if ((await checked(['rev-parse', '--is-inside-work-tree'])).trim() !== 'true') throw new Error('Not a Git worktree');
     cwd = resolve((await checked(['rev-parse', '--show-toplevel'])).trim());
@@ -128,8 +126,10 @@ export async function syncMain({ cwd = process.cwd(), run = runCommand, log = co
       if ((await checked(['ls-files', '--unmerged', '-z']))) throw new Error('Unresolved index entries remain');
       const beforeBuild = (await checked(['write-tree'])).trim();
       phase = 'build';
-      const built = await command(process.execPath, ['scripts/build.mjs']);
-      if (built.error || built.status !== 0) throw new Error(`Build failed: ${built.error?.message || built.signal || built.stderr || built.status}`);
+      for (const script of ['scripts/dataset.mjs', 'scripts/repo-docs.mjs']) {
+        const built = await command(process.execPath, [script]);
+        if (built.error || built.status !== 0) throw new Error(`Build failed: ${built.error?.message || built.signal || built.stderr || built.status}`);
+      }
       const beforePaths = parseNul(await checked(['ls-tree', '-r', '--name-only', '-z', beforeBuild]));
       if (beforePaths.includes('badge-freshness.json')) {
         await checked(['restore', `--source=${beforeBuild}`, '--worktree', '--', 'badge-freshness.json']);
@@ -138,7 +138,7 @@ export async function syncMain({ cwd = process.cwd(), run = runCommand, log = co
       const untracked = parseNul(await checked(['ls-files', '--others', '--exclude-standard', '-z']));
       const candidates = [...new Set([...modified, ...untracked])];
       // The imported functions retain the pre-merge policy even if main changed the module.
-      const stageAllowed = generatedPathSet([...beforePaths, ...candidates.filter(p => isGenerated(p) || p.startsWith('collections/'))]);
+      const stageAllowed = generatedPathSet([...beforePaths, ...candidates.filter(p => isGeneratedOutput(p))]);
       const unexpected = candidates.filter(path => !stageAllowed.has(path));
       if (unexpected.length) throw new Error(`Unexpected build writes: ${unexpected.map(p => JSON.stringify(p)).join(', ')}`);
       phase = 'stage';

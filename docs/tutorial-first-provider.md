@@ -178,13 +178,9 @@ The dataset is the source; everything else is a projection of it. Regenerate:
 npm run build
 ```
 
-This rewrites the README tables, the collection pages, and the whole site payload (explorer data, per-provider pages, sitemap). Then, if the OG check flags drift:
+This rewrites the README tables, the collection pages and the generated docs, and writes the dataset files (`dist/dataset/`, with their fingerprints in `derived-fingerprints.json`).
 
-```bash
-npm run og
-```
-
-**Never hand-edit the generated files** — edit the data and let the build rewrite them. For fixed inputs, Git history and reference day, the build is idempotent. The freshness badge changes with the calendar, so it is written to `site/` and never committed; see [Architecture](architecture.md) for date-relative and history-derived exceptions. You look at what the build wrote, but you do not commit it (Step 6).
+**Never hand-edit the generated files** — edit the data and let the build rewrite them. For fixed inputs, Git history and reference day, the build is idempotent. The freshness badge changes with the calendar, so it is written to `dist/dataset/` and never committed; see [Architecture](architecture.md) for date-relative and history-derived exceptions. You look at what the build wrote, but you do not commit it (Step 6).
 
 ## Step 6 — Commit and open the PR
 
@@ -196,7 +192,7 @@ git diff -- data changes
 # Stage only what you wrote by hand (data/quotes.json only if it changed; your slug in place of ai21):
 git add -- data/providers.json data/quotes.json changes/unreleased/add-ai21.md
 git commit -m "feat: add your provider"
-git restore .   # discard what the build rewrote (README tables, site/, collections/, fingerprints)
+git restore .   # discard what the build rewrote (README tables, collections/, fingerprints)
 git push -u fork add-your-provider
 ```
 
@@ -222,7 +218,7 @@ On merge, the entry goes live: the explorer and provider page appear, the badge 
 | `verified: false` with a date | Validator rejects (`unverified entry must have last_verified: null`) | Set `last_verified: null`, explain in `notes` |
 | Shallow clone | Test suite fails on history integrity | `git fetch --unshallow` |
 | Bumped `generated` | "Dataset integrity" check fails at its "Release stamp moves only with the version" step | Put it back as it is on `main`: it changes only in a release |
-| Committed regenerated files (README tables, `site/`, `collections/`) by hand | "Dataset integrity" fails if one does not match the build | Undo it with `git checkout origin/main -- <file>`: the bot regenerates them after the merge |
+| Committed regenerated files (README tables, `collections/`, generated docs) by hand | "Dataset integrity" fails if one does not match the build | Undo it with `git checkout origin/main -- <file>`: the bot regenerates them after the merge |
 | Marketing language in `free_tier`/`rate_limits` | Reviewer sends it back | Use the exact published numbers, or say "not published" |
 | Renaming or reusing a `slug` | Breaks external references | Slugs are permanent |
 | PR falls behind `main` | Generated files conflict with newer commits | Run `npm run sync-main` — see [Updating your branch from main](../CONTRIBUTING.md#updating-your-branch-from-main) |
