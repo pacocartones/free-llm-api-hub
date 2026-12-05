@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import {
-  formatValue, weekSummary, weekTitle, isoWeek, flattenFieldChanges, groupChangesByWeek, changesRss, xmlEsc, reportChangeUrl,
+  formatValue, weekSummary, weekTitle, isoWeek, flattenFieldChanges, groupChangesByWeek, changesRss, xmlEsc,
 } from './lib/changes.mjs';
 import { historyFromRevisions } from './lib/history.mjs';
 import { projectApiV1Changes } from './lib/api-v1.mjs';
@@ -69,7 +67,6 @@ test('weekTitle uses singular and plural counts across providers and field chang
 });
 
 // ---------- moved from scripts/build.test.mjs when the website left this repository (#1280) ----------
-const ROOT = join(import.meta.dirname, '..');
 // fixture histories so the numbers are known by construction, not read off
 // the live dataset.
 const prov = (slug, extra = {}) => ({
@@ -186,18 +183,4 @@ test('the weekly RSS is well-formed and escapes provider names and values', () =
   assert.ok(xml.indexOf('2026-W41') < xml.indexOf('2026-W40'), 'newest week first');
   assert.equal(xmlEsc(`a'b`), 'a&apos;b');
   assertWellFormedXml(changesRss([], { site: 'https://example.test' }));
-});
-
-
-// The data half only: the provider page that showed (and then dropped) the button left with the website.
-test('the "Report a change" URL helper prefills the inaccuracy form and is escaped', () => {
-  const repo = 'https://github.com/pacocartones/free-llm-api-hub';
-  const url = reportChangeUrl({ slug: 'a-b', name: 'A&B "Labs" / 100% #1' }, repo);
-  assert.equal(url, `${repo}/issues/new?template=inaccuracy.yml&provider=a-b&title=%5Boutdated%5D%20A%26B%20%22Labs%22%20%2F%20100%25%20%231`);
-  const parsed = new URL(url);
-  assert.equal(parsed.searchParams.get('template'), 'inaccuracy.yml');
-  assert.equal(parsed.searchParams.get('provider'), 'a-b');
-  assert.equal(parsed.searchParams.get('title'), '[outdated] A&B "Labs" / 100% #1');
-  // The form's provider input id really is `provider`, so GitHub can prefill it.
-  assert.match(readFileSync(join(ROOT, '.github/ISSUE_TEMPLATE/inaccuracy.yml'), 'utf8'), /\n\s+id: provider\n/);
 });

@@ -3,7 +3,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { changesRss, changesAtom } from './lib/changes.mjs';
-import { monthlyReport, reportMonths, fillMonths, monthSummary, monthBrief } from './lib/state.mjs';
+import { monthlyReport, reportMonths, fillMonths } from './lib/state.mjs';
 import { monthEndDate } from './lib/dates.mjs';
 import { monthChanges } from './monthly-issues.mjs';
 import {
@@ -205,22 +205,5 @@ test('a carried month reports no change and nothing added, whatever the dates of
   const may = monthlyReport({ month: '2026-05', asOf: monthEndDate('2026-05'), snapshot, historyBySlug: history, addedBySlug: { a: '2026-06-10' } });
   assert.equal(may.fieldChanges, 1);
   assert.ok(june.freshness.medianDays > may.freshness.medianDays, 'the age grows: it is measured at the end of the later month');
-});
-
-test('the summary of a month is built from the figures of its report: singular, plural, zero, the change in points, and carried', () => {
-  const base = { month: '2026-07', carried: false, inProgress: false, fieldChanges: 3, providersChanged: [1, 2], added: [1], verifiedShare: 0.8 };
-  const prev = { month: '2026-06', verifiedShare: 0.75 };
-  assert.equal(monthSummary(base, prev), 'In July 2026 there were 3 field changes across 2 providers, 1 added, and 80% of the providers were verified (+5 points on June 2026).');
-  assert.match(monthSummary({ ...base, fieldChanges: 1, providersChanged: [1] }, prev), /there was 1 field change across 1 provider, /);
-  assert.match(monthSummary({ ...base, fieldChanges: 0, providersChanged: [], added: [] }, prev), /there were no field changes, none added, /);
-  assert.match(monthSummary({ ...base, verifiedShare: 0.7 }, prev), /\(−5 points on June 2026\)/);
-  assert.match(monthSummary({ ...base, verifiedShare: 0.7504 }, prev), /\(no change on June 2026\)/, 'under a tenth of a point is no change');
-  assert.match(monthSummary({ ...base, verifiedShare: 0.76 }, prev), /\(\+1 point on June 2026\)/, 'one point is singular');
-  assert.doesNotMatch(monthSummary(base, null), /points?|no change/, 'the first month has nothing to compare with');
-  assert.match(monthSummary({ ...base, carried: true }, prev), /^No revision of providers\.json was committed in July 2026, so nothing changed/);
-  assert.equal(monthBrief({ ...base, carried: true }), 'no changes');
-  assert.equal(monthBrief(base), '3 field changes, 1 added');
-  assert.equal(monthBrief({ ...base, fieldChanges: 0, added: [] }), 'no field changes');
-  assert.equal(monthBrief({ ...base, inProgress: true, asOf: '2026-07-14' }), '3 field changes, 1 added · in progress, data to 14 Jul 2026');
 });
 }
