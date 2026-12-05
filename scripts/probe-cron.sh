@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # probe-cron.sh — the VPS-side weekly runner. Colocated with a self-hosted
 # Infisical, it live-tests every provider whose key is in the secrets folder,
-# refreshes the dataset and rebuilds the site, leaving a diff for review without
+# refreshes the dataset and rebuilds the derived files, leaving a diff for review without
 # spending GitHub Actions minutes.
 #
 # Prereqs on the VPS (once):
@@ -48,7 +48,8 @@ infisical run \
 # metadata is fatal: do not prepare a partial publication candidate around it.
 node scripts/fetch-models.mjs --write
 node scripts/validate.mjs
-node scripts/build.mjs
+node scripts/dataset.mjs
+node scripts/repo-docs.mjs
 
 # Keep generated output local until a human has reviewed the complete diff and
 # opened a pull request. In particular, this script never stages or publishes

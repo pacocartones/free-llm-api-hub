@@ -1,10 +1,10 @@
 // changes.mjs — the field-level weekly change feed, derived from the git-mined
-// per-provider history (lib/history.mjs). Pure functions only, shared by
-// build.mjs (site/api/v1/changes.json, site/changes.xml, site/changes/) and the
-// fixture tests in build.test.mjs. Everything here is deterministic for a given
-// history: the 12-week window is anchored on the newest change, never on the
-// current date. The outputs are still git-log derived (commit dates move across
-// a squash merge), so build.mjs keeps them out of derived-fingerprints.json.
+// per-provider history (lib/history.mjs). Pure functions only, shared by the
+// dataset (scripts/dataset.mjs: api/v1/changes.json, changes.xml, changes.atom)
+// and the tests. Everything here is deterministic for a given history: the
+// 12-week window is anchored on the newest change, never on the current date.
+// The outputs are still git-log derived (commit dates move across a squash
+// merge), so the dataset keeps them out of derived-fingerprints.json.
 
 import { HISTORY_FIELDS } from './history.mjs';
 import { isoDay } from './dates.mjs';

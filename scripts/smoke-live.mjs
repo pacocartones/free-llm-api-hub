@@ -18,8 +18,8 @@
 //
 // FLLM_LIVE_ATTEMPTS (default 1) and FLLM_LIVE_RETRY_DELAY (seconds, default 10,
 // doubling up to 60 s) retry the sitemap fetch and then only the URLs that did
-// not answer 200: the Pages edge can take a few seconds to serve a new deploy.
-// pages.yml sets them; see lib/live-retry.mjs.
+// not answer 200: an edge can take a few seconds to serve a new deploy.
+// web-watch.yml sets them; see lib/live-retry.mjs.
 import { retryConfig, retryFailing } from './lib/live-retry.mjs';
 import { makeLiveFetch } from './lib/live-fetch.mjs';
 import { checkSecurityTxtExpiry } from './lib/security-txt-expiry.mjs';
@@ -120,8 +120,8 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  // Files outside the sitemap that must still be published: the dot-folder one is the first to vanish if the Pages
-  // artifact drops hidden files again (pages.yml, include-hidden-files).
+  // Files outside the sitemap that must still be published: the dot-folder one is the first to vanish if a deploy
+  // drops hidden files.
   // The sitemap index is the URL submitted in Search Console, so it must be published too.
   urls.push(`${SITE}/.well-known/security.txt`, `${SITE}/favicon.ico`, `${SITE}/sitemap-index.xml`);
   console.log(`Smoke: ${urls.length - 3} URLs from the published sitemap, plus security.txt, favicon.ico and sitemap-index.xml.`);

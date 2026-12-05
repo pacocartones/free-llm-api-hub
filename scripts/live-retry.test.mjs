@@ -46,10 +46,14 @@ test('one attempt means no retry and no wait', async () => {
   assert.equal(results[0].ok, false);
 });
 
-test('the deploy workflow gives the smoke test the same bounded retries as the sitemap check', () => {
-  const wf = readFileSync(new URL('../.github/workflows/pages.yml', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-  const step = wf.slice(wf.indexOf('node scripts/smoke-live.mjs'));
-  assert.match(step.slice(0, 300), /FLLM_LIVE_ATTEMPTS: \d+/);
-  assert.match(step.slice(0, 300), /FLLM_LIVE_RETRY_DELAY: \d+/);
+test('the watch gives the smoke test and the sitemap check bounded retries', () => {
+  const wf = readFileSync(new URL('../.github/workflows/web-watch.yml', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  for (const run of ['run: node scripts/smoke-live.mjs', 'run: node scripts/check-sitemap-live.mjs']) {
+    const at = wf.indexOf(run);
+    assert.ok(at > 0, run);
+    const step = wf.slice(wf.lastIndexOf('- name:', at), at);
+    assert.match(step, /FLLM_LIVE_ATTEMPTS: \d+/, run);
+    assert.match(step, /FLLM_LIVE_RETRY_DELAY: \d+/, run);
+  }
   assert.match(readFileSync(new URL('./smoke-live.mjs', import.meta.url), 'utf8'), /retryFailing\(urls, checkUrls, RETRY\)/);
 });

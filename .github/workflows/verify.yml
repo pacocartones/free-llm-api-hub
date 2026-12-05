@@ -13,7 +13,7 @@ name: Verify
 #     hand (and that the build would not write), a release PR that is not fully
 #     regenerated, or drift outside the bot's allowlist block.
 #   - anything else (shadow, off, unset): the author regenerates locally
-#     (`npm run build`, `npm run og`) and commits the result in the same PR;
+#     (`npm run build`) and commits the result in the same PR;
 #     any drift blocks, as before the bot existed.
 # The required check names (Dataset integrity, Windows tests) are the same in
 # every mode. The weekly-worklist workflow publishes issue
@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0 # full history: build.mjs mines per-provider history from git log
+          fetch-depth: 0 # full history: the dataset build mines per-provider history from git log
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -96,8 +96,8 @@ jobs:
       - name: Regenerate the derived files first (REGEN_MODE=push)
         if: ${{ steps.regen.outputs.mode == 'push' }}
         run: |
-          node scripts/build.mjs
-          node scripts/check-og.mjs || node scripts/og.mjs
+          node scripts/dataset.mjs
+          node scripts/repo-docs.mjs
 
       # `generated` is the release date: it moves only together with `version`
       # (npm run release:prepare). A data pull request that bumps it would put
@@ -110,18 +110,10 @@ jobs:
       - name: Check internal documentation links
         run: node scripts/check-links.mjs
 
-      # A provider added without running `npm run og` ships a provider page
-      # whose og:image tag silently 404s — and a provider whose status, category
-      # or flags changed without regenerating ships a stale image. Both fail
-      # here, after the data is validated but before the test suite, with the
-      # exact file(s) and the fix command. Existence + data-fingerprint check.
-      - name: Check OG images are committed and match the dataset
-        run: node scripts/check-og.mjs
-
       # The git-mined per-provider history is cheap to validate directly: two
       # git processes, no build. A miner regression (broken cat-file parse,
       # empty log) is caught here in seconds instead of after the full build
-      # in the test suite below. Same invariants as build.test.mjs.
+      # in the test suite below. Same invariants as the dataset tests.
       - name: Check git-mined history integrity
         run: node scripts/check-history.mjs
 
@@ -131,10 +123,7 @@ jobs:
       - name: Check editorial ranking integrity
         run: node scripts/check-best.mjs
 
-      # The explorer XSS regression suite (js/xss-through-dom) ships in
-      # explorer.test.mjs and must gate pull requests exactly like npm test does
-      # locally. These runtime checks complement CodeQL static analysis on
-      # pull requests and the weekly main scan.
+      # The whole suite gates pull requests exactly like npm test does locally.
       - name: Run the pipeline test suite
         run: node scripts/run-tests.mjs
 
@@ -142,16 +131,17 @@ jobs:
       # regeneration bot does not commit to main, so an out-of-sync main would
       # otherwise stay broken.
       # The freshness badge is date-relative (the oldest age in days moves
-      # daily), so it is not committed at all: the build writes
-      # site/badge-freshness.json and every deploy publishes it.
+      # daily), so it is not committed at all: `npm run dataset` writes it to
+      # dist/dataset/, which git ignores.
       # The gate is scripts/check-generated.mjs --strict, the same one `npm run check` runs outside push mode: the
-      # files come from git (scripts/generated-targets.mjs, NUL-separated), so a new page is covered the day it is
-      # committed, and a page the build writes that was never `git add`ed is reported too.
+      # files come from scripts/generated-targets.mjs (README regions, collections/, the generated docs, CITATION.cff,
+      # the badge and derived-fingerprints.json, which pins the files of dist/dataset/).
       - id: strict
         name: Generated files must be in sync with the data
         if: ${{ steps.regen.outputs.mode != 'push' }}
         run: |
-          node scripts/build.mjs
+          node scripts/dataset.mjs
+          node scripts/repo-docs.mjs
           node scripts/check-generated.mjs --strict
 
       # Push mode: stale derived files this PR did not touch pass (the bot
@@ -242,14 +232,13 @@ jobs:
           fi
           node scripts/regenerate-guard.mjs mode
 
-      # As in Dataset integrity: in push mode the suite runs on the tree main will hold after the bot's run, social
-      # images included (a pull request that changes how they are drawn does not ship them either).
+      # As in Dataset integrity: in push mode the suite runs on the tree main will hold after the bot's run.
       - name: Regenerate the derived files first (REGEN_MODE=push)
         if: ${{ steps.regen.outputs.mode == 'push' }}
         shell: bash
         run: |
-          node scripts/build.mjs
-          node scripts/check-og.mjs || node scripts/og.mjs
+          node scripts/dataset.mjs
+          node scripts/repo-docs.mjs
 
       # The runner may create symlinks; a contributor without Developer Mode may not (#783). The preload refuses them
       # as Windows does there, junctions still work. A file URL, so the test processes in other folders find it too.

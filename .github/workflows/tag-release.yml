@@ -96,8 +96,8 @@ jobs:
 
       - run: npm ci --ignore-scripts
 
-      # `check --strict` builds the site first: the tests read pages that push
-      # mode does not commit (RELEASING.md, "Verify").
+      # `check --strict` builds the dataset and the repository docs first, then
+      # runs the strict drift gate (RELEASING.md, "Verify").
       - run: npm run check -- --strict
 
       - run: npm test

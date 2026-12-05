@@ -23,7 +23,7 @@ const compile = (schema) => {
   return ajv.compile(schema);
 };
 
-/** A v1 provider-list payload built the way build.mjs builds providers.json. */
+/** A v1 provider-list payload built the way the dataset builds providers.json. */
 const v1Payload = () => {
   const providers = structuredClone(DATA.providers).map(({ env_key, ...p }) => toApiV1Provider(p));
   return {

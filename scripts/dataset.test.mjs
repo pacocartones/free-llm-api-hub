@@ -1,6 +1,6 @@
 // The dataset target (`npm run dataset`, scripts/dataset.mjs) and the repository docs target (`npm run repo-docs`,
-// scripts/repo-docs.mjs) write the same bytes as build.mjs: both run the code build.mjs calls (lib/dataset-outputs.mjs,
-// lib/repo-docs-outputs.mjs). These tests run all three on one private copy of the tree (lib/private-tree.mjs) and compare.
+// scripts/repo-docs.mjs), which together are `npm run build`. These tests run them on one private copy of the tree
+// (lib/private-tree.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -35,8 +35,7 @@ function filesUnder(dir) {
   return out.sort();
 }
 
-test('every file of dist/dataset/ is byte for byte the site/ file build.mjs writes at the same path', () => {
-  run(['scripts/build.mjs']);
+test('dist/dataset/ holds the dataset files, and derived-fingerprints.json pins each one that does not move with the date or the git log', () => {
   run(DATASET_ARGS);
   const dist = join(ROOT, 'dist/dataset');
   const files = filesUnder(dist).filter((f) => f !== 'manifest.json');
@@ -44,18 +43,14 @@ test('every file of dist/dataset/ is byte for byte the site/ file build.mjs writ
   for (const f of ['providers.json', 'providers.csv', 'scores.json', 'badge-verified.json', 'badge-freshness.json', 'changes.xml', 'changes.atom', 'api/v1/index.json', 'api/v1/openai-clients.json', 'api/v1/litellm.yaml', 'api/v1/opencode.json', 'api/v1/models.json', 'api/v1/modality/ocr.json']) {
     assert.ok(files.includes(f), `dist/dataset/${f} is missing`);
   }
-  for (const f of files) {
-    assert.ok(existsSync(join(ROOT, 'site', f)), `site/${f} is not written by build.mjs`);
-    assert.ok(readFileSync(join(dist, f)).equals(readFileSync(join(ROOT, 'site', f))), `dist/dataset/${f} differs from site/${f}`);
-  }
-  // Every file build.mjs writes under site/api/ is a dataset file (the /api/ page itself is the site's).
-  const api = filesUnder(join(ROOT, 'site/api')).filter((f) => f !== 'index.html').map((f) => `api/${f}`);
-  assert.deepEqual(api, files.filter((f) => f.startsWith('api/')));
-  // manifest.json is a check file of dist/dataset/, not a URL of the site.
-  assert.equal(existsSync(join(ROOT, 'site/manifest.json')), false);
+  const unpinned = ['badge-freshness.json', 'api/v1/history.json', 'api/v1/changes.json', 'api/v1/status.json', 'changes.xml', 'changes.atom'];
+  const pins = JSON.parse(readFileSync(join(ROOT, 'derived-fingerprints.json'), 'utf8'));
+  assert.deepEqual(Object.keys(pins), files.filter((f) => !unpinned.includes(f)).map((f) => `dist/dataset/${f}`).sort());
+  for (const [path, hash] of Object.entries(pins)) assert.equal(hash, sha256(readFileSync(join(ROOT, path))), `${path} matches its pin`);
+  // The committed pins are what the build writes: the drift gate compares them.
+  assert.equal(readFileSync(join(ROOT, 'derived-fingerprints.json'), 'utf8'), readFileSync(join(REPO, 'derived-fingerprints.json'), 'utf8'));
   // Nothing is written outside dist/dataset/: a run on a clean tree leaves git status as it was.
-  const status = execFileSync('git', ['status', '--porcelain', '--', 'dist'], { cwd: ROOT, encoding: 'utf8' });
-  assert.equal(status, '', 'dist/ is ignored by git');
+  assert.equal(execFileSync('git', ['status', '--porcelain', '--', 'dist'], { cwd: ROOT, encoding: 'utf8' }), '', 'dist/ is ignored by git');
 });
 
 test('manifest.json is deterministic and describes every file of dist/dataset/', () => {
@@ -90,31 +85,28 @@ test('manifest.json is deterministic and describes every file of dist/dataset/',
   }
 });
 
-test('repo-docs writes exactly what build.mjs writes for the repository docs, without building the site', () => {
+test('repo-docs rewrites every repository doc from the data, and a second run changes nothing', () => {
   const paths = repoDocFiles(coreInputs({ root: ROOT })).map(([rel]) => rel);
   for (const f of ['README.md', 'docs/schema.md', 'docs/api.md', 'docs/comparison-dimensions.md', 'docs/credit-programs.md', 'CITATION.cff', 'badge-verified.json', 'collections/README.md']) {
     assert.ok(paths.includes(f), `${f} is a repository doc`);
   }
-  // Make every kind of target stale first: a retired collection file, a generated README region and the citation version.
+  const tracked = (dir) => filesUnder(join(ROOT, dir)).map((f) => `${dir}/${f}`);
+  const snapshot = () => new Map([...new Set([...paths, ...tracked('collections')])].map((f) => [f, readFileSync(join(ROOT, f))]));
+  run(['scripts/repo-docs.mjs']);
+  const clean = snapshot();
+  // Make every kind of target stale: a retired collection file, a missing one, a generated README region and the citation version.
   writeFileSync(join(ROOT, 'collections/retired-collection.md'), 'stale\n');
   rmSync(join(ROOT, 'collections/no-phone.md'));
   const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
   writeFileSync(join(ROOT, 'README.md'), readme.replace(/(<!-- AUTOGEN:best:start -->)[\s\S]*?(<!-- AUTOGEN:best:end -->)/, '$1\nstale\n$2'));
   writeFileSync(join(ROOT, 'CITATION.cff'), readFileSync(join(ROOT, 'CITATION.cff'), 'utf8').replace(/^version: .*$/m, 'version: "0.0.0"'));
-  const siteMarker = join(ROOT, 'site/api/v1/index.json');
-  rmSync(siteMarker, { force: true });
 
   run(['scripts/repo-docs.mjs']);
-  assert.equal(existsSync(siteMarker), false, 'repo-docs builds no part of the site');
-  const tracked = (dir) => filesUnder(join(ROOT, dir)).map((f) => `${dir}/${f}`);
-  const fromRepoDocs = new Map([...new Set([...paths, ...tracked('collections')])].map((f) => [f, readFileSync(join(ROOT, f))]));
-  assert.equal(fromRepoDocs.has('collections/retired-collection.md'), false, 'a retired collection leaves no file');
-
-  run(['scripts/build.mjs']);
-  const fromBuild = new Map([...new Set([...paths, ...tracked('collections')])].map((f) => [f, readFileSync(join(ROOT, f))]));
-  assert.deepEqual([...fromBuild.keys()].sort(), [...fromRepoDocs.keys()].sort());
-  for (const [f, buf] of fromBuild) assert.ok(buf.equals(fromRepoDocs.get(f)), `${f}: build.mjs and repo-docs differ`);
-  assert.ok(existsSync(siteMarker), 'build.mjs writes the site');
+  const rebuilt = snapshot();
+  assert.equal(rebuilt.has('collections/retired-collection.md'), false, 'a retired collection leaves no file');
+  assert.deepEqual([...rebuilt.keys()].sort(), [...clean.keys()].sort());
+  for (const [f, buf] of clean) assert.ok(buf.equals(rebuilt.get(f)), `${f}: repo-docs restores it`);
+  assert.equal(existsSync(join(ROOT, 'site')), false, 'repo-docs writes no site');
 });
 
 test('dataset.mjs fails on a shallow clone unless --allow-shallow, and the manifest then says the history is incomplete', () => {

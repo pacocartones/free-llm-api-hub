@@ -180,8 +180,6 @@ test('age of the report: ok until 7 days, amber from 8, red from 15, "none" with
   assert.deepEqual([at(0), at(7), at(8), at(14), at(15), at(40)].map((x) => x.level), ['ok', 'ok', 'amber', 'amber', 'red', 'red']);
   assert.equal(at(8).days, 8); assert.equal(reportAge(null, 0).level, 'none'); assert.equal(reportAge({ ran_at: 'x' }, 0).level, 'none');
   assert.deepEqual([AMBER_DAYS, RED_DAYS, PERSISTENT_RUNS], [8, 15, 3]);
-  const siteJs = readFileSync(join(ROOT, 'site/site.js'), 'utf8');
-  assert.match(siteJs, /days >= 15 \? 'red' : days >= 8 \? 'amber'/, 'the script of the page uses the same limits as the build');
 });
 test('the section of the page: age, only what needs a person, persistence after three runs, HTML escaped, none of our words that promise or rank', () => {
   const reg = { entries: [{ ...E('a.sentence', 'a'), text: 'We do <b>not</b> train.' }, { ...E('b.sentence', 'b'), text: 'x'.repeat(200) }, { ...E('c.absence_check', 'c'), kind: 'absence_check' }, E('d.sentence', 'd')] };
@@ -204,11 +202,6 @@ test('the section of the page: age, only what needs a person, persistence after 
   assert.match(quotesReportHtml(null, reg, now), /No report has been recorded yet/);
   const ours = html.replace(/<blockquote[\s\S]*?<\/blockquote>/g, ' ').replace(/<[^>]*>/g, ' ');
   assert.doesNotMatch(ours, /\b(safe|safer|secure|private|privacy|guarantee[sd]?|trustworthy|best|worst|better|worse|always|never trains)\b/i);
-});
-test('the real build: /data-policy/ carries the section, and with no report in the repository it says so', () => {
-  const html = readFileSync(join(ROOT, 'site/data-policy/index.html'), 'utf8');
-  assert.match(html, /<h2 id="quotes-check">Do the quoted pages still say it\?<\/h2>/);
-  assert.equal((html.match(/<h3>/g) || []).length, 5, 'the five questions are still five');
 });
 test('the command: --offline reads no page and agrees with the data', () => {
   const out = execFileSync('node', [join(ROOT, 'scripts/verify-quotes.mjs'), '--offline'], { encoding: 'utf8' });

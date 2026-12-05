@@ -1,7 +1,7 @@
 // compare-pairs.mjs — which provider pairs get a static /compare/<a>-vs-<b>/ page.
 //
-// A data module: no markup, no file access. compare.mjs re-exports it for build.mjs; validate.mjs uses it to check that
-// data/redirects.json does not shadow a compare page the build makes.
+// A data module: no markup, no file access. validate.mjs uses it to check that data/redirects.json does not shadow a
+// compare page.
 
 import { SLUG_RE } from './slug.mjs';
 

@@ -14,7 +14,7 @@ import { bestPickErrors, assertBestPicks, resolveBestEntries } from './lib/best.
 import { datasetAsOf } from './lib/release-stamp.mjs';
 
 // The builds of this file run in a private copy of the tree (see lib/private-tree.mjs): `node --test` runs the test
-// files in parallel and two builds on the same tree race on site/p.
+// files in parallel and two builds on the same tree race on dist/dataset/.
 const ROOT = privateTree(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const DATA = join(ROOT, 'data/providers.json');
 
@@ -72,9 +72,9 @@ test('the validator and check-best consume the shared best-pick checker', () => 
 });
 
 test('/api/v1/best.json does not expose an unverified pick', () => {
-  const p = join(ROOT, 'site/api/v1/best.json');
+  const p = join(ROOT, 'dist/dataset/api/v1/best.json');
   if (!existsSync(p)) {
-    execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: ROOT, stdio: 'pipe' });
+    execFileSync(process.execPath, ['scripts/dataset.mjs', '--allow-shallow'], { cwd: ROOT, stdio: 'pipe' });
   }
   const payload = JSON.parse(readFileSync(p, 'utf8'));
   assert.ok(payload.picks.length > 0, 'best.json should list picks');
@@ -317,12 +317,8 @@ test('the methodology says the editorial part is neutral exactly while every rat
   const { providers } = scoreData();
   const ed = JSON.parse(readFileSync(join(ROOT, 'data/editorial.json'), 'utf8'));
   const neutral = providers.every((p) => editorialRating(ed, p.slug) === EDITORIAL_DEFAULT);
-  execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: ROOT, stdio: 'pipe' });
-  const page = readFileSync(join(ROOT, 'site/best/methodology/index.html'), 'utf8');
   const doc = readFileSync(join(ROOT, 'docs/methodology.md'), 'utf8');
-  assert.equal(/Today the editorial part is neutral/.test(page), neutral, 'the page states it exactly while it is true');
   assert.equal(/The editorial part is neutral today/.test(doc), neutral, 'the document states it exactly while it is true');
-  if (neutral) assert.match(page, /15 of 30 editorial points/);
 });
 
 // ---------- /api/v1/score.json and its JSON Schema (contract v1) ----------
@@ -330,8 +326,8 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 
 const scoreApi = () => {
-  execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: ROOT, stdio: 'pipe' });
-  return JSON.parse(readFileSync(join(ROOT, 'site/api/v1/score.json'), 'utf8'));
+  execFileSync(process.execPath, ['scripts/dataset.mjs', '--allow-shallow'], { cwd: ROOT, stdio: 'pipe' });
+  return JSON.parse(readFileSync(join(ROOT, 'dist/dataset/api/v1/score.json'), 'utf8'));
 };
 const scoreSchema = () => JSON.parse(readFileSync(join(ROOT, 'data/score.schema.json'), 'utf8'));
 const compileScoreSchema = () => {
@@ -342,7 +338,7 @@ const compileScoreSchema = () => {
 
 test('score.json carries the same numbers as best.json for every pick, and lists no pick best.json does not', () => {
   const score = scoreApi();
-  const best = JSON.parse(readFileSync(join(ROOT, 'site/api/v1/best.json'), 'utf8'));
+  const best = JSON.parse(readFileSync(join(ROOT, 'dist/dataset/api/v1/best.json'), 'utf8'));
   const bySlug = new Map(score.providers.map((p) => [p.slug, p]));
   for (const pick of best.picks) {
     const p = bySlug.get(pick.slug);
@@ -379,8 +375,8 @@ test('score.json lists every eligible provider, best first, and its schema is pu
   for (let i = 1; i < score.providers.length; i += 1) assert.ok(score.providers[i - 1].score >= score.providers[i].score, 'best score first');
   assert.equal(score.schema, scoreSchema().$id, 'the file names its schema');
   assert.equal(score.schema, 'https://freellmapihub.com/api/v1/score.schema.json');
-  assert.equal(readFileSync(join(ROOT, 'site/api/v1/score.schema.json'), 'utf8'), readFileSync(join(ROOT, 'data/score.schema.json'), 'utf8'), 'the published schema is the source file');
-  const index = JSON.parse(readFileSync(join(ROOT, 'site/api/v1/index.json'), 'utf8'));
+  assert.equal(readFileSync(join(ROOT, 'dist/dataset/api/v1/score.schema.json'), 'utf8'), readFileSync(join(ROOT, 'data/score.schema.json'), 'utf8'), 'the published schema is the source file');
+  const index = JSON.parse(readFileSync(join(ROOT, 'dist/dataset/api/v1/index.json'), 'utf8'));
   assert.equal(index.endpoints.score, 'v1/score.json');
   assert.equal(index.endpoints['score-schema'], 'v1/score.schema.json');
   assert.equal(score.editorial_neutral, data.providers.every((p) => editorialRating(JSON.parse(readFileSync(join(ROOT, 'data/editorial.json'), 'utf8')), p.slug) === EDITORIAL_DEFAULT));

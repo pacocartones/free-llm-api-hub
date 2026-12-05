@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="860" height="392" viewBox="0 0 860 392" role="img" aria-label="Terminal demo — querying the Free LLM API Hub static API: curl freellmapihub.com/api/v1/no-card.json returns Google Gemini, Groq, Cloudflare Workers AI, Cohere, HuggingFace">
   <style>
     text { font-family: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace; font-size: 17px; }
-    /* Cálida palette: the dark tokens of site/styles.css :root, and the [data-theme="light"] ones on a light system. */
+    /* Cálida palette: the website's dark colour tokens, and the [data-theme="light"] ones on a light system. */
     .fg { fill: #fbf1ec; } .accent { fill: #ffb25c; } .muted { fill: #c2a89e; } .dim { fill: #c2a89e; }
     .win { fill: #17110f; stroke: #352822; } .bar { fill: #1b1411; } .rule { stroke: #352822; } .dot { fill: #4a3830; } .dot-on { stroke: #ffb25c; }
     .line { opacity: 0; animation: rise .45s ease forwards; }

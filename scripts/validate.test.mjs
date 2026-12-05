@@ -132,8 +132,8 @@ const VALIDATE = join(ROOT, 'scripts/validate.mjs');
 // | 381 | provider-summaries.json read/parse failure | direct case |
 // | 387 | agreementsErrors: sponsorship disclosure consistency | direct case |
 // | 388 | sponsorships.json read/parse failure | direct case |
-// Added after 1ec1562 (the data checks build.mjs also runs; line numbers of this branch). site/index.html left the
-// figureErrors sources (line 369 above): its counts are checked by scripts/site-figures.test.mjs.
+// Added after 1ec1562 (data checks of their own; line numbers of that branch). site/index.html left the figureErrors
+// sources (line 369 above).
 // | 426 | not-free.json read/parse failure | direct case |
 // | 427 | notFreeErrors: the not-free list is well formed and cites known providers and quotes | direct case |
 // | 430 | stale-claims.json read/parse failure | direct case |
@@ -667,7 +667,7 @@ function repositoryCopy() {
   cpSync(join(ROOT, 'scripts/lib'), join(root, 'scripts/lib'), { recursive: true, filter: (src) => !src.endsWith('.test.mjs') });
   cpSync(join(ROOT, 'data'), join(root, 'data'), { recursive: true });
   for (const file of readdirSync(join(ROOT, 'docs')).filter((f) => f.endsWith('.md'))) cpSync(join(ROOT, 'docs', file), join(root, 'docs', file));
-  for (const file of ['README.md', 'CONTRIBUTING.md', 'GOVERNANCE.md', 'site/index.html']) cpSync(join(ROOT, file), join(root, file));
+  for (const file of ['README.md', 'CONTRIBUTING.md', 'GOVERNANCE.md']) cpSync(join(ROOT, file), join(root, file));
   // ajv resolves from the copy's own node_modules: a junction (no privileges needed on Windows), a copy if even that fails.
   linkDir(join(ROOT, 'node_modules'), join(root, 'node_modules'));
   return root;
@@ -789,7 +789,7 @@ const REPOSITORY_CASES = [
   ['editorialErrors', 'ratings only for listed providers', ({ editJson }) => editJson('editorial.json', (f) => { f.ratings['no-such-provider'] = { score: 15, note: '' }; }), ['data/editorial.json rates unknown provider "no-such-provider"']],
   ['summaryErrors', 'a versioned summaries file', ({ editJson }) => editJson('provider-summaries.json', (f) => { f.version = ''; }), ['provider-summaries.json: version must be a non-empty string']],
   ['agreementsErrors', 'a sponsorships file in a known format', ({ editJson }) => editJson('sponsorships.json', (f) => { f.version = 2; }), ['version must be 1']],
-  // The data checks build.mjs also runs (it refuses to build on them); validate.mjs reports them first.
+  // Data checks of the editorial files.
   ['notFreeErrors', 'a not-free page that explains its alternatives', ({ editJson }) => editJson('not-free.json', (f) => { f.alternatives_note = ''; }), ['data/not-free.json: alternatives_note: a sentence']],
   ['staleClaimErrors', 'a stale claim dated the day it was noted', ({ editJson }) => editJson('stale-claims.json', (f) => { f.claims[0].noted = 'soon'; }), (f) => [`stale-claims.json: claims[0] (${f.claims[0].slug}): noted must be YYYY-MM-DD`]],
   ['redirectErrors', 'a retired URL that lands on a page the build makes', ({ editJson }) => editJson('redirects.json', (f) => { f.redirects['/p/zz-retired'] = '/nowhere/'; }), ['data/redirects.json: /p/zz-retired → /nowhere/: the target is not a page the build makes']],
@@ -804,8 +804,8 @@ for (const [rule, protects, edit, expected] of REPOSITORY_CASES) {
   });
 }
 
-// ADVISORY-007: the key-host pin (keyHostErrors) reports the provider, and the guard build.mjs runs before it writes the client
-// configs (publishableClientConfigs) reports that the build would refuse them. Its message spans two lines, so it is a test of its own.
+// ADVISORY-007: the key-host pin (keyHostErrors) reports the provider, and the guard dataset.mjs runs before it writes the
+// client configs (publishableClientConfigs) reports that the build would refuse them. Its message spans two lines, so it is a test of its own.
 test('validate repository: publishableClientConfigs (ADVISORY-007: client configs send a key only to its pinned host)', () => {
   const p = clientConfigProvider(DATA);
   const result = runRepositoryCopy(({ editJson }) => editJson('providers.json', (f) => { clientConfigProvider(f).openai_base_url = 'https://untrusted.example/v1'; }));

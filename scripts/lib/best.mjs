@@ -1,8 +1,8 @@
 // best.mjs — integrity rules for the editorial ranking (data/best.json).
 //
-// The /best page, the README top-20 and /api/v1/best.json all claim every pick
-// is a verified provider with editorial copy (why + tag). build.mjs used to
-// check only that slugs resolve and are unique, so an unverified (or copy-empty)
+// The README top-20 and /api/v1/best.json both claim every pick is a verified
+// provider with editorial copy (why + tag). The build used to check only that
+// slugs resolve and are unique, so an unverified (or copy-empty)
 // pick would silently ship as "best" — a credibility bug. This is the one place
 // those rules live: the validator, check-best.mjs, and the test suite all call them.
 //

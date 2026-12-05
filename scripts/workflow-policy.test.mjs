@@ -8,8 +8,8 @@
 //   4. a `pull_request_target` workflow, or a `workflow_run` workflow whose upstream can run on a pull request (both run
 //      with the base repository's token on behalf of a pull request), grants nothing at the top, checks nothing out and
 //      runs no npm or repository script. A `workflow_run` is exempt only when it is limited to `branches: [main]` and
-//      every upstream it names is a workflow of this repository with no pull-request trigger (pages.yml after
-//      "Regenerate derived files");
+//      every upstream it names is a workflow of this repository with no pull-request trigger (web-deploy-trigger.yml
+//      after "Regenerate derived files");
 //   5. text an outsider controls (pull request or issue title and body, comment body, branch name) never appears inside a
 //      `run:` script, where `${{ }}` is pasted into the shell before it runs; the step reads that text itself, from the
 //      event file or the API, into a file, and never prints it; a branch name may still go through `env:`.
@@ -282,10 +282,10 @@ test('a workflow_run is exempt only when its upstream never runs on a pull reque
   assert.equal(workflowRunPrivileged(sample(['  workflow_run:', "    workflows: ['Regenerate derived files']", '    types: [completed]'])), true, 'no branch filter');
   assert.equal(workflowRunPrivileged(sample(['  workflow_run:', "    workflows: ['Verify']", '    branches: [main]'])), true, 'Verify runs on pull requests');
   assert.equal(workflowRunPrivileged(sample(['  workflow_run:', "    workflows: ['No such workflow']", '    branches: [main]'])), true, 'an unknown upstream');
-  // Every workflow_run in the repository today: pages.yml after the regeneration bot, and web-deploy-trigger.yml after
-  // "Deploy site" (it checks out nothing and only calls the Worker's deploy hook).
+  // Every workflow_run in the repository today: web-deploy-trigger.yml after the regeneration bot (it checks out nothing
+  // and only calls the deploy hook).
   const exempt = WORKFLOWS.filter(({ lines }) => triggers(lines).includes('workflow_run') && !workflowRunPrivileged(lines)).map((w) => w.name);
-  assert.deepEqual(exempt.sort(), ['pages.yml', 'web-deploy-trigger.yml']);
+  assert.deepEqual(exempt.sort(), ['web-deploy-trigger.yml']);
 });
 
 /** The jobs of a workflow, { id: [lines] }, split at the two-space keys under `jobs:`; comment lines are dropped. */

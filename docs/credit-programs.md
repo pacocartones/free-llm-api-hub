@@ -1,4 +1,4 @@
-<!-- Tables generated from data/programs.json by scripts/build.mjs — edit the data, not the tables. -->
+<!-- Tables generated from data/programs.json by scripts/repo-docs.mjs — edit the data, not the tables. -->
 
 # Credit programs — apply to get (adjacent reference)
 

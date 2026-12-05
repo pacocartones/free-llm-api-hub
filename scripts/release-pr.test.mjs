@@ -96,7 +96,7 @@ test('the latest non-bot commit skips the regeneration bot but not a queue merge
 
 test('checks are green when every name finished and none failed, whatever their number', () => {
   const run = (name, status, conclusion = null) => ({ name, status, conclusion });
-  assert.equal(checksGreen([run('Dataset integrity', 'completed', 'success'), run('Lighthouse', 'completed', 'skipped')]).ok, true);
+  assert.equal(checksGreen([run('Dataset integrity', 'completed', 'success'), run('An optional check', 'completed', 'skipped')]).ok, true);
   assert.equal(checksGreen([run('Dispatch', 'completed', 'cancelled'), run('Dispatch', 'completed', 'success')]).ok, true, 'a run a concurrency group cancelled next to one that finished');
   const failing = checksGreen([run('Dataset integrity', 'completed', 'failure'), run('Windows tests', 'in_progress')]);
   assert.equal(failing.ok, false);

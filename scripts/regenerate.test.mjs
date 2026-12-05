@@ -26,16 +26,15 @@ const job = (id) => {
 test('generated targets are allowed', () => {
   for (const p of [
     'README.md', 'collections/free-chat.md', 'docs/schema.md', 'CITATION.cff', 'data/probe-report.json',
-    'derived-fingerprints.json', 'badge-verified.json', 'site/index.html', 'site/providers.csv', 'site/sitemap.xml',
-    'site/coverage/index.html', 'site/og/groq.png',
+    'derived-fingerprints.json', 'badge-verified.json', 'docs/api.md', 'docs/comparison-dimensions.md', 'docs/credit-programs.md',
   ]) assert.equal(isRegenerationTarget(p), true, p);
 });
 
 test('canonical inputs, code, workflows and the changelog are refused', () => {
   for (const p of [
     'data/providers.json', 'data/schema.json', 'CHANGELOG.md', 'changes/unreleased/x.md', 'package.json',
-    'package-lock.json', '.github/workflows/regenerate.yml', 'scripts/build.mjs', 'site/app.js', 'site/style.css',
-    'site/og/evil.js', 'site/fonts/inter.woff2', 'site/CNAME', 'site/favicon.svg', 'CONTRIBUTING.md',
+    'package-lock.json', '.github/workflows/regenerate.yml', 'scripts/dataset.mjs', 'site/index.html', 'site/sitemap.xml',
+    'site/og/groq.png', 'site/app.js', 'site/CNAME', 'dist/dataset/providers.json', 'CONTRIBUTING.md',
     'docs/methodology.md', 'docs/schema.md.bak', 'READMEX.md', 'collectionsX/a.md',
   ]) assert.equal(isRegenerationTarget(p), false, p);
 });
@@ -47,14 +46,14 @@ test('odd paths are refused rather than trusted', () => {
 });
 
 test('outsideAllowlist returns exactly the offending paths, in order', () => {
-  assert.deepEqual(outsideAllowlist(['README.md', 'data/providers.json', 'site/index.html', 'scripts/x.mjs']),
-    ['data/providers.json', 'scripts/x.mjs']);
+  assert.deepEqual(outsideAllowlist(['README.md', 'data/providers.json', 'collections/a.md', 'site/index.html', 'scripts/x.mjs']),
+    ['data/providers.json', 'site/index.html', 'scripts/x.mjs']);
   assert.deepEqual(outsideAllowlist([]), []);
 });
 
 test('the CLI fails on a path outside the allowlist and passes NUL-separated targets', () => {
   const run = (input) => spawnSync(process.execPath, [join(ROOT, 'scripts/regenerate-guard.mjs'), 'allowlist'], { input, encoding: 'utf8' });
-  const ok = run('README.md\0site/café.html\0');
+  const ok = run('README.md\0collections/café.md\0');
   assert.equal(ok.status, 0, ok.stderr);
   const bad = run('README.md\0data/providers.json\0');
   assert.equal(bad.status, 1);
@@ -149,7 +148,9 @@ test('build reads only, never sees the App key, and checks allowlist and idempot
   assert.match(build, /regenerate-guard\.mjs allowlist/);
   assert.match(build, /git diff --exit-code/);
   assert.match(build, /npm test/);
-  assert.match(build, /check-og\.mjs \|\| node scripts\/og\.mjs/);
+  // The dataset and the repository docs, built twice: the second build must change nothing.
+  assert.equal(build.match(/node scripts\/dataset\.mjs\n\s+node scripts\/repo-docs\.mjs/g)?.length, 2);
+  assert.doesNotMatch(build, /build\.mjs|og\.mjs/);
 });
 
 test('publish installs nothing, re-checks the allowlist before minting the token, and needs the App', () => {
@@ -157,7 +158,7 @@ test('publish installs nothing, re-checks the allowlist before minting the token
   assert.match(publish, /vars\.REGEN_APP_CLIENT_ID != ''/);
   assert.match(publish, /environment: regenerate/);
   assert.match(publish, /permissions:\n {6}contents: read/);
-  assert.doesNotMatch(publish, /npm (ci|install|test|run)|node scripts\/(build|og|validate)/);
+  assert.doesNotMatch(publish, /npm (ci|install|test|run)|node scripts\/(dataset|repo-docs|validate)/);
   const recheck = publish.indexOf('regenerate-guard.mjs allowlist');
   const mint = publish.indexOf('create-github-app-token');
   assert.ok(recheck !== -1 && mint !== -1 && recheck < mint, 'allowlist re-check happens before the token exists');
@@ -221,15 +222,15 @@ test('preview verdict: in sync, informative, hand edit and release', () => {
   assert.deepEqual(previewVerdict({ drift: [] }), { verdict: 'in-sync', handEdited: [], outside: [] });
   assert.equal(previewVerdict({ release: true, drift: [] }).verdict, 'in-sync');
   // A data pull request that did not regenerate: the bot would do it after the merge.
-  const data = previewVerdict({ touched: ['data/providers.json', 'changes/unreleased/x.md'], drift: ['README.md', 'site/index.html'] });
+  const data = previewVerdict({ touched: ['data/providers.json', 'changes/unreleased/x.md'], drift: ['README.md', 'collections/free-chat.md'] });
   assert.equal(data.verdict, 'bot-would-regenerate');
   assert.deepEqual(data.handEdited, []);
   // It touched README.md and README.md still differs from the build: a hand edit the bot would overwrite.
-  const hand = previewVerdict({ touched: ['data/providers.json', 'README.md'], drift: ['README.md', 'site/index.html'] });
+  const hand = previewVerdict({ touched: ['data/providers.json', 'README.md'], drift: ['README.md', 'collections/free-chat.md'] });
   assert.equal(hand.verdict, 'would-block-hand-edit');
   assert.deepEqual(hand.handEdited, ['README.md']);
   // A touched derived file that matches the build is fine.
-  assert.equal(previewVerdict({ touched: ['README.md'], drift: ['site/index.html'] }).verdict, 'bot-would-regenerate');
+  assert.equal(previewVerdict({ touched: ['README.md'], drift: ['collections/free-chat.md'] }).verdict, 'bot-would-regenerate');
   // A release pull request must be fully regenerated, whatever it touched.
   assert.equal(previewVerdict({ release: true, touched: ['data/providers.json'], drift: ['CITATION.cff'] }).verdict, 'would-block-release');
   assert.deepEqual([...PREVIEW_VERDICTS].sort(), ['bot-would-regenerate', 'in-sync', 'would-block-hand-edit', 'would-block-release']);

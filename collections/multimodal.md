@@ -1,4 +1,4 @@
-<!-- Generated from data/providers.json by scripts/build.mjs — do not edit by hand. -->
+<!-- Generated from data/providers.json by scripts/repo-docs.mjs — do not edit by hand. -->
 
 # Free multimodal APIs — vision, audio, embeddings
 

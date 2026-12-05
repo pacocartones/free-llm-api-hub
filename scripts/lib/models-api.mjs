@@ -9,7 +9,7 @@
 // checked on and the day the provider entry was last verified. `models_free` is a sample and not part of the
 // verified core claim, which the file says in its `caveat`.
 //
-// Pure and deterministic: build.mjs passes the groups and the site URL; the tests call the same code.
+// Pure and deterministic: the dataset passes the groups and the site URL; the tests call the same code.
 
 import { sortedEntries, isIndexable, MODEL_SAMPLE_CAVEAT } from './model-groups.mjs';
 import { limitsForModel } from './free-limits.mjs';
