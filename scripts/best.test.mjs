@@ -10,7 +10,7 @@ import { tmpFile } from './lib/tmp.mjs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bestPickErrors, assertBestPicks, resolveBestEntries } from './lib/best.mjs';
+import { bestPickErrors, assertBestPicks, resolveBestEntries, topEntries } from './lib/best.mjs';
 import { datasetAsOf } from './lib/release-stamp.mjs';
 
 // The builds of this file run in a private copy of the tree (see lib/private-tree.mjs): `node --test` runs the test
@@ -398,4 +398,32 @@ test('every field of the score schema is mentioned in docs/api.md', () => {
   const doc = readFileSync(join(ROOT, 'docs/api.md'), 'utf8');
   const missing = [...names].filter((n) => !doc.includes('`' + n + '`'));
   assert.deepEqual(missing, [], 'fields of the schema missing in docs/api.md');
+});
+
+// Moved from scripts/build.test.mjs when the website left this repository (#1280): the API file is now read from
+// dist/dataset/, which scripts/dataset.mjs writes.
+const topOfData = () => {
+  const data = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'));
+  return topEntries(data.providers, {
+    editorial: JSON.parse(readFileSync(join(ROOT, 'data/editorial.json'), 'utf8')),
+    probeReport: JSON.parse(readFileSync(join(ROOT, 'data/probe-report.json'), 'utf8')),
+    now: new Date(datasetAsOf(data) + 'T12:00:00Z'),
+  });
+};
+
+test('/api/v1/best.json exposes the score top with its parts and full profiles', () => {
+  const p = join(ROOT, 'dist/dataset/api/v1/best.json');
+  execFileSync(process.execPath, ['scripts/dataset.mjs', '--allow-shallow'], { cwd: ROOT, stdio: 'pipe' });
+  const payload = JSON.parse(readFileSync(p, 'utf8'));
+  const top = topOfData();
+  assert.equal(payload.count, top.length, 'best.json carries the top count');
+  assert.equal(payload.picks.length, top.length);
+  payload.picks.forEach((pick, i) => {
+    assert.equal(pick.rank, i + 1, `pick ${i} rank`);
+    assert.equal(pick.slug, top[i].p.slug, `pick ${i} slug`);
+    assert.equal(pick.podium, i < 3, `pick ${i} podium`);
+    assert.equal(pick.score, Math.round(top[i].total * 10) / 10, `pick ${i} score`);
+    assert.ok(pick.parts && pick.of === 6, `${pick.slug}: pick carries the parts of its score`);
+    assert.ok(pick.name && pick.free_tier && pick.docs_url, `${pick.slug}: pick carries its full profile`);
+  });
 });

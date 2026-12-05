@@ -54,3 +54,13 @@ test('on the dataset: the intent group opens the list and the general-purpose LL
   }
   assert.ok(order.slice(0, 10).filter((p) => intentRank(p) === 0).length > 0, 'the top 10 holds general-purpose LLMs with no card');
 });
+
+// Moved from scripts/build.test.mjs when the website left this repository (#1280).
+test('an unconfirmed flag ranks between a confirmed yes and a confirmed no', () => {
+  const base = { category: 'ongoing', free_type: 'perpetual' };
+  const no = recScore({ ...base, card_required: false });
+  const unknown = recScore({ ...base, card_required: null });
+  const yes = recScore({ ...base, card_required: true });
+  assert.ok(no > unknown && unknown > yes, `expected ${no} > ${unknown} > ${yes}`);
+  assert.equal(recScore({ ...base, commercial_ok: 'conditional' }), recScore({ ...base, commercial_ok: null }), 'conditional is neutral in recommended ordering');
+});

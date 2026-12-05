@@ -3,6 +3,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { changesRss, changesAtom } from './lib/changes.mjs';
+import { monthlyReport, reportMonths, fillMonths, monthSummary, monthBrief } from './lib/state.mjs';
+import { monthEndDate } from './lib/dates.mjs';
 import { monthChanges } from './monthly-issues.mjs';
 import {
   monthlyChangesReport, fillTokens, parseReportFile, releasesInMonth, removalReason, reportFeedItem, dayLabel,
@@ -125,3 +127,100 @@ describe('the feed', () => {
   });
 });
 
+// ---------- the monthly state report of lib/state.mjs (moved from scripts/build.test.mjs, #1280) ----------
+// In a block of its own: its provider fixture is not the one above.
+{
+const prov = (slug, extra = {}) => ({
+  slug, name: slug.toUpperCase(), category: 'ongoing', free_type: 'perpetual', free_tier: 'x', rate_limits: '10 rpm',
+  notes: '', modalities: ['text'], card_required: null, phone_required: null, commercial_ok: null, openai_compatible: null,
+  verified: true, last_verified: '2026-01-01', ...extra,
+});
+
+test('the monthly state report computes its numbers from the snapshot and history', () => {
+  const snapshot = [
+    prov('a', { modalities: ['text', 'vision'], last_verified: '2026-07-01' }),
+    prov('b', { category: 'trial', modalities: ['image'], last_verified: '2026-07-21' }),
+    prov('c', { modalities: ['text', 'embeddings'], last_verified: '2026-06-01', added: '2026-07-15' }),
+    prov('d', { verified: false, last_verified: null, category: 'trial', added: '2026-06-30' }),
+  ];
+  const history = {
+    a: [{ date: '2026-07-02', kind: 'changed', fields: ['rate_limits', 'card_required'], text: 't' },
+        { date: '2026-07-25', kind: 'changed', fields: ['rate_limits'], text: 't' },
+        { date: '2026-08-01', kind: 'changed', fields: ['notes'], text: 't' }],
+    b: [{ date: '2026-07-10', kind: 'added', text: 'Added' }],
+    c: [{ date: '2026-06-30', kind: 'changed', fields: ['free_tier'], text: 't' }],
+    gone: [{ date: '2026-07-03', kind: 'changed', fields: ['notes'], text: 't' }],
+  };
+  const r = monthlyReport({ month: '2026-07', asOf: monthEndDate('2026-07'), snapshot, historyBySlug: history, addedBySlug: { b: '2026-07-10' } });
+  assert.equal(r.asOf, '2026-07-31');
+  assert.equal(r.total, 4);
+  assert.deepEqual(r.byCategory, { ongoing: 2, trial: 2 });
+  assert.deepEqual(Object.fromEntries(r.byModality.map((m) => [m.modality, m.count])),
+    { text: 3, vision: 1, image: 1, audio: 0, embeddings: 1, rerank: 0, ocr: 0 });
+  assert.equal(r.verified, 3);
+  assert.equal(r.verifiedShare, 0.75);
+  // ages at 2026-07-31: a 30, b 10, c 60 → sorted [10, 30, 60]
+  assert.deepEqual(r.freshness, { dated: 3, oldestDays: 60, medianDays: 30 });
+  assert.equal(r.fieldChanges, 4, 'a: 2 + 1 in July, gone: 1; August and June events excluded');
+  assert.deepEqual(r.providersChanged, [
+    { slug: 'a', name: 'A', fields: ['rate_limits', 'card_required'] },
+    { slug: 'gone', name: 'gone', fields: ['notes'] },
+  ]);
+  assert.deepEqual(r.added, [
+    { slug: 'b', name: 'B', added: '2026-07-10' },
+    { slug: 'c', name: 'C', added: '2026-07-15' },
+  ], 'added comes from the `added` field (current data first), not from history events');
+
+  const months = reportMonths({ '2026-08': { date: '2026-08-14', providers: [] }, '2026-07': { date: '2026-07-20', providers: snapshot } });
+  assert.deepEqual(months.map((m) => [m.month, m.asOf]), [['2026-07', '2026-07-31'], ['2026-08', '2026-08-14']],
+    'past months are measured at their end; the newest at its last revision');
+  assert.equal(monthEndDate('2028-02'), '2028-02-29');
+});
+
+test('fillMonths: every month from the first to the last revision; a month without one repeats the month before', () => {
+  const may = [{ slug: 'a' }], aug = [{ slug: 'a' }, { slug: 'b' }];
+  const m = fillMonths({ '2026-05': { date: '2026-05-20', providers: may }, '2026-08': { date: '2026-08-14', providers: aug } });
+  assert.deepEqual(m.map((x) => [x.month, x.carried]), [['2026-05', false], ['2026-06', true], ['2026-07', true], ['2026-08', false]]);
+  // Mutant: copy the snapshot of the NEXT revision into a gap, and June would already know provider b.
+  assert.equal(m[1].snapshot, may, 'June repeats May, not August');
+  assert.equal(m[2].snapshot, may);
+  assert.equal(m[1].snapshotDate, '2026-05-20');
+  assert.deepEqual(m.map((x) => x.asOf), ['2026-05-31', '2026-06-30', '2026-07-31', '2026-08-14'], 'past months at their end, the newest at its last revision');
+  assert.deepEqual(m.map((x) => x.inProgress), [false, false, false, true], 'only the newest month, and only before its end');
+  assert.equal(fillMonths({ '2026-08': { date: '2026-08-31', providers: [] } })[0].inProgress, false, 'a revision on the last day closes the month');
+  assert.deepEqual(fillMonths({ '2025-11': { date: '2025-11-02', providers: [] }, '2026-02': { date: '2026-02-03', providers: [] } }).map((x) => x.month),
+    ['2025-11', '2025-12', '2026-01', '2026-02'], 'across the new year');
+  assert.deepEqual(fillMonths({}), []);
+  // The newest month is the month of the last revision, never the clock: the same input gives the same output.
+  assert.deepEqual(fillMonths({ '2026-05': { date: '2026-05-20', providers: may } }), fillMonths({ '2026-05': { date: '2026-05-20', providers: may } }));
+});
+
+test('a carried month reports no change and nothing added, whatever the dates of its snapshot say', () => {
+  const snapshot = [{ slug: 'a', name: 'A', verified: true, last_verified: '2026-05-10', added: '2026-06-10' }];
+  const history = { a: [{ kind: 'changed', date: '2026-05-12', fields: ['rate_limits'], changes: [{ field: 'rate_limits', from: 'x', to: 'y' }] }] };
+  const june = monthlyReport({ month: '2026-06', asOf: monthEndDate('2026-06'), snapshot, historyBySlug: history, addedBySlug: { a: '2026-06-10' }, carried: true });
+  assert.equal(june.fieldChanges, 0);
+  assert.deepEqual(june.added, [], 'a provider with an added date inside a month that has no revision is not "added in" it');
+  assert.equal(june.carried, true);
+  const may = monthlyReport({ month: '2026-05', asOf: monthEndDate('2026-05'), snapshot, historyBySlug: history, addedBySlug: { a: '2026-06-10' } });
+  assert.equal(may.fieldChanges, 1);
+  assert.ok(june.freshness.medianDays > may.freshness.medianDays, 'the age grows: it is measured at the end of the later month');
+});
+
+test('the summary of a month is built from the figures of its report: singular, plural, zero, the change in points, and carried', () => {
+  const base = { month: '2026-07', carried: false, inProgress: false, fieldChanges: 3, providersChanged: [1, 2], added: [1], verifiedShare: 0.8 };
+  const prev = { month: '2026-06', verifiedShare: 0.75 };
+  assert.equal(monthSummary(base, prev), 'In July 2026 there were 3 field changes across 2 providers, 1 added, and 80% of the providers were verified (+5 points on June 2026).');
+  assert.match(monthSummary({ ...base, fieldChanges: 1, providersChanged: [1] }, prev), /there was 1 field change across 1 provider, /);
+  assert.match(monthSummary({ ...base, fieldChanges: 0, providersChanged: [], added: [] }, prev), /there were no field changes, none added, /);
+  assert.match(monthSummary({ ...base, verifiedShare: 0.7 }, prev), /\(−5 points on June 2026\)/);
+  assert.match(monthSummary({ ...base, verifiedShare: 0.7504 }, prev), /\(no change on June 2026\)/, 'under a tenth of a point is no change');
+  assert.match(monthSummary({ ...base, verifiedShare: 0.76 }, prev), /\(\+1 point on June 2026\)/, 'one point is singular');
+  assert.doesNotMatch(monthSummary(base, null), /points?|no change/, 'the first month has nothing to compare with');
+  assert.match(monthSummary({ ...base, carried: true }, prev), /^No revision of providers\.json was committed in July 2026, so nothing changed/);
+  assert.equal(monthBrief({ ...base, carried: true }), 'no changes');
+  assert.equal(monthBrief(base), '3 field changes, 1 added');
+  assert.equal(monthBrief({ ...base, fieldChanges: 0, added: [] }), 'no field changes');
+  assert.equal(monthBrief({ ...base, inProgress: true, asOf: '2026-07-14' }), '3 field changes, 1 added · in progress, data to 14 Jul 2026');
+});
+}

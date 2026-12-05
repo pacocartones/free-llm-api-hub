@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
 import { openaiPublic, PREFERRED_MODELS, sample } from './fetch-models.mjs';
 
 test('preferred model configuration contains only IDs verified in the public catalogues', () => {
@@ -92,4 +94,11 @@ test('the Pollinations extractor keeps regular (not paid-only, not community) mo
   ] }), ['openai/gpt-5.4-nano']);
   assert.deepEqual(pollinationsFreeIds([]), [], 'a legacy bare array yields nothing');
   assert.deepEqual(pollinationsFreeIds(null), []);
+});
+
+// Moved from scripts/build.test.mjs when the website left this repository (#1280).
+const run = (args) => execFileSync(process.execPath, args, { cwd: join(import.meta.dirname, '..'), stdio: 'pipe' });
+test('existing script self-tests pass (fetch-models, probe)', () => {
+  run(['scripts/fetch-models.mjs', '--self-test']);
+  run(['scripts/probe.mjs', '--self-test']);
 });

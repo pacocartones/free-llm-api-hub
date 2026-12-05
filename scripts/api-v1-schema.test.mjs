@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { makeTmpDir } from './lib/tmp.mjs';
-import { apiV1ProviderSchema, openAdditionalProperties, toApiV1Provider } from './lib/api-v1.mjs';
+import { apiV1ProviderSchema, openAdditionalProperties, toApiV1ChangeValue, toApiV1Provider } from './lib/api-v1.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CANONICAL = JSON.parse(readFileSync(join(ROOT, 'data/schema.json'), 'utf8'));
@@ -107,4 +107,14 @@ test('the canonical dataset schema and scripts/validate.mjs still reject an unkn
   const run = spawnSync(process.execPath, ['scripts/validate.mjs', fixture], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(run.status, 1, 'validate.mjs fails on the typo');
   assert.match(run.stderr, /\/providers\/0\/card_requird/);
+});
+
+// Moved from scripts/build.test.mjs when the website left this repository (#1280).
+test('the API v1 projector maps conditional provider and change values to null without losing the reason', () => {
+  const raw = { slug: 'conditional', commercial_ok: 'conditional', commercial_ok_condition: 'Per-model licence.' };
+  assert.deepEqual(toApiV1Provider(raw), { ...raw, commercial_ok: null });
+  assert.equal(raw.commercial_ok, 'conditional', 'projection does not mutate the canonical row');
+  assert.equal(toApiV1ChangeValue('commercial_ok', 'conditional'), null);
+  for (const value of [true, false, null]) assert.equal(toApiV1ChangeValue('commercial_ok', value), value);
+  assert.equal(toApiV1ChangeValue('notes', 'conditional'), 'conditional', 'only the retyped v1 field is projected');
 });
