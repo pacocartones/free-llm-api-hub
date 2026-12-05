@@ -44,13 +44,20 @@ publication process (rule 4).
 7. **Pre-releases:** none today. A release candidate would be `vX.Y.Z-rc.N`, marked as a
    pre-release on GitHub.
 8. **Verification:** the notes say how to check the snapshot (see *Verify* below).
-9. **Cadence:** changes accumulate; merging a pull request is not releasing. The dataset `version`
-   is bumped, and so tagged and released, only when one of these holds:
-   (a) a correction users are relying on, or a security fix: release soon, the same day if needed;
-   (b) a milestone of the roadmap is reached;
-   (c) at least 14 days since the last release, with at least one minor change users would notice.
-   At most one minor release a week, and never two releases on the same day except under (a). The
-   owner's OK for a release names which of (a), (b) or (c) applies.
+9. **Cadence:** changes accumulate; merging a pull request is not releasing. Each minor or major
+   version has a [milestone](https://github.com/pacocartones/free-llm-api-hub/milestones) named
+   `vX.Y.Z` with the pull requests and issues it ships; the [roadmap](docs/roadmap.md) links to them.
+   The dataset `version` is bumped, and so tagged and released, only when one of these holds:
+   (a) a correction users are relying on, or a security fix: a patch, released soon, the same day if
+   needed, in a milestone of its own named after that patch;
+   (b) the version's milestone is complete: every pull request in it merged and every issue in it
+   closed or moved to a later milestone;
+   (c) 30 days since the last release, with changes users would notice merged and not yet released:
+   the version that rule 1 gives (a minor version if it adds providers or fields), in the milestone of
+   that version (one named after it, if it is a patch); then a release goes out.
+   At most one minor or major release a week, and never two releases on the same day except under (a). The
+   release pull request is in the milestone it releases and has a line `Release reason: (a)`, `(b)`
+   or `(c)`; the *Release reason* check fails without both. The owner's OK names the same reason.
    **Not a reason to release:** documentation, tests, CI, refactors with no visible effect, metadata,
    or crediting a contributor. Those merge without a version bump; the thanks go in the notes of the
    next real release.
