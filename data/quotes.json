@@ -7,7 +7,7 @@
    "slug": "google-gemini",
    "kind": "sentence",
    "text": "Google uses the content you submit to the Services and any generated responses to provide, improve, and develop Google products and services and machine learning technologies",
-   "source_url": "https://ai.google.dev/gemini-api/terms",
+   "source_url": "https://aistudio.google.com/docs/terms",
    "read_on": "2026-10-15",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
@@ -19,11 +19,11 @@
    "kind": "field_sentence",
    "field": "card_required",
    "text": "To access higher tiers, you must set up billing on your project.",
-   "source_url": "https://ai.google.dev/gemini-api/docs/billing",
-   "read_on": "2026-11-25",
+   "source_url": "https://aistudio.google.com/docs/billing",
+   "read_on": "2026-12-05",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "c2e65f691948a01f9abdf12423ecb72703e9066255fa8da5335d9f83ba347bf9"
+   "page_sha256": null
   },
   {
    "id": "google-gemini.commercial_ok.sentence",
@@ -33,6 +33,18 @@
    "text": "You may use only Paid Services when making API Clients available to users in the European Economic Area, Switzerland, or the United Kingdom.",
    "source_url": "https://aistudio.google.com/docs/terms",
    "read_on": "2026-11-29",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
+  },
+  {
+   "id": "google-gemini.openai_compatible.sentence",
+   "slug": "google-gemini",
+   "kind": "field_sentence",
+   "field": "openai_compatible",
+   "text": "Gemini models are accessible using the OpenAI libraries (Python and TypeScript / Javascript) along with the REST API, by updating three lines of code and using your Gemini API key.",
+   "source_url": "https://aistudio.google.com/docs/openai",
+   "read_on": "2026-12-05",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": null
@@ -1568,10 +1580,10 @@
    "kind": "sentence",
    "text": "Pollinations does not use your prompts or outputs to train or fine-tune models without explicit opt-in.",
    "source_url": "https://pollinations.ai/privacy",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-05",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "33553f070f132033d3653c05cef57fedcd97d37b64c137168fe6162ab7be69d4"
+   "page_sha256": null
   },
   {
    "id": "pollinations.note_passage.1",
@@ -1579,10 +1591,10 @@
    "kind": "note_passage",
    "text": "Community providers may follow different practices under their own policies",
    "source_url": "https://pollinations.ai/privacy",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-05",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "33553f070f132033d3653c05cef57fedcd97d37b64c137168fe6162ab7be69d4"
+   "page_sha256": null
   },
   {
    "id": "pollinations.card_required.sentence",
