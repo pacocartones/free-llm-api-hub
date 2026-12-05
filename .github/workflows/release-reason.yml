@@ -14,6 +14,6 @@ jobs:
       issues: read
       pull-requests: read
     # Pinned to the commit of a release tag of pacocartones/.github; Dependabot moves it with the other callers.
-    uses: pacocartones/.github/.github/workflows/release-reason.yml@7e346de4c3014bc8a721054358c082e97de6c7a5 # v1.2.0
+    uses: pacocartones/.github/.github/workflows/release-reason.yml@580612273d5b1e41d9c82a6d5d4062996a3d79b8 # v1.3.0
     with:
       version-file: data/providers.json
