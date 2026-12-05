@@ -162,7 +162,27 @@ test('a quote read in a browser (page_sha256: null) is never "missing": it is it
   assert.equal(onlyBrowser.clean, true, 'a browser-read quote alone does not keep the issue open');
 });
 
-test('table cells escape backslashes before pipes, so a value cannot break out of its cell', () => {
+test('the "more rows" overflow line has as many cells as its table, for 4 and 5 columns', () => {
+  const missing = Array.from({ length: 305 }, (_, i) => ({ id: `m.${i}`, slug: 'm', kind: 'sentence', source_url: `https://m.example/${i}`, read_on: '2026-11-01', status: 'missing' }));
+  const missingBody = renderIssue(buildReport(missing, null, { ranAt: '2026-11-30T06:00:00Z' }));
+  const missingLines = missingBody.split('\n');
+  const missingHead = missingLines.find((l) => l.startsWith('| Quote id |'));
+
+  const missingOverflow = missingLines.find((l) => l.includes('more rows in the run artifact'));
+  const pipes = (l) => (l.match(/\|/g) || []).length;
+  assert.ok(missingHead && missingOverflow);
+  assert.equal(pipes(missingOverflow), pipes(missingHead), 'overflow line has the same cells as its 4-column header');
+  assert.match(missingOverflow, /\| … \| 5 more rows in the run artifact \|/);
+  const flagged = Array.from({ length: 305 }, (_, i) => ({ id: `f.${i}`, slug: 'f', kind: 'sentence', source_url: `https://f.example/${i}`, read_on: '2026-11-01', status: 'fetch_error', http: 404, reason: 'HTTP 404' }));
+  const flaggedBody = renderIssue(buildReport(flagged, null, { ranAt: '2026-11-30T06:00:00Z' }));
+  const flaggedLines = flaggedBody.split('\n');
+  const flaggedHead = flaggedLines.find((l) => l.startsWith('| Provider | Quote id |'));
+  const flaggedOverflow = flaggedLines.find((l) => l.includes('more rows in the run artifact'));
+  assert.ok(flaggedHead && flaggedOverflow);
+  assert.equal(pipes(flaggedOverflow), pipes(flaggedHead), 'overflow line has the same cells as its 5-column header');
+  assert.match(flaggedOverflow, /\| … \| 5 more rows in the run artifact \|/);
+});
+  test('table cells escape backslashes before pipes, so a value cannot break out of its cell', () => {
   const rows = [{ id: 'q.sentence', slug: 'q', kind: 'sentence', source_url: 'https://q.example/', read_on: '2026-11-01', status: 'fetch_error', http: 404, reason: 'error: a\\|b\nc' }];
   const body = renderIssue(buildReport(rows, null, { ranAt: '2026-11-30T06:00:00Z' }));
   assert.ok(body.includes('| error: a\\\\\\|b c | 1 |'), body);
