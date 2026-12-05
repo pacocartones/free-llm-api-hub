@@ -257,7 +257,7 @@ Use AI tools if they help you — we do too. We ask for good judgement: understa
 ### Where to start
 
 1. Pick a [*good first issue*](https://github.com/pacocartones/free-llm-api-hub/contribute). Each one names the files and the check. A `good first issue` of type Data is not claimed; for other issues, comment `/take` before starting (`/release` frees it).
-2. Confirm a provider fact from the umbrella issues: [**`phone_required`**](https://github.com/pacocartones/free-llm-api-hub/issues/7) or [**`commercial_ok`**](https://github.com/pacocartones/free-llm-api-hub/issues/8) (read the provider's terms).
+2. Confirm a provider fact from the umbrella issue [**`commercial_ok`**](https://github.com/pacocartones/free-llm-api-hub/issues/8) (read the provider's terms).
 
 For a provider fact, cite the provider's own page and the day you read it (UTC); if you cannot confirm it, leave the data unchanged and tell us what you read. Ready for more? Follow the [path from good first issue to help wanted](CONTRIBUTING.md#from-good-first-issue-to-help-wanted).
 
