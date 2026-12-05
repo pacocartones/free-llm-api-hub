@@ -42,7 +42,7 @@ body:
     id: checked-date
     attributes:
       label: Date you checked this (YYYY-MM-DD)
-      description: Used to set the entry's last_verified date.
+      description: The day you read the source (UTC).
       placeholder: "2026-07-30"
     validations:
       required: true

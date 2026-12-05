@@ -172,6 +172,24 @@ test('/take never assigns a good first issue of type Data, nor an issue someone 
   assert.deepEqual(writes(own), [], 'taking your own issue again is silent');
 });
 
+test('/take never assigns a tracker and reads no list for it; its holder can still /release it', async () => {
+  const reply = "@newcomer trackers aren't claimed: comment here with what you found, or take one of the tasks it links to.";
+  for (const issue of [{ labels: ['tracker'] }, { labels: ['help wanted', 'tracker'], type: 'Data' }]) {
+    const gh = new GitHub({ issues: { 7: issue } });
+    await take(gh, 7, '/take');
+    assert.deepEqual(gh.assigned('newcomer'), [], JSON.stringify(issue));
+    assert.deepEqual(gh.comments.map((c) => c.body), [reply], JSON.stringify(issue));
+    assert.ok(!gh.calls.some((c) => /assignee=/.test(c.path)), 'no list is read for it');
+  }
+  const held = new GitHub({ issues: { 7: { labels: ['help wanted', 'tracker'], assignees: ['newcomer'] } } });
+  await take(held, 7, '/take');
+  assert.deepEqual(held.comments.map((c) => c.body), [reply], 'a tracker assigned by hand is not taken again either');
+  assert.ok(!held.calls.some((c) => /assignee=/.test(c.path)), 'no list is read for it');
+  await take(held, 7, '/release');
+  assert.deepEqual(held.assigned('newcomer'), [], 'its holder releases it');
+  assert.match(held.comments.at(-1).body, /^@newcomer released/);
+});
+
 test('two people on one issue: the second finds it assigned (runs of one issue wait for each other)', async () => {
   const gh = new GitHub({ issues: { 7: {} } });
   await take(gh, 7, '/take', { author: 'ana' });
