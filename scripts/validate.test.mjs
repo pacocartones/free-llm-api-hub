@@ -271,7 +271,21 @@ function runValidate(data, report = validReport(data), env = {}) {
     // The real clock by default: every committed date is on or before today, and the cases use far-future dates.
     env: { ...process.env, ...env },
   });
-  return { ...result, output: `${result.stdout}${result.stderr}` };
+  return { ...result, output: withoutFragmentWarning(`${result.stdout}${result.stderr}`) };
+}
+
+// validate.mjs reads the checkout's own changes/unreleased/ also for a fixture, and warns about each entry with no #NNN,
+// which a contributor may have before their pull request has a number. A fixture case compares its output without that
+// block: the header line and the "- " lines right after it. The repository-copy cases still see it.
+const FRAGMENT_WARNING = '⚠ changelog entries in changes/unreleased/ with no #NNN (add the pull request number before release):';
+function withoutFragmentWarning(output) {
+  const lines = output.split('\n');
+  const start = lines.findIndex((line) => line.trim() === FRAGMENT_WARNING);
+  if (start === -1) return output;
+  let end = start + 1;
+  while (end < lines.length && lines[end].trim().startsWith('- ')) end += 1;
+  lines.splice(start, end - start);
+  return lines.join('\n');
 }
 
 for (const [rule, protects, mutate, message, env] of RULE_CASES) {
