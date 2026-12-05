@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, rmSync } from 'node:fs';
 import { tmpFile } from './lib/tmp.mjs';
 import { privateTree } from './lib/private-tree.mjs';
+import { needsHistory } from './lib/test-tools.mjs';
 import { escapeHtml, escapeText } from './lib/html.mjs';
 import { join, dirname, isAbsolute, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -44,10 +45,6 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 // The builds of this file run in a private copy of the tree (see lib/private-tree.mjs): `node --test` runs the test
 // files in parallel and two builds on the same tree race on site/p.
 const ROOT = privateTree(REPO);
-// A shallow clone (`git clone --depth N`, the default of many CI checkouts) has too little history for the tests that read it.
-// Checked once; those assertions then fail with the cause and the fix instead of a bare "false == true".
-const SHALLOW = (() => { try { return execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: REPO, encoding: 'utf8' }).trim() === 'true'; } catch { return false; } })();
-const needsHistory = (what) => (SHALLOW ? `${what}; this clone is shallow and this test reads git history: run \`git fetch --unshallow\`` : what);
 const slash = (value) => value.replaceAll('\\', '/');
 const DATA = join(ROOT, 'data/providers.json');
 // Retired URLs (data/redirects.json) are meta-refresh stubs under site/p/ and site/compare/, not pages.
