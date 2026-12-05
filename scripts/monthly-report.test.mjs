@@ -8,6 +8,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { privateTree } from './lib/private-tree.mjs';
+import { needsHistory } from './lib/test-tools.mjs';
 import { stripTags } from './lib/escape.mjs';
 import { mineHistoryAndSnapshots } from './lib/history.mjs';
 import { changesRss, changesAtom } from './lib/changes.mjs';
@@ -193,27 +194,27 @@ describe('the built /state/ pages', () => {
       const changes = monthChanges({ month, historyBySlug: mined.historyBySlug, monthEnd: mined.monthEnd });
       const r = monthlyChangesReport({ month, before: mined.monthEnd[beforeKey], after: mined.monthEnd[month], changes, notFree: JSON.parse(read('data/not-free.json')), changelog: read('CHANGELOG.md') });
       const title = fillTokens(meta.title, r.figures);
-      assert.ok(html.includes(`<title>${title.replace(/&/g, '&amp;')} · Free LLM API Hub</title>`), `${month}: title`);
-      assert.ok(html.includes(`<h1>${title}</h1>`), `${month}: h1`);
+      assert.ok(html.includes(`<title>${title.replace(/&/g, '&amp;')} · Free LLM API Hub</title>`), needsHistory(`${month}: title`));
+      assert.ok(html.includes(`<h1>${title}</h1>`), needsHistory(`${month}: h1`));
       const desc = html.match(/<meta name="description" content="([^"]*)"/)[1];
-      assert.equal(desc, fillTokens(meta.description, r.figures), `${month}: the description fits the 155-character snippet uncut`);
-      assert.doesNotMatch(html, /\{\{[a-z0-9_:-]+\}\}/, `${month}: a figure left unfilled`);
+      assert.equal(desc, fillTokens(meta.description, r.figures), needsHistory(`${month}: the description fits the 155-character snippet uncut`));
+      assert.doesNotMatch(html, /\{\{[a-z0-9_:-]+\}\}/, needsHistory(`${month}: a figure left unfilled`));
       const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
       const article = graph.find((n) => n['@type'] === 'Article');
-      assert.equal(article.headline, title);
+      assert.equal(article.headline, title, needsHistory(`${month}: Article headline`));
       const published = reportFeedItem(month, { title, description: '' }, SITE).date;
       assert.equal(article.datePublished, `${published}T00:00:00Z`, `${month}: published the day after the month`);
       const lastRevision = mined.monthEnd[month].date;
-      assert.equal(article.dateModified, `${lastRevision > published ? lastRevision : published}T00:00:00Z`, `${month}: modified at the last revision, never before publication`);
+      assert.equal(article.dateModified, `${lastRevision > published ? lastRevision : published}T00:00:00Z`, needsHistory(`${month}: modified at the last revision, never before publication`));
       assert.ok(article.author && article.publisher && article.image, `${month}: author, publisher and image`);
       assert.ok(graph.some((n) => n['@type'] === 'BreadcrumbList'));
-      assert.ok(html.indexOf('id="the-numbers"') > html.indexOf('class="month-report"'), `${month}: the computed numbers follow the report`);
+      assert.ok(html.indexOf('id="the-numbers"') > html.indexOf('class="month-report"'), needsHistory(`${month}: the computed numbers follow the report`));
       // The numbers in the prose are the data's.
       const text = stripTags(html).replace(/\s+/g, ' ');
-      assert.ok(text.includes(`${r.figures.removed_count} providers left the list and ${r.figures.added_count} joined`), `${month}: headline counts`);
-      assert.ok(text.includes(`recording ${changes.fieldChanges.length} changes to the tracked fields`), `${month}: field changes`);
-      for (const p of r.added) assert.ok(html.includes(`>${p.name.replace(/&/g, '&amp;')}<`), `${month}: new provider ${p.slug}`);
-      for (const p of r.removed) assert.ok(html.includes(p.name.replace(/&/g, '&amp;')), `${month}: removed provider ${p.slug}`);
+      assert.ok(text.includes(`${r.figures.removed_count} providers left the list and ${r.figures.added_count} joined`), needsHistory(`${month}: headline counts`));
+      assert.ok(text.includes(`recording ${changes.fieldChanges.length} changes to the tracked fields`), needsHistory(`${month}: field changes`));
+      for (const p of r.added) assert.ok(html.includes(`>${p.name.replace(/&/g, '&amp;')}<`), needsHistory(`${month}: new provider ${p.slug}`));
+      for (const p of r.removed) assert.ok(html.includes(p.name.replace(/&/g, '&amp;')), needsHistory(`${month}: removed provider ${p.slug}`));
     }
   });
 
@@ -238,10 +239,10 @@ describe('the built /state/ pages', () => {
     const xml = read('site/changes.xml');
     const changes = read('site/changes/index.html');
     for (const month of reportMonths) {
-      assert.equal(xml.split(`<guid isPermaLink="false">free-llm-api-hub-report-${month}</guid>`).length - 1, 1, `${month}: one feed item`);
-      assert.ok(xml.includes(`<link>${SITE}/state/${month}/</link>`));
-      assert.equal(read('site/changes.atom').split(`<id>tag:freellmapihub.com,2026:changes:report:${month}</id>`).length - 1, 1, `${month}: one Atom entry`);
-      assert.match(changes, new RegExp(`href="\\.\\./state/${month}/"[^>]*aria-label="[^"]*monthly report`));
+      assert.equal(xml.split(`<guid isPermaLink="false">free-llm-api-hub-report-${month}</guid>`).length - 1, 1, needsHistory(`${month}: one feed item`));
+      assert.ok(xml.includes(`<link>${SITE}/state/${month}/</link>`), needsHistory(`${month}: feed link`));
+      assert.equal(read('site/changes.atom').split(`<id>tag:freellmapihub.com,2026:changes:report:${month}</id>`).length - 1, 1, needsHistory(`${month}: one Atom entry`));
+      assert.match(changes, new RegExp(`href="\\.\\./state/${month}/"[^>]*aria-label="[^"]*monthly report`), needsHistory(`${month}: /changes/ marks the month`));
     }
   });
 
