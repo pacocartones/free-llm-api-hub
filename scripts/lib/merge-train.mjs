@@ -44,16 +44,13 @@ export const parseMode = (value) => {
 
 const list = (value) => String(value ?? '').split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
 
-/** The configuration from the environment of the workflow (repository variables), with safe defaults.
- * MERGE_TRAIN_SIGNAL is gone (native auto-merge is the only approval): if it is still set, it is ignored and
- * `signalIgnored` makes the run summary say so once. */
+/** The configuration from the environment of the workflow (repository variables), with safe defaults. */
 export function parseConfig(env = {}) {
   const max = Number.parseInt(env.MERGE_TRAIN_MAX ?? '', 10);
   const owner = String(env.GITHUB_REPOSITORY ?? '').split('/')[0];
   const labelers = list(env.MERGE_TRAIN_LABELERS);
   return {
     mode: parseMode(env.MERGE_TRAIN_MODE),
-    signalIgnored: String(env.MERGE_TRAIN_SIGNAL ?? '').trim() !== '',
     requiredChecks: list(env.MERGE_TRAIN_REQUIRED_CHECKS).length ? list(env.MERGE_TRAIN_REQUIRED_CHECKS) : [...DEFAULT_REQUIRED_CHECKS],
     maxTrain: Number.isInteger(max) && max >= 1 && max <= 20 ? max : DEFAULT_MAX_TRAIN,
     labelers: labelers.length ? labelers : (owner ? [owner] : []),
