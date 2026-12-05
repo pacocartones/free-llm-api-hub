@@ -167,7 +167,6 @@ test('the "more rows" overflow line has as many cells as its table, for 4 and 5 
   const missingBody = renderIssue(buildReport(missing, null, { ranAt: '2026-11-30T06:00:00Z' }));
   const missingLines = missingBody.split('\n');
   const missingHead = missingLines.find((l) => l.startsWith('| Quote id |'));
-
   const missingOverflow = missingLines.find((l) => l.includes('more rows in the run artifact'));
   const pipes = (l) => (l.match(/\|/g) || []).length;
   assert.ok(missingHead && missingOverflow);
