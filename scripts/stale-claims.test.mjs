@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { privateTree } from './lib/private-tree.mjs';
-import { staleClaimErrors, staleClaimsFor, resolveEvidence, freeLimitsWords } from './lib/stale-claims-data.mjs';
+import { staleClaimErrors, resolveEvidence, freeLimitsWords } from './lib/stale-claims-data.mjs';
 
 const REPO = join(import.meta.dirname, '..');
 const ROOT = privateTree(REPO);
@@ -22,7 +22,6 @@ const COVERED = ['cerebras', 'google-gemini', 'groq', 'openrouter', 'huggingface
 
 test('the file covers every provider a stale figure was found for, and passes its own guard', () => {
   assert.deepEqual(staleClaimErrors(FILE, ctx), []);
-  for (const slug of COVERED) assert.ok(staleClaimsFor(FILE, slug).length >= 1, `${slug}: a claim`);
   assert.deepEqual([...new Set(FILE.claims.map((c) => c.slug))].sort(), [...COVERED].sort(), 'no provider without a claim found');
   // Third-party pages are described, never named or linked (owner's decision, 27 Nov 2026): no seen_url in the data and
   // no owner/repository or address in seen_in.

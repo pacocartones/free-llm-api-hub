@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { summaryErrors, aboutHtml, registrableDomain, ownDomains, SUMMARY_FIELDS } from './lib/provider-summaries.mjs';
+import { summaryErrors, registrableDomain, ownDomains, SUMMARY_FIELDS } from './lib/provider-summaries.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const providers = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8')).providers;
@@ -98,17 +98,4 @@ test('the real exceptions each name a host that a source uses, and every source 
   }
   assert.ok(used.size > 0 && used.size === Object.values(doc.exceptions).reduce((n, h) => n + Object.keys(h).length, 0), 'every exception is used by a source, and no host lacks one');
   assert.ok(Object.keys(doc.exceptions).length > 0);
-});
-
-test('aboutHtml: each line with its sources and day, escaped; nothing for a provider with no summary', () => {
-  assert.equal(aboutHtml(undefined, 'Acme'), '');
-  const html = aboutHtml({ ...good().summaries[0], what: 'Acme & <Co> "API"' }, 'A<cme>');
-  assert.match(html, /<h2 id="about">About A&lt;cme&gt;<\/h2>/);
-  assert.match(html, /Acme &amp; &lt;Co&gt; &quot;API&quot;|Acme &amp; &lt;Co&gt; "API"/, 'the text is escaped');
-  assert.doesNotMatch(html, /<Co>|<cme>/);
-  assert.match(html, /<dt>What it is<\/dt>/);
-  assert.match(html, /<dt>Operated by<\/dt>/);
-  assert.doesNotMatch(html, /<dt>Owned by<\/dt>|<dt>Origin<\/dt>/, 'an empty line is not shown');
-  assert.match(html, /<a href="https:\/\/acme\.ai\/about" target="_blank" rel="noopener">acme\.ai<\/a>, read <time datetime="2026-10-19">19 Oct 2026<\/time>/);
-  assert.equal((html.match(/<div class="about-row">/g) || []).length, 3);
 });

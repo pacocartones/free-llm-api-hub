@@ -50,6 +50,3 @@ export function redirectErrors(doc, { providerSlugs, comparePaths, notFree }) {
   }
   return errs;
 }
-
-/** The files of a static build that are redirect stubs, not pages. */
-export const redirectStubFiles = (doc) => new Set(redirectEntries(doc).map(([from]) => redirectFile(from)));
