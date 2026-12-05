@@ -20,7 +20,6 @@ export const FETCH_ARGS = ['fetch', '--no-tags', '--prune', 'origin',
   '+refs/heads/main:refs/remotes/origin/main', '+refs/tags/*:refs/remotes/origin/tags/*'];
 /** GitHub's limit for a release body is 125000 characters; keep a margin. */
 export const MAX_NOTES = 120000;
-export const QUEUE_LABEL = 'merge-train';
 export const TRAIN_PREFIX = 'ci/merge-train-';
 /** The four values the `snapshot`/`draft` jobs fill at the tag, each exactly once in `### Verify`. */
 export const PLACEHOLDERS = ['commit', 'toolingCommit', 'nodeVersion', 'providersSha256'];
@@ -183,13 +182,16 @@ export function checksGreen(checkRuns, status = null) {
   return { ok: true, detail: `${byName.size} check(s) green${status?.total_count ? `, status ${status.state}` : ''}`, pending, failed };
 }
 
-/** The merge queue is idle: no train branch, and no open pull request approved for it (label or auto-merge). */
+/**
+ * The merge queue is idle: no train branch, and no open pull request approved for it. Native auto-merge is the
+ * queue's only approval (docs/maintenance/merge-train.md); the retired merge-train label no longer counts.
+ */
 export function queueState({ trainBranches, pulls }) {
-  const approved = pulls.filter((p) => p.auto_merge || (p.labels || []).some((l) => l.name === QUEUE_LABEL));
+  const approved = pulls.filter((p) => p.auto_merge);
   const problems = [];
   if (trainBranches.length) problems.push(`train branch(es) ${trainBranches.join(', ')}`);
-  if (approved.length) problems.push(`approved pull request(s) ${approved.map((p) => `#${p.number}${p.auto_merge ? ' (auto-merge)' : ` (${QUEUE_LABEL})`}`).join(', ')}`);
-  if (problems.length) return { ok: false, detail: `the merge queue is not idle: ${problems.join('; ')}. Hold it (remove the label or disable auto-merge) until the tag exists` };
+  if (approved.length) problems.push(`approved pull request(s) ${approved.map((p) => `#${p.number} (auto-merge)`).join(', ')}`);
+  if (problems.length) return { ok: false, detail: `the merge queue is not idle: ${problems.join('; ')}. Hold it (disable auto-merge) until the tag exists` };
   return { ok: true, detail: `no train branch; none of ${pulls.length} open pull request(s) is approved for the queue` };
 }
 
