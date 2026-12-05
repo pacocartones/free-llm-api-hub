@@ -1,8 +1,8 @@
 // test-part.mjs — run one part of a long test file in its own process (scripts/run-tests.mjs).
 //
 // `node --test` runs files in parallel but the tests of one file one after another, so the longest file sets the floor
-// of the whole suite (build.test.mjs: about 80 s of a 110 s run). A file listed in SPLIT_FILES imports `test` and
-// `describe` from here instead of node:test. Without a part selected (a plain `node --test scripts/build.test.mjs`)
+// of the whole suite (validate.test.mjs: about 80 s of a 110 s run). A file listed in SPLIT_FILES imports `test` and
+// `describe` from here instead of node:test. Without a part selected (a plain `node --test scripts/validate.test.mjs`)
 // they ARE node:test's, unchanged. With a part selected, the file keeps every k-th top-level test or describe block
 // (counted in source order) and leaves the others to the other parts, so the parts together run each test exactly
 // once. A describe block stays whole: its hooks and its tests go to the same part.

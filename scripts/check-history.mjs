@@ -2,7 +2,7 @@
 // check-history.mjs — fast integrity check for the git-mined provider history.
 //
 // Mines the per-provider history directly (two git processes, no build) and
-// asserts the same plausibility invariants as build.test.mjs, so a miner
+// asserts the same plausibility invariants as history.test.mjs, so a miner
 // regression (broken cat-file parse, shallow checkout, empty log) is caught in
 // CI in a fraction of a second instead of after the full build runs.
 //
