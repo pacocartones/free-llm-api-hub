@@ -102,7 +102,7 @@ export function reportErrors(report, registry) {
   if (typeof report.runner !== 'string' || !report.runner) fail('runner must say where the run happened');
   if (!Array.isArray(report.results)) return [...errors, 'quotes-report.json: results must be a list'];
   // A report is a dated photograph of a run: the register may have gained entries since (a new row) or lost some (a row removed). That is not an
-  // error: reportCoverage says it, and the page shows it. What must hold is that the report agrees with itself.
+  // error: reportCoverage lists them (notRead, stale); in this repository only scripts/quotes-report.test.mjs calls it. What must hold is that the report agrees with itself.
   const seen = new Set();
   for (const r of report.results) {
     if (seen.has(r.id)) fail(`${r.id}: twice`); seen.add(r.id);
