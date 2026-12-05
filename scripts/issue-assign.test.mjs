@@ -14,24 +14,35 @@ const MAX_OPEN = Number(workflow.match(/^\s+MAX_OPEN: '(\d+)'$/m)?.[1]);
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five'];
 
 // Runs the workflow's own shell with a local gh double: `gh issue list` answers OPEN (the commenter's open assigned issues),
-// and every gh call is logged. No GitHub calls.
-function run(body, { labels = [], type = '', assignees = [], open = 0, author = 'newcomer' } = {}) {
+// and every gh call is logged. No GitHub calls. The comment reaches the script the way it does on GitHub, in the event file
+// at GITHUB_EVENT_PATH; `event` replaces that file's content (null: no file at all).
+function exec(body, { labels = [], type = '', assignees = [], open = 0, author = 'newcomer', event } = {}) {
   const dir = makeTmpDir('assign-workflow-');
   const log = join(dir, 'calls');
+  const eventPath = join(dir, 'event.json');
+  if (event === undefined) writeFileSync(eventPath, JSON.stringify({ comment: { body, user: { login: author } }, issue: { number: 7 } }));
+  else if (event !== null) writeFileSync(eventPath, event);
   writeFileSync(join(dir, 'gh'), [
     '#!/usr/bin/env bash',
     'printf "%s\\n" "$*" >> "$CALL_LOG"',
     'if [ "$1 $2" = "issue list" ]; then printf "%s\\n" "$OPEN"; fi',
     '',
   ].join('\n'), { mode: 0o755 });
-  const result = spawnSync('bash', ['-c', script], { encoding: 'utf8', env: {
-    ...process.env, PATH: `${dir}:${process.env.PATH}`, CALL_LOG: log, OPEN: String(open),
-    GH_TOKEN: '', REPO: 'test/repo', ISSUE: '7', AUTHOR: author, BODY: body,
+  const env = { ...process.env };
+  delete env.BODY;
+  const result = spawnSync('bash', ['-e', '-c', script], { encoding: 'utf8', env: {
+    ...env, PATH: `${dir}:${process.env.PATH}`, CALL_LOG: log, OPEN: String(open), GITHUB_EVENT_PATH: eventPath,
+    GH_TOKEN: '', REPO: 'test/repo', ISSUE: '7', AUTHOR: author,
     LABELS: JSON.stringify(labels), ISSUE_TYPE: type, ASSIGNEES: JSON.stringify(assignees),
     MAX_OPEN: String(MAX_OPEN), RULES: 'https://example.test/rules',
   } });
+  return { ...result, calls: existsSync(log) ? readFileSync(log, 'utf8') : '' };
+}
+
+function run(body, options) {
+  const result = exec(body, options);
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  return existsSync(log) ? readFileSync(log, 'utf8') : '';
+  return result.calls;
 }
 
 test('the per-person limit is set once in the workflow and matches CONTRIBUTING', () => {
@@ -76,4 +87,36 @@ test('/release unassigns only the commenter, and other comments do nothing', { s
 test('the issue type reaches the script through the environment, never interpolated into it', () => {
   assert.match(workflow, /^ {10}ISSUE_TYPE: \$\{\{ github\.event\.issue\.type\.name \}\}$/m);
   assert.doesNotMatch(script, /\$\{\{/);
+});
+
+test('the comment is read from the event file, never passed through env: or printed', () => {
+  assert.doesNotMatch(workflow, /^\s+BODY:/m, 'no BODY entry: GitHub prints every env entry of a step in its log');
+  assert.match(script, /"\$\{GITHUB_EVENT_PATH:-\}"/);
+  assert.match(workflow, /contains\(github\.event\.comment\.body, '\/take'\)/, 'the job condition still tests the body');
+  for (const name of ['LABELS', 'ISSUE_TYPE', 'ASSIGNEES']) assert.match(workflow, new RegExp(`^ {10}${name}: \\$\\{\\{`, 'm'));
+});
+
+const MARKER = 'zq-marker-5e1c';
+
+test('a body of several lines, with quotes and shell characters, is parsed by its first word and never echoed', { skip }, () => {
+  const tricky = `/Take now "${MARKER}" $(touch pwned) \`id\` ; rm -rf / 'x'\r\nsecond line ${MARKER}\n/release`;
+  const taken = exec(tricky, { open: 0 });
+  assert.equal(taken.status, 0, taken.stderr);
+  assert.match(taken.calls, /--add-assignee newcomer/);
+  assert.doesNotMatch(taken.stdout + taken.stderr + taken.calls, new RegExp(MARKER));
+  const other = exec(`"${MARKER}" /take\n/take`, { open: 0 });
+  assert.equal(other.status, 0);
+  assert.equal(other.calls, '', 'only the first word of the first line counts');
+  assert.doesNotMatch(other.stdout + other.stderr, new RegExp(MARKER));
+  assert.equal(run('/release\r\nthanks', { assignees: ['newcomer'] }).includes('--remove-assignee newcomer'), true, 'a CR before the newline is removed');
+});
+
+test('a missing or invalid event file ends with one ::error:: line that quotes nothing', { skip }, () => {
+  for (const event of [null, `{"comment": {"body": "/take ${MARKER}"`, '']) {
+    const result = exec('/take', { event });
+    assert.notEqual(result.status, 0, String(event));
+    assert.equal(result.calls, '', 'nothing is called');
+    const out = (result.stdout + result.stderr).trim().split('\n');
+    assert.deepEqual(out, ['::error::Could not read the comment from the event file.']);
+  }
 });

@@ -2,9 +2,11 @@ name: AI footer strip
 
 # Removes an AI footer ("Generated with Claude Code", or a Claude co-author line) from
 # issues and comments written by the maintainer account, right when they are posted or
-# edited. Pull request descriptions are handled by the commit policy check. It reads the
-# body from the event (through an environment variable, never interpolated into the
-# script), checks out nothing and runs no code from the repository.
+# edited. Pull request descriptions are handled by the commit policy check. The body is
+# not passed through the environment (GitHub prints a step's env in its public log, where
+# a copy would outlive an edit or a deletion): the step reads the current text from the
+# API into a file under $RUNNER_TEMP and never prints it. It checks out nothing and runs
+# no code from the repository.
 on:
   issues:
     types: [opened, edited]
@@ -30,23 +32,85 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       EVENT: ${{ github.event_name }}
-      BODY: ${{ github.event.comment.body || github.event.issue.body }}
       COMMENT_ID: ${{ github.event.comment.id }}
       ISSUE: ${{ github.event.issue.number }}
     steps:
       - name: Remove the footer if there is one
         run: |
           pattern='generated (by|with) \[?claude code|co-authored-by:[[:space:]]*claude'
-          printf '%s\n' "$BODY" > "$RUNNER_TEMP/body.md"
-          if ! grep -Eiq "$pattern" "$RUNNER_TEMP/body.md"; then
-            echo "no AI footer"
-            exit 0
-          fi
-          perl -0777 -pe 's/^[ \t]*[_*]*[ \t]*(?:\xF0\x9F\xA4\x96[ \t]*)?Generated (?:by|with) \[?Claude Code\]?(?:\([^)]*\))?[_*]*[ \t]*\.?[ \t]*$//gmi; s/^[ \t]*Co-Authored-By:[ \t]*Claude[^\n]*$//gmi; s/\n{3,}/\n\n/g; s/\s+\z/\n/' "$RUNNER_TEMP/body.md" > "$RUNNER_TEMP/clean.md"
           case "$EVENT" in
-            issues) url="repos/$REPO/issues/$ISSUE" ;;
-            issue_comment) url="repos/$REPO/issues/comments/$COMMENT_ID" ;;
-            pull_request_review_comment) url="repos/$REPO/pulls/comments/$COMMENT_ID" ;;
+            issues) kind=issue; url="repos/$REPO/issues/$ISSUE" ;;
+            issue_comment) kind='issue comment'; url="repos/$REPO/issues/comments/$COMMENT_ID" ;;
+            pull_request_review_comment) kind='review comment'; url="repos/$REPO/pulls/comments/$COMMENT_ID" ;;
+            *) echo "::error::Unexpected event $EVENT; nothing written."; exit 1 ;;
           esac
-          gh api -X PATCH "$url" -F "body=@$RUNNER_TEMP/clean.md" > /dev/null
+          # Every command that sees the text writes to a file; stderr goes to a file or /dev/null too, so no line of
+          # this log holds the text. Exit codes are read with `|| rc=$?`, never through set -e inside a condition.
+          # The HTTP status comes from the status line gh prints with -i, never from the text.
+          status() { awk 'NR == 1 && $2 ~ /^[0-9][0-9][0-9]$/ { print $2 }' "$1" 2>/dev/null || true; }
+          rc=0
+          gh api -i "$url" > "$RUNNER_TEMP/read.http" 2> "$RUNNER_TEMP/read.err" || rc=$?
+          code=$(status "$RUNNER_TEMP/read.http")
+          if [ "$rc" -ne 0 ]; then
+            case "$code" in
+              404|410)
+                echo "::notice::The $kind no longer exists (HTTP $code); nothing written."
+                exit 0 ;;
+            esac
+            echo "::error::Could not read the $kind (gh exit $rc, HTTP ${code:-no response}); nothing written."
+            exit 1
+          fi
+          case "$code" in
+            2??) ;;
+            *) echo "::error::Unexpected answer reading the $kind (HTTP ${code:-none}); nothing written."; exit 1 ;;
+          esac
+          rc=0
+          sed '1,/^\r*$/d' "$RUNNER_TEMP/read.http" > "$RUNNER_TEMP/read.json" 2>/dev/null || rc=$?
+          if [ "$rc" -eq 0 ]; then
+            # Byte for byte, then the newline the step has always added before cleaning.
+            jq -e -j '.body // ""' "$RUNNER_TEMP/read.json" > "$RUNNER_TEMP/body.md" 2>/dev/null || rc=$?
+          fi
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::Could not take the body out of the $kind as read (exit $rc); nothing written."
+            exit 1
+          fi
+          printf '\n' >> "$RUNNER_TEMP/body.md"
+          rc=0
+          grep -Eiq "$pattern" "$RUNNER_TEMP/body.md" 2>/dev/null || rc=$?
+          case "$rc" in
+            0) ;;
+            1) echo "no AI footer"; exit 0 ;;
+            *) echo "::error::grep failed (exit $rc) on the $kind; nothing written."; exit 1 ;;
+          esac
+          rc=0
+          perl -0777 -pe 's/^[ \t]*[_*]*[ \t]*(?:\xF0\x9F\xA4\x96[ \t]*)?Generated (?:by|with) \[?Claude Code\]?(?:\([^)]*\))?[_*]*[ \t]*\.?[ \t]*$//gmi; s/^[ \t]*Co-Authored-By:[ \t]*Claude[^\n]*$//gmi; s/\n{3,}/\n\n/g; s/\s+\z/\n/' "$RUNNER_TEMP/body.md" > "$RUNNER_TEMP/clean.md" 2>/dev/null || rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::perl failed (exit $rc) on the $kind; nothing written."
+            exit 1
+          fi
+          # An empty result is written only when the text was the footer and nothing else.
+          rc=0
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/clean.md" 2>/dev/null || rc=$?
+          if [ "$rc" -eq 1 ]; then
+            grep -Eiv "$pattern" "$RUNNER_TEMP/body.md" > "$RUNNER_TEMP/rest.md" 2>/dev/null || rc=$?
+            if [ "$rc" -le 1 ]; then
+              rc=0
+              grep -q '[^[:space:]]' "$RUNNER_TEMP/rest.md" 2>/dev/null || rc=$?
+              if [ "$rc" -eq 0 ]; then
+                echo "::error::The cleaned $kind would be empty but the text held more than the footer; nothing written."
+                exit 1
+              fi
+            fi
+          fi
+          if [ "$rc" -gt 1 ]; then
+            echo "::error::grep failed (exit $rc) on the cleaned $kind; nothing written."
+            exit 1
+          fi
+          rc=0
+          gh api -i -X PATCH "$url" -F "body=@$RUNNER_TEMP/clean.md" > "$RUNNER_TEMP/write.http" 2> "$RUNNER_TEMP/write.err" || rc=$?
+          if [ "$rc" -ne 0 ]; then
+            code=$(status "$RUNNER_TEMP/write.http")
+            echo "::error::Could not write the $kind (gh exit $rc, HTTP ${code:-no response})."
+            exit 1
+          fi
           echo "::notice::Removed an AI footer ($EVENT)."
