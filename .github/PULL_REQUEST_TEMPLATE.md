@@ -44,7 +44,7 @@ If a relevant check could not run, include the error and why it is blocked. -->
 
 Assisted-by: <!-- tool/model, or leave empty if you used none -->
 
-<!-- Taking part in a program such as Social Winter of Code? Link the program issue with `Closes #123`. A maintainer adds the level label when merging. -->
+<!-- Taking part in a program such as Social Winter of Code? Link the program issue with `Closes #123`, or with `Related to #123` for a "pick one provider" issue that stays open. A maintainer adds the level label when merging. -->
 
 <!--
 Derived files (README tables, collections/, site pages, CSV, sitemap, OG images) depend on the
