@@ -227,6 +227,8 @@ for (const [rule, protects, mutate, diagnostic, pick = provider] of INTEGRITY_CA
 const REPORT_CASES = [
   ['probe-report.probed_at is a date', 'an unreadable probe-report date', (r) => { r.probed_at = 'today'; }, 'probe-report: probed_at must be YYYY-MM-DD'],
   ['probe-report.results is an array', 'a probe report whose results are not a list', (r) => { r.results = {}; }, 'probe-report: results must be an array'],
+  // github-models was retired from the dataset on 2026-08-02; a report that still listed it hid for nine days, until
+  // 2026-08-11. This row keeps a report that lists a provider no longer in the dataset failing.
   ['probe-report slugs are current providers', 'a stale provider left in the probe report', (r) => { r.results = [{ slug: 'retired-provider' }]; r.count = 1; }, 'probe-report: "retired-provider" is not a current provider'],
   ['probe-report slugs are unique', 'a duplicate provider in the probe report', (r) => { const slug = r.results[0].slug; r.results = [{ slug }, { slug }]; r.count = 2; }, (r) => `probe-report: duplicate slug "${r.results[0].slug}"`],
   ['probe-report.count equals results.length', 'a count that disagrees with the report rows', (r) => { r.count = r.results.length + 1; }, 'probe-report: count'],
@@ -986,21 +988,6 @@ test('validate accepts a credential-only probe result', () => {
   const fixture = tmpFile('providers.json');
   writeFileSync(fixture, JSON.stringify(data));
   assert.equal(exitOk(['scripts/validate.mjs', fixture]), true);
-});
-
-test('validate rejects a probe report that references a removed provider', () => {
-  const data = JSON.parse(readFileSync(DATA, 'utf8'));
-  const fixture = tmpFile('providers.json');
-  writeFileSync(fixture, JSON.stringify(data));
-  // github-models was retired from the dataset on 2026-08-02; a report that
-  // still lists it must fail (this is the exact nine-day drift that hid until
-  // 2026-08-11).
-  const report = JSON.parse(readFileSync(join(ROOT, 'data/probe-report.json'), 'utf8'));
-  report.results.push({ slug: 'github-models', env_key: 'GITHUB_TOKEN', key_present: false, status: 'skipped-no-key' });
-  report.count = report.results.length;
-  const reportFixture = tmpFile('probe-report.json');
-  writeFileSync(reportFixture, JSON.stringify(report));
-  assert.equal(exitOk(['scripts/validate.mjs', fixture, reportFixture]), false);
 });
 
 test('any provider sampling ASR/audio models declares audio in modalities', () => {
