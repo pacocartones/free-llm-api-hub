@@ -66,6 +66,7 @@ export const messages = {
   taken: (author, holder) => `@${author} this issue is already assigned to @${holder}. Any other issue labelled \`good first issue\` without an assignee is free.`,
   limit: (author, open, max) => `@${author} you already have ${open} open issues assigned, and the limit is ${max} per person. Finish or /release one of them first.`,
   assigned: (author, rules) => `@${author} assigned to you. If you can't continue, comment \`/release\`. An assigned issue with no activity may be offered to someone else after a ping: two weeks, or 7 days during a program such as Social Winter of Code (${rules}).`,
+  tracker: (author) => `@${author} trackers aren't claimed: comment here with what you found, or take one of the tasks it links to.`,
   released: (author) => `@${author} released, thanks for saying so. The issue is free again.`,
 };
 
@@ -87,6 +88,8 @@ export function actionable(issue) {
  */
 export function decideTake({ author, issue, open, max }) {
   if (isDataGoodFirstIssue(issue)) return { action: 'reply', body: messages.data(author) };
+  // A tracker is commented on, not claimed (CONTRIBUTING.md); a holder assigned by hand can still /release it.
+  if (names(issue.labels).includes('tracker')) return { action: 'reply', body: messages.tracker(author) };
   const assignees = names(issue.assignees);
   if (assignees.includes(author)) return { action: 'none' };
   if (assignees.length > 0) return { action: 'reply', body: messages.taken(author, assignees[0]) };
