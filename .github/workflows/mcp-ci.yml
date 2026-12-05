@@ -3,10 +3,10 @@ name: MCP package CI
 # Runs the tests of packages/mcp on every pull request and push that touches it.
 on:
   pull_request:
-    paths: ['packages/mcp/**', '.github/workflows/mcp-ci.yml', '.github/workflows/release-mcp.yml', '.github/workflows/publish-mcp.yml', 'scripts/check-mcp-release.sh', 'scripts/release-mcp.test.mjs', 'scripts/check-mcp-bootstrap.sh', 'scripts/publish-mcp-bootstrap.test.mjs', 'scripts/mcp-is-free-parity.test.mjs', 'scripts/lib/provider-faq.mjs', 'scripts/lib/provider-meta.mjs', 'scripts/lib/api-v1.mjs']
+    paths: ['packages/mcp/**', '.github/workflows/mcp-ci.yml', '.github/workflows/release-mcp.yml', '.github/workflows/publish-mcp.yml', 'scripts/check-mcp-release.sh', 'scripts/release-mcp.test.mjs', 'scripts/check-mcp-bootstrap.sh', 'scripts/publish-mcp-bootstrap.test.mjs', 'scripts/mcp-is-free-parity.test.mjs', 'scripts/lib/answer-first.mjs', 'scripts/lib/provider-meta-data.mjs', 'scripts/lib/api-v1.mjs']
   push:
     branches: [main]
-    paths: ['packages/mcp/**', '.github/workflows/mcp-ci.yml', '.github/workflows/release-mcp.yml', '.github/workflows/publish-mcp.yml', 'scripts/check-mcp-release.sh', 'scripts/release-mcp.test.mjs', 'scripts/check-mcp-bootstrap.sh', 'scripts/publish-mcp-bootstrap.test.mjs', 'scripts/mcp-is-free-parity.test.mjs', 'scripts/lib/provider-faq.mjs', 'scripts/lib/provider-meta.mjs', 'scripts/lib/api-v1.mjs']
+    paths: ['packages/mcp/**', '.github/workflows/mcp-ci.yml', '.github/workflows/release-mcp.yml', '.github/workflows/publish-mcp.yml', 'scripts/check-mcp-release.sh', 'scripts/release-mcp.test.mjs', 'scripts/check-mcp-bootstrap.sh', 'scripts/publish-mcp-bootstrap.test.mjs', 'scripts/mcp-is-free-parity.test.mjs', 'scripts/lib/answer-first.mjs', 'scripts/lib/provider-meta-data.mjs', 'scripts/lib/api-v1.mjs']
 
 permissions:
   contents: read

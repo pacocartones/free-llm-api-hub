@@ -1,10 +1,7 @@
-// Retired site URLs (data/redirects.json) and the stub pages build.mjs writes for them.
+// Retired site URLs (data/redirects.json): a retired provider or compare page that search engines still know, and the
+// page that replaces it. The website serves them; this module is the data guard on the file.
 //
-// GitHub Pages has no server-side redirects, so a retired provider or compare page that search engines still
-// know becomes a small noindex page with a meta refresh and a canonical link to its new home. The build regenerates
-// site/p/ and site/compare/ from scratch, so these stubs are the only thing left at the old URLs.
-//
-// redirectErrors() is the whole contract, run by the build (fail fast) and by redirects.test.mjs:
+// redirectErrors() is the whole contract, run by validate.mjs and by redirects.test.mjs:
 //   - a source is a site path under /p/<slug> or /compare/<a>-vs-<b>/ that the build does NOT also make a real
 //     page for (a provider back in the dataset, or a pair that has a static page again, must leave this file);
 //   - a target is a page the build makes: /, /compare/, /compare/?compare=<listed slugs>, /compare/<pair>/,
@@ -14,7 +11,7 @@ const SLUG = '[a-z0-9][a-z0-9-]*';
 const PROVIDER_SOURCE = new RegExp(`^/p/(${SLUG})$`);
 const PAIR_SOURCE = new RegExp(`^/compare/(${SLUG}-vs-${SLUG})/$`);
 
-/** The file under site/ that serves a source path: /p/x is p/x.html (Pages serves it extensionless), /a/b/ is a/b/index.html. */
+/** The file that serves a source path in a static build: /p/x is p/x.html (served extensionless), /a/b/ is a/b/index.html. */
 export const redirectFile = (from) => (from.endsWith('/') ? `${from.slice(1)}index.html` : `${from.slice(1)}.html`);
 
 /** The redirects as [from, to] pairs, sorted for a stable build. */
@@ -54,5 +51,5 @@ export function redirectErrors(doc, { providerSlugs, comparePaths, notFree }) {
   return errs;
 }
 
-/** The files under site/ that are redirect stubs, not pages (tests that walk the built pages skip them). */
+/** The files of a static build that are redirect stubs, not pages. */
 export const redirectStubFiles = (doc) => new Set(redirectEntries(doc).map(([from]) => redirectFile(from)));

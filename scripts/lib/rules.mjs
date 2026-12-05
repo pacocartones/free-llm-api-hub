@@ -1,19 +1,13 @@
 // Single source of truth for the rules that more than one place needs.
 //
 // Two audiences:
-//   - the ranking rules (recScore, FLAG_PAIRS) are shared between the server-side
-//     build (scripts/build.mjs, which renders the homepage table) and the client
-//     explorer (site/explorer.js, which repaints it). Keeping one copy is the whole
-//     point: if these drift, the server ships one table order and the browser
-//     repaints another the instant it loads, and the table visibly jumps.
+//   - the ranking rules (recScore, recommendedCmp, FLAG_PAIRS): the "Recommended"
+//     order of the README, the collections and the dataset (lib/sort.mjs,
+//     lib/model-groups.mjs).
 //   - the freshness SLA (SLA_DAYS, DUE_SOON_DAYS and the badge derived from them)
-//     is shared between scripts/build.mjs and scripts/staleness.mjs. They used to
-//     keep separate copies of the same numbers; a drift there would have the badge
-//     call an entry fresh while the worklist called it overdue.
-//
-// build.mjs consumes these directly AND serialises recScore + FLAG_PAIRS into
-// site/shared-rules.js (a generated classic script exposing window.FLLM_RULES)
-// for the browser. Never hand-edit site/shared-rules.js.
+//     is shared between the dataset (the freshness badge) and scripts/staleness.mjs.
+//     They used to keep separate copies of the same numbers; a drift there would
+//     have the badge call an entry fresh while the worklist called it overdue.
 
 // "Recommended" order: float the most accessible, ship-ready providers to the top.
 //
@@ -50,15 +44,13 @@ export function intentRank(p) {
   return p.is_text_llm === true && p.category === 'ongoing' && p.card_required === false ? 0 : 1;
 }
 
-// The full "Recommended" order, shared by the server render, the explorer, the widget and the guides' "Top pick":
+// The full "Recommended" order, shared by the README, the collections and the dataset:
 //   1. the intent group first (intentRank),
 //   2. then the flag score (recScore),
 //   3. then text LLMs before other modalities (the modality tie-break),
 //   4. then the rated quality of the best free model (model_tier, 0-4; a provider still to be rated sorts after
 //      a rated one, never above it),
 //   5. then the free_type taxonomy, then the name, so the order is total and deterministic.
-// It references recScore, intentRank and freeTypeRank by name: the serialised copy in site/shared-rules.js declares
-// them in the same closure.
 export function recommendedCmp(a, b) {
   const tier = (p) => (Number.isInteger(p.model_tier) ? p.model_tier : -1);
   const text = (p) => (p.is_text_llm === true ? 1 : 0);

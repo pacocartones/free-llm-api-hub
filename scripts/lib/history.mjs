@@ -1,6 +1,6 @@
-// history.mjs — the git-mined per-provider change history, shared by build.mjs
-// (site/api/v1/history.json + the provider /p/ pages) and the fast integrity
-// check (scripts/check-history.mjs + build.test.mjs) so the miner has ONE home.
+// history.mjs — the git-mined per-provider change history, shared by the dataset
+// (scripts/dataset.mjs: api/v1/history.json) and the fast integrity check
+// (scripts/check-history.mjs) so the miner has ONE home.
 //
 // Deterministic given the history; returns {} when there is no git history to
 // read (git not installed, not a git work tree, no commit yet: a tarball build)

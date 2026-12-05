@@ -28,10 +28,9 @@ test('plural adds an s by default and takes an irregular plural', () => {
   assert.equal(plural(1, 'entry', 'entries'), '1 entry');
 });
 
-test('page generators import these helpers instead of defining their own copy', () => {
-  // Code shipped to the browser as source text (rows.mjs, compare.mjs, find.mjs) cannot import, so it is exempt.
-  const exempt = new Set(['text.mjs', 'rows.mjs', 'compare.mjs', 'find.mjs']);
+test('the lib modules import these helpers instead of defining their own copy', () => {
+  const exempt = new Set(['text.mjs']);
   const copies = readdirSync(LIB).filter((f) => f.endsWith('.mjs') && !exempt.has(f))
     .filter((f) => /^const (safeHttp|safeUrl|plural) = /m.test(readFileSync(join(LIB, f), 'utf8')));
-  assert.deepEqual(copies, ['changes.mjs', 'provider-sections.mjs'], 'known copies, left while open pull requests edit those files; a new copy should import lib/text.mjs');
+  assert.deepEqual(copies, ['changes.mjs'], 'known copies, left while open pull requests edit those files; a new copy should import lib/text.mjs');
 });

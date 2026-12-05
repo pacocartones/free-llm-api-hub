@@ -8,8 +8,8 @@
 //   4. a `pull_request_target` workflow, or a `workflow_run` workflow whose upstream can run on a pull request (both run
 //      with the base repository's token on behalf of a pull request), grants nothing at the top, checks nothing out and
 //      runs no npm or repository script. A `workflow_run` is exempt only when it is limited to `branches: [main]` and
-//      every upstream it names is a workflow of this repository with no pull-request trigger (pages.yml after
-//      "Regenerate derived files");
+//      every upstream it names is a workflow of this repository with no pull-request trigger (web-deploy-trigger.yml
+//      after "Regenerate derived files");
 //   5. text an outsider controls (pull request or issue title and body, comment body, branch name) never appears inside a
 //      `run:` script, where `${{ }}` is pasted into the shell before it runs; the step reads that text itself, from the
 //      event file or the API, into a file, and never prints it; a branch name may still go through `env:`.
@@ -302,10 +302,10 @@ test('a workflow_run is exempt only when its upstream never runs on a pull reque
   assert.equal(workflowRunPrivileged(sample(['  workflow_run:', "    workflows: ['Regenerate derived files']", '    types: [completed]'])), true, 'no branch filter');
   assert.equal(workflowRunPrivileged(sample(['  workflow_run:', "    workflows: ['Verify']", '    branches: [main]'])), true, 'Verify runs on pull requests');
   assert.equal(workflowRunPrivileged(sample(['  workflow_run:', "    workflows: ['No such workflow']", '    branches: [main]'])), true, 'an unknown upstream');
-  // Every workflow_run in the repository today: pages.yml after the regeneration bot, and web-deploy-trigger.yml after
-  // "Deploy site" (it checks out nothing and only calls the Worker's deploy hook).
+  // Every workflow_run in the repository today: web-deploy-trigger.yml after the regeneration bot (it checks out nothing
+  // and only calls the deploy hook).
   const exempt = WORKFLOWS.filter(({ lines }) => triggers(lines).includes('workflow_run') && !workflowRunPrivileged(lines)).map((w) => w.name);
-  assert.deepEqual(exempt.sort(), ['pages.yml', 'web-deploy-trigger.yml']);
+  assert.deepEqual(exempt.sort(), ['web-deploy-trigger.yml']);
 });
 
 /** The jobs of a workflow, { id: [lines] }, split at the two-space keys under `jobs:`; comment lines are dropped. */
@@ -397,3 +397,32 @@ test('issue-assign.yml and take-reminder.yml: main\'s code only, the narrowest p
   assert.match(remind, /github\.ref == 'refs\/heads\/main'/);
   assert.match(remind, /^ {8}run: node scripts\/take-reminder\.mjs$/m);
 });
+
+// Moved from scripts/build.test.mjs when the website left this repository (#1280).
+// ---------- CI workflows must not run `gh pr view` (no bot logic) ----------
+// The old regenerate bot is gone (2026-08). Its successor, regenerate.yml
+// (docs/regeneration-bot.md), runs on main only and never inspects pull
+// requests; if a workflow ever runs `gh pr view` it is probably bot logic
+// deciding from pull-request content, which stays banned.
+test('no workflow runs `gh pr view` (bot logic is banned from CI)', () => {
+  const dir = join(ROOT, '.github/workflows');
+  const files = readdirSync(dir).filter((f) => f.endsWith('.yml') || f.endsWith('.yaml'));
+  assert.ok(files.length > 0, `no workflow files found in ${dir}`);
+  const offenders = [];
+  for (const file of files) {
+    const source = readFileSync(join(dir, file), 'utf8');
+    source.split('\n').forEach((raw, i) => {
+      const code = raw.trim().replace(/^#.*$/, '');
+      if (/gh pr view\s/.test(code)) offenders.push(`${file}:${i + 1}: 'gh pr view' is bot logic — not allowed in CI`);
+    });
+  }
+  assert.deepEqual(offenders, [], offenders.join('\n'));
+});
+
+
+// ---------- shared row renderer (lib/rows.mjs → site/shared-rows.js) ----------
+// The home table is SSR'd and client-repainted from ONE function. These tests
+// pin what that function must keep guaranteeing: determinism for a fixed
+// reference date, freshness-aware verified badges, escaping, slug guard, and
+// that the client never re-implements the row markup.
+

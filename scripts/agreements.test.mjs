@@ -1,5 +1,5 @@
-// The agreements file (data/sponsorships.json): what it may hold, what the pages say about it, and that nothing paid
-// reaches the dataset, the API files, llms.txt, the structured data of a page or the ranking.
+// The agreements file (data/sponsorships.json): what it may hold, how its rows and disclosures read, and that nothing paid
+// reaches the dataset, the API files, the generated documents or the ranking.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -132,7 +132,7 @@ test('the score reads nothing of the agreements: any record field of money leave
   assert.deepEqual(run({ sponsored: true, paid: 1000, partner: true }), run({}));
 });
 
-test('built with a paid row and a disclosure: the text is on the agreements page and the provider page, and in no other file', () => {
+test('built with a paid row and a disclosure: no file of the dataset and no generated document carries it', () => {
   const ROOT = privateTree(REPO);
   const dataPath = join(ROOT, 'data/providers.json');
   const slug = JSON.parse(readFileSync(dataPath, 'utf8')).providers[0].slug;
@@ -142,34 +142,20 @@ test('built with a paid row and a disclosure: the text is on the agreements page
     agreements: [block({ since: '2020-01-01', last_review: '2020-01-02' })],
     disclosures: [{ slug, company: 'DISCLOSEDCO', kind: 'free_credit', since: '2020-01-01' }],
   })));
-  execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: ROOT, stdio: 'pipe' });
+  execFileSync(process.execPath, ['scripts/dataset.mjs'], { cwd: ROOT, stdio: 'pipe' });
+  execFileSync(process.execPath, ['scripts/repo-docs.mjs'], { cwd: ROOT, stdio: 'pipe' });
   const hits = [];
   const walk = (dir) => {
     for (const n of readdirSync(dir)) {
-      if (n === 'node_modules' || n === '.git') continue;
       const f = join(dir, n);
       if (statSync(f).isDirectory()) { walk(f); continue; }
-      if (!/\.(html|json|txt|xml|md|yaml|js|css)$/.test(n)) continue;
-      const t = readFileSync(f, 'utf8');
-      if (/ZORBITSENTINEL|Zorbit Labs|DISCLOSEDCO/.test(t)) hits.push(relative(ROOT, f).replaceAll('\\', '/'));
+      if (/ZORBITSENTINEL|Zorbit Labs|DISCLOSEDCO/.test(readFileSync(f, 'utf8'))) hits.push(relative(ROOT, f).replaceAll('\\', '/'));
     }
   };
-  for (const d of ['site', 'collections', '.']) if (d !== '.') walk(join(ROOT, d));
-  for (const n of ['README.md', 'llms.txt', 'llms-full.txt', 'badge-freshness.json', 'badge-verified.json']) if (existsSync(join(ROOT, n))) { const t = readFileSync(join(ROOT, n), 'utf8'); if (/ZORBITSENTINEL|Zorbit Labs|DISCLOSEDCO/.test(t)) hits.push(n); }
-  const allowed = new Set(['site/agreements/index.html'].concat(readdirSync(join(ROOT, 'site/p')).filter((n) => n === slug || n === slug + '.html').map((n) => 'site/p/' + n + (statSync(join(ROOT, 'site/p', n)).isDirectory() ? '/index.html' : ''))));
-  assert.ok(hits.includes('site/agreements/index.html'), 'the agreements page shows the row');
-  assert.ok(hits.some((h) => h.startsWith('site/p/')), 'the provider page shows the disclosure');
-  assert.deepEqual(hits.filter((h) => !allowed.has(h)), [], 'nothing paid anywhere else: not the API files, llms.txt, providers.json, the structured data, the ranking or the sitemap');
-  const page = readFileSync(join(ROOT, 'site/agreements/index.html'), 'utf8');
-  assert.match(page, /Zorbit Labs paid for this block\. It did not edit any data on this site\./);
-  assert.doesNotMatch(page, /No agreement is in force/);
-  // the structured data of the agreements page itself says nothing about the row either
-  for (const m of page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) assert.doesNotMatch(m[1], /Zorbit|ZORBIT/);
-  // and the provider page, which does carry the disclosure in its text, keeps it out of its structured data
-  const providerFile = ['site/p/' + slug + '.html', 'site/p/' + slug + '/index.html'].find((f) => existsSync(join(ROOT, f)));
-  const providerPage = readFileSync(join(ROOT, providerFile), 'utf8');
-  assert.match(providerPage, /DISCLOSEDCO/, 'the provider page shows the disclosure');
-  const ld = [...providerPage.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
-  assert.ok(ld.length > 0, 'the provider page has structured data');
-  for (const m of ld) assert.doesNotMatch(m[1], /DISCLOSEDCO|Zorbit|ZORBIT/);
+  for (const d of ['dist/dataset', 'collections']) walk(join(ROOT, d));
+  for (const n of ['README.md', 'CITATION.cff', 'badge-verified.json', 'derived-fingerprints.json', 'docs/api.md', 'docs/credit-programs.md']) {
+    if (existsSync(join(ROOT, n)) && /ZORBITSENTINEL|Zorbit Labs|DISCLOSEDCO/.test(readFileSync(join(ROOT, n), 'utf8'))) hits.push(n);
+  }
+  assert.ok(existsSync(join(ROOT, 'dist/dataset/api/v1/providers.json')), 'the dataset was built');
+  assert.deepEqual(hits, [], 'nothing paid in the API files, providers.json, the feeds, the ranking or the generated docs');
 });

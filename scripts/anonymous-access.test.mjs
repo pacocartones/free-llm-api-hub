@@ -1,4 +1,4 @@
-// anonymous_access (issue #182): the validator rule, the shared collection filter and the generated pages.
+// anonymous_access (issue #182): the validator rule, the shared collection filter and the generated collection.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -49,25 +49,18 @@ test('the anonymous-access collection lists exactly the verified providers with 
   assert.equal(coll.filter({ verified: true, anonymous_access: null }), false, 'unknown stays unknown');
 });
 
-test('the generated anonymous-access pages quote each provider and keep the shared page structure', () => {
-  // site/collections/ is gitignored (built at deploy), so build on a private copy of the tree, as guides-seo.test.mjs does.
+test('the generated anonymous-access collection quotes each provider with its reading date', () => {
+  // collections/ is written by `npm run repo-docs`; build on a private copy so the test never rewrites the tree.
   const TREE = privateTree(ROOT);
-  execFileSync(process.execPath, [join(TREE, 'scripts/build.mjs')], { cwd: TREE, stdio: 'pipe' });
+  execFileSync(process.execPath, [join(TREE, 'scripts/repo-docs.mjs')], { cwd: TREE, stdio: 'pipe' });
   const { providers } = JSON.parse(readFileSync(join(TREE, 'data/providers.json'), 'utf8'));
   const rows = providers.filter((p) => p.verified === true && p.anonymous_access);
   const md = readFileSync(join(TREE, 'collections/anonymous-access.md'), 'utf8');
-  const html = readFileSync(join(TREE, 'site/collections/anonymous-access.html'), 'utf8');
   assert.match(md, new RegExp(`\\*\\*${rows.length} of \\d+ tracked providers\\*\\* match`));
   for (const p of rows) {
     assert.ok(md.includes(esc(p.anonymous_access.quote)), `${p.slug}: quote in markdown`);
-    // The reading date is written the human way ("read 24 Nov 2026"), as on every page people read.
-    const read = `(read ${humanDate(p.anonymous_access.checked)})`;
-    assert.ok(md.includes(read), `${p.slug}: reading date in markdown`);
-    assert.ok(html.includes(read), `${p.slug}: reading date in HTML`);
+    // The reading date is written the human way ("read 24 Nov 2026").
+    assert.ok(md.includes(`(read ${humanDate(p.anonymous_access.checked)})`), `${p.slug}: reading date in markdown`);
   }
-  assert.match(html, /<h1[^>]*>Free AI APIs you can call with no account<\/h1>/);
-  assert.match(html, /<a href="anonymous-access" class="active" aria-current="page">/, 'the collection nav marks the current page');
-  assert.match(html, /<link rel="canonical" href="https:\/\/freellmapihub\.com\/collections\/anonymous-access"/);
-  assert.match(html, /"@type":"ItemList"/);
   assert.ok(readFileSync(join(TREE, 'collections/README.md'), 'utf8').includes('(anonymous-access.md)'), 'listed in the collections hub');
 });

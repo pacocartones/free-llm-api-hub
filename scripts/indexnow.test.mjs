@@ -1,22 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { INDEXNOW_KEY, INDEXNOW_ENDPOINT, URL_CAP, changedUrls, describeStatus, indexNowBody, ownUrl, parseSitemap } from './lib/indexnow.mjs';
-import { plan, submit } from './indexnow.mjs';
+import { submit } from './indexnow.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const S = 'https://freellmapihub.com';
 const sm = (entries) => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.map(([l, d]) => `  <url><loc>${l}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`;
 const quiet = () => {};
 
-test('the key file is served from the site root and holds exactly the key', () => {
+test('the key is 32 hex characters, the form IndexNow accepts', () => {
   assert.match(INDEXNOW_KEY, /^[0-9a-f]{32}$/);
-  const f = join(ROOT, 'site', `${INDEXNOW_KEY}.txt`);
-  assert.ok(existsSync(f), 'site/<key>.txt is committed');
-  assert.equal(readFileSync(f, 'utf8'), INDEXNOW_KEY);
 });
 
 test('parseSitemap reads loc and lastmod, and unescapes entities', () => {
@@ -24,12 +21,6 @@ test('parseSitemap reads loc and lastmod, and unescapes entities', () => {
   assert.deepEqual([...m], [[`${S}/`, '2026-11-24'], [`${S}/p/a?x=1&y=2`, ''], [`${S}/p/b`, '2026-11-01']]);
   assert.equal(parseSitemap('').size, 0);
   assert.equal(parseSitemap('<html>not a sitemap</html>').size, 0);
-});
-
-test('the real built sitemap parses to canonical URLs only', () => {
-  const m = parseSitemap(readFileSync(join(ROOT, 'site/sitemap.xml'), 'utf8'));
-  assert.ok(m.size > 10);
-  for (const loc of m.keys()) assert.ok(ownUrl(loc), loc);
 });
 
 test('changedUrls: new and re-dated URLs, newest first, other hosts and removals left out, capped', () => {
@@ -58,15 +49,6 @@ const fakeFetch = (routes, calls = []) => async (url, init = {}) => {
   return new Response(r[1], { status: r[0] });
 };
 
-test('plan: diffs each built sitemap against the live one; an unreadable live sitemap sends nothing, a 404 counts as empty', async () => {
-  const local = { 'sitemap.xml': sm([[`${S}/`, '2026-11-24'], [`${S}/p/a`, '2026-11-20']]), 'sitemap-state.xml': sm([[`${S}/changes/`, '2026-11-24']]) };
-  const live = fakeFetch({ [`${S}/sitemap.xml`]: [200, sm([[`${S}/`, '2026-11-23'], [`${S}/p/a`, '2026-11-20']])] });
-  assert.deepEqual(await plan({ fetchFn: live, readLocal: (n) => local[n], log: quiet }), [`${S}/`, `${S}/changes/`]);
-  const down = fakeFetch({ [`${S}/sitemap.xml`]: new Error('ECONNRESET'), [`${S}/sitemap-state.xml`]: [500, ''] });
-  assert.deepEqual(await plan({ fetchFn: down, readLocal: (n) => local[n], log: quiet }), []);
-  assert.deepEqual(await plan({ fetchFn: live, readLocal: () => null, log: quiet }), [], 'nothing built, nothing sent');
-});
-
 test('submit: checks the live key file, then POSTs JSON to the IndexNow endpoint; never throws', async () => {
   const urls = [`${S}/p/a`, 'https://other.example/x'];
   const calls = [];
@@ -94,24 +76,15 @@ test('the CLI always exits 0, even with bad input', () => {
   assert.match(run([]), /usage/);
 });
 
-test('pages.yml: plan before the upload, submit after the live check, best effort, least privilege, pinned actions', () => {
-  const wf = readFileSync(join(ROOT, '.github/workflows/pages.yml'), 'utf8').replace(/\r\n/g, '\n');
-  const plan = wf.indexOf('node scripts/indexnow.mjs --plan');
-  assert.ok(plan > wf.indexOf('node scripts/build.mjs') && plan < wf.indexOf('actions/upload-pages-artifact'), 'the plan runs on the built site, before it is uploaded');
-  const planStep = wf.slice(wf.lastIndexOf('- name:', plan), plan);
-  assert.match(planStep, /id: indexnow/);
-  assert.match(planStep, /continue-on-error: true/);
-  assert.match(planStep, /timeout-minutes: \d+/);
-  assert.match(wf, /indexnow_urls: \$\{\{ steps\.indexnow\.outputs\.urls \}\}/);
-
-  const job = wf.slice(wf.indexOf('\n  indexnow:'));
-  assert.ok(job.length > 20, 'there is an indexnow job');
-  assert.match(job, /needs: \[build, verify-live\]/, 'it waits for the deploy to be verified live');
-  assert.match(job, /continue-on-error: true/);
-  assert.match(job, /timeout-minutes: \d+/);
-  assert.match(job, /permissions:\n {6}contents: read\n {4}steps:/, 'read-only token');
-  assert.doesNotMatch(job, /secrets\./, 'no secret is used');
-  assert.match(job, /INDEXNOW_URLS: \$\{\{ needs\.build\.outputs\.indexnow_urls \}\}/);
-  assert.doesNotMatch(job.split('\n').filter((l) => /^\s*run:/.test(l)).join('\n'), /\$\{\{/, 'no expression is interpolated into a run line');
-  for (const m of job.matchAll(/uses: ([^\s@]+)@(\S+)/g)) assert.match(m[2], /^[0-9a-f]{40}$/, `${m[1]} is pinned by SHA`);
+test('web-watch.yml: submit runs after the live sitemaps are read, best effort, with no secret and no expression in a run line', () => {
+  const wf = readFileSync(join(ROOT, '.github/workflows/web-watch.yml'), 'utf8').replace(/\r\n/g, '\n');
+  const submitAt = wf.indexOf('run: node scripts/indexnow.mjs --submit');
+  assert.ok(submitAt > wf.indexOf('id: indexnow'), 'the URLs are computed before they are submitted');
+  const step = wf.slice(wf.lastIndexOf('- name:', submitAt), submitAt);
+  assert.match(step, /continue-on-error: true/);
+  assert.match(step, /timeout-minutes: \d+/);
+  assert.match(step, /INDEXNOW_URLS: \$\{\{ steps\.indexnow\.outputs\.urls \}\}/);
+  assert.doesNotMatch(step, /secrets\./, 'no secret is used');
+  assert.doesNotMatch(wf, /indexnow\.mjs --plan/, 'the plan mode is gone');
+  for (const m of wf.matchAll(/uses: ([^\s@]+)@(\S+)/g)) assert.match(m[2], /^[0-9a-f]{40}$/, `${m[1]} is pinned by SHA`);
 });

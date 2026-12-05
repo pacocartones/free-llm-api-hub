@@ -32,7 +32,7 @@ If a relevant check could not run, include the error and why it is blocked. -->
 - [ ] I ran the checks for my change in CONTRIBUTING.md and the issue, and recorded commands and results above.
 - [ ] **Code, data or build-input changes:** I ran `npm test` and it passed.
 - [ ] **Docs or template text:** I previewed the changed text and opened its links.
-- [ ] **Data or build-input changes:** I ran `npm run build` (and `npm run og` if the OG check asked for it). Outside push mode I committed the regenerated files; in push mode I committed none of them (the bot does it after the merge).
+- [ ] **Data or build-input changes:** I ran `npm run build`. Outside push mode I committed the regenerated files; in push mode I committed none of them (the bot does it after the merge).
 - [ ] **Build-input changes:** I ran `npm run check` and it passed (in push mode it runs CI's push-mode gate).
 - [ ] **Data changes:** I edited the canonical data by hand, not the generated files, and left `generated` and `version` as they are (they move only in a release).
 - [ ] **User-visible changes:** I added a changelog fragment `changes/unreleased/<short-name>.md` instead of editing `CHANGELOG.md`.
@@ -47,7 +47,7 @@ Assisted-by: <!-- tool/model, or leave empty if you used none -->
 <!-- Taking part in a program such as Social Winter of Code? Link the program issue with `Closes #123`, or with `Related to #123` for a "pick one provider" issue that stays open. A maintainer adds the level label when merging. -->
 
 <!--
-Derived files (README tables, collections/, site pages, CSV, sitemap, OG images) depend on the
+Derived files (README tables, collections/, generated docs, derived-fingerprints.json) depend on the
 regeneration bot's mode, printed by the "Regeneration mode" step of the "Dataset integrity" check
 (docs/regeneration-bot.md):
 - mode=push: do not regenerate or commit derived files. The bot commits them to main after the

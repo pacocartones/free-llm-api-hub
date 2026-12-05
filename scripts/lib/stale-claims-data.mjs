@@ -1,7 +1,7 @@
-// stale-claims-data.mjs — the guard on data/stale-claims.json and the evidence it resolves, apart from the renderer in stale-claims.mjs.
+// stale-claims-data.mjs — the guard on data/stale-claims.json and the evidence it resolves.
 //
-// A data module: no markup, no file access. build.mjs (through stale-claims.mjs, which re-exports it) and validate.mjs run
-// the same staleClaimErrors(), so `npm run validate` reports what the build would refuse.
+// A data module: no markup, no file access. validate.mjs runs staleClaimErrors(), so `npm run validate` refuses a claim the
+// data cannot back.
 
 import { LIMIT_METRICS, limitOf } from './free-limits.mjs';
 

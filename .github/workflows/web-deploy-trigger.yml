@@ -1,23 +1,23 @@
 name: Web deploy trigger
 
-# Asks the Cloudflare Worker that serves freellmapihub.com (static assets, built from a private repository) to rebuild
-# when main has changed since the build it serves (docs/architecture.md, "Hosting cutover"). Inert until the owner sets
+# Asks the Cloudflare Worker that serves freellmapihub.com (static assets, built from this repository's data) to rebuild
+# when main has changed since the build it serves (docs/architecture.md, "Around the website"). Inert until the owner sets
 # the repository variable WEB_WATCH_ORIGIN and the `web-deploy` environment secret WEB_DEPLOY_HOOK: without the
 # variable the decide job only prints a notice, and the trigger job never starts.
 #
 # Decision (decide job): read ${WEB_WATCH_ORIGIN}/build.json. Trigger when it is missing or unreadable, when `force`
-# is set, at the daily 05:17 UTC run (the star count and the date-relative badge then refresh, as pages.yml's daily
-# deploy does), or when its public_sha is not on main or differs from main's tip in one of WATCHED, the inputs of
-# pages.yml's push trigger. The comparison uses anonymous git on a tree-only clone: no token, and no pull-request
+# is set, at the daily 05:17 UTC run (the date-relative badge and pages then refresh), or when its public_sha is not on
+# main or differs from main's tip in one of WATCHED: the data, the data modules under scripts/lib/, the two docs the
+# site renders (CONTRIBUTING.md, docs/methodology.md) and derived-fingerprints.json. The comparison uses anonymous git on a tree-only clone: no token, and no pull-request
 # code is ever checked out (this workflow has no pull-request trigger and no checkout step).
 on:
-  # Right after each GitHub Pages deploy of main, so the Worker follows main within minutes instead of the next
-  # two-hourly run. pages.yml already waits for the regeneration bot (its gate job), so this fires once per settled
-  # main, not once per push; the decide job still skips the build when the live build.json is current. Safe as a
-  # workflow_run: "Deploy site" runs on main only and never on pull-request code, and this workflow checks out
-  # nothing. When pages.yml is removed (E-W6), point this at 'Regenerate derived files' instead.
+  # Right after each run of the regeneration bot on main, so the Worker follows main within minutes instead of the next
+  # two-hourly run, and builds a main whose derived files are already committed. The bot runs once per settled main
+  # (one run at a time, each on main's tip), so this fires once per settled main, not once per push; the decide job
+  # still skips the build when the live build.json is current. Safe as a workflow_run: "Regenerate derived files" runs
+  # on main only and never on pull-request code, and this workflow checks out nothing.
   workflow_run:
-    workflows: ['Deploy site']
+    workflows: ['Regenerate derived files']
     types: [completed]
     branches: [main]
   schedule:
@@ -58,7 +58,7 @@ jobs:
           set -euo pipefail
           out() { echo "trigger=$1" >> "$GITHUB_OUTPUT"; echo "$2"; }
           if [ -z "$ORIGIN" ]; then
-            echo "::notice::WEB_WATCH_ORIGIN is not set, so nothing is checked or triggered (docs/architecture.md, Hosting cutover)."
+            echo "::notice::WEB_WATCH_ORIGIN is not set, so nothing is checked or triggered (docs/architecture.md, Around the website)."
             out false 'skipped'
             exit 0
           fi
@@ -74,7 +74,7 @@ jobs:
           git remote add origin "$REPO_URL"
           git fetch -q --filter=blob:none --no-tags origin main
           if ! git cat-file -e "${sha}^{commit}" 2>/dev/null; then out true "public_sha $sha is not on main"; exit 0; fi
-          WATCHED=(data site scripts CONTRIBUTING.md docs/methodology.md derived-fingerprints.json)
+          WATCHED=(data scripts/lib CONTRIBUTING.md docs/methodology.md derived-fingerprints.json)
           changed=$(git diff --name-only --no-renames "$sha" FETCH_HEAD -- "${WATCHED[@]}")
           if [ -n "$changed" ]; then
             echo "Changed on main since $sha ($(echo "$changed" | wc -l) file(s)):"; echo "$changed" | sed -n '1,20p'

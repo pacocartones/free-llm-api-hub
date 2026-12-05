@@ -3,10 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { privateTree } from './lib/private-tree.mjs';
 import { summaryErrors, aboutHtml, registrableDomain, ownDomains, SUMMARY_FIELDS } from './lib/provider-summaries.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -113,21 +111,4 @@ test('aboutHtml: each line with its sources and day, escaped; nothing for a prov
   assert.doesNotMatch(html, /<dt>Owned by<\/dt>|<dt>Origin<\/dt>/, 'an empty line is not shown');
   assert.match(html, /<a href="https:\/\/acme\.ai\/about" target="_blank" rel="noopener">acme\.ai<\/a>, read <time datetime="2026-10-19">19 Oct 2026<\/time>/);
   assert.equal((html.match(/<div class="about-row">/g) || []).length, 3);
-});
-
-test('the provider pages show the summaries of the file, and only those; the links of the block are underlined', () => {
-  const out = privateTree(ROOT);
-  execFileSync(process.execPath, [join(out, 'scripts/build.mjs')], { cwd: out, stdio: 'pipe' });
-  const withSummary = new Set(doc.summaries.map((s) => s.id));
-  for (const p of providers) {
-    const page = readFileSync(join(out, `site/p/${p.slug}.html`), 'utf8');
-    if (!withSummary.has(p.slug)) { assert.doesNotMatch(page, /id="about"/, `${p.slug} has no summary and no About block`); continue; }
-    const s = doc.summaries.find((x) => x.id === p.slug);
-    assert.match(page, /<h2 id="about">About /, `${p.slug}: the About block`);
-    const rows = (page.match(/<div class="about-row">/g) || []).length;
-    assert.equal(rows, SUMMARY_FIELDS.filter((f) => s[f]).length, `${p.slug}: one row per line that has text`);
-    assert.equal((page.match(/class="about-src"/g) || []).length, rows, `${p.slug}: a source under every line`);
-  }
-  const css = readFileSync(join(ROOT, 'site/styles.css'), 'utf8');
-  assert.match(css, /\.prov-about a \{[^}]*text-decoration: underline/, 'links in the block do not rely on colour (Lighthouse link-in-text-block)');
 });

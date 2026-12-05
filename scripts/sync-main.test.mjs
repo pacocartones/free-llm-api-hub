@@ -52,18 +52,20 @@ function preparedFixture(options) {
   write(seed, '.gitignore', 'ignored/\n');
   write(seed, 'derived-fingerprints.json', 'base\n');
   write(seed, 'badge-freshness.json', 'base badge\n');
-  write(seed, 'site/page/index.html', 'base page\n');
-  write(seed, 'site/a/index.html', 'base sibling\n');
-  write(seed, 'site/obsolete.html', 'obsolete\n');
+  write(seed, 'collections/page.md', 'base page\n');
+  write(seed, 'collections/sibling.md', 'base sibling\n');
+  write(seed, 'collections/obsolete.md', 'obsolete\n');
   write(seed, conflict, 'base\n');
   if (conflict === 'data/providers.json') write(seed, conflict, providers('base', 'base'));
   if (source && source !== true) write(seed, source, 'base\n');
   write(seed, 'scripts/generated-targets.mjs', readFileSync(join(ROOT, 'scripts/generated-targets.mjs'), 'utf8'));
-  write(seed, 'scripts/build.mjs', `import {readFileSync,writeFileSync,mkdirSync,rmSync} from 'node:fs';
+  // The two halves of `npm run build`: the dataset (it pins its files in derived-fingerprints.json) and the repository docs.
+  const fake = (file) => `import {readFileSync,writeFileSync,mkdirSync,rmSync} from 'node:fs';
 const data=JSON.parse(readFileSync('data/providers.json','utf8'));
 const value=data.alpha+':'+data.beta+'\\n';
-writeFileSync('derived-fingerprints.json',value); writeFileSync('site/page/index.html',value);
-${extraBuild}\n`);
+writeFileSync('${file}',value);\n`;
+  write(seed, 'scripts/dataset.mjs', fake('derived-fingerprints.json'));
+  write(seed, 'scripts/repo-docs.mjs', fake('collections/page.md') + `${extraBuild}\n`);
   git(seed, 'add', '--', '.'); git(seed, 'commit', '-qm', 'base'); git(seed, 'push', '-q', 'origin', 'main');
   git(base, 'clone', '-q', origin, cwd); configure(cwd); git(cwd, 'switch', '-qc', 'feature');
   if (ordinary !== 'noop' && ordinary !== 'ff') {
@@ -82,7 +84,7 @@ ${extraBuild}\n`);
       else write(seed, conflict, 'main\n');
       if (source && source !== true) write(seed, source, 'main\n');
     }
-    write(seed, 'site/a/index.html', 'incoming sibling\n');
+    write(seed, 'collections/sibling.md', 'incoming sibling\n');
     write(seed, 'badge-freshness.json', 'incoming badge\n');
     write(seed, 'docs/incoming.md', 'incoming source\n');
     git(seed, 'add', '--', '.'); git(seed, 'commit', '-qm', 'main'); git(seed, 'push', '-q', 'origin', 'main');
@@ -123,7 +125,7 @@ function unmergedRecords(paths, mode = '100644', stages = [1, 2, 3]) {
 }
 async function simulate(t, {
   conflicts = ['derived-fingerprints.json'], mode = '100644', stages = [1, 2, 3], ordinary = '', statusText = '', shallow = false,
-  sparse = false, detached = false, marker = '', fault = '', modified = ['derived-fingerprints.json', 'site/page/index.html'],
+  sparse = false, detached = false, marker = '', fault = '', modified = ['derived-fingerprints.json', 'collections/page.md'],
   untracked = [], commit = 'ok', buildWrite,
 } = {}) {
   const cwd = resolve(makeTmpDir('flah-sync-sim-'));
@@ -169,10 +171,10 @@ async function simulate(t, {
       return ordinary === 'clean' ? ok() : fail('conflict');
     }
     if (args[0] === 'ls-files' && includes('--unmerged')) return ok(active && !resolved && conflicts.length ? unmergedRecords(conflicts, mode, stages) : '');
-    if (args[0] === 'ls-files' && includes('-z') && !includes('--others')) return ok(['derived-fingerprints.json', 'badge-freshness.json', 'data/providers.json', 'site/page/index.html', ...conflicts].join('\0') + '\0');
+    if (args[0] === 'ls-files' && includes('-z') && !includes('--others')) return ok(['derived-fingerprints.json', 'badge-freshness.json', 'data/providers.json', 'collections/page.md', ...conflicts].join('\0') + '\0');
     if (['checkout', 'rm'].includes(args[0])) { resolved = true; return ok(); }
     if (args[0] === 'add') { if (!includes('-A')) resolved = true; return ok(); }
-    if (args[0] === 'ls-tree') return ok('derived-fingerprints.json\0badge-freshness.json\0data/providers.json\0site/page/index.html\0');
+    if (args[0] === 'ls-tree') return ok('derived-fingerprints.json\0badge-freshness.json\0data/providers.json\0collections/page.md\0');
     if (args[0] === 'restore') return ok();
     if (args[0] === 'diff' && includes('--cached')) return ok(modified.join('\0') + (modified.length ? '\0' : ''));
     if (args[0] === 'diff') return ok(modified.join('\0') + (modified.length ? '\0' : ''));
@@ -204,14 +206,14 @@ test('identical fixture shapes reuse prepared history without sharing worktrees'
   assert.ok(!existsSync(join(second.cwd, 'new.txt')));
 });
 
-test('source and OG conflicts abort before resolution, build or commit', async t => {
-  for (const source of ['data/providers.json', 'site/og/manifest.json', 'site/styles.css']) {
+test('source conflicts abort before resolution, build or commit', async t => {
+  for (const source of ['data/providers.json', 'scripts/dataset.mjs', 'site/index.html']) {
     const paths = ['derived-fingerprints.json', source];
     const r = await simulate(t, { conflicts: paths });
     assert.equal(r.code, 1, source);
     assertSafeTrace(r.trace);
     for (const path of paths) assert.ok(r.messages.includes(path));
-    assert.ok(!has(r.trace, 'checkout') && !has(r.trace, 'scripts/build.mjs') && !has(r.trace, 'commit'));
+    assert.ok(!has(r.trace, 'checkout') && !has(r.trace, 'scripts/dataset.mjs') && !has(r.trace, 'commit'));
     assert.ok(has(r.trace, '--abort'));
   }
 });
@@ -233,7 +235,7 @@ test('ordinary merge modes use explicit safe options regardless of disruptive co
   for (const ordinary of ['noop', 'ff', 'clean']) {
     const r = await simulate(t, { ordinary, conflicts: [] });
     assert.equal(r.code, 0, `${ordinary}: ${r.messages}`);
-    assert.ok(!has(r.trace, 'scripts/build.mjs'));
+    assert.ok(!has(r.trace, 'scripts/dataset.mjs'));
     const merge = r.trace.find(entry => entry.args.includes('--no-commit'));
     for (const option of ['merge.autoStash=false', 'rerere.enabled=false', 'branch.feature.mergeOptions=', '--no-squash', '--no-autostash']) {
       assert.ok(merge.args.includes(option), `${ordinary}: ${option}`);
@@ -246,7 +248,7 @@ function assertSafeTrace(trace) {
     if (command !== 'git') continue;
     assert.equal(args[0], '--literal-pathspecs');
     for (const banned of ['push', 'rebase', 'reset', '--amend', '--force', '-f', 'clean', 'stash']) assert.ok(!args.includes(banned), args.join(' '));
-    if (args.includes('add')) { assert.ok(args.includes('--')); assert.ok(!args.slice(args.indexOf('--') + 1).some(p => p === '.' || p === 'site' || p === 'collections')); }
+    if (args.includes('add')) { assert.ok(args.includes('--')); assert.ok(!args.slice(args.indexOf('--') + 1).some(p => p === '.' || p === 'collections' || p === 'docs')); }
   }
 }
 function assertMerged(f) {
@@ -255,13 +257,13 @@ function assertMerged(f) {
   const data = JSON.parse(readFileSync(join(f.cwd, 'data/providers.json'), 'utf8'));
   assert.equal(data.alpha, 'feature'); assert.equal(data.beta, 'main');
   assert.equal(readFileSync(join(f.cwd, 'derived-fingerprints.json'), 'utf8'), 'feature:main\n');
-  assert.equal(readFileSync(join(f.cwd, 'site/page/index.html'), 'utf8'), 'feature:main\n');
+  assert.equal(readFileSync(join(f.cwd, 'collections/page.md'), 'utf8'), 'feature:main\n');
   assert.equal(git(f.origin, 'show-ref'), f.remote);
   assert.equal(git(f.cwd, 'ls-files', '--unmerged', '-z'), '');
 }
 
 test('literal generated paths remain exact and modify-delete selects the present side', async t => {
-  for (const conflict of ['collections/a b.md', 'site/café/index.html', 'site/[ab]/index.html']) {
+  for (const conflict of ['collections/a b.md', 'collections/café.md', 'collections/[ab].md']) {
     const r = await simulate(t, { conflicts: [conflict] });
     assert.equal(r.code, 0, `${conflict}: ${r.messages}`); assertSafeTrace(r.trace);
     const checkout = r.trace.find(entry => entry.args.includes('checkout'));
@@ -275,8 +277,8 @@ test('literal generated paths remain exact and modify-delete selects the present
 });
 
 test('build stages only exact generated outputs and restores the freshness badge', async t => {
-  const modified = ['derived-fingerprints.json', 'site/page/index.html', 'site/new-page/index.html'];
-  const r = await simulate(t, { modified, untracked: ['site/new-page/index.html'] });
+  const modified = ['derived-fingerprints.json', 'collections/page.md', 'collections/new.md'];
+  const r = await simulate(t, { modified, untracked: ['collections/new.md'] });
   assert.equal(r.code, 0, r.messages); assertSafeTrace(r.trace);
   assert.ok(r.trace.some(entry => entry.args.includes('restore') && entry.args.includes('badge-freshness.json')));
   const staged = r.trace.filter(entry => entry.args.includes('-A')).flatMap(entry => entry.args.slice(entry.args.indexOf('--') + 1));
@@ -291,7 +293,7 @@ test('unexpected source build write fails before commit', async t => {
 test('unsupported conflict modes stop before checkout and build', async t => {
   for (const mode of ['120000', '160000']) {
     const r = await simulate(t, { mode });
-    assert.equal(r.code, 1); assert.match(r.messages, /mode/); assert.ok(!has(r.trace, 'checkout')); assert.ok(!has(r.trace, 'scripts/build.mjs'));
+    assert.equal(r.code, 1); assert.match(r.messages, /mode/); assert.ok(!has(r.trace, 'checkout')); assert.ok(!has(r.trace, 'scripts/dataset.mjs'));
   }
 });
 
@@ -320,12 +322,12 @@ test('ownership mismatch refuses abort, resolution and commit', async t => {
 
 test('failed build reports exact new outputs without deleting ignored files', async t => {
   const r = await simulate(t, {
-    fault: 'build', modified: ['site/new-page/index.html'],
-    buildWrite: cwd => { write(cwd, 'ignored/keep.txt', 'keep'); write(cwd, 'site/new-page/index.html', 'partial'); },
+    fault: 'build', modified: ['collections/new.md'],
+    buildWrite: cwd => { write(cwd, 'ignored/keep.txt', 'keep'); write(cwd, 'collections/new.md', 'partial'); },
   });
-  assert.equal(r.code, 1); assert.match(r.messages, /site\/new-page\/index.html/);
+  assert.equal(r.code, 1); assert.match(r.messages, /collections\/new\.md/);
   assert.equal(readFileSync(join(r.cwd, 'ignored/keep.txt'), 'utf8'), 'keep');
-  assert.equal(readFileSync(join(r.cwd, 'site/new-page/index.html'), 'utf8'), 'partial');
+  assert.equal(readFileSync(join(r.cwd, 'collections/new.md'), 'utf8'), 'partial');
   assert.ok(!has(r.trace, 'commit'));
 });
 
@@ -344,7 +346,7 @@ test('child cancellation waits for close; coordinator cannot stage or commit aft
 test('package exposes sync-main and retains build and Node contracts', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   assert.equal(pkg.scripts['sync-main'], 'node scripts/sync-main.mjs');
-  assert.equal(pkg.scripts.build, 'node scripts/build.mjs'); assert.equal(pkg.engines.node, '>=24');
+  assert.equal(pkg.scripts.build, 'node scripts/dataset.mjs && node scripts/repo-docs.mjs'); assert.equal(pkg.engines.node, '>=24');
 });
 for (const source of [false, true]) {
   test(`actual CLI ${source ? 'aborts source conflict' : 'rebuilds generated conflict'}`, t => {
@@ -353,7 +355,7 @@ for (const source of [false, true]) {
     const result = execute(process.execPath, [join(ROOT, 'scripts/sync-main.mjs')], { cwd: f.cwd });
     assert.equal(result.status, source ? 1 : 0, result.stderr);
     if (source) { assert.match(result.stderr, /data\/providers.json/); assert.deepEqual(snapshot(f.cwd), f.initial); }
-    else { assertMerged(f); assert.match(result.stdout, /OG files were not regenerated/); assert.match(result.stdout, /rebuilt generated-conflict/); }
+    else { assertMerged(f); assert.doesNotMatch(result.stdout, /OG/); assert.match(result.stdout, /rebuilt generated-conflict/); }
   });
 }
 test('import has no side effects and unknown CLI arguments fail before fetch', t => {
@@ -367,8 +369,8 @@ test('import has no side effects and unknown CLI arguments fail before fetch', t
 });
 
 test('generated policy expands exact indexed files', () => {
-  const allowed = ['README.md', 'derived-fingerprints.json', 'collections/a.md', 'site/new-page/index.html', 'site/café/index.html', 'site/[ab]/index.html'];
-  const denied = ['data/providers.json', 'collections-extra/a.md', 'site/styles.css', 'site/site.js', 'site/og/manifest.json', 'site/og.svg', 'site/fonts/a.woff2', 'site/CNAME', 'badge-freshness.json'];
+  const allowed = ['README.md', 'derived-fingerprints.json', 'collections/a.md', 'collections/café.md', 'collections/[ab].md', 'docs/api.md', 'CITATION.cff'];
+  const denied = ['data/providers.json', 'collections-extra/a.md', 'site/index.html', 'site/styles.css', 'site/og/manifest.json', 'dist/dataset/providers.json', 'docs/methodology.md', 'badge-freshness.json'];
   const paths = sync.generatedPathSet([...allowed, ...denied]);
   for (const p of allowed) assert.ok(paths.has(p), p);
   for (const p of denied) assert.ok(!paths.has(p), p);
@@ -376,7 +378,7 @@ test('generated policy expands exact indexed files', () => {
 });
 
 test('unmerged records preserve literal names and stages', () => {
-  const paths = ['collections/a b.md', 'site/a\tb.html', 'site/café/index.html'];
+  const paths = ['collections/a b.md', 'collections/a\tb.md', 'collections/café.md'];
   const oid = 'a'.repeat(40);
   const parsed = sync.parseUnmerged(paths.flatMap(p => [1, 2, 3].map(stage => `100644 ${oid} ${stage}\t${p}\0`)).join(''));
   assert.deepEqual([...parsed.keys()], paths);

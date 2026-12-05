@@ -1,8 +1,8 @@
 // state.mjs — the monthly "State of free LLM APIs" report numbers. Pure: every
 // figure is computed from a month-end snapshot of data/providers.json (the last
 // revision committed that month, from lib/history.mjs), the git-mined change
-// history and the providers' `added` dates. No editorial input. build.mjs
-// renders site/state/YYYY-MM/; the fixture tests in build.test.mjs pin the math.
+// history and the providers' `added` dates. No editorial input. The dataset reads
+// the monthly report figures from here (lib/dataset-inputs.mjs).
 
 import { ageInDays } from './rules.mjs';
 import { plural } from './text.mjs';

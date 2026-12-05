@@ -13,8 +13,6 @@ import {
 } from './lib/published-speed.mjs';
 import { quoteErrors } from './lib/quotes.mjs';
 import { mergeRegistry, speedEntriesFor } from './lib/quotes-add.mjs';
-import { compareTableHtml, clientBundle } from './lib/compare.mjs';
-import { speedHtml } from './lib/provider-sections.mjs';
 import { toApiV1Provider, apiV1ProviderSchema } from './lib/api-v1.mjs';
 import { ORDER, serialize } from './_serialize.mjs';
 
@@ -169,34 +167,6 @@ test('schema: the field is optional, keeps its place in the serializer and passe
   assert.ok(apiV1ProviderSchema(SCHEMA).$defs.published_speed_entry);
 });
 
-test('provider page: the figure, the provider\'s words, the page, the day, and that it is a claim not stated for the free tier', () => {
-  const p = { ...base(), published_speed: [entry({ quote: '<b>~3000</b> org/fast-8b', source: 'javascript:alert(1)' })] };
-  const html = speedHtml(p);
-  assert.match(html, /<h2 id="published-speed">Published speed<\/h2>/);
-  assert.match(html, /~3,000 tok\/s/);
-  assert.match(html, /We do not measure speed/);
-  assert.match(html, /not stated for the free tier/);
-  assert.ok(!html.includes('<b>'), 'the quote is escaped');
-  assert.ok(!html.includes('javascript:'), 'an unsafe address is not linked');
-  assert.equal(speedHtml(base()), '', 'nothing when nothing is published: absence is not "slow"');
-  assert.doesNotMatch(html, /fastest|faster/i);
-});
-
-test('compare table: a Published speed row, the same in the browser bundle, with "not stated" when absent', () => {
-  const a = { ...base(), slug: 'acme', published_speed: [entry()] };
-  const b = { ...base(), slug: 'other', name: 'Other' };
-  const html = compareTableHtml([a, b]);
-  assert.match(html, /<th scope="row">Published speed<\/th>/);
-  assert.match(html, /<code>org\/fast-8b<\/code> ~3,000 tok\/s/);
-  assert.match(html, /not stated/);
-  assert.match(html, /not our measurement/);
-  assert.equal(speedFigure(entry()), '~3,000 tok/s', 'the table and speedFigure write the figure the same way');
-  for (const q of SPEED_QUALIFIERS) assert.ok(html.includes('tok/s') && speedFigure(entry({ qualifier: q })).endsWith('3,000 tok/s'));
-  const sandbox = {};
-  new Function('window', clientBundle())(sandbox);
-  assert.equal(sandbox.FLLM_COMPARE.compareTableHtml([a, b]), html, 'the browser runs the same table');
-});
-
 test('the README TL;DR speed row is exactly the row the data gives, and says no superlative without a cited figure', () => {
   const row = speedTldrRow(DATA.providers);
   assert.ok(row, 'the data supports a speed row');
@@ -224,9 +194,7 @@ test('speedTldrRow compares only a model two providers publish, highest first; o
   assert.equal(speedTldrRow([]), null);
 });
 
-test('llms-full.txt and API docs mention the field', () => {
-  const build = readFileSync(join(ROOT, 'scripts/build.mjs'), 'utf8');
-  assert.match(build, /Published speed \(the provider's own figures, not measured by us/);
+test('the API docs mention the field', () => {
   const api = readFileSync(join(ROOT, 'docs/api.md'), 'utf8');
   assert.match(api, /\*\*`published_speed`\*\*/);
   assert.match(api.split('## What')[0], /`published_speed`/, 'the CSV section lists it among the omitted fields');

@@ -1,12 +1,10 @@
 // brand.mjs — the words of the brand that more than one surface prints.
 //
 // The tagline is the owner's choice for brand H1 (2026-11-26): "We read the docs. You ship the code." To change it
-// everywhere, edit TAGLINE (and TAGLINE_KEY, the closing sentence set in the accent colour), then run `npm run build`,
-// `npm run og` and `npm run brand-assets`. Nothing else needs editing.
+// in this repository, edit TAGLINE (and TAGLINE_KEY, the closing sentence set in the accent colour), then run
+// `npm run build`.
 //
-// Read by: the home page H1 (scripts/build.mjs, AUTOGEN:tagline in site/index.html), the README (AUTOGEN:tagline),
-// the home social image (site/og.svg via lib/og.mjs), the README banner and the GitHub social preview
-// (scripts/brand-assets.mjs). scripts/brand.test.mjs checks that each of them carries it.
+// Read by: the README (AUTOGEN:tagline, written by scripts/repo-docs.mjs).
 
 export const TAGLINE = 'We read the docs. You ship the code.';
 

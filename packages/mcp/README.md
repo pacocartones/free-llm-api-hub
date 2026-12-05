@@ -20,9 +20,9 @@ The server reads three files of the static API, each fetched once (on first use)
 | `https://freellmapihub.com/api/v1/openai-clients.json` | `openai_client_config` | `--clients <path>` or `FLAH_CLIENTS=<path>` |
 | `https://freellmapihub.com/api/v1/status.json` | `get_provider_status`; the optional `freshness` field of `search_providers`, `get_provider` and `is_free` | `--status <path>` or `FLAH_STATUS=<path>` |
 
-Both the published `providers.json` and the repository's `data/providers.json` work as `--data`. After `npm run build`, the repository's `site/api/v1/openai-clients.json` works as `--clients`. The `env_key` field is dropped from `providers.json` on load, as it is from every public output. The API-key variable name comes only from `openai-clients.json`, the one file the project publishes it in.
+Both the published `providers.json` and the repository's `data/providers.json` work as `--data`. After `npm run dataset`, the repository's `dist/dataset/api/v1/openai-clients.json` works as `--clients`. The `env_key` field is dropped from `providers.json` on load, as it is from every public output. The API-key variable name comes only from `openai-clients.json`, the one file the project publishes it in.
 
-`status.json` adds a freshness grade to provider results only when it comes from the same build as `providers.json` (same `version`), and only when it is available: if it cannot be loaded, the provider tools answer as before, without `freshness`. With a local `--data` and no `--status`, provider results are not graded with the published `status.json`, so two builds never mix; `get_provider_status` still reads it. After `npm run build`, the repository's `site/api/v1/status.json` works as `--status`.
+`status.json` adds a freshness grade to provider results only when it comes from the same build as `providers.json` (same `version`), and only when it is available: if it cannot be loaded, the provider tools answer as before, without `freshness`. With a local `--data` and no `--status`, provider results are not graded with the published `status.json`, so two builds never mix; `get_provider_status` still reads it. After `npm run dataset`, the repository's `dist/dataset/api/v1/status.json` works as `--status`.
 
 ## Run it
 
@@ -34,8 +34,8 @@ cd free-llm-api-hub/packages/mcp
 npm ci --ignore-scripts
 node src/index.js                              # live dataset
 node src/index.js --data ../../data/providers.json   # local dataset
-# after `npm run build` at the repository root:
-node src/index.js --data ../../data/providers.json --clients ../../site/api/v1/openai-clients.json --status ../../site/api/v1/status.json
+# after `npm run dataset` at the repository root:
+node src/index.js --data ../../data/providers.json --clients ../../dist/dataset/api/v1/openai-clients.json --status ../../dist/dataset/api/v1/status.json
 ```
 
 The server speaks MCP over stdio, so on its own it just waits for a client. Requires Node 22.14 or later.
