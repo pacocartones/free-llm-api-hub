@@ -2,6 +2,7 @@
 
 import { readBoundedText } from './bounded-read.mjs';
 import { fetchPublicUrl } from './public-fetch.mjs';
+import { createRobotsGate, isRobotsBlocked, PERSON_ONLY, STRICT } from './robots-gate.mjs';
 
 export const USER_AGENT = 'free-llm-api-hub-source-check/1.0 (+https://github.com/pacocartones/free-llm-api-hub)';
 export const TIMEOUT_MS = 15000;
@@ -62,7 +63,7 @@ const cancelBody = (body, reason) => {
   } catch { /* the response is already being abandoned */ }
 };
 
-async function fetchOnce(fetchImpl, url, { timeoutMs, maxBytes, pace, signal, accept }) {
+async function fetchOnce(fetchImpl, url, { timeoutMs, maxBytes, pace, signal, accept, beforeHop }) {
   throwIfAborted(signal);
   await pace();
   throwIfAborted(signal);
@@ -71,21 +72,39 @@ async function fetchOnce(fetchImpl, url, { timeoutMs, maxBytes, pace, signal, ac
     timeoutMs,
     maxBytes,
     headers: { 'User-Agent': USER_AGENT, Accept: accept },
+    ...(beforeHop ? { beforeHop } : {}),
   });
 }
 
+/** The robots.txt gate of one sweep: strict unless the command line asked for RFC 9309 (scripts/lib/robots-gate.mjs). Its requests
+ * for /robots.txt are paced like every other request. */
+export function sourceGate({ fetchImpl = fetchPublicUrl, mode = STRICT, pace = async () => {}, timeoutMs = TIMEOUT_MS, signal } = {}) {
+  return createRobotsGate({ userAgent: USER_AGENT, mode, timeoutMs, signal, fetchImpl: async (url, options) => { await pace(); return fetchImpl(url, options); } });
+}
+
+/** A source that is neither live nor dead: robots.txt does not let this script request it, so a person reads it. */
+export const isPersonOnly = (result) => result?.status === PERSON_ONLY;
+/** A dead or unreachable source: what fails the check. */
+export const isDead = (result) => !result.ok && !isPersonOnly(result);
+
 const BODY_ONLY_ERRORS = new Set(['ResponseTooLargeError', 'UnsupportedContentEncodingError']);
 
-/** Check a URL with one bounded GET. The body is not needed and is cancelled immediately. */
+/** Check a URL with one bounded GET, once robots.txt lets this script request it. The body is not needed and is cancelled immediately.
+ * A page robots.txt does not let it request is not requested: { ok: false, status: 'person_only', detail }. A page whose robots.txt
+ * did not answer or answered 5xx is not requested either, and is unreachable: { ok: false, status: 0, error: 'robots.txt answered …' }. */
 export async function checkOne(url, {
   fetchImpl = fetchPublicUrl,
   timeoutMs = TIMEOUT_MS,
   maxBytes = MAX_RESPONSE_BYTES,
   pace = async () => {},
   signal,
+  robots = sourceGate({ fetchImpl, pace, timeoutMs, signal }),
 } = {}) {
   try {
+    throwIfAborted(signal);
+    await robots.beforeHop(url);
     const response = await fetchOnce(fetchImpl, url, {
+      beforeHop: robots.beforeHop,
       timeoutMs,
       maxBytes,
       pace,
@@ -97,6 +116,7 @@ export async function checkOne(url, {
     return { url, ok: false, status: response.status || 0, error: `HTTP ${response.status || 0}` };
   } catch (error) {
     throwIfAborted(signal);
+    if (isRobotsBlocked(error)) return { url, ok: false, status: PERSON_ONLY, detail: error.detail };
     // A 2xx answer whose body is too large or compressed was still reachable: the body is not needed here.
     if (BODY_ONLY_ERRORS.has(error?.name) && error.status >= 200 && error.status < 300) return { url, ok: true, status: error.status };
     return { url, ok: false, status: error?.status || 0, error: errorText(error) };
@@ -142,19 +162,22 @@ export async function checkSources(entries, {
   requestGapMs = REQUEST_GAP_MS,
   sleepImpl = sleep,
   signal,
+  robotsMode = STRICT,
 } = {}) {
   let requests = 0;
   const pace = async () => {
     if (requests++ > 0) await sleepImpl(requestGapMs);
   };
+  const robots = sourceGate({ fetchImpl, mode: robotsMode, pace, timeoutMs, signal });
   const results = [];
   for (const entry of entries) {
     throwIfAborted(signal);
     const result = {
       ...entry,
-      ...(await checkOne(entry.url, { fetchImpl, timeoutMs, maxBytes, pace, signal })),
+      ...(await checkOne(entry.url, { fetchImpl, timeoutMs, maxBytes, pace, signal, robots })),
     };
-    if (!result.ok) {
+    // A person_only source was not requested: it is not dead, and the Wayback Machine is not asked about it.
+    if (isDead(result)) {
       result.wayback = await waybackSnapshot(entry.url, {
         fetchImpl,
         timeoutMs,
@@ -169,13 +192,19 @@ export async function checkSources(entries, {
 }
 
 export function formatReport(results) {
-  const dead = results.filter((r) => !r.ok);
+  const dead = results.filter(isDead);
+  const personOnly = results.filter(isPersonOnly);
   const lines = [`Checked ${results.length} source URL${results.length === 1 ? '' : 's'}.`];
   if (!dead.length) lines.push('✓ no dead or unreachable sources found.');
   else {
     lines.push(`✗ ${dead.length} dead or unreachable source${dead.length === 1 ? '' : 's'}:`, '');
     lines.push('| status | source | url | wayback |', '| --- | --- | --- | --- |');
     for (const r of dead) lines.push(`| ${r.error} | ${r.sources.join('<br>')} | ${r.url} | ${r.wayback || '-'} |`);
+  }
+  if (personOnly.length) {
+    lines.push('', `${personOnly.length} source${personOnly.length === 1 ? ' was' : 's were'} not requested because robots.txt does not let this script read ${personOnly.length === 1 ? 'it' : 'them'} (${PERSON_ONLY}: not a broken link; a person reads ${personOnly.length === 1 ? 'it' : 'them'} in a browser):`, '');
+    lines.push('| status | source | url | rule |', '| --- | --- | --- | --- |');
+    for (const r of personOnly) lines.push(`| ${PERSON_ONLY} | ${r.sources.join('<br>')} | ${r.url} | ${r.detail} |`);
   }
   return lines.join('\n');
 }

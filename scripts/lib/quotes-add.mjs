@@ -1,23 +1,33 @@
 // The entries of data/quotes.json for ONE provider, made by reading its source page: what a contributor runs after writing a data_policy row
 // (`npm run quotes:add -- <slug>`), so that nobody types a hash or a date by hand.
-import { methodFor, readHeaders, htmlToText, collapse, sha256, absenceHits, declaredLanguage, sameLanguage, ABSENCE_TERMS } from './page-text.mjs';
+import { methodFor, readHeaders, READ_HEADERS, htmlToText, collapse, sha256, absenceHits, declaredLanguage, sameLanguage, ABSENCE_TERMS } from './page-text.mjs';
 import { noteSpans, claimsPageAbsence, totalHits } from './quotes.mjs';
 import { fetchPublicUrl } from './public-fetch.mjs';
 import { isPdf, pdfToText, responseBytes } from './pdf-text.mjs';
 import { PDF_METHOD } from './page-text.mjs';
+import { sharedGate, isRobotsBlocked, STRICT } from './robots-gate.mjs';
 
 const KIND_ORDER = { sentence: 0, note_passage: 1, absence_check: 2, field_sentence: 3, speed_quote: 4 };
 import { speedQuoteId } from './published-speed.mjs';
 
-/** Reads a page the way verify-quotes does. @returns {Promise<{ok: boolean, text?: string, why?: string}>} */
-export async function readText(url, fetchImpl = fetchPublicUrl, lang = 'en') {
+const GATES = new WeakMap();
+
+/** The robots.txt gate of quotes:add for a fetch function: strict always (it is run by people and agents), one per run. */
+export const robotsGateFor = (fetchImpl = fetchPublicUrl) => sharedGate(GATES, fetchImpl, READ_HEADERS['User-Agent'], STRICT);
+
+/** Reads a page the way verify-quotes does, after robots.txt (strict mode) lets it.
+ * @returns {Promise<{ok: boolean, text?: string, why?: string, status?: 'person_only'}>} */
+export async function readText(url, fetchImpl = fetchPublicUrl, lang = 'en', { robots = robotsGateFor(fetchImpl) } = {}) {
   let res; let html; let pdfText;
   try {
-    res = await fetchImpl(url, { headers: readHeaders(lang), timeoutMs: 30000 });
+    res = await robots.fetch(url, { headers: readHeaders(lang), timeoutMs: 30000 });
     if (res.ok && isPdf(res.headers.get('content-type'), url)) pdfText = await pdfToText(await responseBytes(res));
     else if (res.ok) html = await res.text();
   }
-  catch (e) { return { ok: false, why: `could not read ${url}: ${String((e && e.message) || e).slice(0, 80)}` }; }
+  catch (e) {
+    if (isRobotsBlocked(e)) return { ok: false, status: 'person_only', why: `${url} was not requested (person_only: ${e.detail}): a person reads it in their own browser, or the source changes` };
+    return { ok: false, why: `could not read ${url}: ${String((e && e.message) || e).slice(0, 80)}` };
+  }
   if (!res.ok) {
     try { res.body?.cancel()?.catch(() => {}); } catch { /* the page is already being abandoned */ }
     return { ok: false, why: `${url} answered HTTP ${res.status}` };

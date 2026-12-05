@@ -57,3 +57,14 @@ test('a dropped issue type is a warning naming the issue, not a failure', () => 
   }
   assert.throws(() => openIssue(() => 'nope', { repo: 'test/repo', title: 't', body: 'b' }), /no issue number/);
 });
+
+test('the routine passes --robots=rfc9309 to check-sources and verify-quotes, and to no other check', () => {
+  const byScript = Object.fromEntries(CHECKS.map((c) => [c.script, c.args]));
+  assert.deepEqual(byScript, {
+    'scripts/check-links.mjs': [],
+    'scripts/check-sources.mjs': ['--robots=rfc9309'],
+    'scripts/verify-quotes.mjs': ['--robots=rfc9309'],
+  });
+  const src = readFileSync(new URL('./monthly-checks.mjs', import.meta.url), 'utf8');
+  assert.match(src, /spawnSync\(process\.execPath, \[script, \.\.\.args\]/, 'the arguments reach the script');
+});
