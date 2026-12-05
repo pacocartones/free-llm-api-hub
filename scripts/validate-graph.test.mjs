@@ -3,8 +3,8 @@
 //
 // The same holds for the two publishing targets: scripts/dataset.mjs (dist/dataset/) and scripts/repo-docs.mjs (the
 // committed repository docs), and for the MCP parity test, which compares the MCP server's answer with the dataset's
-// sentence through lib/answer-first.mjs alone. Their graphs may not reach the modules below either, nor the markup halves
-// of the modules that were split into a data module and a renderer (SPLIT_PAGE_MODULES).
+// sentence through lib/answer-first.mjs alone. Their graphs may not reach the modules below either (HTML_MODULES and
+// the page-* renderers).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -17,10 +17,6 @@ const VALIDATE = join(ROOT, 'scripts/validate.mjs');
 // The modules that write HTML, by file name under scripts/ or scripts/lib/. Listed by hand on purpose: a new renderer is
 // added here when it is written.
 const HTML_MODULES = ['schema-docs.mjs'];
-// Modules whose data half moved to a module of its own (the module re-exports it, so its callers did not change): what is
-// left is page markup or page wording. Only the graphs of the publishing targets are checked against them; validate.mjs
-// still reads some of them through the re-exports.
-const SPLIT_PAGE_MODULES = ['agreements.mjs', 'provider-summaries.mjs', 'quotes-report.mjs'];
 // scripts/schema-docs.mjs is the generator of docs/schema.md, which is a repository doc: its tables escape their cells as
 // HTML entities and <code>. It stays forbidden to validate.mjs and is allowed only
 // to repo-docs.mjs, whose output it is.
@@ -50,7 +46,7 @@ function importGraph(entry) {
 }
 
 test('the forbidden list names modules that exist', () => {
-  for (const name of [...HTML_MODULES, ...SPLIT_PAGE_MODULES]) {
+  for (const name of HTML_MODULES) {
     assert.ok(existsSync(join(ROOT, 'scripts', name)) || existsSync(join(ROOT, 'scripts/lib', name)), `${name} is listed but not found`);
   }
 });
@@ -73,7 +69,7 @@ test('validate.mjs does not read site/', () => {
 const forbiddenIn = (entry, { allow = [] } = {}) => importGraph(join(ROOT, entry)).filter(({ file }) => {
   const name = basename(file);
   if (allow.includes(name)) return false;
-  return HTML_MODULES.includes(name) || SPLIT_PAGE_MODULES.includes(name) || isPageModule(name);
+  return HTML_MODULES.includes(name) || isPageModule(name);
 });
 
 test('dataset.mjs reaches no module that writes HTML or page wording', () => {
