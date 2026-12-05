@@ -26,23 +26,9 @@ Both the published `providers.json` and the repository's `data/providers.json` w
 
 ## Run it
 
-### From a local checkout (now)
-
-```bash
-git clone https://github.com/pacocartones/free-llm-api-hub
-cd free-llm-api-hub/packages/mcp
-npm ci --ignore-scripts
-node src/index.js                              # live dataset
-node src/index.js --data ../../data/providers.json   # local dataset
-# after `npm run dataset` at the repository root:
-node src/index.js --data ../../data/providers.json --clients ../../dist/dataset/api/v1/openai-clients.json --status ../../dist/dataset/api/v1/status.json
-```
-
-The server speaks MCP over stdio, so on its own it just waits for a client. Requires Node 22.14 or later.
-
 ### With npx
 
-Once a version is on npm (check with `npm view free-llm-api-hub-mcp versions`), no checkout is needed:
+`free-llm-api-hub-mcp` is published on npm, so no local checkout is needed:
 `npx` downloads the package and starts the server. Pin the version in client configurations, so an
 update never changes the tools under you; the examples pin `0.2.1`.
 
@@ -86,6 +72,20 @@ claude mcp add --transport stdio free-llm-api-hub -- npx -y free-llm-api-hub-mcp
 To read local files instead of the published API, add
 `"env": { "FLAH_DATA": "/absolute/path/to/providers.json", "FLAH_CLIENTS": "/absolute/path/to/openai-clients.json", "FLAH_STATUS": "/absolute/path/to/status.json" }`
 next to `args`. The server needs no API key.
+
+### From a local checkout
+
+```bash
+git clone https://github.com/pacocartones/free-llm-api-hub
+cd free-llm-api-hub/packages/mcp
+npm ci --ignore-scripts
+node src/index.js                              # live dataset
+node src/index.js --data ../../data/providers.json   # local dataset
+# after `npm run dataset` at the repository root:
+node src/index.js --data ../../data/providers.json --clients ../../dist/dataset/api/v1/openai-clients.json --status ../../dist/dataset/api/v1/status.json
+```
+
+The server speaks MCP over stdio, so on its own it just waits for a client. Requires Node 22.14 or later.
 
 ## Client configuration
 
