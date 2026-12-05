@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { verifyEntries, buildReport, buildJsonReport, humanReportLines, reportErrors, reportCoverage, reportAge, quotesReportHtml, AMBER_DAYS, RED_DAYS, PERSISTENT_RUNS, RESULTS } from './lib/quotes-report.mjs';
 import * as pageText from './lib/page-text.mjs';
+import { STRICT } from './lib/robots-gate.mjs';
 
 const { METHOD, READ_HEADERS, methodFor, readHeaders, htmlToText, sha256 } = pageText;
 
@@ -147,6 +148,12 @@ test('humanReportLines preserves the default text output', () => {
     '1 of 2 found; expired 1, unreachable 0, other language 0, person only 0 (robots.txt, strict mode: a person reads these pages)',
     '1 page(s) have a different text from the one in the register (the hash changed): this is not an error, it only says the page moved',
   ]);
+});
+test('humanReportLines without a mode says the same summary line as with strict', () => {
+  const report = { summary: { ok: 1, total: 1, expired: 0, unreachable: 0, other_language: 0, person_only: 0 }, results: [{ id: 'a.sentence', source_url: 'https://a.example/x', result: 'ok', runs_in_a_row: 0, page_changed: false }] };
+  const summary = (lines) => lines.find((l) => l.includes(' found; '));
+  assert.equal(summary(humanReportLines(report)), summary(humanReportLines(report, STRICT)));
+  assert.doesNotMatch(summary(humanReportLines(report)), /undefined/);
 });
 const registry = { entries: [E('a.sentence', 'a'), E('b.sentence', 'b')] };
 const goodReport = () => buildReport({ ranAt: '2026-10-19T12:00:00Z', results: [{ id: 'a.sentence', result: 'ok', page_changed: false }, { id: 'b.sentence', result: 'expired', page_changed: null }], entries: registry.entries });
