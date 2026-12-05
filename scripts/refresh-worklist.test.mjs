@@ -9,7 +9,7 @@ import {
   worklistIssueBody, updateWorklistIssue, quoteDriftSection, readQuoteDrift, trackerStatusBlock, replaceStatusBlock, updateTrackerIssue,
   markedBlock, TRACKERS, STATUS_START, STATUS_END,
 } from './refresh-worklist.mjs';
-import { renderIssue, buildReport, ISSUE_TITLE } from './lib/source-watch.mjs';
+import { renderIssue, buildReport, parseState, ISSUE_TITLE } from './lib/source-watch.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = join(ROOT, 'scripts/refresh-worklist.mjs');
@@ -250,6 +250,18 @@ test('drift, open issue: providers and quotes no longer found, a checklist line 
   assert.doesNotMatch(section, /horde|gamma/, 'browser-read quotes and fetch errors get no checklist line');
   const full = worklistIssueBody([], NOW, SHA, drift);
   assert.ok(full.includes(section) && full.endsWith(`${stalenessWorklist([], NOW)}\n`));
+});
+
+test('drift: a URL with two fetch errors in a row that becomes person_only is not counted as a fetch error of this run', () => {
+  const personOnly = { ...watchRows[4], status: 'person_only', reason: 'robots.txt answered HTTP 403' };
+  delete personOnly.http;
+  const rows = [...watchRows.slice(0, 4), personOnly];
+  const body = watchBody(rows, { fetch_errors: { 'https://g.example/x': 2 } });
+  const drift = readQuoteDrift(() => search(watchIssue({ body })));
+  assert.equal(drift.flaggedTwoRuns, 0);
+  assert.match(quoteDriftSection(drift), /\*\*0 fetch errors\*\* lasting two runs in a row/);
+  const again = watchBody(watchRows, parseState(body));
+  assert.equal(readQuoteDrift(() => search(watchIssue({ body: again }))).flaggedTwoRuns, 1, 'its next fetch error goes on from the kept count');
 });
 
 test('drift, closed issue: no quote drift in the last source watch, with its date', () => {

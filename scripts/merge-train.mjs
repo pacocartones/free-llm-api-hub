@@ -160,7 +160,6 @@ async function plan() {
   const data = await readState(env.GH_TOKEN);
   const repo = data.repository;
   const notes = [];
-  if (config.signalIgnored) notes.push('MERGE_TRAIN_SIGNAL is set but ignored: native auto-merge is the only approval; the variable can be deleted');
   const open = repo.open?.nodes ?? [];
   if ((repo.open?.totalCount ?? 0) > open.length) notes.push(`only the newest ${open.length} of ${repo.open.totalCount} open pull requests were checked for auto-merge and trains`);
   const trainNumbers = open.filter((n) => isTrainPr(listPr(n), config.botLogin)).map((n) => n.number);

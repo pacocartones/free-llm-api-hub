@@ -4,22 +4,27 @@
 // normalisation, same judgement in page-text.mjs), so "present" here means what "ok" means there. It only REPORTS: it never edits the
 // register or the data, and it never copies page text into its output — only our own ids, URLs, dates and HTTP statuses.
 //
-// Five statuses per quote:
+// Six statuses per quote:
 //   present      the quoted text is on the page and the page text hashes to the recorded page_sha256;
 //   changed      the quoted text is still on the page, but the page text changed (the hash differs): low priority, nothing to fix;
 //   missing      a page came, in the recorded language, and the quoted text is no longer in it: a person re-checks the quote;
 //   browser_read the quoted text was not found, but the quote was read in a browser (page_sha256: null) because the page renders it only
 //                with scripts: a plain fetch can never find it, so this job cannot check it. Counted apart, never "missing".
-//   fetch_error  no usable page came (HTTP error, timeout, a page that needs scripts, another language). From a GitHub runner many CDNs
+//   fetch_error  no usable page came (HTTP error, timeout, a page that needs scripts, another language, or robots.txt did not answer or
+//                answered 5xx, so the page was not requested: scripts/lib/robots-gate.mjs). From a GitHub runner many CDNs
 //                answer 403, so a fetch error is a lead, not a verdict: it is only flagged after FLAG_AFTER_RUNS runs in a row
 //                (404 and 410 are flagged at once: the page is gone).
+//   person_only  the page was not requested: robots.txt, read as RFC 9309 says under this job's own name, does not let it read the
+//                page (scripts/lib/robots-gate.mjs). It is neither drift nor clean: it never opens, reopens or closes the issue by
+//                itself, its list is shown in the issue for a person to read in a browser, and the count of earlier runs is kept
+//                apart (state.person_only), so it is not counted as a fetch error of this run.
 //
 // The run-to-run memory (how many runs in a row each URL has failed) lives in a hidden comment of the tracking issue, never in the repo.
 import { verifyEntries } from './quotes-report.mjs';
 import { openIssue } from './open-issue.mjs';
 
 export const ISSUE_TITLE = 'Source watch: quotes to re-check';
-export const STATUSES = ['present', 'changed', 'missing', 'browser_read', 'fetch_error'];
+export const STATUSES = ['present', 'changed', 'missing', 'browser_read', 'fetch_error', 'person_only'];
 export const FLAG_AFTER_RUNS = 2;
 export const GONE_STATUSES = new Set([404, 410]);
 export const DEFAULT_CONCURRENCY = 4;
@@ -32,6 +37,7 @@ export const VOLATILE_PAGES = new Set([
 ]);
 const STATE_RE = /<!-- source-watch-state: (\{.*?\}) -->/s;
 export const BROWSER_READ_LABEL = 'read in a browser, not checkable by this job';
+export const PERSON_ONLY_HEAD = '## Pages robots.txt does not let this job read';
 const MAX_ROWS = 300; // an issue body is capped at 65,536 characters; far more rows than the register has today
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -82,6 +88,7 @@ export async function judge(entries, pages) {
   return results.map((r) => {
     const e = byId.get(r.id);
     const row = { id: e.id, slug: e.slug, kind: e.kind, source_url: e.source_url, read_on: e.read_on };
+    if (r.result === 'person_only') return { ...row, status: 'person_only', reason: r.detail };
     if (r.result === 'ok') return { ...row, status: r.page_changed && !VOLATILE_PAGES.has(e.source_url) ? 'changed' : 'present' };
     // A quote read in a browser has no page hash (page_sha256: null): its text is not in the fetched page, which says nothing about drift.
     if (r.result === 'expired') return { ...row, status: e.page_sha256 === null ? 'browser_read' : 'missing' };
@@ -90,27 +97,39 @@ export async function judge(entries, pages) {
   });
 }
 
-/** The state hidden in an issue body, or an empty state. */
+const counts = (value) => (value && typeof value === 'object'
+  ? Object.fromEntries(Object.entries(value).filter(([k, v]) => /^https:\/\//.test(k) && Number.isInteger(v) && v > 0))
+  : {});
+
+/**
+ * The state hidden in an issue body, or an empty state. fetch_errors: the URLs that gave a fetch error in the last run, with the runs
+ * in a row. person_only: the URLs that were person_only in the last run and had failed before, with the count kept for them; it is a
+ * memory for the next run, not a fetch error of this one. A body written before person_only existed has only fetch_errors.
+ */
 export function parseState(body) {
   const m = STATE_RE.exec(String(body || ''));
-  if (!m) return { version: 1, fetch_errors: {} };
+  if (!m) return { version: 1, fetch_errors: {}, person_only: {} };
   try {
     const s = JSON.parse(m[1]);
-    const errs = s && typeof s.fetch_errors === 'object' && s.fetch_errors ? s.fetch_errors : {};
-    return { version: 1, fetch_errors: Object.fromEntries(Object.entries(errs).filter(([k, v]) => /^https:\/\//.test(k) && Number.isInteger(v) && v > 0)) };
-  } catch { return { version: 1, fetch_errors: {} }; }
+    return { version: 1, fetch_errors: counts(s?.fetch_errors), person_only: counts(s?.person_only) };
+  } catch { return { version: 1, fetch_errors: {}, person_only: {} }; }
 }
 
 /**
  * The next state and the report of this run. A URL's count grows by one for each run in a row in which it gave a fetch error, and drops
- * out as soon as it is read. A fetch error is flagged when its count reaches FLAG_AFTER_RUNS, or at once for 404/410.
+ * out as soon as it is read. A fetch error is flagged when its count reaches FLAG_AFTER_RUNS, or at once for 404/410. A URL that is
+ * person_only keeps the count it had, under person_only, and goes on from it at its next fetch error.
  */
 export function buildReport(rows, previousState, { ranAt, runUrl = '' } = {}) {
-  const prev = (previousState && previousState.fetch_errors) || {};
+  const prev = { ...((previousState && previousState.person_only) || {}), ...((previousState && previousState.fetch_errors) || {}) };
   const failing = new Map();
   for (const r of rows) if (r.status === 'fetch_error') failing.set(r.source_url, r);
   const fetch_errors = {};
   for (const url of failing.keys()) fetch_errors[url] = (prev[url] || 0) + 1;
+  // A page not requested because of robots.txt says nothing about whether it can be fetched: the count of earlier runs is kept as it
+  // was, apart from this run's fetch errors, so that nobody reads it as a fetch error of this run.
+  const person_only = {};
+  for (const r of rows) if (r.status === 'person_only' && !failing.has(r.source_url) && prev[r.source_url]) person_only[r.source_url] = prev[r.source_url];
   const out = rows.map((r) => {
     if (r.status !== 'fetch_error') return r;
     const runs = fetch_errors[r.source_url];
@@ -120,8 +139,11 @@ export function buildReport(rows, previousState, { ranAt, runUrl = '' } = {}) {
   summary.total = out.length;
   summary.flagged_fetch_errors = out.filter((r) => r.flagged).length;
   summary.urls = new Set(out.map((r) => r.source_url)).size;
-  const clean = summary.missing === 0 && summary.flagged_fetch_errors === 0;
-  return { version: 1, ran_at: ranAt, run_url: runUrl, clean, summary, state: { version: 1, fetch_errors }, results: out };
+  // drift: something a person re-checks. clean: no drift and nothing left unread because of robots.txt. A run with only person_only rows
+  // is neither, so plan() leaves the issue as it is.
+  const drift = summary.missing > 0 || summary.flagged_fetch_errors > 0;
+  const clean = !drift && summary.person_only === 0;
+  return { version: 1, ran_at: ranAt, run_url: runUrl, clean, drift, summary, state: { version: 1, fetch_errors, person_only }, results: out };
 }
 
 // A Markdown table cell: backslashes first, then pipes, so a value can neither end the cell nor un-escape our escape; line breaks become spaces.
@@ -140,17 +162,20 @@ export function renderIssue(report) {
   const pending = report.results.filter((r) => r.status === 'fetch_error' && !r.flagged);
   const changed = report.results.filter((r) => r.status === 'changed');
   const browser = report.results.filter((r) => r.status === 'browser_read');
+  const personOnly = report.results.filter((r) => r.status === 'person_only');
+  const drift = report.drift ?? !report.clean;
   const out = [
     `Automated weekly source watch, run of ${report.ran_at.slice(0, 10)}${report.run_url ? ` ([workflow run](${report.run_url}))` : ''}. ` +
       'It re-reads every page cited in `data/quotes.json` the way `npm run quotes:add` does and checks that each quoted text is still there. ' +
       'It reports only: it never edits data, and it lists our own ids and URLs, never page text.',
     '',
     report.clean ? '**Everything is clean: every quote was found, and no page has failed two runs in a row.**'
-      : `**${missing.length} quote${missing.length === 1 ? '' : 's'} missing and ${flagged.length} flagged fetch error${flagged.length === 1 ? '' : 's'} to re-check.**`,
+      : drift ? `**${missing.length} quote${missing.length === 1 ? '' : 's'} missing and ${flagged.length} flagged fetch error${flagged.length === 1 ? '' : 's'} to re-check.**`
+      : `**No drift found; ${personOnly.length} quote${personOnly.length === 1 ? ' is' : 's are'} on pages robots.txt does not let this job read: a person reads them.**`,
     '',
-    '| Present | Changed page, quote present | Missing | Fetch error (flagged / waiting) | Quotes | Pages |',
-    '|---|---|---|---|---|---|',
-    `| ${s.present} | ${s.changed} | ${s.missing} | ${s.fetch_error} (${s.flagged_fetch_errors} / ${s.fetch_error - s.flagged_fetch_errors}) | ${s.total} | ${s.urls} |`,
+    '| Present | Changed page, quote present | Missing | Fetch error (flagged / waiting) | Person only (robots.txt) | Quotes | Pages |',
+    '|---|---|---|---|---|---|---|',
+    `| ${s.present} | ${s.changed} | ${s.missing} | ${s.fetch_error} (${s.flagged_fetch_errors} / ${s.fetch_error - s.flagged_fetch_errors}) | ${s.person_only || 0} | ${s.total} | ${s.urls} |`,
   ];
   let budget = MAX_ROWS;
   const table = (rows, head, line) => {
@@ -170,6 +195,10 @@ export function renderIssue(report) {
     out.push('', '## Fetch errors to re-check', '', `No usable page came for ${FLAG_AFTER_RUNS} runs in a row (or the page answered 404/410). GitHub runners are often blocked by CDNs: re-check from a normal connection before changing anything.`);
     table(flagged, ['| Provider | Quote id | Source | Why | Runs in a row |', '|---|---|---|---|---|'], (r) => `| ${cell(r.slug)} | \`${cell(r.id)}\` | ${cell(r.source_url)} | ${cell(r.reason)} | ${r.runs_in_a_row} |`);
   }
+  if (personOnly.length) {
+    out.push('', PERSON_ONLY_HEAD, '', 'These pages were not requested: robots.txt, read as RFC 9309 says under this job\'s own name, does not let it read them. This is not drift and it never opens or closes this issue by itself. A person reads each page in their own browser, or the source changes; nothing is removed because of this ([docs/update-playbook.md](https://github.com/pacocartones/free-llm-api-hub/blob/main/docs/update-playbook.md#person-only-sources)).');
+    table(personOnly, ['| Provider | Quote id | Source | Rule |', '|---|---|---|---|'], (r) => `| ${cell(r.slug)} | \`${cell(r.id)}\` | ${cell(r.source_url)} | ${cell(r.reason)} |`);
+  }
   if (pending.length) out.push('', `<details><summary>${pending.length} fetch error${pending.length === 1 ? '' : 's'} on the first run (not flagged yet)</summary>`, '', ...[...new Set(pending.map((r) => r.source_url))].sort().map((u) => `- ${u}`), '', '</details>');
   if (browser.length) out.push('', `<details><summary>${browser.length} quote${browser.length === 1 ? '' : 's'} ${BROWSER_READ_LABEL}</summary>`, '', 'Recorded from a browser (`page_sha256: null`) because the page shows the text only with scripts, so a plain fetch cannot find it. Re-check these in a browser when the claim is re-verified.', '', ...bySlug(browser).map(([slug, rows]) => `- ${slug}: ${rows.map((r) => `\`${r.id}\``).join(', ')}`), '', '</details>');
   if (changed.length) out.push('', `<details><summary>${changed.length} quote${changed.length === 1 ? '' : 's'} still present on a changed page (low priority, nothing to fix)</summary>`, '', ...bySlug(changed).map(([slug, rows]) => `- ${slug}: ${rows.map((r) => `\`${r.id}\``).join(', ')}`), '', '</details>');
@@ -184,9 +213,11 @@ export function renderIssue(report) {
  * @returns {{create?: boolean, edit?: number, reopen?: boolean, close?: boolean}}
  */
 export function plan(issue, report) {
-  if (!issue) return { create: true, close: report.clean };
+  const drift = report.drift ?? !report.clean;
+  // The first run creates the issue to keep the state; it stays open only when there is drift.
+  if (!issue) return { create: true, close: !drift };
   const open = String(issue.state).toUpperCase() === 'OPEN';
-  return { edit: issue.number, reopen: !open && !report.clean, close: open && report.clean };
+  return { edit: issue.number, reopen: !open && drift, close: open && report.clean };
 }
 
 /** Carries out plan() with runGh (gh's arguments, stdin → stdout). A new issue is opened through the REST API with the type Task
@@ -235,6 +266,7 @@ export function driftSummary(issue) {
       }
     }
   }
+  // Only this run's fetch errors: the counts kept for person_only URLs are not fetch errors of this run.
   const flaggedTwoRuns = Object.values(parseState(body).fetch_errors).filter((n) => n >= FLAG_AFTER_RUNS).length;
   const browserRead = Number(new RegExp(`<summary>(\\d+) quotes? ${BROWSER_READ_LABEL}</summary>`).exec(body)?.[1] || 0);
   return {

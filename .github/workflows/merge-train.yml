@@ -71,8 +71,6 @@ jobs:
           MERGE_TRAIN_LABELERS: ${{ vars.MERGE_TRAIN_LABELERS }}
           MERGE_TRAIN_MAX: ${{ vars.MERGE_TRAIN_MAX }}
           MERGE_TRAIN_REQUIRED_CHECKS: ${{ vars.MERGE_TRAIN_REQUIRED_CHECKS }}
-          # Retired: read only so that the run summary says it is ignored while it is still set.
-          MERGE_TRAIN_SIGNAL: ${{ vars.MERGE_TRAIN_SIGNAL }}
           REGEN_APP_SLUG: ${{ vars.REGEN_APP_SLUG }}
         run: node scripts/merge-train.mjs plan
 
