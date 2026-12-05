@@ -46,15 +46,19 @@ test('the label profile is the shared v2 set, with no type labels', () => {
   }
 });
 
-test('issue forms set an issue type and no type label', () => {
+test('issue forms set an issue type and no label', () => {
   const forms = { 'bug_report.yml': 'Bug', 'inaccuracy.yml': 'Data', 'integration-report.yml': 'Data', 'new-provider.yml': 'Data', 'proposal.yml': 'Feature', 'task.yml': 'Task' };
   for (const [file, type] of Object.entries(forms)) {
     const form = read(`.github/ISSUE_TEMPLATE/${file}`);
     assert.match(form, new RegExp(`^type: ${type}$`, 'm'), `${file} sets type ${type}`);
-    const labels = form.match(/^labels: (.*)$/m);
-    if (file === 'task.yml') assert.equal(labels?.[1], '["help wanted"]');
-    else assert.equal(labels, null, `${file} sets no labels`);
+    assert.doesNotMatch(form, /^labels:/m, `${file} sets no labels`);
   }
+});
+
+test('every area: label has the colour 0052cc', () => {
+  const areas = rows.filter(([name]) => name.startsWith('area:'));
+  assert.ok(areas.length > 0, 'labels.extra.tsv has area: labels');
+  for (const [name, color] of areas) assert.equal(color, '0052cc', `${name} has the colour 0052cc`);
 });
 
 test('workflows that open issues set the issue type through the API and warn when it is dropped', () => {

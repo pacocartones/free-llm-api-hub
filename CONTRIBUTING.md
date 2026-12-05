@@ -298,7 +298,7 @@ The level is set in the issue by a maintainer. If you think it is wrong, say so 
 ### How points are given
 
 - Points come from labels on the **merged pull request**, and only a maintainer adds them. When we merge, we copy the level label from the issue to the pull request and add the program label.
-- **Only pull requests that close an issue carrying the program label get these labels.** Link it with `Closes #123` in the pull request description. A pull request without such an issue is reviewed on its merits as usual, but it gets no level label and does not score.
+- **Only pull requests that close an issue carrying the program label, or that complete one item of a repeatable one, get these labels.** Link it with `Closes #123` in the pull request description. A "pick one provider" issue stays open for the next person, so its pull request says `Related to #123` instead. A pull request without such an issue is reviewed on its merits as usual, but it gets no level label and does not score.
 - Only merged pull requests count. A pull request that is closed, or that only rewords text, reformats files or adds unsourced claims, gets no label (see [Hacktoberfest](#hacktoberfest) below for what gets merged).
 - If a merged contribution turns out to rest on an invented source, we revert it and ask the program to withdraw its points.
 

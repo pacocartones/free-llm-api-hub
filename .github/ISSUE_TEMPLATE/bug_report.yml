@@ -1,37 +1,70 @@
-name: 🐛 Site or API bug
-description: Something on the website, the explorer, the compare view or the /api/v1 files is broken.
-title: "[bug] "
+# Adapted from the GitHub Docs issue-form examples (github/docs commit df6faa2, CC BY 4.0,
+# https://creativecommons.org/licenses/by/4.0/) and vitejs/vite .github/ISSUE_TEMPLATE/bug_report.yml
+# (commit e205e30, MIT, Copyright (c) 2019-present, VoidZero Inc. and Vite contributors;
+# notice in THIRD_PARTY.md). Modified: type set to the account's Bug type, no labels, Vite-specific fields removed, version question reworded, security and conduct links relative to the repository.
+name: Bug report
+description: Something does not work as documented.
 type: Bug
 body:
   - type: markdown
     attributes:
       value: |
-        For a wrong or outdated provider entry, use the "Report an outdated or incorrect entry" form instead.
-  - type: input
-    id: where
+        Thanks for taking the time to fill out this bug report! Security problems go through [this repository's security policy](../security/policy), not an issue.
+  - type: checkboxes
     attributes:
-      label: Where does it happen?
-      description: The page URL or the API path.
-      placeholder: "e.g. https://… or /api/v1/providers.json"
+      label: Is there an existing issue for this?
+      description: Please search to see if an issue already exists for the bug you encountered.
+      options:
+        - label: I have searched the existing issues
+          required: true
+  - type: textarea
+    id: bug-description
+    attributes:
+      label: Describe the bug
+      description: A clear and concise description of what the bug is. If you intend to submit a PR for this issue, tell us in the description. Thanks!
+      placeholder: I am doing ... What I expect is ... What actually happening is ...
     validations:
       required: true
   - type: textarea
-    id: what
+    id: reproduction-steps
     attributes:
-      label: What happens, and what did you expect?
+      label: Steps To Reproduce
+      description: Steps to reproduce the behavior.
+      placeholder: |
+        1. In this environment...
+        1. With this config...
+        1. Run '...'
+        1. See error...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Which version are you using? The release, package or dataset version, or the commit if you run it from source.
     validations:
       required: true
   - type: textarea
-    id: steps
+    id: environment
     attributes:
-      label: Steps to reproduce
-      placeholder: "1. Open …  2. Click …  3. See …"
-    validations:
-      required: false
-  - type: input
-    id: env
+      label: Environment
+      description: Operating system, runtime and anything else relevant.
+      value: |
+        - OS:
+        - Runtime:
+  - type: textarea
+    id: logs
     attributes:
-      label: Browser or client
-      placeholder: "e.g. Firefox 131, curl 8.9"
-    validations:
-      required: false
+      label: Relevant log output
+      description: Please copy and paste any relevant log output. This will be automatically formatted into code, so no need for backticks.
+      render: shell
+  - type: checkboxes
+    id: checkboxes
+    attributes:
+      label: Validations
+      description: Before submitting the issue, please make sure you do the following
+      options:
+        - label: Follow this repository's [Code of Conduct](../community).
+          required: true
+        - label: Check that this is a concrete bug. For questions, see [SUPPORT.md](https://github.com/pacocartones/.github/blob/main/SUPPORT.md).
+          required: true

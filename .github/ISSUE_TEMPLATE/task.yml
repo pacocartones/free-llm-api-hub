@@ -1,7 +1,6 @@
 name: 🌱 Prepared task (maintainers)
 description: For maintainers. A task a newcomer can finish from the issue alone, for good first issues, help wanted and programs.
 title: "<type>: "
-labels: ["help wanted"]
 type: Task
 body:
   - type: markdown
