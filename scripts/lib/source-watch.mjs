@@ -181,7 +181,13 @@ export function renderIssue(report) {
   const table = (rows, head, line) => {
     out.push('', head[0], head[1]);
     for (const r of rows.slice(0, budget)) out.push(line(r));
-    if (rows.length > budget) out.push(`| … | ${rows.length - budget} more rows in the run artifact | | | |`);
+    if (rows.length > budget) {
+      // The overflow line has as many cells as the table it closes: the header is head[0],
+      // '| a | b |' splits into ', ' a ', ' b ', '', so cells = parts - 2.
+      const cells = head[0].split('|').length - 2;
+      const overflow = [' … ', ` ${rows.length - budget} more rows in the run artifact `, ...Array(Math.max(0, cells - 2)).fill(' ')];
+      out.push(`|${overflow.join('|')}|`);
+    }
     budget = Math.max(0, budget - rows.length);
   };
   if (missing.length) {
