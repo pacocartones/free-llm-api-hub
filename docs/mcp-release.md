@@ -1,7 +1,7 @@
 # MCP release setup
 
 The [product checklist](mcp-productization.md) defines the distribution promises and
-remaining host checks. This is the maintainer procedure for external setup and release.
+the host checks repeated for each release. This is the maintainer procedure for external setup and release.
 The [workflow](../.github/workflows/release-mcp.yml) and
 [guard](../scripts/check-mcp-release.sh) are the executable source of truth.
 
@@ -27,43 +27,39 @@ npm run check
 
 The pack test installs a real archive in a temporary consumer directory and speaks
 MCP to its installed CLI using public fixtures. It needs npm registry access for
-dependencies, but no keys or provider account. All six tools remain read-only.
+dependencies, but no keys or provider account. Every tool in the README's
+[tool table](../packages/mcp/README.md#tools) is read-only.
 The package README has current checkout and version-pinned npm configuration for
 Codex, Claude and VS Code; do not claim host certification from SDK-only tests.
 
-## External setup required before enabling release
+## External controls to recheck before each release
 
 Only the maintainers named in [governance](../GOVERNANCE.md) decide releases. Do not
 add publisher accounts or change repository permissions as part of this procedure.
 
-1. **npm ownership and bootstrap.** Check the intended name with
-   `npm view free-llm-api-hub-mcp versions --registry=https://registry.npmjs.org/`.
-   A 404 means this name is not currently published, not that it is reserved for us.
-   Confirm the maintainer's npm account, ownership and 2FA. npm documents trusted
-   publisher setup in an existing package's settings. If the name has no package
-   settings yet, resolve the initial-publication bootstrap with npm before enabling
-   CI. A separately approved manual first publish would require maintainer login/2FA
-   and cannot claim GitHub OIDC provenance; if provenance is required for the very
-   first version, establish a supported bootstrap with npm rather than silently
-   falling back to a token. The supported bootstrap is
-   [First publication bootstrap](#first-publication-bootstrap) below; it runs only with the
-   owner's explicit OK for that version.
-2. **GitHub environment.** Configure the `release-mcp` environment with **LeonMAG as
+1. **npm ownership.** Confirm the maintainer's npm account, its ownership of
+   `free-llm-api-hub-mcp` and 2FA. List the published versions with
+   `npm view free-llm-api-hub-mcp versions --registry=https://registry.npmjs.org/`:
+   the version you release must not be there yet, unless only its Registry stage is
+   missing (see [Release and recovery](#release-and-recovery)). The first version came
+   from the [First publication bootstrap](#first-publication-bootstrap) below, which
+   refuses any version npm already has; later versions come from `release-mcp.yml`.
+2. **GitHub environment.** Check that the `release-mcp` environment has **LeonMAG as
    a required reviewer** and prevent self-review. Restrict deployments to the intended
    `mcp-v*` tags and protect tag creation using repository rulesets. Maintain the
    mandatory LeonMAG PR review before merging release changes. Referencing the
-   environment in YAML does not configure these protections. Do not enable the
-   workflow if the repository plan cannot enforce the required review.
-3. **npm trusted publisher.** In package Settings → Trusted publishing, add GitHub
-   Actions with owner `pacocartones`, repository `free-llm-api-hub`, workflow filename
+   environment in YAML does not configure these protections. Do not release if the
+   repository plan cannot enforce the required review.
+3. **npm trusted publisher.** In package Settings → Trusted publishing, check that the
+   trusted publisher is GitHub Actions with owner `pacocartones`, repository `free-llm-api-hub`, workflow filename
    `release-mcp.yml` (filename only), environment `release-mcp`. The workflow uses
    direct `npm publish`, so its trusted connection must permit that action. No
    `NPM_TOKEN`/`NODE_AUTH_TOKEN` secret is needed or referenced. Use GitHub-hosted
    runners and an npm/Node combination meeting the
-   [official prerequisites](https://docs.npmjs.com/trusted-publishers/). Configure the
-   connection close to release: npm expires an unused new connection after two days.
-   After successful OIDC publishing, disallow traditional publishing tokens in npm
-   settings and revoke any obsolete tokens.
+   [official prerequisites](https://docs.npmjs.com/trusted-publishers/). If the
+   connection has to be added again, add it close to release: npm expires an unused new
+   connection after two days. Traditional publishing tokens stay disallowed in npm
+   settings, with no obsolete token left.
 4. **Registry identity.** Confirm that GitHub OIDC from this repository can publish
    the `io.github.pacocartones/` namespace. `package.json.mcpName` must match the
    manifest and the public npm artifact. Check the official
@@ -71,9 +67,9 @@ add publisher accounts or change repository permissions as part of this procedur
    and [GitHub Actions](https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/github-actions.mdx)
    guidance. The workflow uses a release-pinned, checksum-verified publisher and
    `login github-oidc`; local schema validation does not test namespace rights.
-5. **Explicit enablement.** Only after the above controls are checked, set the
-   repository Actions variable `NPM_PUBLISH_ENABLED` to exactly `true` (it is `true`
-   today; set it to `false` to stop releases). The guard checks it again in
+5. **Explicit enablement.** A release runs only while the repository Actions variable
+   `NPM_PUBLISH_ENABLED` is exactly `true` (it is `true` today; set it to `false` to
+   stop releases). The guard checks it again in
    the protected publishing job, including failed-job reruns.
 
 ## First publication bootstrap

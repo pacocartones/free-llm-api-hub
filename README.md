@@ -207,7 +207,7 @@ curl -s https://raw.githubusercontent.com/pacocartones/free-llm-api-hub/main/dat
 curl -s https://raw.githubusercontent.com/pacocartones/free-llm-api-hub/v2.15.0/data/providers.json   # v2.15.0 was the latest on 2026-12-04; see Releases
 ```
 
-Tags track the dataset `version` in [`data/providers.json`](data/providers.json) (see [CHANGELOG.md](CHANGELOG.md)) — pin `vX.Y.Z` and bump deliberately. The [live JSON API](https://freellmapihub.com/api/v1/providers.json) always serves the latest `main`.
+Tags track the dataset `version` in [`data/providers.json`](data/providers.json) (see [CHANGELOG.md](CHANGELOG.md)) — pin `vX.Y.Z` and bump deliberately; the [latest release](https://github.com/pacocartones/free-llm-api-hub/releases/latest) names the newest dataset tag. The [live JSON API](https://freellmapihub.com/api/v1/providers.json) always serves the latest `main`.
 
 **Vouch for the data from your own README** — embed the live freshness badge:
 
