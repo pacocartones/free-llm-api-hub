@@ -52,7 +52,7 @@ not a signature or a live guarantee that the remote has not changed.
    not verification of a historical tag.
 2. In a separate checkout of that exact commit, run `npm ci --ignore-scripts`,
    then `npm run check -- --strict` and `npm test`, in that order: the build in
-   `check` writes the pages the tests read, which push mode no longer commits.
+   `check` writes the generated files the tests read, which are not committed.
    Review any historical failure rather than replacing historical data with today's build. Do not execute an unreviewed
    historical workflow or grant it credentials.
 3. From the reviewed tooling checkout at the repository root, run:
@@ -74,8 +74,8 @@ not a signature or a live guarantee that the remote has not changed.
    snapshot reads its data from the resolved tag commit.
 
    - `providers.canonical.json`: byte-exact tagged `data/providers.json`.
-   - `providers.json`: dataset JSON with `env_key` removed, matching the site's
-     public dataset projection (not the API v1 compatibility projection).
+   - `providers.json`: dataset JSON with `env_key` removed, matching the published
+     `providers.json` projection (not the API v1 compatibility projection).
    - `providers.csv`: the existing scalar CSV projection, using the reviewed
      tooling checkout's formatter and columns; nested data remains in JSON and
      formula-like strings retain spreadsheet escaping.
