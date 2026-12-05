@@ -9,6 +9,8 @@
 // silently. Windows always skips them: those scripts are Bash and are checked by the Linux job.
 
 import { spawnSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const seen = new Map();
 
@@ -58,4 +60,23 @@ export function crlfFiles(root) {
     const [index, worktree] = entry.slice(0, tab).trim().split(/\s+/);
     return /^w\/(crlf|mixed)$/.test(worktree) && index !== 'i/crlf' ? [entry.slice(tab + 1)] : [];
   });
+}
+
+// A shallow clone (`git clone --depth N`, the default of many CI checkouts and of cloud sessions) has too little history
+// for the tests that read it, and they fail with a bare "false == true" or a missing month that reads like a regression.
+// needsHistory(message) adds the cause and the fix to the message of such an assertion in a shallow clone, and returns
+// it unchanged in a full one. The state is read once, from the repository root; false when git cannot answer. Pass
+// `shallow` to decide it yourself (the test of this helper does).
+let shallowRepo;
+function isShallowClone() {
+  if (shallowRepo === undefined) {
+    const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+    const run = spawnSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: root, encoding: 'utf8' });
+    shallowRepo = !run.error && run.status === 0 && run.stdout.trim() === 'true';
+  }
+  return shallowRepo;
+}
+
+export function needsHistory(what, shallow = isShallowClone()) {
+  return shallow ? `${what}; this clone is shallow and this test reads git history: run \`git fetch --unshallow\`` : what;
 }

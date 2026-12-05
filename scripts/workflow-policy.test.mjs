@@ -97,15 +97,19 @@ const wf = (name) => WORKFLOWS.find((w) => w.name === name)?.lines.join('\n') ??
 // commit policy at the pinned commit" checks it in CI.
 const REUSABLE_MAINTAINER_PATTERNS = '^(maintainer|agent:.*)$|@hq\\.local$';
 
-test('commit-policy.yml and not-blocked.yml call the shared reusable workflows at the same full sha', () => {
+test('commit-policy.yml, not-blocked.yml and release-reason.yml call the shared reusable workflows at the same full sha', () => {
   const policy = wf('commit-policy.yml').match(SHARED);
   const blocked = wf('not-blocked.yml').match(SHARED);
-  assert.ok(policy && blocked, 'both callers pin pacocartones/.github by full sha with a # vX.Y.Z comment');
+  const reason = wf('release-reason.yml').match(SHARED);
+  assert.ok(policy && blocked && reason, 'all callers pin pacocartones/.github by full sha with a # vX.Y.Z comment');
   assert.equal(policy[1], 'commit-policy.yml');
   assert.equal(blocked[1], 'not-blocked.yml');
+  assert.equal(reason[1], 'release-reason.yml');
   const tag = (m) => m[0].slice(m[0].lastIndexOf(' # ') + 3);
   assert.deepEqual([policy[2], tag(policy)], [blocked[2], tag(blocked)],
-    'pin both to the same release tag of pacocartones/.github; Dependabot moves them together');
+    'pin all to the same release tag of pacocartones/.github; Dependabot moves them together');
+  assert.deepEqual([reason[2], tag(reason)], [policy[2], tag(policy)],
+    'pin all to the same release tag of pacocartones/.github; Dependabot moves them together');
 });
 
 test('the branch-pattern fixture comes from the pinned sha of the reusable commit policy', () => {
@@ -181,6 +185,22 @@ test('not-blocked.yml: runs on every label change, no paths filter, job id not-b
   assert.doesNotMatch(text, /paths(?:-ignore)?:/);
   assert.match(text, /^permissions: \{\}$/m);
   assert.match(text, /\njobs:\n {2}not-blocked:\n {4}permissions: \{\}\n {4}uses: /, 'the check is "not-blocked / Not blocked"');
+});
+
+test('release-reason.yml: version from data/providers.json, read-only permissions', () => {
+  const text = wf('release-reason.yml');
+  assert.match(text, /^permissions: \{\}$/m);
+  const types = text.match(/^ {4}types: \[([^\]]*)\]$/m);
+  assert.ok(types, 'a pull_request types list');
+  const list = types[1].split(',').map((t) => t.trim());
+  for (const t of ['milestoned', 'demilestoned']) assert.ok(list.includes(t), `types include ${t}`);
+  const job = text.split(/\n {2}release-reason:\n/)[1];
+  assert.ok(job, 'the job release-reason');
+  const perms = job.match(/^ {4}permissions:\n((?: {6}.*\n)+)/m);
+  assert.ok(perms, 'job permissions');
+  assert.deepEqual(perms[1].trimEnd().split('\n').map((l) => l.trim()).sort(),
+    ['contents: read', 'issues: read', 'pull-requests: read']);
+  assert.match(job, /^ {6}version-file: data\/providers\.json$/m);
 });
 
 test('every workflow sets top-level permissions', () => {

@@ -169,7 +169,28 @@ test('/take never assigns a good first issue of type Data, nor an issue someone 
   assert.match(taken.comments[0].body, /already assigned to @someone/);
   const own = new GitHub({ issues: { 7: { assignees: ['newcomer'] } } });
   await take(own, 7, '/take');
-  assert.deepEqual(writes(own), [], 'taking your own issue again is silent');
+  assert.deepEqual(own.comments.map((c) => c.body),
+    ["@newcomer this issue is already assigned to you. If you can't continue, comment `/release`."], 'taking your own issue again is answered');
+  assert.deepEqual(writes(own).filter((c) => !c.path.endsWith('/comments')), [], 'no assignee is written');
+  assert.ok(!own.calls.some((c) => /assignee=/.test(c.path)), 'no list is read for it');
+});
+
+test('/take never assigns a tracker and reads no list for it; its holder can still /release it', async () => {
+  const reply = "@newcomer trackers aren't claimed: comment here with what you found, or take one of the tasks it links to.";
+  for (const issue of [{ labels: ['tracker'] }, { labels: ['help wanted', 'tracker'], type: 'Data' }]) {
+    const gh = new GitHub({ issues: { 7: issue } });
+    await take(gh, 7, '/take');
+    assert.deepEqual(gh.assigned('newcomer'), [], JSON.stringify(issue));
+    assert.deepEqual(gh.comments.map((c) => c.body), [reply], JSON.stringify(issue));
+    assert.ok(!gh.calls.some((c) => /assignee=/.test(c.path)), 'no list is read for it');
+  }
+  const held = new GitHub({ issues: { 7: { labels: ['help wanted', 'tracker'], assignees: ['newcomer'] } } });
+  await take(held, 7, '/take');
+  assert.deepEqual(held.comments.map((c) => c.body), [reply], 'a tracker assigned by hand is not taken again either');
+  assert.ok(!held.calls.some((c) => /assignee=/.test(c.path)), 'no list is read for it');
+  await take(held, 7, '/release');
+  assert.deepEqual(held.assigned('newcomer'), [], 'its holder releases it');
+  assert.match(held.comments.at(-1).body, /^@newcomer released/);
 });
 
 test('two people on one issue: the second finds it assigned (runs of one issue wait for each other)', async () => {
@@ -187,7 +208,8 @@ test('/release unassigns only the commenter; on a closed issue, a pull request o
   assert.match(gh.comments[0].body, /^@newcomer released, thanks for saying so/);
   await take(gh, 8, '/release');
   assert.deepEqual(gh.issues.get(8).assignees, ['someone']);
-  assert.equal(gh.comments.length, 1);
+  assert.deepEqual(gh.comments.slice(1).map((c) => c.body),
+    ["@newcomer this issue isn't assigned to you, so there was nothing to release."], 'a /release that is not yours is answered');
   for (const issue of [{ state: 'closed' }, { pr: true }]) {
     const other = new GitHub({ issues: { 7: issue } });
     for (const body of ['/take', 'Hi\n/take']) await take(other, 7, body);
@@ -377,6 +399,17 @@ test('if the limit reply fails after unassigning, the error does not say the iss
   assert.equal(results[2].code, 1);
   assert.match(results[2].out, /::error::Unassigned #30 from newcomer \(over the limit\), but the reply failed \(HTTP 500\)/);
   assert.doesNotMatch(results[2].out, /still assigned|stays assigned/);
+});
+
+test('if the reply to a /release that is not yours fails, nothing is changed and one ::error:: line says so', async () => {
+  const gh = new GitHub({ issues: { 8: { assignees: ['someone'] } } });
+  gh.fail = (method, path) => (method === 'POST' && path === `/repos/${REPO}/issues/8/comments` ? 500 : 0);
+  const { code, out } = await take(gh, 8, '/release');
+  assert.equal(code, 1);
+  assert.deepEqual(gh.issues.get(8).assignees, ['someone']);
+  assert.equal(gh.comments.length, 0);
+  assert.ok(!gh.calls.some((c) => c.path.endsWith('/assignees')), 'no assignee is written');
+  assert.equal(out, '::error::Could not reply on #8 (HTTP 500); nothing was changed.');
 });
 
 // --- the event file ---------------------------------------------------------------------------------------------------

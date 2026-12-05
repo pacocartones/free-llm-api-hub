@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { makeTmpDir } from './lib/tmp.mjs';
-import { GIT_TEST_CONFIG, crlfFiles, shellSkip, testGitEnv } from './lib/test-tools.mjs';
+import { GIT_TEST_CONFIG, crlfFiles, needsHistory, shellSkip, testGitEnv } from './lib/test-tools.mjs';
 
 // The environment without any GIT_CONFIG_* entry, as a contributor's shell has it (the runner adds its own).
 function plainEnv() {
@@ -88,4 +88,11 @@ test('the runner stops on CRLF before the suite and passes the git overrides to 
   const src = readFileSync(join(import.meta.dirname, 'run-tests.mjs'), 'utf8');
   assert.match(src, /crlfFiles\(ROOT\)/);
   assert.match(src, /env: testGitEnv\(\)/);
+});
+
+test('needsHistory: the message unchanged in a full clone, with the git fetch --unshallow hint in a shallow one', () => {
+  assert.equal(needsHistory('2026-11: title', false), '2026-11: title');
+  assert.equal(needsHistory('2026-11: title', true), '2026-11: title; this clone is shallow and this test reads git history: run `git fetch --unshallow`');
+  // Without the argument it reads this checkout once and gives one of the two.
+  assert.ok([needsHistory('x', false), needsHistory('x', true)].includes(needsHistory('x')));
 });
