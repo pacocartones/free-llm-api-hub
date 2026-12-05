@@ -113,7 +113,9 @@ test('the queue is idle only with no train branch and no approved pull request',
   const busy = queueState({ trainBranches: ['ci/merge-train-20261204-101010'], pulls: [
     { number: 2, labels: [{ name: 'merge-train' }], auto_merge: null }, { number: 3, labels: [], auto_merge: { merge_method: 'merge' } }] });
   assert.equal(busy.ok, false);
-  assert.match(busy.detail, /ci\/merge-train-20261204-101010.*#2 \(merge-train\), #3 \(auto-merge\)/);
+  assert.match(busy.detail, /ci\/merge-train-20261204-101010.*#3 \(auto-merge\)/);
+  assert.doesNotMatch(busy.detail, /#2/, 'the retired merge-train label alone is no approval');
+  assert.equal(queueState({ trainBranches: [], pulls: [{ number: 2, labels: [{ name: 'merge-train' }], auto_merge: null }] }).ok, true, 'only the merge-train label, no auto-merge: idle');
 });
 
 const CHANGELOG = `# Changelog
@@ -306,7 +308,7 @@ test('the preconditions stop at the first STOP, or carry on with keepGoing', () 
   const r = runPreconditions(ctxFor({ git: dirty.git }));
   assert.deepEqual(r.map((x) => [x.id, x.ok]), [['clone', false]]);
   assert.ok(!dirty.calls.some((c) => c.startsWith('fetch')), 'nothing after the first STOP');
-  const busy = fakeGh({ 'pulls?state=open': [{ number: 7, labels: [{ name: 'merge-train' }], auto_merge: null }] });
+  const busy = fakeGh({ 'pulls?state=open': [{ number: 7, labels: [], auto_merge: { merge_method: 'merge' } }] });
   const all = runPreconditions(ctxFor({ gh: busy.gh }), { keepGoing: true });
   assert.equal(all.length, PRECONDITIONS.length);
   assert.deepEqual(all.filter((x) => !x.ok).map((x) => x.id), ['queue']);

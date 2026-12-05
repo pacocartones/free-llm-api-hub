@@ -2339,22 +2339,22 @@
    "slug": "cartesia",
    "kind": "sentence",
    "text": "You may request that we not use certain categories of Your Content to train our Models by completing this online form",
-   "source_url": "https://www.cartesia.ai/legal/terms.html",
-   "read_on": "2026-11-25",
+   "source_url": "https://www.cartesia.ai/legal/terms",
+   "read_on": "2026-12-04",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "0c51c8696a9f516079d1332bcee43aa520d8df7160ceef16b61254b01b82f258"
+   "page_sha256": "2c9c0e2fca7b00dfb2e723a89073d06783d7b52647906d6efad2f238a5077fa0"
   },
   {
    "id": "cartesia.note_passage.1",
    "slug": "cartesia",
    "kind": "note_passage",
    "text": "Training Opt-Out",
-   "source_url": "https://www.cartesia.ai/legal/terms.html",
-   "read_on": "2026-11-25",
+   "source_url": "https://www.cartesia.ai/legal/terms",
+   "read_on": "2026-12-04",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "0c51c8696a9f516079d1332bcee43aa520d8df7160ceef16b61254b01b82f258"
+   "page_sha256": "2c9c0e2fca7b00dfb2e723a89073d06783d7b52647906d6efad2f238a5077fa0"
   },
   {
    "id": "cartesia.commercial_ok.sentence",
