@@ -1,7 +1,7 @@
 name: Web deploy trigger
 
 # Asks the Cloudflare Worker that serves freellmapihub.com (static assets, built from this repository's data) to rebuild
-# when main has changed since the build it serves (docs/architecture.md, "Hosting cutover"). Inert until the owner sets
+# when main has changed since the build it serves (docs/architecture.md, "Around the website"). Inert until the owner sets
 # the repository variable WEB_WATCH_ORIGIN and the `web-deploy` environment secret WEB_DEPLOY_HOOK: without the
 # variable the decide job only prints a notice, and the trigger job never starts.
 #
@@ -58,7 +58,7 @@ jobs:
           set -euo pipefail
           out() { echo "trigger=$1" >> "$GITHUB_OUTPUT"; echo "$2"; }
           if [ -z "$ORIGIN" ]; then
-            echo "::notice::WEB_WATCH_ORIGIN is not set, so nothing is checked or triggered (docs/architecture.md, Hosting cutover)."
+            echo "::notice::WEB_WATCH_ORIGIN is not set, so nothing is checked or triggered (docs/architecture.md, Around the website)."
             out false 'skipped'
             exit 0
           fi

@@ -17,7 +17,7 @@ import { API_EXAMPLES, API_EXAMPLES_SITE, apiExamplesMarkdown } from './lib/api-
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 // The files of the dataset, as `npm run dataset` writes them, at the paths the site serves them.
 const SITE_DIR = builtDataset(ROOT);
-// An example whose file is not a file of the dataset (llms.txt is a page of the website, built elsewhere) is not run here.
+// An example whose file is not a file of the dataset (llms.txt is a page of the website) is not run here.
 const inDataset = (ex) => existsSync(join(SITE_DIR, ex.file === 'providers.json' || ex.file === 'status.json' ? `api/v1/${ex.file}` : ex.file));
 const notInDataset = (ex) => (inDataset(ex) ? false : `${ex.file} is served by the website, not built in this repository`);
 

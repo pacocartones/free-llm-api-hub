@@ -8,7 +8,7 @@
 //
 // --origin reads that origin's sitemap and requests each <loc> on that origin: the <loc>s always carry the canonical
 // https://freellmapihub.com, so without it a staging host's sitemap would be checked against production
-// (web-watch.yml, docs/architecture.md "Hosting cutover"). It takes precedence over FLLM_SITE.
+// (web-watch.yml, docs/architecture.md "Around the website"). It takes precedence over FLLM_SITE.
 //
 // Fetches the deployed sitemap.xml, extracts every <loc>, and GETs each URL
 // (bounded parallelism) asserting HTTP 200. Anything else — 404, 5xx, timeout,
