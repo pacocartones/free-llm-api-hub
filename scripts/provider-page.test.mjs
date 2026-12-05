@@ -14,15 +14,12 @@ import { humanDate } from './lib/dates.mjs';
 import { scoreBlockHtml } from './lib/score-bar.mjs';
 import { SCORE_WEIGHTS } from './lib/score.mjs';
 import { privateTree } from './lib/private-tree.mjs';
+import { needsHistory } from './lib/test-tools.mjs';
 
 // The page checks read build outputs (site/p and site/404.html are written by the build). The build runs in a private
 // copy of the tree, as in build.test.mjs, so it never races the other test files' builds.
 const ROOT = privateTree(join(import.meta.dirname, '..'));
 before(() => { execFileSync(process.execPath, [join(ROOT, 'scripts/build.mjs')], { cwd: ROOT, stdio: 'pipe' }); });
-// A shallow clone has too little history for the change-history check below. Checked once; that assertion then fails with
-// the cause and the fix instead of a bare "false == true".
-const SHALLOW = (() => { try { return execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: join(import.meta.dirname, '..'), encoding: 'utf8' }).trim() === 'true'; } catch { return false; } })();
-const needsHistory = (what) => (SHALLOW ? `${what}; this clone is shallow and this test reads git history: run \`git fetch --unshallow\`` : what);
 
 const base = { slug: 'acme', name: 'Acme', free_tier: 'Free', rate_limits: '10 RPM', notes: 'n0', free_type: 'renewing-quota', commercial_ok: true, card_required: false, phone_required: null, openai_compatible: true };
 const rev = (date, over) => ({ date, parsed: { providers: [{ ...base, ...over }] } });
