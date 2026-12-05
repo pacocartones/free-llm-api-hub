@@ -1,11 +1,12 @@
-// compare-pairs.mjs — which provider pairs get a static /compare/<a>-vs-<b>/ page.
+// compare-pairs.mjs — which provider pairs get a static /compare/<a>-vs-<b>/ page on the website (built outside this
+// repository).
 //
 // A data module: no markup, no file access. validate.mjs uses it to check that data/redirects.json does not shadow a
 // compare page.
 
 import { SLUG_RE } from './slug.mjs';
 
-// Static pages: a small, deterministic set, so the sitemap stays reviewable.
+// The website's static compare pages: a small, deterministic set, so the website's sitemap stays reviewable.
 export const COMPARE_PAGE_CAP = 30;
 // No single pick may take over the set: each provider appears in at most this
 // many static pages, which spreads the pages across more of the ranking.
@@ -20,7 +21,7 @@ export function sharedModalities(a, b) {
 }
 
 /**
- * The static compare pages: pairs of editorial picks (data/best.json order)
+ * The website's static compare pages: pairs of editorial picks (data/best.json order)
  * that share at least one modality. `ranked` is the list of providers in rank
  * order. Pairs are ordered by the sum of their ranks (then the higher-ranked
  * member), so the best-known matchups come first; each provider is capped at

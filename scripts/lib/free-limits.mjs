@@ -1,7 +1,7 @@
 // free-limits.mjs — the structured free limits of a record (`free_limits`), by metric.
 //
-// A data module: no markup, no file access. long-guides.mjs re-exports it for its rankings; stale-claims-data.mjs reads it
-// to resolve evidence, so the guard on data/stale-claims.json does not reach the guide renderers.
+// A data module: no markup, no file access. validate.mjs reads it to check free_limits.per_model, models-api.mjs for the
+// limits of a model ID, and stale-claims-data.mjs to resolve evidence.
 
 export const LIMIT_METRICS = [
   { key: 'requests_per_day', label: 'requests per day', head: 'Requests per day' },

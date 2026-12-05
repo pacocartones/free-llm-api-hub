@@ -81,7 +81,7 @@ test('the README top-10 table renders every provider of the score top with its s
   assert.ok(!/top 20|top-20/i.test(readme), 'no top 20 text remains in the README');
 });
 
-test('a confirmed card requirement is never hidden in the README top-20', () => {
+test('a confirmed card requirement is never hidden in the README top 10', () => {
   const { providers } = JSON.parse(readFileSync(DATA, 'utf8'));
   const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
   const walled = providers.filter((p) => p.card_required === true);
@@ -92,7 +92,7 @@ test('a confirmed card requirement is never hidden in the README top-20', () => 
     const p = e.p;
     if (p && p.card_required === true) {
       const row = readme.split('\n').find((l) => l.includes(`](${p.docs_url})`));
-      assert.ok(row, `${p.slug}: no README top-20 row found`);
+      assert.ok(row, `${p.slug}: no README top 10 row found`);
       assert.match(row, /💳 card required/, `${p.slug}: README hides the card requirement`);
     }
   }

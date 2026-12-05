@@ -1,10 +1,11 @@
 // Retired site URLs (data/redirects.json): a retired provider or compare page that search engines still know, and the
-// page that replaces it. The website serves them; this module is the data guard on the file.
+// page that replaces it. The website serves them and is built outside this repository; this module is the data guard
+// on the file.
 //
 // redirectErrors() is the whole contract, run by validate.mjs and by redirects.test.mjs:
-//   - a source is a site path under /p/<slug> or /compare/<a>-vs-<b>/ that the build does NOT also make a real
-//     page for (a provider back in the dataset, or a pair that has a static page again, must leave this file);
-//   - a target is a page the build makes: /, /compare/, /compare/?compare=<listed slugs>, /compare/<pair>/,
+//   - a source is a site path under /p/<slug> or /compare/<a>-vs-<b>/ that the website build does NOT also make a
+//     real page for (a provider back in the dataset, or a pair that has a static page again, must leave this file);
+//   - a target is a page the website build makes: /, /compare/, /compare/?compare=<listed slugs>, /compare/<pair>/,
 //     /p/<listed slug> or /not-free/#<id of an entry or group in data/not-free.json>.
 
 const SLUG = '[a-z0-9][a-z0-9-]*';
