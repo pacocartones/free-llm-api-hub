@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from '
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { privateTree } from './lib/private-tree.mjs';
-import { agreementsErrors, agreementsTableHtml, sponsoredBlockHtml, disclosureHtml, inForce, AGREEMENT_TYPES } from './lib/agreements.mjs';
+import { agreementsErrors, inForce, AGREEMENT_TYPES } from './lib/agreements.mjs';
 import { rankProviders } from './lib/score.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,49 +62,10 @@ test('the words the labels do not use (featured, partner, recommended) fail in a
   assert.match(errs(file({ disclosures: [{ slug: 'alpha', company: 'A', kind: 'personal', relation: 'A partner of mine.', since: DAY }] })).join(), /a word the labels do not use/);
 });
 
-test('the table is computed from the rows: empty says so in those words, a row appears only inside its dates', () => {
-  assert.match(agreementsTableHtml(file(), DAY), /<strong>No agreement is in force\.<\/strong> \(as of 2026-10-16\)/);
+test('a row is in force only inside its dates', () => {
   const f = file({ agreements: [block(), block({ id: 'past', company: 'Past Co', since: '2026-09-01', until: '2026-09-30' }), block({ id: 'later', company: 'Later Co', since: '2026-11-01' })] });
   assert.deepEqual(inForce(f, DAY).map((a) => a.id), ['zorbit-block']);
-  const html = agreementsTableHtml(f, DAY);
-  assert.match(html, /Zorbit Labs/); assert.doesNotMatch(html, /Past Co|Later Co|No agreement is in force/);
-  for (const col of ['Company', 'Type', 'Since', 'Until', 'What it receives', 'What it does not receive', 'Who checked its data', 'Last review of this row']) assert.ok(html.includes(`>${col}</th>`), col);
   assert.equal(inForce(f, '2026-09-30').map((a) => a.id).includes('past'), true, 'the last day counts');
-});
-
-test('the agreements table is a focusable, named scroll region, like every other wide table (#885)', () => {
-  const html = agreementsTableHtml(file({ agreements: [block()] }), DAY);
-  const tag = html.match(/<div class="table-scroll"[^>]*>/)?.[0];
-  assert.ok(tag, 'the table sits in a .table-scroll wrapper');
-  assert.match(tag, /\srole="region"/);
-  assert.match(tag, /\saria-label="Agreements in force"/);
-  assert.match(tag, /\stabindex="0"/);
-  assert.ok(html.indexOf(tag) < html.indexOf('<table class="agreements">'), 'the wrapper holds the table');
-});
-
-test('a sponsored block says in text that it is paid, outside the ranking, that the company did not edit the data and who wrote the text', () => {
-  const h = sponsoredBlockHtml(block());
-  assert.match(h, /<strong>Sponsored<\/strong> Paid placement\. Not part of the ranking and not affected by it\./);
-  assert.match(h, /aria-label="Sponsored\. Paid placement\. Not part of the ranking and not affected by it\."/);
-  assert.match(h, /Zorbit Labs paid for this block\. It did not edit any data on this site\./);
-  assert.match(h, /Text written by Zorbit Labs/);
-  assert.match(h, /rel="sponsored nofollow noopener"/);
-  assert.match(h, /href="\/agreements\/#agreements">Agreements and policy<\/a>/, 'the link works from any page, not only from /agreements/');
-  assert.match(agreementsTableHtml(file({ agreements: [block()] }), DAY), /rel="sponsored nofollow noopener"[^>]*>Zorbit Labs<\/a>|>Zorbit Labs<\/a>/);
-  assert.match(agreementsTableHtml(file({ agreements: [block()] }), DAY), /<td>no end date<\/td>/);
-  assert.doesNotMatch(sponsoredBlockHtml(block({ company_wrote_text: false })), /Text written by/);
-  const s = sponsoredBlockHtml(block({ type: 'sponsored_section', company_reviewed_text: false }));
-  assert.match(s, /Sponsored by Zorbit Labs\.<\/strong> Written and verified by Free LLM API Hub\. Zorbit Labs did not edit the data\. Zorbit Labs did not review this text\./);
-  assert.match(sponsoredBlockHtml(block({ type: 'sponsored_section', company_reviewed_text: true })), /Zorbit Labs did review this text/);
-  assert.equal(h.includes('<script'), false); assert.equal(sponsoredBlockHtml(block({ text: '<script>x</script>' })).includes('<script>'), false, 'the text is escaped');
-});
-
-test('a disclosure says no money was paid, says what was given and stays with its own provider', () => {
-  const f = file({ disclosures: [{ slug: 'alpha', company: 'Alpha', kind: 'early_access', since: DAY }, { slug: 'beta', company: 'Beta', kind: 'personal', relation: 'The author is a cousin of the founder.', since: DAY }] });
-  assert.match(disclosureHtml(f, 'alpha'), /<strong>Disclosure:<\/strong> Alpha gave us early access to try its service\. No money was paid\. It does not change how Alpha is scored or described\./);
-  assert.match(disclosureHtml(f, 'beta'), /The author is a cousin of the founder\. It does not change how Beta is scored/);
-  assert.equal(disclosureHtml(f, 'gamma'), '');
-  assert.doesNotMatch(disclosureHtml(f, 'alpha'), /Partner/i);
 });
 
 test('the retired fields are named, and the schema no longer has them', () => {

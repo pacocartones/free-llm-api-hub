@@ -441,11 +441,12 @@ if (!FIXTURE_MODE) {
 }
 
 // ---------- best.json (editorial ranking must only feature verified providers) ----------
-// The /best page and the README top-20 are the first thing visitors trust.
-// Fixture runs pass a temp providers.json as argv[2] and must not be failed
-// by the on-disk ranking (a fixture that un-verifies typhoon would otherwise
-// trip this instead of the rule under test). The dedicated tests in
-// build.test.mjs exercise bestPickErrors against fabricated lists.
+// Reads data/best.json, the editorial ranking (see the header of
+// scripts/lib/best.mjs), and reports every pick that bestPickErrors rejects.
+// Fixture runs pass a temp providers.json as argv[2] and skip this check, so
+// the on-disk ranking cannot fail them (a fixture that un-verifies typhoon
+// would otherwise trip this instead of the rule under test). The dedicated
+// tests of bestPickErrors, against fabricated lists, are in scripts/best.test.mjs.
 if (!FIXTURE_MODE) {
   try {
     const best = JSON.parse(readFileSync(join(ROOT, 'data/best.json'), 'utf8'));

@@ -7,12 +7,9 @@ import { LIMIT_METRICS, limitOf } from './free-limits.mjs';
 
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const FIELDS = ['free_tier', 'rate_limits', 'free_limits'];
-export const httpsOnly = (u) => (typeof u === 'string' && /^https:\/\/[^\s"<>]+$/i.test(u) ? u : '');
 const num = (n) => Number(n).toLocaleString('en-US');
 const nonEmpty = (s) => typeof s === 'string' && s.trim() !== '';
 const THIRD_PARTY_REF_RE = /https?:|\bwww\.|\b(?!and\/or\b)[A-Za-z][A-Za-z0-9-]*\/[A-Za-z][A-Za-z0-9._-]*|\b[a-z0-9-]+\.(?:com|org|net|io|dev|ai|co|gg|me|app|xyz|info|blog)\b/i;
-/** The entries of the file for one provider, in file order. */
-export const staleClaimsFor = (file, slug) => ((file && file.claims) || []).filter((c) => c.slug === slug);
 
 /** The structured free limits in words: "10,000 requests per day, 200 requests per minute". */
 export const freeLimitsWords = (p) => LIMIT_METRICS.filter((m) => limitOf(p, m.key) != null).map((m) => `${num(limitOf(p, m.key))} ${m.label}`).join(', ');
