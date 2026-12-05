@@ -114,7 +114,7 @@ npm scripts: `build (dataset, then repo-docs), dataset (the dataset files to dis
 
 ## 4. Around the website
 
-The website at freellmapihub.com reads this repository's data and the dataset files `npm run dataset` writes. This repository holds only the tooling that keeps it in step and checks it from outside; every part of it is inert until the owner sets the variables below.
+The website at freellmapihub.com is built from the inputs of this repository that the `web-deploy-trigger.yml` bullet below names (the workflow's `WATCHED` list). This repository holds only the tooling that keeps it in step and checks it from outside; every part of it is inert until the owner sets the variables below.
 
 | Setting | Where | Effect |
 | --- | --- | --- |

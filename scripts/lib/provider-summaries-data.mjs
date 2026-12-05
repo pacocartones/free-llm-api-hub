@@ -1,6 +1,6 @@
-// provider-summaries-data.mjs — the checks of data/provider-summaries.json, apart from the "About" block that renders it
-// (provider-summaries.mjs, which says what the file holds): the five fields, the provider's own domains and every rule a
-// line and its sources must meet. No page markup.
+// provider-summaries-data.mjs — the checks of data/provider-summaries.json: the five fields, the provider's own domains
+// and every rule a line and its sources must meet. provider-summaries.mjs re-exports this module and holds the
+// description of the file; validate.mjs runs these checks through it.
 
 import { hasHiddenChars } from './hidden-chars.mjs';
 

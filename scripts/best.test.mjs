@@ -1,6 +1,6 @@
 // Integrity tests for the editorial ranking (data/best.json).
-// The /best page, the README top-20 and /api/v1/best.json all claim every pick
-// is a verified provider with editorial copy. These tests pin that invariant
+// Every pick in data/best.json must be a verified provider with editorial copy
+// (why + tag). These tests pin that invariant
 // to the data and to the shared checker in lib/best.mjs (#165).
 import { test } from 'node:test';
 import { privateTree } from './lib/private-tree.mjs';
