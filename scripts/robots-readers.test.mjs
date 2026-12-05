@@ -11,12 +11,13 @@ import { dirname, join } from 'node:path';
 import { parseRobots, decide, patternMatches, classifyAnswer, verdict, tokenOf, pathOf, VETO_TOKENS, RFC9309, STRICT } from './lib/robots.mjs';
 import { createRobotsGate, robotsModeFromArgs, isRobotsBlocked, RobotsBlockedError, isRobotsUnreadable, RobotsUnreadableError } from './lib/robots-gate.mjs';
 import { createPublicFetch } from './lib/public-fetch.mjs';
-import { READ_HEADERS, readHeaders } from './lib/page-text.mjs';
+import { READ_HEADERS } from './lib/page-text.mjs';
 import { USER_AGENT as SOURCE_CHECK_UA } from './lib/check-sources.mjs';
 import { USER_AGENT as REVERIFY_UA, fetchDocs } from './lib/reverify-fetch.mjs';
 import { readText, entriesFor } from './lib/quotes-add.mjs';
 import { verifyEntries, buildReport as buildQuotesReport, reportErrors } from './lib/quotes-report.mjs';
 import { judge as judgeWatch, buildReport as buildWatchReport, renderIssue, parseState, plan } from './lib/source-watch.mjs';
+import { readPage } from './lib/read-page.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TOKEN = 'free-llm-api-hub-quote-reader';
@@ -548,11 +549,8 @@ const sitesWith = (robots, pages = []) => async (url, options = {}) => {
   if (u.pathname === '/start' && options.beforeHop) await options.beforeHop(new URL('https://b.example/docs'));
   return new Response(`<html lang="en"><body><p>${'We do not train on your prompts. '.repeat(20)}</p></body></html>`, { status: 200, headers: { 'content-type': 'text/html' } });
 };
-// What scripts/verify-quotes.mjs and scripts/source-watch.mjs do with a rejection of the gate in their readPage (their catch, unchanged).
-const readLikeTheScripts = async (gate, url) => {
-  try { const res = await gate.fetch(url, { headers: readHeaders('en'), timeoutMs: 30000 }); return { status: res.status, html: await res.text(), contentLanguage: 'en' }; }
-  catch (e) { if (isRobotsBlocked(e)) return { person_only: e.detail }; return { error: String((e && e.message) || e).slice(0, 80) }; }
-};
+// The shared readPage (scripts/lib/read-page.mjs) is what scripts/verify-quotes.mjs and scripts/source-watch.mjs call:
+// the same gate rejection, read through the real function instead of a copy of its catch.
 const ENTRY = { id: 'acme.sentence', slug: 'acme', kind: 'sentence', text: 'We do not train on your prompts.', source_url: 'https://acme.example/terms', lang: 'en', read_on: '2026-11-01', page_sha256: 'x'.repeat(64) };
 
 test('verify-quotes: unreachable, with its report and schema as they are, in both modes', async () => {
@@ -560,7 +558,7 @@ test('verify-quotes: unreachable, with its report and schema as they are, in bot
     for (const [robots, detail] of UNREAD) {
       const pages = [];
       const gate = createRobotsGate({ userAgent: READ_HEADERS['User-Agent'], mode, fetchImpl: sitesWith(robots, pages) });
-      const reading = await readLikeTheScripts(gate, ENTRY.source_url);
+      const reading = await readPage(gate, ENTRY.source_url);
       assert.deepEqual(reading, { error: detail });
       const results = await verifyEntries([ENTRY], async () => reading);
       assert.deepEqual(results.map((r) => r.result), ['unreachable'], `${mode} ${detail}`);
@@ -575,7 +573,7 @@ test('verify-quotes: unreachable, with its report and schema as they are, in bot
 test('source-watch: a fetch error with the reason, flagged on the second run in a row, which reopens the issue', async () => {
   for (const [robots, detail] of UNREAD) {
     const gate = createRobotsGate({ userAgent: READ_HEADERS['User-Agent'], mode: RFC9309, fetchImpl: sitesWith(robots) });
-    const pages = new Map([[`en\0${ENTRY.source_url}`, await readLikeTheScripts(gate, ENTRY.source_url)]]);
+    const pages = new Map([[`en\0${ENTRY.source_url}`, await readPage(gate, ENTRY.source_url)]]);
     const rows = await judgeWatch([ENTRY], pages);
     assert.deepEqual(rows.map((r) => [r.status, r.reason, r.http]), [['fetch_error', `error: ${detail}`, undefined]], detail);
     const first = buildWatchReport(rows, null, { ranAt: '2026-12-07T06:00:00Z' });
@@ -588,8 +586,8 @@ test('source-watch: a fetch error with the reason, flagged on the second run in 
   const gate = createRobotsGate({ userAgent: READ_HEADERS['User-Agent'], mode: RFC9309, fetchImpl: sitesWith({ status: 404 }) });
   const hop = sitesWith({ status: 503 });
   const redirected = createRobotsGate({ userAgent: READ_HEADERS['User-Agent'], mode: RFC9309, fetchImpl: async (url, options) => (url.startsWith('https://b.example/') ? hop(url, options) : sitesWith({ status: 404 })(url, options)) });
-  assert.equal((await readLikeTheScripts(gate, 'https://a.example/start')).status, 200);
-  assert.deepEqual(await readLikeTheScripts(redirected, 'https://a.example/start'), { error: 'robots.txt answered HTTP 503' }, 'a redirect to a host whose robots.txt answers 503');
+  assert.equal((await readPage(gate, 'https://a.example/start')).status, 200);
+  assert.deepEqual(await readPage(redirected, 'https://a.example/start'), { error: 'robots.txt answered HTTP 503' }, 'a redirect to a host whose robots.txt answers 503');
 });
 
 test('quotes:add: "could not read", and it writes nothing', async () => {

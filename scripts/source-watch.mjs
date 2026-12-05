@@ -16,10 +16,10 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { quoteErrors } from './lib/quotes.mjs';
-import { readHeaders, READ_HEADERS } from './lib/page-text.mjs';
+import { READ_HEADERS } from './lib/page-text.mjs';
 import { fetchPublicUrl } from './lib/public-fetch.mjs';
-import { isPdf, pdfToText, responseBytes } from './lib/pdf-text.mjs';
-import { createRobotsGate, isRobotsBlocked, RFC9309 } from './lib/robots-gate.mjs';
+import { createRobotsGate, RFC9309 } from './lib/robots-gate.mjs';
+import { readPage } from './lib/read-page.mjs';
 import { ISSUE_TITLE, DEFAULT_CONCURRENCY, readAll, judge, parseState, buildReport, renderIssue, publishIssue } from './lib/source-watch.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -38,18 +38,6 @@ if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const robots = createRobotsGate({ userAgent: READ_HEADERS['User-Agent'], mode: RFC9309, fetchImpl: fetchPublicUrl });
 
-/** One page, read as quotes:add and verify-quotes read it (same headers, PDF through unpdf). Never throws. */
-async function readPage(url, lang = 'en') {
-  try {
-    const res = await robots.fetch(url, { headers: readHeaders(lang), timeoutMs: 30000 });
-    if (res.ok && isPdf(res.headers.get('content-type'), url)) return { status: res.status, pdfText: await pdfToText(await responseBytes(res)) };
-    if (!res.ok) { try { res.body?.cancel()?.catch(() => {}); } catch { /* abandoned */ } return { status: res.status }; }
-    return { status: res.status, html: await res.text(), contentLanguage: res.headers.get('content-language') || '' };
-  } catch (e) {
-    if (isRobotsBlocked(e)) return { person_only: e.detail };
-    return { error: String((e && e.message) || e).slice(0, 80) };
-  }
-}
 
 const gh = (ghArgs, input) => {
   const r = spawnSync('gh', ghArgs, { encoding: 'utf8', input });
@@ -65,7 +53,7 @@ function findIssue() {
 const entries = registry.entries.filter((e) => !only || e.slug === only);
 if (!entries.length) { console.error(`no quote for ${only}`); process.exit(1); }
 const issue = publish ? findIssue() : null;
-const pages = await readAll(entries, readPage, { concurrency });
+const pages = await readAll(entries, (url, lang) => readPage(robots, url, lang), { concurrency });
 const rows = await judge(entries, pages);
 const { GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID } = process.env;
 const runUrl = GITHUB_RUN_ID ? `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}` : '';
