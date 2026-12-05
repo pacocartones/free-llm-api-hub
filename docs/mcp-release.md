@@ -58,8 +58,8 @@ add publisher accounts or change repository permissions as part of this procedur
    runners and an npm/Node combination meeting the
    [official prerequisites](https://docs.npmjs.com/trusted-publishers/). If the
    connection has to be added again, add it close to release: npm expires an unused new
-   connection after two days. Traditional publishing tokens stay disallowed in npm
-   settings, with no obsolete token left.
+   connection after two days. Check that npm settings still disallow traditional
+   publishing tokens and that no obsolete token is left.
 4. **Registry identity.** Confirm that GitHub OIDC from this repository can publish
    the `io.github.pacocartones/` namespace. `package.json.mcpName` must match the
    manifest and the public npm artifact. Check the official
