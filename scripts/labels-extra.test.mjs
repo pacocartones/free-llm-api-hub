@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { LABELS, NEEDS_COORDINATOR } from './lib/merge-train.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -8,6 +8,9 @@ const profile = JSON.parse(read('.contributors.json'));
 const rows = read('.github/labels.extra.tsv').split('\n')
   .filter((line) => line.trim() && !line.startsWith('#'))
   .map((line) => line.split('\t'));
+// GitHub's limits for an issue form's top-level name and description, in characters.
+const FORM_TEXT_MIN = 3;
+const FORM_TEXT_MAX = 200;
 const TYPE_LABELS = ['bug', 'feature', 'docs', 'data', 'chore', 'priority:high', 'priority:low'];
 
 test('labels.extra.tsv has one name, color and description per row, each name once', () => {
@@ -52,7 +55,21 @@ test('issue forms set an issue type and no label', () => {
     const form = read(`.github/ISSUE_TEMPLATE/${file}`);
     assert.match(form, new RegExp(`^type: ${type}$`, 'm'), `${file} sets type ${type}`);
     assert.doesNotMatch(form, /^labels:/m, `${file} sets no labels`);
+    for (const field of ['name', 'description']) {
+      const line = form.match(new RegExp(`^${field}:(.*)$`, 'm'));
+      assert.ok(line, `${file} has a top-level ${field}:`);
+      let value = line[1].trim();
+      assert.ok(!/^[|>]/.test(value), `${file}: ${field} is a block scalar; write it on one line`);
+      if (/^(['"]).*\1$/.test(value)) value = value.slice(1, -1);
+      const length = [...value].length;
+      assert.ok(length >= FORM_TEXT_MIN && length <= FORM_TEXT_MAX,
+        `${file}: ${field} is ${length} characters, GitHub accepts ${FORM_TEXT_MIN} to ${FORM_TEXT_MAX}`);
+    }
   }
+  const onDisk = readdirSync(new URL('../.github/ISSUE_TEMPLATE/', import.meta.url))
+    .filter((file) => /\.ya?ml$/.test(file) && file !== 'config.yml')
+    .sort();
+  assert.deepEqual(Object.keys(forms).sort(), onDisk, 'every issue form in .github/ISSUE_TEMPLATE/ is in the forms list');
 });
 
 test('every area: label has the colour 0052cc', () => {
