@@ -1,4 +1,4 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
   - name: 🌱 Find your first contribution
     url: https://github.com/pacocartones/free-llm-api-hub/blob/main/CONTRIBUTING.md#your-first-contribution-step-by-step

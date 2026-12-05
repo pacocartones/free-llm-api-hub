@@ -104,7 +104,7 @@ pushed.
 | version, tag, branch and release are new | not greater than the current version, or `vX.Y.Z`, `chore/release-x-y-z` or a release already exists: pick the next version, or finish the release in flight |
 | release date (rule 9) | same day as the last release without (a), a second minor release within 7 days, (c) before 14 days, or a date after today: wait, or ask the owner for the reason that applies |
 | checks of the latest non-bot commit of main | a check of that commit failed or still runs (the regeneration bot's own commits are skipped): wait, or fix `main` first |
-| merge queue idle | a `ci/merge-train-*` branch, or an open pull request labelled `merge-train` or with auto-merge enabled: hold the queue |
+| merge queue idle | a `ci/merge-train-*` branch, or an open pull request with auto-merge enabled: hold the queue |
 | changelog fragments | nothing under `changes/unreleased/` to release |
 | owner's OK, release title, summary paragraph | the OK is empty or names another reason than `--reason`; the title is not `vX.Y.Z — <one line>`; the summary is not one paragraph |
 | CHANGELOG section checks (after `release:prepare`) | an entry with no pull request number or only an issue number (rule 5), AI attribution (rule 6), a `vX.Y.Z`, `<…>` or `[RECOUNT]` placeholder, an HTML comment, or an `agent-assisted` the script cannot remove: fix the fragment in a normal pull request, then run again |

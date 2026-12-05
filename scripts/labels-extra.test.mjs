@@ -27,6 +27,10 @@ test('every label in labels.extra.tsv is listed in .contributors.json, and every
   assert.deepEqual([...names].sort(), [...profile.labels.additional].sort());
 });
 
+test('.contributors.json "additional" mirrors the names in labels.extra.tsv, in the file\'s order', () => {
+  assert.deepEqual(profile.labels.additional, rows.map(([name]) => name));
+});
+
 test('the needs-coordinator row matches LABELS in the merge manager byte for byte', () => {
   const byName = Object.fromEntries(rows.map(([name, color, description]) => [name, { color, description }]));
   assert.deepEqual(Object.keys(LABELS), [NEEDS_COORDINATOR], 'needs-coordinator is the only label the manager sets');
