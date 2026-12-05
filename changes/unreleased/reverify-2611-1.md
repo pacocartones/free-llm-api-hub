@@ -1,7 +1,6 @@
 ### Changed and fixed
 
-- Re-verified five entries last verified on 2026-11-26 (agent-assisted,
-  official pages only, read 2026-12-01): AI21 Labs, Experiential Labs, Google
+- Re-verified five entries last verified on 2026-11-26 (official pages only, read 2026-12-01): AI21 Labs, Experiential Labs, Google
   Cloud Speech-to-Text and Google Cloud Text-to-Speech move `last_verified` to
   2026-12-01. Their flag checks, free limits and data policies were re-read, and
   no value changed (#1206).
