@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { redirectErrors, redirectEntries, redirectFile } from './lib/redirects.mjs';
+import { redirectErrors, redirectEntries } from './lib/redirects.mjs';
 import { resolveBestEntries } from './lib/best.mjs';
 import { selectComparePairs } from './lib/compare-pairs.mjs';
 
@@ -25,11 +25,6 @@ test('retired provider pages go to their /not-free/ section', () => {
     assert.ok(anchor, `${from} → ${to}`);
     assert.ok(ids.has(anchor) || anchor === 'removed', `${from} → ${to}`);
   }
-});
-
-test('redirectFile maps a site path to the file Pages serves', () => {
-  assert.equal(redirectFile('/p/mistral'), 'p/mistral.html');
-  assert.equal(redirectFile('/compare/a-vs-b/'), 'compare/a-vs-b/index.html');
 });
 
 test('redirectErrors rejects live sources, missing targets and bad paths', () => {

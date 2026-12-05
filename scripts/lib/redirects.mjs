@@ -11,9 +11,6 @@ const SLUG = '[a-z0-9][a-z0-9-]*';
 const PROVIDER_SOURCE = new RegExp(`^/p/(${SLUG})$`);
 const PAIR_SOURCE = new RegExp(`^/compare/(${SLUG}-vs-${SLUG})/$`);
 
-/** The file that serves a source path in a static build: /p/x is p/x.html (served extensionless), /a/b/ is a/b/index.html. */
-export const redirectFile = (from) => (from.endsWith('/') ? `${from.slice(1)}index.html` : `${from.slice(1)}.html`);
-
 /** The redirects as [from, to] pairs, sorted for a stable build. */
 export const redirectEntries = (doc) => Object.entries(doc?.redirects || {}).sort(([a], [b]) => a.localeCompare(b, 'en'));
 

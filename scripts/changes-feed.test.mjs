@@ -1,4 +1,4 @@
-// The Atom feed of provider changes (site/changes.atom): lib/changes.mjs.
+// The Atom feed of provider changes (changes.atom, written to dist/dataset/ by scripts/dataset.mjs): lib/changes.mjs.
 // The feed is checked against the essentials of RFC 4287 with a small parser, so no XML dependency is needed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
