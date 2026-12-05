@@ -551,7 +551,6 @@ const sitesWith = (robots, pages = []) => async (url, options = {}) => {
 };
 // The shared readPage (scripts/lib/read-page.mjs) is what scripts/verify-quotes.mjs and scripts/source-watch.mjs call:
 // the same gate rejection, read through the real function instead of a copy of its catch.
-
 const ENTRY = { id: 'acme.sentence', slug: 'acme', kind: 'sentence', text: 'We do not train on your prompts.', source_url: 'https://acme.example/terms', lang: 'en', read_on: '2026-11-01', page_sha256: 'x'.repeat(64) };
 
 test('verify-quotes: unreachable, with its report and schema as they are, in both modes', async () => {
