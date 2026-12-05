@@ -11,7 +11,8 @@
 //      every upstream it names is a workflow of this repository with no pull-request trigger (pages.yml after
 //      "Regenerate derived files");
 //   5. text an outsider controls (pull request or issue title and body, comment body, branch name) never appears inside a
-//      `run:` script, where `${{ }}` is pasted into the shell before it runs; pass it through `env:` instead.
+//      `run:` script, where `${{ }}` is pasted into the shell before it runs; the step reads that text itself, from the
+//      event file or the API, into a file, and never prints it; a branch name may still go through `env:`.
 // Plain line parsing, no YAML dependency: the workflows here are written in one consistent block style.
 // Only one test reads the network, and only in CI: "the copied defaults match the reusable commit policy at the pinned
 // commit" fetches the reusable from raw.githubusercontent.com; without CI set it is skipped.
@@ -240,7 +241,7 @@ test('text an outsider controls is never pasted into a run script', () => {
     const inRun = runLines(lines);
     lines.forEach((line, i) => { if (inRun.has(i) && UNTRUSTED.test(line)) bad.push(`${name}:${i + 1} ${line.trim()}`); });
   }
-  assert.deepEqual(bad, [], 'pass the value through `env:` and read it as "$VAR" in the script');
+  assert.deepEqual(bad, [], 'read the text inside the step, from $GITHUB_EVENT_PATH or the API, into a file, and never print it; a branch name may still go through `env:` and be read as "$VAR"');
 });
 
 // The parsers above are what the rules stand on; check them on small inputs so a parsing slip cannot pass every rule silently.
@@ -345,4 +346,34 @@ test('tag-release.yml: no manual run, nothing at the top, write only in tag and 
   assert.match(draft, /sha256sum -c SHA256SUMS/);
   assert.match(draft, /gh release create "\$TAG" --verify-tag --draft /, 'a draft on the existing tag');
   assert.doesNotMatch(draft, /--prerelease|draft=false|make_latest|git (?:tag|push)/, 'never publishes and never tags');
+});
+
+test('issue-assign.yml and take-reminder.yml: main\'s code only, the narrowest permissions, concurrency per job', () => {
+  for (const name of ['issue-assign.yml', 'take-reminder.yml']) {
+    const lines = WORKFLOWS.find((w) => w.name === name).lines;
+    const text = lines.map(code).join('\n');
+    assert.equal(lines.find((l) => /^permissions:/.test(l)), 'permissions: {}', `${name}: nothing at the top`);
+    assert.ok(!lines.some((l) => /^concurrency:/.test(l)), `${name}: no workflow-level concurrency`);
+    const jobs = jobsOf(lines);
+    assert.deepEqual(Object.keys(jobs).length, 1, `${name}: one job`);
+    const [job] = Object.values(jobs);
+    assert.deepEqual(jobPermissions(job), { contents: 'read', issues: 'write' }, `${name}: contents: read for the checkout, issues: write`);
+    assert.ok(job.includes('    concurrency:'), `${name}: concurrency at job level`);
+    const checkouts = [...text.matchAll(/uses: actions\/checkout@[0-9a-f]{40}\n {8}with:\n((?: {10}.*\n?)+)/g)].map((m) => m[1]);
+    assert.equal(checkouts.length, 1, `${name}: one checkout`);
+    assert.match(checkouts[0], /^ {10}ref: main$/m, `${name}: checks out main`);
+    assert.match(checkouts[0], /^ {10}persist-credentials: false$/m);
+    assert.doesNotMatch(text, /pull_request\.head|head_ref|refs\/pull|github\.event\.issue\.pull_request\.(?:url|html_url)|\bgh pr checkout\b/, `${name}: no pull request code`);
+    assert.doesNotMatch(text, /\bnpm\b|\bnpx\b|\byarn\b|\bpnpm\b/, `${name}: installs no dependency`);
+  }
+  const assign = wf('issue-assign.yml');
+  assert.match(assign, /^ {4}concurrency:\n {6}group: issue-assign-\$\{\{ github\.event\.issue\.number \}\}\n {6}cancel-in-progress: false$/m);
+  assert.match(assign, /^ {8}run: node scripts\/issue-assign\.mjs$/m);
+  assert.doesNotMatch(assign, /GITHUB_EVENT_PATH:|BODY:/, 'the runner reads the default event file; no body in env:');
+  assert.match(assign, /^ {4}if: \$\{\{ !github\.event\.issue\.pull_request && github\.event\.issue\.state == 'open' && github\.event\.comment\.user\.type == 'User' && /m);
+  const remind = wf('take-reminder.yml');
+  assert.deepEqual(triggers(WORKFLOWS.find((w) => w.name === 'take-reminder.yml').lines), ['schedule', 'workflow_dispatch']);
+  assert.match(remind, /vars\.TAKE_REMINDER_MODE == 'on' \|\| vars\.TAKE_REMINDER_MODE == 'shadow'/);
+  assert.match(remind, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(remind, /^ {8}run: node scripts\/take-reminder\.mjs$/m);
 });
