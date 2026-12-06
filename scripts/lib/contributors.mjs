@@ -66,8 +66,8 @@ export function squashPr(subject) {
 
 /**
  * The kind of work a changed path is. One of data, site, docs, tests, ci; null for a path that is none of them. Pages the
- * build writes (site/ other than the hand-written scripts, styles, home and 404 page; collections/) are null: older pull
- * requests committed them alongside a data change, and that is not site work.
+ * old in-repository build wrote (site/ other than the hand-written scripts, styles, home and 404 page; collections/) are
+ * null: older pull requests committed them alongside a data change, and that is not site work.
  */
 export function pathKind(path) {
   const p = String(path || '');

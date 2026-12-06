@@ -1,8 +1,8 @@
-// The Atom feed of provider changes (site/changes.atom) and the latest-week summary of /changes/: lib/changes.mjs.
+// The Atom feed of provider changes (changes.atom, written to dist/dataset/ by scripts/dataset.mjs): lib/changes.mjs.
 // The feed is checked against the essentials of RFC 4287 with a small parser, so no XML dependency is needed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { flattenFieldChanges, groupChangesByWeek, changesAtom, atomId, latestWeek, latestWeekSentence, summaryValue, ATOM_PATH } from './lib/changes.mjs';
+import { flattenFieldChanges, groupChangesByWeek, changesAtom, atomId, ATOM_PATH } from './lib/changes.mjs';
 import { projectApiV1Changes } from './lib/api-v1.mjs';
 
 const SITE = 'https://example.test';
@@ -120,21 +120,4 @@ test('an empty Atom feed is still valid and dated by the fallback', () => {
   const feed = assertAtomEssentials(changesAtom([], { site: SITE, updated: '2026-11-27' }));
   assert.equal(kids(feed, 'entry').length, 0);
   assert.equal(one(feed, 'updated').text, '2026-11-27T00:00:00Z');
-});
-
-test('the latest-week summary counts changed providers, ended free tiers and new providers from the data', () => {
-  const added = [{ date: '2026-10-06', slug: 'delta', name: 'Delta' }, { date: '2026-09-01', slug: 'old', name: 'Old' }];
-  const lw = latestWeek(flat, added, { asOf: '2026-11-27' });
-  assert.equal(lw.week, '2026-W41');
-  assert.deepEqual([lw.changed, lw.ended, lw.added], [3, 1, 1]);
-  assert.equal(lw.current, false);
-  assert.equal(latestWeekSentence(lw), 'Latest week with changes (2026-W41, 2026-10-05 to 2026-10-11): 3 providers changed, 1 free tier ended, 1 new.');
-  const now = latestWeek(flat, added, { asOf: '2026-10-09' });
-  assert.match(latestWeekSentence(now), /^This week \(2026-W41/);
-  // a free type that becomes unknown is not an ended free tier: the data does not say so
-  const unknown = latestWeek([{ date: '2026-10-08', slug: 'x', field: 'free_type', from: 'perpetual', to: null }]);
-  assert.equal(unknown.ended, 0);
-  assert.equal(latestWeekSentence(null), 'Latest week: not stated (no change history is available in this build).');
-  assert.equal(summaryValue(null), 'not stated');
-  assert.equal(summaryValue(false), 'no');
 });

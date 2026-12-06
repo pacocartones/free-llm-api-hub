@@ -1,8 +1,8 @@
 // monthly-report-data.mjs — what the monthly report of a month computes from the data, with no page markup: the figures
 // of two month-end snapshots of data/providers.json and of the month's changes (monthChanges() in
 // scripts/monthly-issues.mjs), the parsing of a reviewed content/state/YYYY-MM.md, the {{key}} figures filled into it, and
-// the item a published report adds to the change feeds (changes.xml, changes.atom). The page renderer
-// (lib/monthly-report.mjs) builds on it; the dataset reads it without the renderer.
+// the item a published report adds to the change feeds (changes.xml, changes.atom). The dataset build
+// reads it through lib/dataset-inputs.mjs; scripts/monthly-report.test.mjs tests it.
 //
 // Pure functions of their arguments; the callers read the files and git.
 

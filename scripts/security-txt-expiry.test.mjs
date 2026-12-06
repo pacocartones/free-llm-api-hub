@@ -1,4 +1,4 @@
-// The Expires check of the post-deploy smoke test (scripts/lib/security-txt-expiry.mjs, scripts/smoke-live.mjs).
+// The Expires check of the live smoke test (scripts/lib/security-txt-expiry.mjs, scripts/smoke-live.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -45,8 +45,6 @@ test('an unparseable or non-RFC 3339 date fails', () => {
   }
 });
 
-test('the published file parses, and smoke-live runs the check on it', () => {
-  const r = checkSecurityTxtExpiry(readFileSync(new URL('../site/.well-known/security.txt', import.meta.url), 'utf8'), NOW);
-  assert.ok(r.expires, r.error);
+test('smoke-live runs the check on the live file', () => {
   assert.match(readFileSync(new URL('./smoke-live.mjs', import.meta.url), 'utf8'), /checkSecurityTxtExpiry\(/);
 });

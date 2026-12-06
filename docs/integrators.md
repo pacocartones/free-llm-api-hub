@@ -4,7 +4,7 @@ For people who build routers, gateways, key managers or other tools on top of th
 
 ## The four files
 
-All four are static files under `https://freellmapihub.com/api/v1/`. There is no server behind them, no authentication and no query parameters. Every file is regenerated from the committed data by `scripts/build.mjs` and redeployed on every dataset change, so a file changes only when the dataset does. For a given dataset each file is byte-stable. `generated` in each JSON file is the date of the last dataset change, not the build time.
+All four are static files under `https://freellmapihub.com/api/v1/`. There is no server behind them, no authentication and no query parameters. Every file is regenerated from the committed data by `scripts/dataset.mjs` and redeployed on every dataset change, so a file changes only when the dataset does. For a given dataset each file is byte-stable. `generated` in each JSON file is the date of the last dataset change, not the build time.
 
 | File | What it is for | Schema |
 |---|---|---|

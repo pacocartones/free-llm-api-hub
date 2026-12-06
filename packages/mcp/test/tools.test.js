@@ -152,6 +152,12 @@ test('normalizeDataset rejects a file without providers', () => {
   assert.throws(() => normalizeDataset({ version: '1' }, 'x.json'), /no "providers" array/);
 });
 
+test('normalizeDataset rejects providers without slug or name', () => {
+  for (const provider of [{ name: 'Example' }, { slug: 'example' }, null]) {
+    assert.throws(() => normalizeDataset({ providers: [provider] }, 'x.json'), /without slug\/name/);
+  }
+});
+
 test('local and API datasets expose the same v1-safe conditional commercial value while preserving its reason', () => {
   const base = { slug: 'conditional', name: 'Conditional', commercial_ok_condition: 'Per-model licence.' };
   const local = normalizeDataset({ providers: [{ ...base, commercial_ok: 'conditional', env_key: 'SECRET_NAME' }] }, 'local');
@@ -208,7 +214,10 @@ test('query matches all words across name, notes and sampled models', () => {
 test('modality and category filters', () => {
   assert.deepEqual(slugs(searchProviders(data, { modality: 'embeddings' })), ['beta-cloud', 'gamma-labs']);
   assert.deepEqual(slugs(searchProviders(data, { category: 'trial' })), ['beta-cloud']);
-  assert.throws(() => searchProviders(data, { modality: 'video' }), ToolError);
+  assert.throws(() => searchProviders(data, { modality: 'video' }), (err) =>
+    err instanceof ToolError && /text, vision, image, audio, embeddings, rerank, ocr/.test(err.message));
+  assert.throws(() => searchProviders(data, { category: 'forever' }), (err) =>
+    err instanceof ToolError && /ongoing, trial/.test(err.message));
 });
 
 test('no_card: null card_required is excluded and counted, never treated as false', () => {

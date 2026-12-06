@@ -1,4 +1,4 @@
-// escape.mjs — output sanitizers shared by build.mjs and the build test suite.
+// escape.mjs — output sanitizers shared by the generators of the repository docs and their tests.
 //
 // esc: safe output for a GFM table cell or an HTML attribute. Handled in a
 // specific order so the escapes never fight each other; a community PR editing

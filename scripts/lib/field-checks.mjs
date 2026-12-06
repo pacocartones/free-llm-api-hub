@@ -98,10 +98,7 @@ export function fieldCheckErrors(p, { today }) {
  * UNSOURCED_ALLOWLIST holds the few exceptions that could not be fixed yet, each time-boxed: { slug, field, until, reason }.
  * An entry past its `until` day fails, and so does an entry that is no longer needed, so the list only shrinks.
  */
-export const UNSOURCED_ALLOWLIST = Object.freeze([
-  // Official pages that state the value but render it only with JavaScript, so quotes:add reads an empty shell.
-  { slug: 'google-gemini', field: 'openai_compatible', until: '2026-12-31', reason: 'ai.google.dev/gemini-api/docs/openai redirects to aistudio.google.com/docs/openai, which renders only with JavaScript' },
-]);
+export const UNSOURCED_ALLOWLIST = Object.freeze([]);
 
 /** True when the flag holds a value and has a stated check with a quote. */
 export function hasReceipt(p, field) {

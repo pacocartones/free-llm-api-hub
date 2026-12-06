@@ -210,9 +210,7 @@ stated day. Every row above is a plan; none is a verification.
   "absent or `null` = not recorded; `field_checks.free_limits` says why when someone read the pages".
 
 Files a later implementation would touch (not edited here): `data/schema.json`, `data/providers.json`, `data/quotes.json`,
-`scripts/lib/field-checks.mjs`, `scripts/lib/coverage.mjs`, `scripts/lib/quality.mjs`, `scripts/lib/provider-sections.mjs`,
-`scripts/lib/provider-markdown.mjs`, `scripts/lib/data-policy-page.mjs`, `scripts/build.mjs` (`dataPolicyLine`),
-`scripts/field-checks.test.mjs`, `scripts/validate.test.mjs`, `scripts/quality.test.mjs`, `scripts/build.test.mjs`, `docs/api.md`,
+`scripts/lib/field-checks.mjs`, `scripts/field-checks.test.mjs`, `scripts/validate.test.mjs`, `docs/api.md`,
 `docs/methodology.md`, `docs/comparison-dimensions.md`, `docs/quotes.md`, `docs/schema.md` (regenerated), and a changelog fragment
 in `changes/unreleased/`.
 

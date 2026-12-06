@@ -11,9 +11,9 @@ import {
   BLOCKED, DEFAULT_REQUIRED_CHECKS, LABELS, NEEDS_COORDINATOR, TRAIN_PREFIX, TRAIN_TIMEOUT_MS, autoMergeApproved, blameFailedTrain,
   checksState, classifyPr, closedByMergeComment, conflictStrategy, evaluateTrain, issuesToClose, formatTrainState, infoAttributes, isTrainPr,
   mergeTrainMembers, movedOnlyByBot, normalizeContexts, parkComment, parseConfig, parseMode, parseTrainState, pickTrain, planRun,
-  recheckBeforeMerge, resolveStampConflicts, runsToApprove, safeBranch, trainBranch, withTrainState,
+  recheckBeforeMerge, runsToApprove, safeBranch, trainBranch, withTrainState,
 } from './lib/merge-train.mjs';
-import { loopGuard, pagesDeploy } from './lib/regenerate.mjs';
+import { loopGuard } from './lib/regenerate.mjs';
 import { makeTmpDir } from './lib/tmp.mjs';
 import { testGitEnv } from './lib/test-tools.mjs';
 
@@ -76,9 +76,10 @@ test('check runs and commit statuses are normalized; the latest run of a name wi
     { __typename: 'CheckRun', name: 'Dataset integrity', status: 'COMPLETED', conclusion: 'SUCCESS', completedAt: '2026-01-01T01:00:00Z' },
     { __typename: 'CheckRun', name: 'Windows tests', status: 'IN_PROGRESS', conclusion: null, startedAt: '2026-01-01T00:00:00Z' },
     { __typename: 'StatusContext', context: 'commits / Commit policy', state: 'SUCCESS', createdAt: '2026-01-01T00:00:00Z' },
-    { __typename: 'CheckRun', name: 'Lighthouse accessibility and performance', status: 'COMPLETED', conclusion: 'SKIPPED' },
+    { __typename: 'CheckRun', name: 'An optional check', status: 'COMPLETED', conclusion: 'SKIPPED' },
     null,
   ]);
+  assert.deepEqual(DEFAULT_REQUIRED_CHECKS, ['Dataset integrity', 'Windows tests', 'commits / Commit policy', 'Analyze (javascript-typescript)']);
   const s = checksState(ctx, DEFAULT_REQUIRED_CHECKS);
   assert.equal(s.state, 'pending');
   assert.deepEqual(s.missing, ['Windows tests', 'Analyze (javascript-typescript)']);
@@ -216,12 +217,13 @@ test('a train pull request is recognised by its branch prefix, its repository an
 });
 
 test('main may move under a train only by regeneration-bot commits on generated files', () => {
-  const bot = { author: BOT, subject: 'chore(generated): regenerate derived files for abc', files: ['README.md', 'site/index.html', 'site/og/groq.png'] };
+  const bot = { author: BOT, subject: 'chore(generated): regenerate derived files for abc', files: ['README.md', 'collections/free-chat.md', 'derived-fingerprints.json'] };
   assert.equal(movedOnlyByBot([], BOT), true);
   assert.equal(movedOnlyByBot([bot], BOT), true);
   assert.equal(movedOnlyByBot([{ ...bot, author: 'Paco Cartones' }], BOT), false);
   assert.equal(movedOnlyByBot([{ ...bot, subject: 'feat: x' }], BOT), false);
   assert.equal(movedOnlyByBot([{ ...bot, files: ['data/providers.json'] }], BOT), false);
+  assert.equal(movedOnlyByBot([{ ...bot, files: ['site/index.html'] }], BOT), false, 'site/ is not a generated output any more');
   assert.equal(movedOnlyByBot([bot], ''), false, 'without an App nothing counts as the bot');
 });
 
@@ -541,23 +543,9 @@ test('review threads past the first 100 count as unresolved: the pull request is
 
 // --- conflicts ---------------------------------------------------------------------------------------------------
 
-test('conflictStrategy: union, stamp, main for generated outputs, manual for the rest', () => {
-  assert.equal(conflictStrategy('site/styles.css'), 'union');
-  assert.equal(conflictStrategy('scripts/build.test.mjs'), 'union');
-  assert.equal(conflictStrategy('site/index.html'), 'stamp');
-  for (const p of ['derived-fingerprints.json', 'README.md', 'site/sitemap.xml', 'site/providers/groq.html', 'site/og/groq.png', 'collections/free-chat.md']) assert.equal(conflictStrategy(p), 'main', p);
-  for (const p of ['data/providers.json', 'site/app.js', 'scripts/build.mjs', 'CHANGELOG.md', '.github/workflows/x.yml']) assert.equal(conflictStrategy(p), 'manual', p);
-});
-
-test('resolveStampConflicts takes main only where the sides differ in ?v= stamps', () => {
-  const file = (a, b) => `<head>\n<<<<<<< HEAD\n${a}\n=======\n${b}\n>>>>>>> refs/remotes/origin/main\n</head>`;
-  const ok = resolveStampConflicts(file('<link href="/styles.css?v=aaa1">', '<link href="/styles.css?v=bbb2">'));
-  assert.deepEqual(ok, { ok: true, text: '<head>\n<link href="/styles.css?v=bbb2">\n</head>' });
-  assert.equal(resolveStampConflicts(file('<p>ours</p>', '<p>theirs</p>')).ok, false);
-  assert.equal(resolveStampConflicts('no conflict').ok, false, 'nothing to resolve is not a resolution');
-  assert.equal(resolveStampConflicts('<<<<<<< HEAD\nx\n=======\n').ok, false, 'an unterminated hunk');
-  const diff3 = '<<<<<<< HEAD\na?v=1\n||||||| base\na?v=0\n=======\na?v=2\n>>>>>>> main';
-  assert.deepEqual(resolveStampConflicts(diff3), { ok: true, text: 'a?v=2' });
+test('conflictStrategy: main for generated outputs, manual for the rest', () => {
+  for (const p of ['derived-fingerprints.json', 'README.md', 'docs/api.md', 'CITATION.cff', 'collections/free-chat.md']) assert.equal(conflictStrategy(p), 'main', p);
+  for (const p of ['data/providers.json', 'site/index.html', 'site/styles.css', 'scripts/dataset.mjs', 'CHANGELOG.md', '.github/workflows/x.yml']) assert.equal(conflictStrategy(p), 'manual', p);
 });
 
 const runGit = (cwd, args) => {
@@ -565,27 +553,26 @@ const runGit = (cwd, args) => {
   return r;
 };
 
-test('on a real repository, .git/info/attributes unions styles.css and ignores a branch asking for its own driver', () => {
+test('on a real repository, .git/info/attributes ignores a branch asking for its own merge driver', () => {
   const dir = makeTmpDir('flah-merge-train-');
   const w = (path, text) => { mkdirSync(dirname(join(dir, path)), { recursive: true }); writeFileSync(join(dir, path), text); };
   assert.equal(runGit(dir, ['init', '-q', '-b', 'main']).status, 0);
-  w('site/styles.css', 'a {}\n'); w('data/x.json', '1\n');
+  w('data/x.json', '1\n');
   runGit(dir, ['add', '-A']); runGit(dir, ['commit', '-qm', 'base']);
   runGit(dir, ['checkout', '-qb', 'feature']);
-  w('site/styles.css', 'a {}\n.feature {}\n'); w('data/x.json', '2\n');
+  w('data/x.json', '2\n');
   w('.gitattributes', 'data/x.json merge=union\n'); // a branch must not choose how its conflicts resolve
   runGit(dir, ['add', '-A']); runGit(dir, ['commit', '-qm', 'feature']);
   runGit(dir, ['checkout', '-q', 'main']);
-  w('site/styles.css', 'a {}\n.main {}\n'); w('data/x.json', '3\n');
+  w('data/x.json', '3\n');
   runGit(dir, ['add', '-A']); runGit(dir, ['commit', '-qm', 'main moves']);
   runGit(dir, ['checkout', '-q', 'feature']);
+  assert.equal(infoAttributes(), '* !merge !filter !diff\n');
   writeFileSync(join(dir, '.git/info/attributes'), infoAttributes());
   const merge = runGit(dir, ['merge', '--no-edit', 'main']);
   assert.notEqual(merge.status, 0, 'data/x.json still conflicts');
   const unmerged = runGit(dir, ['diff', '--name-only', '--diff-filter=U']).stdout.trim().split('\n');
   assert.deepEqual(unmerged, ['data/x.json']);
-  const css = readFileSync(join(dir, 'site/styles.css'), 'utf8');
-  assert.ok(css.includes('.feature {}') && css.includes('.main {}') && !css.includes('<<<<<<<'), css);
 });
 
 // --- workflows ---------------------------------------------------------------------------------------------------
@@ -613,7 +600,7 @@ test('merge-train-kick.yml: no checkout, no repository code, only a dispatch of 
   assert.doesNotMatch(wf, /\n  revoke:\n|gh api/, 'the revoke job is gone: GitHub itself disables auto-merge on a push by someone without write access');
   // Each CI workflow the kick listens to exists under that name.
   const names = wf.match(/workflows: \[([^\]]+)\]/)[1].split(',').map((s) => s.trim().replace(/'/g, ''));
-  const all = ['verify.yml', 'commit-policy.yml', 'lighthouse.yml', 'codeql.yml'].map((f) => workflow(f).match(/^name: (.+)$/m)[1].trim());
+  const all = ['verify.yml', 'commit-policy.yml', 'codeql.yml'].map((f) => workflow(f).match(/^name: (.+)$/m)[1].trim());
   assert.deepEqual(names, all);
 });
 
@@ -649,20 +636,16 @@ test('every merge the manager makes closes the linked issues with GITHUB_TOKEN, 
 
 // --- the regeneration bot follows the manager's merges -----------------------------------------------------------
 
-test('a merge made by the App is regenerated and deployed; the App\'s own commits still are not', () => {
+test('a merge made by the App is regenerated; the App\'s own commits still are not', () => {
   const merge = 'Merge pull request #12 from pacocartones/data/x\n\nUpdate x';
   assert.equal(loopGuard({ mode: 'push', event: 'push', actor: BOT, botLogin: BOT, headMessage: merge }).run, true);
   assert.equal(loopGuard({ mode: 'push', event: 'push', actor: BOT, botLogin: BOT, headMessage: 'chore(generated): x' }).run, false);
   assert.equal(loopGuard({ mode: 'push', event: 'push', actor: BOT, botLogin: BOT, headMessage: 'anything else' }).run, false);
-  const base = { mode: 'push', event: 'push', actor: BOT, botLogin: BOT };
-  assert.equal(pagesDeploy({ ...base, headMessage: merge, changed: ['data/providers.json'] }).deploy, false, 'the bot run that follows deploys');
-  assert.equal(pagesDeploy({ ...base, headMessage: merge, changed: ['site/app.js'] }).deploy, true);
-  assert.equal(pagesDeploy({ ...base, headMessage: 'chore(generated): x', changed: ['site/app.js'] }).deploy, false);
 });
 
 // --- healing a conflicting branch (scripts/merge-train.mjs mergeMainInto) ---------------------------------------
 
-test('merging main into a branch resolves generated files, stamps and union files, and stops on anything else', async () => {
+test('merging main into a branch resolves generated files and stops on anything else', async () => {
   const { useRepo, prepareMerges, mergeMainInto, resetTree } = await import('./merge-train.mjs');
   const dir = makeTmpDir('flah-merge-train-heal-');
   const w = (path, text) => { mkdirSync(dirname(join(dir, path)), { recursive: true }); writeFileSync(join(dir, path), text); };
@@ -670,24 +653,22 @@ test('merging main into a branch resolves generated files, stamps and union file
   g('init', '-q', '-b', 'main');
   g('config', 'user.name', 'bot'); g('config', 'user.email', 'bot@example.invalid'); g('config', 'core.autocrlf', 'false');
   g('config', 'commit.gpgsign', 'false');
-  w('site/index.html', '<link href="/styles.css?v=0">\n<p>home</p>\n'); w('site/styles.css', 'a {}\n');
-  w('derived-fingerprints.json', '{"a":0}\n'); w('data/p.json', '0\n');
+  w('collections/a.md', '# a 0\n'); w('derived-fingerprints.json', '{"a":0}\n'); w('data/p.json', '0\n');
   g('add', '-A'); g('commit', '-qm', 'base');
   g('checkout', '-qb', 'data/x');
-  w('site/index.html', '<link href="/styles.css?v=1">\n<p>home</p>\n'); w('site/styles.css', 'a {}\n.x {}\n'); w('derived-fingerprints.json', '{"a":1}\n');
+  w('collections/a.md', '# a 1\n'); w('derived-fingerprints.json', '{"a":1}\n');
   g('commit', '-qam', 'branch');
   const branchHead = g('rev-parse', 'HEAD');
   g('checkout', '-q', 'main');
-  w('site/index.html', '<link href="/styles.css?v=2">\n<p>home</p>\n'); w('site/styles.css', 'a {}\n.m {}\n'); w('derived-fingerprints.json', '{"a":2}\n');
+  w('collections/a.md', '# a 2\n'); w('derived-fingerprints.json', '{"a":2}\n');
   g('commit', '-qam', 'main');
   useRepo(dir); prepareMerges();
   g('checkout', '-q', '--detach', branchHead);
   const ok = mergeMainInto('data/x', 'main');
   assert.equal(ok.ok, true, JSON.stringify(ok));
-  assert.deepEqual(ok.resolved.sort(), ['derived-fingerprints.json', 'site/index.html']);
+  assert.deepEqual(ok.resolved.sort(), ['collections/a.md', 'derived-fingerprints.json']);
   assert.equal(readFileSync(join(dir, 'derived-fingerprints.json'), 'utf8'), '{"a":2}\n', 'a generated file takes main');
-  assert.equal(readFileSync(join(dir, 'site/index.html'), 'utf8'), '<link href="/styles.css?v=2">\n<p>home</p>\n');
-  assert.match(readFileSync(join(dir, 'site/styles.css'), 'utf8'), /\.x \{\}[\s\S]*\.m \{\}|\.m \{\}[\s\S]*\.x \{\}/);
+  assert.equal(readFileSync(join(dir, 'collections/a.md'), 'utf8'), '# a 2\n');
   assert.equal(g('log', '-1', '--format=%P').split(' ').length, 2, 'a merge commit');
 
   // A conflict in a canonical input is left to a human.

@@ -1,8 +1,7 @@
 // not-free-data.mjs — the guard on data/not-free.json ("Notably NOT free"), the README section and the choice of the
-// closest free alternatives, apart from the page renderers in not-free.mjs.
+// closest free alternatives.
 //
-// A data module: no page markup, no file access. build.mjs (through not-free.mjs, which re-exports it) and validate.mjs run
-// the same guard, so `npm run validate` reports what the build would refuse; the repository docs (scripts/repo-docs.mjs)
+// A data module: no page markup, no file access. validate.mjs runs the guard; the repository docs (scripts/repo-docs.mjs)
 // write the README section from here.
 
 import { SLUG_RE } from './slug.mjs';

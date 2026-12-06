@@ -149,12 +149,12 @@ test('both drift entry points catch an untracked reference, a regenerated stale 
   assert.equal(check().status, 1);
 });
 
-test('build regenerates schema documentation when a source description changes', () => {
+test('repo-docs regenerates schema documentation when a source description changes', () => {
   const dir = privateTree(ROOT);
   const input = join(dir, 'data/schema.json');
   const schema = JSON.parse(readFileSync(input, 'utf8'));
   schema.$defs.provider.properties.slug.description = 'Description edited in an isolated build test.';
   writeFileSync(input, JSON.stringify(schema));
-  execFileSync(process.execPath, [join(dir, 'scripts/build.mjs')], { cwd: dir, stdio: 'pipe' });
+  execFileSync(process.execPath, [join(dir, 'scripts/repo-docs.mjs')], { cwd: dir, stdio: 'pipe' });
   assert.match(readFileSync(join(dir, 'docs/schema.md'), 'utf8'), /Description edited in an isolated build test/);
 });

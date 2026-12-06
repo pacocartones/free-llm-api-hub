@@ -3,8 +3,8 @@
 // api/v1/. One function per file (or per family of files: the slices and the modality files), each a pure function of
 // datasetInputs() (lib/dataset-inputs.mjs) and of the schema files under data/.
 //
-// build.mjs writes them under site/ and `npm run dataset` (scripts/dataset.mjs) under dist/dataset/, both with
-// writeDatasetFiles(), so a file of the dataset and the same URL of the site are byte for byte the same. No page markup.
+// `npm run dataset` (scripts/dataset.mjs) writes them under dist/dataset/ with writeDatasetFiles(), at the path the
+// site serves each one. No page markup.
 
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -278,7 +278,7 @@ export function datasetFiles(inputs) {
   ];
 }
 
-/** Writes every file of the dataset under `dir` (site/ or dist/dataset/) at its served path. Returns the files written. */
+/** Writes every file of the dataset under `dir` (dist/dataset/) at its served path. Returns the files written. */
 export function writeDatasetFiles(dir, inputs) {
   const files = datasetFiles(inputs);
   for (const [rel, content] of files) {
@@ -292,6 +292,21 @@ export function writeDatasetFiles(dir, inputs) {
 export const GIT_LOG_DERIVED = new Set(['api/v1/history.json', 'api/v1/changes.json', 'api/v1/status.json', 'changes.xml', ATOM_PATH.slice(1)]);
 // The files graded at the build's clock: they move with the calendar.
 export const DATE_RELATIVE = new Set(['badge-freshness.json']);
+
+/**
+ * derived-fingerprints.json: the sha256 of every file of the dataset that depends on the tree alone, keyed by its path
+ * under `prefix` (dist/dataset/), sorted. The date-relative files move with the calendar and the git-log-derived ones
+ * with the history (their bytes shift across a squash merge), so neither can be pinned. The file is committed and
+ * drift-gated, so a change to any pinned file of the dataset shows up in review without committing dist/.
+ */
+export function datasetFingerprints(files, prefix = 'dist/dataset/') {
+  const pins = {};
+  for (const [rel, content] of files) {
+    if (DATE_RELATIVE.has(rel) || GIT_LOG_DERIVED.has(rel)) continue;
+    pins[prefix + rel] = createHash('sha256').update(Buffer.isBuffer(content) ? content : Buffer.from(content, 'utf8')).digest('hex');
+  }
+  return JSON.stringify(Object.fromEntries(Object.keys(pins).sort().map((k) => [k, pins[k]])), null, 2) + '\n';
+}
 
 /**
  * manifest.json of dist/dataset/: what was built, from which commit and how complete its history was. Deterministic for a

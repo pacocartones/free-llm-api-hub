@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 // `npm run repo-docs`: writes the committed public files generated from the data — the README regions, docs/schema.md,
 // docs/api.md (its examples), docs/comparison-dimensions.md (its flag gaps), CITATION.cff, the root badge-verified.json,
-// collections/*.md with collections/README.md and docs/credit-programs.md (its tables) — without building the site. It
-// reads data/ only (no git, no clock) and runs the same code as build.mjs (lib/repo-docs-outputs.mjs), so either one
-// leaves the same files.
+// collections/*.md with collections/README.md and docs/credit-programs.md (its tables). It reads data/ only (no git, no
+// clock); the code is in lib/repo-docs-outputs.mjs.
 //
 //   node scripts/repo-docs.mjs
 

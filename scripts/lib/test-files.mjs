@@ -14,7 +14,7 @@ export function testFiles(dir = SCRIPTS) {
 
 // Test files long enough to set the floor of the whole suite, and how many processes each runs in. Such a file imports
 // `test` and `describe` from ./test-part.mjs, which keeps one part of its top-level tests per process (see there).
-export const SPLIT_FILES = { 'scripts/build.test.mjs': 3, 'scripts/validate.test.mjs': 3 };
+export const SPLIT_FILES = { 'scripts/validate.test.mjs': 3 };
 
 /**
  * What one `node --test` run executes: every file once, a SPLIT_FILES file as `parts` units. The split parts come

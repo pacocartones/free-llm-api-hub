@@ -86,11 +86,10 @@ Footprint is one `/models` call + one 1-token inference per provider. A provider
 
 ## Setup checklist — resume here
 
-Everything on the code side is built, tested and committed (harness, fields, badge, docs), and the probe is a plain local command — there is no GitHub Actions path: **the only step left for basic coverage is having provider keys in the environment** — any subset, under each provider's `env_key` name (via Infisical, a `.env` file, or your shell). The two decisions below only matter for the VPS path.
+Everything on the code side is built, tested and committed (harness, fields, badge, docs), and the probe is a plain local command — there is no GitHub Actions path: **the only step left for basic coverage is having provider keys in the environment** — any subset, under each provider's `env_key` name (via Infisical, a `.env` file, or your shell). The decision below only matters for the VPS path.
 
-**Two decisions for the VPS path** (both were deliberately left open; the code is agnostic to either):
+**One decision for the VPS path** (deliberately left open; the code is agnostic to it):
 - [ ] **Infisical reachability** — localhost-only on the VPS (everything runs there) *or* a public HTTPS domain (lets probes also be piloted from a laptop session).
-- [ ] **Zero-Actions deploy** — VPS builds and pushes to a `gh-pages` branch (GitHub serves it, 0 Actions minutes) *or* the VPS serves the site via nginx *or* keep the light `pages.yml`.
 
 **Infisical setup (on the VPS):**
 - [ ] Create a project folder, e.g. `/free-llm-api-hub`, environment `prod`.

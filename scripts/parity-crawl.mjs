@@ -5,7 +5,7 @@
 //     [--allow scripts/parity-allow.json] [--redirects data/redirects.json] --out <dir>
 //
 // Built for the move of freellmapihub.com from GitHub Pages to a Cloudflare Worker with static assets
-// (docs/architecture.md, "Hosting cutover"): before the DNS switch, A is the live site and B the Worker on its own
+// (docs/architecture.md, "Around the website"): before the DNS switch, A is the live site and B the Worker on its own
 // host; after it, both can be the production host. The web-watch workflow runs it in `parity` mode.
 //
 // URL set: every <loc> of A's /sitemap.xml and /sitemap-state.xml, every source of data/redirects.json and the fixed

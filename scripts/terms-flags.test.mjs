@@ -9,9 +9,6 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
 import { FIELD_CHECK_FIELDS, PRODUCTION_FLAG_FIELDS, TERMS_FLAG_FIELDS } from './lib/field-checks.mjs';
-import { FLAG_DEFS, TERMS_FLAG_DEFS } from './lib/flags.mjs';
-import { requirementsHtml, termsRowsHtml, termsValueHtml } from './lib/provider-sections.mjs';
-import { providerMarkdown } from './lib/provider-markdown.mjs';
 import { PROVIDER_CSV_COLUMNS, providersCsv } from './lib/provider-csv.mjs';
 import { toApiV1Provider, apiV1ProviderSchema } from './lib/api-v1.mjs';
 import { ORDER } from './_serialize.mjs';
@@ -131,61 +128,6 @@ test('the dataset: every researched provider carries both flags with a check; nu
     if (p.multi_account_forbidden === 'conditional') assert.ok(p.multi_account_condition.trim(), `${p.slug}: condition`);
   }
   assert.deepEqual(quoteErrors(DATA, QUOTES, { today: '2099-01-01' }), []);
-});
-
-test('terms flags stay out of the explorer: FLAG_DEFS keeps its four flags', () => {
-  assert.deepEqual(FLAG_DEFS.map((d) => d.field), ['card_required', 'phone_required', 'commercial_ok', 'data_policy.trains_on_prompts']);
-  assert.deepEqual(TERMS_FLAG_DEFS.map((d) => d.field), TERMS_FLAG_FIELDS);
-});
-
-test('provider page: a row per flag, "Not stated" for null or absent, the condition and the source line', () => {
-  assert.match(termsValueHtml(true), />forbidden</);
-  assert.match(termsValueHtml(false), />allowed</);
-  assert.match(termsValueHtml('conditional'), />conditional</);
-  assert.match(termsValueHtml(null), /tri-unk">Not stated</);
-  assert.match(termsValueHtml(undefined), /Not stated/);
-
-  const p = {
-    slug: 'x', multi_account_forbidden: 'conditional', multi_account_condition: 'Free plan only: <one> per IP.', limit_circumvention_forbidden: null,
-    field_checks: {
-      multi_account_forbidden: { status: 'stated', checked: '2026-11-26', sources: ['https://example.com/tos'], quote: 'Only one free plan per IP.' },
-      limit_circumvention_forbidden: { status: 'source_silent', checked: '2026-11-20', sources: ['https://example.com/tos'], note: 'Terms read in full.' },
-    },
-  };
-  const html = termsRowsHtml(p);
-  assert.match(html, /Several accounts per person/);
-  assert.match(html, /Getting around rate limits/);
-  assert.match(html, /pflag pflag-cond/);
-  assert.match(html, /pflag pflag-unk/);
-  assert.match(html, /Free plan only: &lt;one&gt; per IP\./, 'the condition is shown, escaped');
-  assert.match(html, /&ldquo;Only one free plan per IP\.&rdquo;/);
-  assert.match(html, /Read <a href="https:\/\/example.com\/tos"[^>]*>the provider's page<\/a>, checked <time datetime="2026-11-20">20 Nov 2026<\/time>\. Terms read in full\./);
-  assert.match(html, /<span class="sr-only">Getting around limits forbidden: not stated in the provider&#39;s docs<\/span>/);
-  assert.doesNotMatch(html, /allowed/, 'null is never shown as allowed');
-
-  const forbidden = termsRowsHtml({ multi_account_forbidden: true, limit_circumvention_forbidden: false });
-  assert.match(forbidden, /pflag pflag-bad[^]*forbidden/);
-  assert.match(forbidden, /pflag pflag-ok[^]*allowed/);
-
-  assert.doesNotMatch(requirementsHtml(p), /Several accounts per person/, 'model pages keep the three requirement rows');
-  assert.match(requirementsHtml(p, { terms: true }), /Commercial use[^]*Several accounts per person[^]*Getting around rate limits[^]*<\/dl>$/);
-});
-
-test('the built provider page shows both rows for every provider', () => {
-  const build = readFileSync(join(ROOT, 'scripts/build.mjs'), 'utf8');
-  assert.match(build, /requirementsHtml\(p, \{ (anchors: true, )?terms: true \}\)/);
-  assert.match(build, /What you need to start: card, phone, commercial use, account rules/);
-});
-
-test('provider Markdown: both flags in words, "not stated" for null', () => {
-  const groq = DATA.providers.find((x) => x.slug === 'groq');
-  const md = providerMarkdown(groq, { site: 'https://freellmapihub.com', repo: 'https://github.com/pacocartones/free-llm-api-hub' });
-  assert.match(md, /- \*\*Several accounts per person:\*\* forbidden/);
-  assert.match(md, /- \*\*Getting around rate limits:\*\* forbidden/);
-  const silentOne = DATA.providers.find((x) => x.multi_account_forbidden === null);
-  assert.match(providerMarkdown(silentOne, { site: 'https://freellmapihub.com', repo: 'https://github.com/pacocartones/free-llm-api-hub' }), /- \*\*Several accounts per person:\*\* not stated/);
-  const cond = DATA.providers.find((x) => x.multi_account_forbidden === 'conditional');
-  assert.ok(providerMarkdown(cond, { site: 'https://freellmapihub.com', repo: 'https://github.com/pacocartones/free-llm-api-hub' }).includes(`conditional (${cond.multi_account_condition}`));
 });
 
 test('CSV: three new columns after commercial_ok_condition, null stays empty', () => {

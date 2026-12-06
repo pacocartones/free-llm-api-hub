@@ -10,16 +10,17 @@
 //   REGEN_MODE=… BASE=<sha> node scripts/regenerate-guard.mjs drift-gate
 //       the blocking drift gate of verify.yml in push mode (driftGate): after a build, exits 1 only for hand-edited
 //       derived files, a release that is not regenerated, or drift outside the allowlist; prints verdict=, block= and
-//       changed= (also to $GITHUB_OUTPUT). Also `npm run check` in push mode (scripts/check-generated.mjs).
-//   REGEN_MODE=… EVENT=… ACTOR=… BOT_LOGIN=… [BEFORE=<sha>] [CONCLUSION=… HEAD_BRANCH=…] node scripts/regenerate-guard.mjs pages-gate
-//       prints deploy=<true|false> (also to $GITHUB_OUTPUT): whether pages.yml deploys this run (pagesDeploy)
+//       changed= (also to $GITHUB_OUTPUT). Also `npm run check` in push mode (scripts/check-generated.mjs). Its summary
+//       ends with a dataset diff (lib/dataset-diff.mjs): providers changed in data/providers.json, files of
+//       providers.json and /api/v1/* a fresh build changes, and score moves.
 //
-// No npm dependencies: the publish job runs it without `npm ci`.
+// No npm dependencies: the publish job runs it without `npm ci`. The modules the dataset diff needs are imported only
+// by drift-gate.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { parseNul } from './generated-targets.mjs';
 import {
-  datasetVersion, driftGate, isRegenerationTarget, loopGuard, outsideAllowlist, pagesDeploy, parseMode,
+  datasetVersion, driftGate, isRegenerationTarget, loopGuard, outsideAllowlist, parseMode,
 } from './lib/regenerate.mjs';
 
 const [command] = process.argv.slice(2);
@@ -48,6 +49,25 @@ const collect = () => {
   const after = datasetVersion(readFileSync('data/providers.json', 'utf8'));
   return { touched, drift, before, after, release: before !== null && after !== null && before !== after };
 };
+// The dataset diff of the drift-gate summary: data/providers.json, the score inputs and derived-fingerprints.json at
+// `base` against the working tree (which the job has just regenerated).
+async function datasetDiff(base) {
+  const [{ providerChanges, scoreMoves, apiFileChanges, datasetDiffLines }, { scoresOf }, { datasetAsOf }] = await Promise.all([
+    import('./lib/dataset-diff.mjs'), import('./lib/dataset-inputs.mjs'), import('./lib/release-stamp.mjs'),
+  ]);
+  const atBase = (rel, fallback) => { try { return JSON.parse(git(['show', `${base}:${rel}`])); } catch { return fallback; } };
+  const here = (rel, fallback) => { try { return JSON.parse(readFileSync(rel, 'utf8')); } catch { return fallback; } };
+  const side = (read) => {
+    const data = read('data/providers.json', { providers: [] });
+    const providers = Array.isArray(data.providers) ? data.providers : [];
+    let scores = {};
+    try { scores = scoresOf({ providers, editorial: read('data/editorial.json', {}), probeReport: read('data/probe-report.json', {}), asOf: datasetAsOf(data) }).scoreMap; } catch { /* unreadable side: no scores */ }
+    return { providers, scores, pins: read('derived-fingerprints.json', {}) };
+  };
+  const b = side(atBase);
+  const a = side(here);
+  return datasetDiffLines({ providers: providerChanges(b.providers, a.providers), scores: scoreMoves(b.scores, a.scores), apiFiles: apiFileChanges(b.pins, a.pins) });
+}
 const fence = (paths, max = 200) => ['```', ...paths.slice(0, max), ...(paths.length > max ? [`… and ${paths.length - max} more`] : []), '```', ''];
 
 if (command === 'allowlist') {
@@ -82,7 +102,7 @@ if (command === 'allowlist') {
   if (verdict === 'bot-would-regenerate' && !block) {
     lines.push('Nothing to do: after the merge the regeneration bot commits these files to main. Do not commit them in this pull request.', '');
   }
-  if (verdict === 'would-block-release') lines.push(`Release ${before} → ${after}: run \`npm run build\` (and \`npm run og\`) and commit every derived file.`, '');
+  if (verdict === 'would-block-release') lines.push(`Release ${before} → ${after}: run \`npm run build\` and commit every derived file.`, '');
   if (handEdited.length) {
     lines.push('This pull request changes these derived files, and they do not match the build. Drop the changes (`git checkout origin/main -- <file>`) and let the bot regenerate them, or run `npm run build` on a branch that is up to date with main and commit the result:', ...fence(handEdited));
   }
@@ -91,6 +111,11 @@ if (command === 'allowlist') {
     lines.push(`${drift.length} derived file(s) differ from a fresh build:`, ...fence(drift));
     if (process.env.GITHUB_EVENT_NAME === 'pull_request') lines.push('They are the `regen-preview-patch` artifact of this run (`git apply --binary regen-preview.patch`).', '');
   }
+  try {
+    lines.push(...(await datasetDiff(process.env.BASE)));
+  } catch (error) {
+    lines.push('#### Dataset diff', '', `Not computed: ${error.message}`, '');
+  }
   lines.push('See docs/regeneration-bot.md.');
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join('\n')}\n`);
   console.log(lines.join('\n'));
@@ -98,22 +123,7 @@ if (command === 'allowlist') {
     console.log(`::error title=Derived files::${reason}. See the run summary.`);
     process.exit(1);
   }
-} else if (command === 'pages-gate') {
-  const event = process.env.EVENT ?? '';
-  let changed = null;
-  const before = process.env.BEFORE ?? '';
-  if (event === 'push' && /^[0-9a-f]{40}$/.test(before) && !/^0+$/.test(before)) {
-    try { changed = parseNul(git(['diff', '--name-only', '-z', before, 'HEAD'])); } catch { changed = null; }
-  }
-  const { deploy, reason } = pagesDeploy({
-    mode: process.env.REGEN_MODE, event, actor: process.env.ACTOR, botLogin: process.env.BOT_LOGIN, changed,
-    conclusion: process.env.CONCLUSION, headBranch: process.env.HEAD_BRANCH,
-    headMessage: event === 'push' ? git(['log', '-1', '--format=%B', 'HEAD']) : '',
-  });
-  output(`deploy=${deploy}\n`);
-  console.log(`reason: ${reason}`);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Deploy ${deploy ? 'runs' : 'skipped'}: ${reason}.\n`);
 } else {
-  console.error('usage: regenerate-guard.mjs allowlist|gate|mode|drift-gate|pages-gate');
+  console.error('usage: regenerate-guard.mjs allowlist|gate|mode|drift-gate');
   process.exit(2);
 }

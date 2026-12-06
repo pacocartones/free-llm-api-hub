@@ -1,24 +1,15 @@
-// The monthly "Free LLM API changes" report (lib/monthly-report.mjs) on /state/YYYY-MM/: the figures are computed from
-// two month-end snapshots, the editorial file can only quote them ({{key}}), the generated sections exist for every
-// month with a month before it, and a reviewed month gets its prose, an Article and a feed item.
-import { before, describe, test } from 'node:test';
+// The monthly "Free LLM API changes" report (lib/monthly-report-data.mjs): the figures are computed from two month-end
+// snapshots, the editorial file can only quote them ({{key}}), and a reviewed month gets a feed item.
+import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { privateTree } from './lib/private-tree.mjs';
-import { needsHistory } from './lib/test-tools.mjs';
-import { stripTags } from './lib/escape.mjs';
-import { mineHistoryAndSnapshots } from './lib/history.mjs';
 import { changesRss, changesAtom } from './lib/changes.mjs';
+import { monthlyReport, reportMonths, fillMonths } from './lib/state.mjs';
+import { monthEndDate } from './lib/dates.mjs';
 import { monthChanges } from './monthly-issues.mjs';
 import {
-  monthlyChangesReport, renderReport, renderGenerated, fillTokens, parseReportFile, releasesInMonth, removalReason,
-  reportFeedItem, dayLabel,
-} from './lib/monthly-report.mjs';
+  monthlyChangesReport, fillTokens, parseReportFile, releasesInMonth, removalReason, reportFeedItem, dayLabel,
+} from './lib/monthly-report-data.mjs';
 
-const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://freellmapihub.com';
 
 // ---------- fixtures ----------
@@ -92,28 +83,10 @@ describe('figures come from the two snapshots', () => {
 });
 
 describe('the editorial file can only quote the data', () => {
-  const FILE = '---\ntitle: "Changes — {{month_label}}"\ndescription: "{{added_count}} added"\n---\n\n## Headlines\n\n1. **{{added_count}} joined:** {{added_names}}.\n\n{{block:new-providers}}\n\nSee [the hub](https://freellmapihub.com/not-free/).\n';
-
-  test('figures fill the prose, the title and the description; blocks become tables', () => {
-    const out = renderReport(FILE, model(), { site: SITE, repo: 'https://github.com/x/y', current: new Set(['new']) });
-    assert.equal(out.title, 'Changes — November 2026');
-    assert.equal(out.description, '1 added');
-    assert.match(out.html, /<strong>1 joined:<\/strong> NEW\./);
-    assert.match(out.html, /<td class="name"><a href="\.\.\/\.\.\/p\/new">NEW<\/a><\/td>/);
-    assert.match(out.html, /No: “No card needed\.”/);
-    assert.doesNotMatch(out.html, /\{\{/);
-  });
-
-  test('an unknown figure or block fails instead of printing a guess', () => {
+  test('an unknown figure fails instead of printing a guess, and the file needs its front matter', () => {
     assert.throws(() => fillTokens('{{nope}}', model().figures), /unknown figure \{\{nope\}\}/);
-    assert.throws(() => renderReport(FILE.replace('{{block:new-providers}}', '{{block:made-up}}'), model(), { site: SITE }), /unknown block/);
     assert.throws(() => parseReportFile('no front matter'), /front matter/);
     assert.throws(() => parseReportFile('---\ntitle: "x"\n---\nbody'), /description/);
-  });
-
-  test('raw HTML in the file is text, not markup', () => {
-    const out = renderReport(FILE.replace('## Headlines', '## <script>alert(1)</script>'), model(), { site: SITE });
-    assert.ok(!out.html.toLowerCase().includes('<script'), 'no script element in the output');
   });
 
   test('where each "commercial use allowed" of the month before went', () => {
@@ -126,23 +99,6 @@ describe('the editorial file can only quote the data', () => {
     assert.equal(f.commercial_true_to_conditional, 'COND');
     assert.equal(f.commercial_true_removed, 'LEFT');
     assert.deepEqual([f.commercial_true_to_false_count, f.commercial_true_to_conditional_count, f.commercial_true_removed_count], [1, 1, 1]);
-  });
-
-  test('a null card or commercial-use flag of a new provider reads "not stated", with its reason', () => {
-    const after = { ...AFTER, providers: AFTER.providers.map((p) => (p.slug === 'new' ? { ...p, card_required: null, field_checks: { card_required: { status: 'needs_account', checked: '2026-11-21', sources: ['https://new.example'] } } } : p)) };
-    const html = renderGenerated(monthlyChangesReport({ month: '2026-11', before: BEFORE, after, changes: CHANGES, notFree: NOT_FREE, changelog: CHANGELOG }), { site: SITE });
-    assert.ok(html.includes('<td>Not stated (needs an account to check)</td>'));
-    assert.ok(html.includes('<td>Not stated</td>'), 'commercial use with no recorded check');
-  });
-
-  test('every month with a month before it gets the generated sections without a file', () => {
-    const html = renderGenerated(model(), { site: SITE, current: new Set(['new', 'keep']) });
-    assert.match(html, /November 2026 against October 2026/);
-    assert.match(html, /aria-label="November 2026 in numbers"/);
-    assert.match(html, /Paid plans only/);
-    assert.match(html, /<strong>Under review:<\/strong> FLIP is now unverified/);
-    assert.match(html, /<a href="\.\.\/\.\.\/p\/keep">KEEP<\/a>, commercial use allowed: yes → not stated \(the provider's docs do not say: “Terms say nothing”/);
-    assert.doesNotMatch(html, /unknown/i, 'a null value reads "not stated", the site\'s one wording');
   });
 });
 
@@ -171,92 +127,83 @@ describe('the feed', () => {
   });
 });
 
-// ---------- the built site (the real history) ----------
-describe('the built /state/ pages', () => {
-  let ROOT, mined, providers, reportMonths;
-  before(() => {
-    ROOT = privateTree(REPO);
-    execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: ROOT, stdio: 'pipe' });
-    mined = mineHistoryAndSnapshots({ cwd: ROOT });
-    providers = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8')).providers;
-    reportMonths = readdirSync(join(ROOT, 'content/state')).filter((f) => /^\d{4}-\d{2}\.md$/.test(f)).map((f) => f.slice(0, 7))
-      .filter((m) => existsSync(join(ROOT, `site/state/${m}/index.html`)));
-  });
-  const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
-
-  test('a reviewed month has its title, an Article, every figure filled and the computed numbers under it', (t) => {
-    if (!Object.keys(mined.monthEnd).length) return t.skip('no git history in this checkout');
-    assert.ok(reportMonths.includes('2026-11'), 'November 2026 has a report');
-    for (const month of reportMonths) {
-      const html = read(`site/state/${month}/index.html`);
-      const { meta } = parseReportFile(read(`content/state/${month}.md`));
-      const beforeKey = Object.keys(mined.monthEnd).filter((k) => k < month).sort().pop();
-      const changes = monthChanges({ month, historyBySlug: mined.historyBySlug, monthEnd: mined.monthEnd });
-      const r = monthlyChangesReport({ month, before: mined.monthEnd[beforeKey], after: mined.monthEnd[month], changes, notFree: JSON.parse(read('data/not-free.json')), changelog: read('CHANGELOG.md') });
-      const title = fillTokens(meta.title, r.figures);
-      assert.ok(html.includes(`<title>${title.replace(/&/g, '&amp;')} · Free LLM API Hub</title>`), needsHistory(`${month}: title`));
-      assert.ok(html.includes(`<h1>${title}</h1>`), needsHistory(`${month}: h1`));
-      const desc = html.match(/<meta name="description" content="([^"]*)"/)[1];
-      assert.equal(desc, fillTokens(meta.description, r.figures), needsHistory(`${month}: the description fits the 155-character snippet uncut`));
-      assert.doesNotMatch(html, /\{\{[a-z0-9_:-]+\}\}/, needsHistory(`${month}: a figure left unfilled`));
-      const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'];
-      const article = graph.find((n) => n['@type'] === 'Article');
-      assert.equal(article.headline, title, needsHistory(`${month}: Article headline`));
-      const published = reportFeedItem(month, { title, description: '' }, SITE).date;
-      assert.equal(article.datePublished, `${published}T00:00:00Z`, `${month}: published the day after the month`);
-      const lastRevision = mined.monthEnd[month].date;
-      assert.equal(article.dateModified, `${lastRevision > published ? lastRevision : published}T00:00:00Z`, needsHistory(`${month}: modified at the last revision, never before publication`));
-      assert.ok(article.author && article.publisher && article.image, `${month}: author, publisher and image`);
-      assert.ok(graph.some((n) => n['@type'] === 'BreadcrumbList'));
-      assert.ok(html.indexOf('id="the-numbers"') > html.indexOf('class="month-report"'), needsHistory(`${month}: the computed numbers follow the report`));
-      // The numbers in the prose are the data's.
-      const text = stripTags(html).replace(/\s+/g, ' ');
-      assert.ok(text.includes(`${r.figures.removed_count} providers left the list and ${r.figures.added_count} joined`), needsHistory(`${month}: headline counts`));
-      assert.ok(text.includes(`recording ${changes.fieldChanges.length} changes to the tracked fields`), needsHistory(`${month}: field changes`));
-      for (const p of r.added) assert.ok(html.includes(`>${p.name.replace(/&/g, '&amp;')}<`), needsHistory(`${month}: new provider ${p.slug}`));
-      for (const p of r.removed) assert.ok(html.includes(p.name.replace(/&/g, '&amp;')), needsHistory(`${month}: removed provider ${p.slug}`));
-    }
-  });
-
-  test('every internal link of a report page resolves', (t) => {
-    if (!reportMonths.length) return t.skip('no report page in this checkout');
-    for (const month of reportMonths) {
-      const html = read(`site/state/${month}/index.html`);
-      for (const [, raw] of html.matchAll(/<a [^>]*href="([^"]+)"/g)) {
-        let href = raw.replace(/&amp;/g, '&');
-        if (href === SITE || href.startsWith(SITE + '/')) href = href.slice(SITE.length) || '/';
-        else if (/^(https?:|mailto:|#)/.test(href)) continue;
-        const path = href.split(/[?#]/)[0];
-        const target = path.startsWith('/') ? join(ROOT, 'site', path) : resolve(join(ROOT, `site/state/${month}`), path);
-        const ok = [target, `${target}.html`, join(target, 'index.html')].some((c) => existsSync(c) && statSync(c).isFile());
-        assert.ok(ok, `${month}: ${raw} has no page`);
-      }
-    }
-  });
-
-  test('the change feed carries one item per report, and /changes/ marks the month', (t) => {
-    if (!reportMonths.length) return t.skip('no report page in this checkout');
-    const xml = read('site/changes.xml');
-    const changes = read('site/changes/index.html');
-    for (const month of reportMonths) {
-      assert.equal(xml.split(`<guid isPermaLink="false">free-llm-api-hub-report-${month}</guid>`).length - 1, 1, needsHistory(`${month}: one feed item`));
-      assert.ok(xml.includes(`<link>${SITE}/state/${month}/</link>`), needsHistory(`${month}: feed link`));
-      assert.equal(read('site/changes.atom').split(`<id>tag:freellmapihub.com,2026:changes:report:${month}</id>`).length - 1, 1, needsHistory(`${month}: one Atom entry`));
-      assert.match(changes, new RegExp(`href="\\.\\./state/${month}/"[^>]*aria-label="[^"]*monthly report`), needsHistory(`${month}: /changes/ marks the month`));
-    }
-  });
-
-  test('months without a file keep the computed page, with the generated sections when there is a month before', (t) => {
-    const months = readdirSync(join(ROOT, 'site/state')).filter((f) => /^\d{4}-\d{2}$/.test(f)).sort();
-    if (months.length < 2) return t.skip('not enough history');
-    for (const month of months.filter((m) => !reportMonths.includes(m))) {
-      const html = read(`site/state/${month}/index.html`);
-      assert.ok(html.includes(`<h1>State of free LLM APIs — `), `${month}: computed title kept`);
-      assert.doesNotMatch(html, /class="month-report"/);
-      const hasRevision = Boolean(mined.monthEnd[month]);
-      const hasBefore = Object.keys(mined.monthEnd).some((k) => k < month);
-      assert.equal(/ against [A-Z][a-z]+ \d{4}<\/h2>/.test(html), hasRevision && hasBefore, `${month}: generated sections`);
-    }
-    assert.ok(providers.length > 0);
-  });
+// ---------- the monthly state report of lib/state.mjs (moved from scripts/build.test.mjs, #1280) ----------
+// In a block of its own: its provider fixture is not the one above.
+{
+const prov = (slug, extra = {}) => ({
+  slug, name: slug.toUpperCase(), category: 'ongoing', free_type: 'perpetual', free_tier: 'x', rate_limits: '10 rpm',
+  notes: '', modalities: ['text'], card_required: null, phone_required: null, commercial_ok: null, openai_compatible: null,
+  verified: true, last_verified: '2026-01-01', ...extra,
 });
+
+test('the monthly state report computes its numbers from the snapshot and history', () => {
+  const snapshot = [
+    prov('a', { modalities: ['text', 'vision'], last_verified: '2026-07-01' }),
+    prov('b', { category: 'trial', modalities: ['image'], last_verified: '2026-07-21' }),
+    prov('c', { modalities: ['text', 'embeddings'], last_verified: '2026-06-01', added: '2026-07-15' }),
+    prov('d', { verified: false, last_verified: null, category: 'trial', added: '2026-06-30' }),
+  ];
+  const history = {
+    a: [{ date: '2026-07-02', kind: 'changed', fields: ['rate_limits', 'card_required'], text: 't' },
+        { date: '2026-07-25', kind: 'changed', fields: ['rate_limits'], text: 't' },
+        { date: '2026-08-01', kind: 'changed', fields: ['notes'], text: 't' }],
+    b: [{ date: '2026-07-10', kind: 'added', text: 'Added' }],
+    c: [{ date: '2026-06-30', kind: 'changed', fields: ['free_tier'], text: 't' }],
+    gone: [{ date: '2026-07-03', kind: 'changed', fields: ['notes'], text: 't' }],
+  };
+  const r = monthlyReport({ month: '2026-07', asOf: monthEndDate('2026-07'), snapshot, historyBySlug: history, addedBySlug: { b: '2026-07-10' } });
+  assert.equal(r.asOf, '2026-07-31');
+  assert.equal(r.total, 4);
+  assert.deepEqual(r.byCategory, { ongoing: 2, trial: 2 });
+  assert.deepEqual(Object.fromEntries(r.byModality.map((m) => [m.modality, m.count])),
+    { text: 3, vision: 1, image: 1, audio: 0, embeddings: 1, rerank: 0, ocr: 0 });
+  assert.equal(r.verified, 3);
+  assert.equal(r.verifiedShare, 0.75);
+  // ages at 2026-07-31: a 30, b 10, c 60 → sorted [10, 30, 60]
+  assert.deepEqual(r.freshness, { dated: 3, oldestDays: 60, medianDays: 30 });
+  assert.equal(r.fieldChanges, 4, 'a: 2 + 1 in July, gone: 1; August and June events excluded');
+  assert.deepEqual(r.providersChanged, [
+    { slug: 'a', name: 'A', fields: ['rate_limits', 'card_required'] },
+    { slug: 'gone', name: 'gone', fields: ['notes'] },
+  ]);
+  assert.deepEqual(r.added, [
+    { slug: 'b', name: 'B', added: '2026-07-10' },
+    { slug: 'c', name: 'C', added: '2026-07-15' },
+  ], 'added comes from the `added` field (current data first), not from history events');
+
+  const months = reportMonths({ '2026-08': { date: '2026-08-14', providers: [] }, '2026-07': { date: '2026-07-20', providers: snapshot } });
+  assert.deepEqual(months.map((m) => [m.month, m.asOf]), [['2026-07', '2026-07-31'], ['2026-08', '2026-08-14']],
+    'past months are measured at their end; the newest at its last revision');
+  assert.equal(monthEndDate('2028-02'), '2028-02-29');
+});
+
+test('fillMonths: every month from the first to the last revision; a month without one repeats the month before', () => {
+  const may = [{ slug: 'a' }], aug = [{ slug: 'a' }, { slug: 'b' }];
+  const m = fillMonths({ '2026-05': { date: '2026-05-20', providers: may }, '2026-08': { date: '2026-08-14', providers: aug } });
+  assert.deepEqual(m.map((x) => [x.month, x.carried]), [['2026-05', false], ['2026-06', true], ['2026-07', true], ['2026-08', false]]);
+  // Mutant: copy the snapshot of the NEXT revision into a gap, and June would already know provider b.
+  assert.equal(m[1].snapshot, may, 'June repeats May, not August');
+  assert.equal(m[2].snapshot, may);
+  assert.equal(m[1].snapshotDate, '2026-05-20');
+  assert.deepEqual(m.map((x) => x.asOf), ['2026-05-31', '2026-06-30', '2026-07-31', '2026-08-14'], 'past months at their end, the newest at its last revision');
+  assert.deepEqual(m.map((x) => x.inProgress), [false, false, false, true], 'only the newest month, and only before its end');
+  assert.equal(fillMonths({ '2026-08': { date: '2026-08-31', providers: [] } })[0].inProgress, false, 'a revision on the last day closes the month');
+  assert.deepEqual(fillMonths({ '2025-11': { date: '2025-11-02', providers: [] }, '2026-02': { date: '2026-02-03', providers: [] } }).map((x) => x.month),
+    ['2025-11', '2025-12', '2026-01', '2026-02'], 'across the new year');
+  assert.deepEqual(fillMonths({}), []);
+  // The newest month is the month of the last revision, never the clock: the same input gives the same output.
+  assert.deepEqual(fillMonths({ '2026-05': { date: '2026-05-20', providers: may } }), fillMonths({ '2026-05': { date: '2026-05-20', providers: may } }));
+});
+
+test('a carried month reports no change and nothing added, whatever the dates of its snapshot say', () => {
+  const snapshot = [{ slug: 'a', name: 'A', verified: true, last_verified: '2026-05-10', added: '2026-06-10' }];
+  const history = { a: [{ kind: 'changed', date: '2026-05-12', fields: ['rate_limits'], changes: [{ field: 'rate_limits', from: 'x', to: 'y' }] }] };
+  const june = monthlyReport({ month: '2026-06', asOf: monthEndDate('2026-06'), snapshot, historyBySlug: history, addedBySlug: { a: '2026-06-10' }, carried: true });
+  assert.equal(june.fieldChanges, 0);
+  assert.deepEqual(june.added, [], 'a provider with an added date inside a month that has no revision is not "added in" it');
+  assert.equal(june.carried, true);
+  const may = monthlyReport({ month: '2026-05', asOf: monthEndDate('2026-05'), snapshot, historyBySlug: history, addedBySlug: { a: '2026-06-10' } });
+  assert.equal(may.fieldChanges, 1);
+  assert.ok(june.freshness.medianDays > may.freshness.medianDays, 'the age grows: it is measured at the end of the later month');
+});
+}

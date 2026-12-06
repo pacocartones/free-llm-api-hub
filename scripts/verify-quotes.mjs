@@ -16,11 +16,11 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { quoteErrors } from './lib/quotes.mjs';
-import { readHeaders, READ_HEADERS } from './lib/page-text.mjs';
+import { READ_HEADERS } from './lib/page-text.mjs';
 import { verifyEntries, buildReport, buildJsonReport, humanReportLines, reportErrors } from './lib/quotes-report.mjs';
 import { fetchPublicUrl } from './lib/public-fetch.mjs';
-import { isPdf, pdfToText, responseBytes } from './lib/pdf-text.mjs';
-import { createRobotsGate, robotsModeFromArgs, isRobotsBlocked } from './lib/robots-gate.mjs';
+import { createRobotsGate, robotsModeFromArgs } from './lib/robots-gate.mjs';
+import { readPage } from './lib/read-page.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -41,21 +41,11 @@ if (flag('--json') && flag('--write') && only) { console.error('--write needs a 
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const robots = createRobotsGate({ userAgent: READ_HEADERS['User-Agent'], mode: robotsMode, fetchImpl: fetchPublicUrl });
-async function readPage(url, lang = 'en') {
-  await sleep(700); // one request at a time, and not in a hurry
-  try {
-    const res = await robots.fetch(url, { headers: readHeaders(lang), timeoutMs: 30000 });
-    if (res.ok && isPdf(res.headers.get('content-type'), url)) return { status: res.status, pdfText: await pdfToText(await responseBytes(res)) };
-    return { status: res.status, html: await res.text(), contentLanguage: res.headers.get('content-language') || '' };
-  } catch (e) {
-    if (isRobotsBlocked(e)) return { person_only: e.detail };
-    return { error: String((e && e.message) || e).slice(0, 80) };
-  }
-}
-
+// One request at a time, and not in a hurry: the shared readPage, with a 700 ms wait before each request.
+const readPageSlowly = async (url, lang) => { await sleep(700); return readPage(robots, url, lang); };
 const entries = registry.entries.filter((e) => !only || e.slug === only);
 if (!entries.length) { console.error(`no entry for ${only}`); process.exit(1); }
-const results = await verifyEntries(entries, readPage);
+const results = await verifyEntries(entries, readPageSlowly);
 const reportFile = join(ROOT, 'data/quotes-report.json');
 const previous = existsSync(reportFile) ? JSON.parse(readFileSync(reportFile, 'utf8')) : null;
 const report = buildReport({ ranAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), runner: process.env.VERIFY_RUNNER || 'server', results, entries, previous });

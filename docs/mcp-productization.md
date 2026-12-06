@@ -13,7 +13,7 @@ host's underlying model, subscription or available provider quota.
 
 | Component | What this project provides |
 |---|---|
-| MCP server | Six read-only tools over stdio; see the README for their contracts |
+| MCP server | Read-only tools over stdio; the README's [tool table](../packages/mcp/README.md#tools) lists them with their contracts |
 | Plugin / extension | No editor extension, VSIX, Claude plugin or host-specific UI |
 | Model router | No inference endpoint, fallback, load balancing or automatic model selection |
 | API client | Generated Python/JavaScript examples; the user's separately installed SDK makes API calls |
@@ -41,7 +41,9 @@ checkout and dependencies must exist wherever the host launches the server.
 
 ## Release checklist
 
-Version 0.2.1 is published on npm; [release setup](mcp-release.md) is the procedure
+The package is published on npm as `free-llm-api-hub-mcp` (its current version is the
+one in [`packages/mcp/package.json`](../packages/mcp/package.json) and the latest `mcp-vX.Y.Z` tag);
+[release setup](mcp-release.md) is the procedure
 for each release and its external steps. The `NPM_PUBLISH_ENABLED` switch and the
 protected `release-mcp` environment control automated release.
 [GOVERNANCE.md](../GOVERNANCE.md) defines maintainer roles; repository roles do
