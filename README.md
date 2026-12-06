@@ -152,7 +152,7 @@ Worth saying plainly: these are the APIs people most often expect to be free. Ea
 
 **Retired or removed after re-verification.** Listed here before, removed (or moved) when a re-check of the provider's own pages no longer supported free access.
 
-- **Mistral** — Free mode no longer includes API access; API keys require billing activation and pay-as-you-go (checked 14 Nov 2026 · [Usage limits](https://docs.mistral.ai/admin/billing-usage/usage-limits))
+- **Mistral** — Free mode no longer includes API access; API keys require billing activation and pay-as-you-go (checked 5 Dec 2026 · [Usage limits](https://docs.mistral.ai/admin/billing-usage/usage-limits))
 - **Novita AI** — no published free credit or free tier for the Model API; every LLM is priced above $0 (checked 29 Nov 2026 · [Sandbox pricing](https://docs.novita.ai/guides/sandbox-pricing) · [Pricing](https://novita.ai/pricing))
 - **GitHub Models** — fully retired by GitHub on 2026-07-30 — playground, catalog and inference API shut down for all customers (checked 26 Nov 2026 · [GitHub Models is now retired](https://github.blog/changelog/2026-07-30-github-models-is-now-retired/))
 - **Cerebras** — now listed as a trial credit: the ongoing free tier became a payment-method-gated $5/30-day trial (checked 24 Nov 2026 · [Rate limits](https://inference-docs.cerebras.ai/support/rate-limits))
