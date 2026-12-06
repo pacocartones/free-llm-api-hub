@@ -182,11 +182,13 @@
       "expectation": "Mistral has a Free mode, and its API used to be listed here as free.",
       "summary": "Free mode no longer includes API access; API keys require billing activation and pay-as-you-go. Free Studio/Vibe budgets are not a free developer API. Removed from the dataset in 2.14.0.",
       "short": "Free mode no longer includes API access; API keys require billing activation and pay-as-you-go",
-      "quotes": [],
+      "quotes": [
+              "Free mode includes a monthly allowance for trying Vibe and Studio, but no API usage."
+      ],
       "sources": [
         { "label": "Usage limits", "url": "https://docs.mistral.ai/admin/billing-usage/usage-limits" }
       ],
-      "checked": "2026-11-14",
+      "checked": "2026-12-05",
       "faq": "Is there a free Mistral API?"
     },
     {
