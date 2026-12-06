@@ -5,7 +5,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeDataset } from '../src/data.js';
-import { getProvider, searchProviders, tristateLabel } from '../src/tools.js';
+import {
+  getProvider,
+  searchProviders,
+  tristateLabel,
+  unconfirmedReason,
+  UNCONFIRMED_REASONS,
+} from '../src/tools.js';
 
 const base = { name: 'X', category: 'ongoing', free_tier: 't', docs_url: 'https://x.example/', verified: true, last_verified: '2026-10-01', modalities: ['text'] };
 const data = normalizeDataset(
@@ -74,4 +80,41 @@ test('search_providers splits excluded_unconfirmed by reason, keeping the old co
   assert.equal(r.excluded_unconfirmed.commercial_ok, 4);
   assert.deepEqual(r.excluded_unconfirmed_by_reason.commercial_ok, { source_silent: 1, needs_account: 1, not_checked: 1, stated: 1 });
   assert.equal('excluded_unconfirmed_by_reason' in searchProviders(withChecks, { category: 'trial' }), false);
+});
+
+test('unconfirmedReason accepts known statuses and safely defaults for malformed field_checks', () => {
+  for (const status of UNCONFIRMED_REASONS) {
+    assert.equal(
+      unconfirmedReason({
+        field_checks: {
+          card_required: { status },
+        },
+      }, 'card_required'),
+      status,
+    );
+  }
+
+  assert.equal(
+    unconfirmedReason({
+      field_checks: { card_required: { status: 'maybe' } },
+    }, 'card_required'),
+    'not_checked',
+  );
+
+  assert.equal(
+    unconfirmedReason({
+      field_checks: { card_required: 'stated' },
+    }, 'card_required'),
+    'not_checked',
+  );
+
+  assert.equal(
+    unconfirmedReason({
+      field_checks: 'stated',
+    }, 'card_required'),
+    'not_checked',
+  );
+
+  assert.equal(unconfirmedReason({}, 'card_required'), 'not_checked');
+  assert.equal(unconfirmedReason(null, 'card_required'), 'not_checked');
 });
