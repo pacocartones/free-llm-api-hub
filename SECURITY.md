@@ -1,6 +1,6 @@
 # Security Policy
 
-This repository contains JSON datasets, a static site, local maintenance scripts and an optional MCP stdio server in `packages/mcp/`. The published website has no application server or database. Local probes use API keys from the operator's environment; those credentials must never enter datasets, logs or generated output.
+This repository contains JSON datasets, the scripts that build the published JSON API files, local maintenance scripts and an optional MCP stdio server in `packages/mcp/`. The website at freellmapihub.com is not built here; it has no application server or database. Local probes use API keys from the operator's environment; those credentials must never enter datasets, logs or generated output.
 
 ## Reporting a vulnerability
 
@@ -16,7 +16,7 @@ Please **don't** open a public issue for a genuine vulnerability until it's been
 In scope:
 - The build/validation and maintenance scripts in `scripts/`, including credential handling in probes and model fetches.
 - The MCP stdio server in `packages/mcp/`, its data loading and dependencies.
-- The static site in `site/` (e.g. DOM-injection via dataset content).
+- The published JSON API files built by `scripts/dataset.mjs` (e.g. dataset content that would be unsafe for a consumer to render).
 - The GitHub Actions workflows in `.github/workflows/`.
 
 Out of scope:
@@ -29,28 +29,30 @@ Two workflows write to `main`, both with a one-hour token of the regeneration Gi
 
 | Workflow | Trigger | Token permissions |
 |---|---|---|
-| `verify.yml` | pull request, relevant `data/**` or `scripts/**` push to `main`, manual | `contents: read` — cannot write anything |
-| `commit-policy.yml` | pull request | `contents: read` — cannot write anything |
-| `lighthouse.yml` | pull request (accessibility and SEO), push to `main`, nightly schedule and manual (performance) | `contents: read` for the measuring jobs; the report job, on `main` only and without checking out code, has job-scoped `issues: write` to open, update or close one performance issue |
-| `mcp-ci.yml` | pull request and push to `main` when the MCP package or its workflow changes | `contents: read` — cannot write anything |
+| `verify.yml` | pull request, relevant `data/**` or `scripts/**` push to `main`, manual | workflow default `contents: read`; the report job (runs on `main` only, never on a pull request) has only `issues: write` — opens, updates or closes one issue when Verify fails on `main`; checks out nothing |
+| `commit-policy.yml` | pull request (opened, edited, synchronize, reopened) | workflow default none; the `commits` job grants `contents: read` to the reusable workflow of `pacocartones/.github`; the `description` job, only on a pull request opened by the maintainer account, has `pull-requests: write` — removes an AI footer from that pull request's description; checks out nothing |
+| `not-blocked.yml` | pull request (opened, synchronize, reopened, labeled, unlabeled) | workflow default none, and the calling job grants nothing to the reusable workflow of `pacocartones/.github` — fails while the pull request carries `blocked`; cannot write anything |
+| `release-reason.yml` | pull request (opened, edited, synchronize, reopened, milestoned, demilestoned) | workflow default none; the calling job grants `contents: read`, `issues: read`, `pull-requests: read` to the reusable workflow of `pacocartones/.github` — checks a release pull request's milestone and Release reason line; cannot write anything |
+| `mcp-ci.yml` | pull request and push to `main` when the MCP package, its workflows or its scripts change | `contents: read` — cannot write anything |
 | `ai-trailer-alert.yml` | push to `main` | `contents: read` — reports only |
-| `pages.yml` | relevant push to `main`, daily schedule, manual | `contents: read`, `pages: write`, `id-token: write` — publishes the site |
 | `codeql.yml` | every pull request, weekly schedule, manual | job-scoped `contents: read`, `actions: read`, `security-events: write` — code scanning |
 | `scorecard.yml` | weekly schedule, branch-protection change, manual | workflow default `read-all`; analysis job: `security-events: write`, `id-token: write` — publishes security results |
-| `tag-release.yml` | push to `main` (data/providers.json) | `contents: write` — pushes the annotated `vX.Y.Z` tag when the dataset version advances; never writes to `main` |
-| `release-mcp.yml` | `mcp-v*` tag | job-scoped `contents: read` and `id-token: write` — publishes to npm and the MCP registry after environment approval |
+| `tag-release.yml` | push to `main` (data/providers.json, its script or the workflow) | workflow default none; the tag job has `contents: write` — pushes the annotated `vX.Y.Z` tag when the dataset version advances; for a new tag the snapshot job (`contents: read`) builds the snapshot assets and the draft job (`contents: write`) creates a draft release with them; never writes to `main` |
+| `release-mcp.yml` | `mcp-v*` tag | job-scoped `contents: read`; the publish job, in the `release-mcp` environment, adds `id-token: write` — publishes to npm and the MCP registry after environment approval, only with `NPM_PUBLISH_ENABLED=true` |
 | `welcome.yml` | first issue or pull request opened | job-scoped `issues: write`, `pull-requests: write` — posts a comment without checking out pull-request code |
-| `first-merge-thanks.yml` | pull request closed | job-scoped `pull-requests: write` — comments only after a first outside contribution is merged; does not check out pull-request code |
+| `first-merge-thanks.yml` | pull request closed | job-scoped `issues: read`, `pull-requests: write` — comments only after a first outside contribution is merged; does not check out pull-request code |
 | `weekly-worklist.yml` | weekly schedule, manual on trusted `main` | job-scoped `contents: read`, `issues: write` — refreshes issue #4 metadata only |
 | `issue-assign.yml` | issue comment | job-scoped `contents: read`, `issues: write` — handles `/take` and `/release`; checks out `main`'s code only, never pull-request code |
-| `take-reminder.yml` | daily schedule, manual on `main` | job-scoped `contents: read`, `issues: write` — reminds an assignee once per assignment after 7 days without a pull request; checks out `main` only; never unassigns, closes or labels |
-| `regenerate.yml` | relevant push to `main` (`data/**`, `scripts/**`, `CONTRIBUTING.md`, `docs/methodology.md`, the workflow), daily schedule, manual | workflow default none; job-scoped `contents: read` (the gate, build and publish jobs) and `issues: write` (the failure report); the publish job, in the `regenerate` environment, mints the App token (`contents: write`, `pull-requests: write`) that commits the derived files to `main` |
-| `merge-train.yml` | manual (dispatched on `main`), schedule every 30 minutes | workflow default none; the plan job reads only (`contents`, `pull-requests`, `issues`, `checks`, `statuses`, `actions`); the act job has `pull-requests: write`, `issues: write`, `actions: write` and, in the `regenerate` environment, mints the App token (`contents: write`, `pull-requests: write`) that pushes train branches and merges |
-| `merge-train-kick.yml` | `pull_request_target` (auto-merge enabled or disabled; labeled `blocked` or `needs-coordinator` while auto-merge is enabled), `workflow_run` of Verify, Commit policy, Lighthouse and CodeQL | workflow default none; job-scoped `actions: write` to dispatch `merge-train.yml` on `main`; checks out nothing |
+| `take-reminder.yml` | daily schedule, manual on `main` | job-scoped `contents: read`, `issues: write` — only when `TAKE_REMINDER_MODE` is `on` (or `shadow`, which only lists); reminds an assignee once per assignment after 7 days without a pull request or comment; checks out `main` only; never unassigns, closes or labels |
+| `regenerate.yml` | relevant push to `main` (`data/**`, `scripts/**`, the workflow), daily schedule, manual | workflow default none; job-scoped `contents: read` (the gate, build and publish jobs) and `issues: write` (the failure report); the publish job, in the `regenerate` environment, mints the App token (`contents: write`, `pull-requests: write`) that commits the derived files to `main` |
+| `merge-train.yml` | manual (dispatched on `main`), schedule every 30 minutes | workflow default none; the plan job reads only (`contents`, `pull-requests`, `issues`, `checks`, `statuses`, `actions`); the act job has `contents: read`, `pull-requests: write`, `issues: write`, `actions: write` and, in the `regenerate` environment, mints the App token (`contents: write`, `pull-requests: write`) that pushes train branches and merges |
+| `merge-train-kick.yml` | `pull_request_target` (auto-merge enabled or disabled; labeled `blocked` or `needs-coordinator` while auto-merge is enabled), `workflow_run` of Verify, Commit policy and CodeQL | workflow default none; job-scoped `actions: write` to dispatch `merge-train.yml` on `main`; checks out nothing |
 | `source-watch.yml` | weekly schedule, manual on `main` | job-scoped `contents: read`, `issues: write` — reports quote drift in one issue; never edits data |
 | `monthly-checks.yml` | monthly schedule, manual on `main` | job-scoped `contents: read`, `issues: write` — reports link, URL and quote checks in one issue; never edits data |
 | `monthly-issues.yml` | monthly schedule, manual on `main` | job-scoped `contents: read`, `issues: write` — opens the two monthly contributor issues; never edits data |
 | `mirror-dataset.yml` | release published, manual | job-scoped `contents: read` — copies the release snapshot to Hugging Face and Kaggle with their own secrets, when those are set |
+| `web-deploy-trigger.yml` | `workflow_run` of Regenerate derived files on `main`, schedule every two hours and daily, manual | `contents: read` (workflow and both jobs); the trigger job, in the `web-deploy` environment, posts the website's deploy hook when the live build is behind `main` — checks out nothing (anonymous tree-only fetch of `main`); writes nothing to the repository |
+| `web-watch.yml` | schedule every 6 hours, manual (watch or parity) | workflow default `contents: read`; the watch and parity jobs (`contents: read`) check out the run's ref, never pull-request code; the report job has only `issues: write` — opens or updates one issue when the watch fails; the watch may submit changed URLs to IndexNow |
 | `ai-footer-strip.yml` | issue opened or edited, issue comment and pull-request review comment created or edited | job-scoped `issues: write`, `pull-requests: write` — removes an AI footer from the maintainer account's issues and comments; checks out nothing |
 | `publish-mcp.yml` | manual, only from `main` with `NPM_PUBLISH_ENABLED=true` | job-scoped `contents: read`; the publish job, in the `release-mcp` environment, adds `id-token: write` — the one-time first npm publication of the MCP package |
 
@@ -63,8 +65,8 @@ Derived files are not committed by contributors: in push mode the regeneration b
 commits them to `main` after a merge ([regeneration bot](docs/regeneration-bot.md)), and the merge
 manager merges approved pull requests with the same App
 ([merge train](docs/maintenance/merge-train.md)); that App is the only bypass actor of the `main`
-ruleset. Other write-capable automation is limited to site and package publication, security-result
-upload, release tagging, issue metadata or pull-request comments/assignment, dispatching the merge manager, and removing AI footers from the maintainer account's issues and comments. The comment and assignment workflows never check
+ruleset. Other write-capable automation is limited to package publication, the dataset mirrors, the website's deploy hook, security-result
+upload, release tagging and draft releases, issue reports and metadata or pull-request comments/assignment, dispatching the merge manager, and removing AI footers from the maintainer account's issues, comments and pull-request descriptions. The comment and assignment workflows never check
 out or execute pull-request code.
 All checkouts disable persisted credentials. Release tagging supplies the token only to
 its explicit tag push; no credential is stored in the workspace Git configuration.
@@ -109,5 +111,4 @@ these settings do, and live GitHub settings remain authoritative.
 ## Notes for users of the data
 
 - The dataset contains **only links to public provider documentation**. It never contains API keys, secrets, or credentials — and it never should. Do not submit any.
-- The interactive site is fully static. The explorer reads its inlined data without a request, with same-origin `providers.json` and raw GitHub fallbacks when needed. The compare view fetches same-origin `scores.json` and `providers.json`; the embeddable widget fetches the public dataset. The verified-providers badge is an SVG generated at build and served from this site (no request to `img.shields.io`), and the GitHub star count is written into the pages when the site is built (the deploy reads it from the GitHub API), so the browser makes no GitHub API call for it.
-- `scripts/build.mjs` uses Node built-ins and repository modules. Validation uses locked Ajv development dependencies; social-image generation uses `@resvg/resvg-js`. The optional MCP server has runtime dependencies in its own lockfile. Install development tools with `npm ci --ignore-scripts` and review lockfile changes.
+- `scripts/dataset.mjs` and `scripts/repo-docs.mjs` use Node built-ins and repository modules. Validation uses locked Ajv development dependencies. The optional MCP server has runtime dependencies in its own lockfile. Install development tools with `npm ci --ignore-scripts` and review lockfile changes.

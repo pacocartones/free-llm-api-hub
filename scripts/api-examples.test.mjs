@@ -1,6 +1,6 @@
 // The copy-paste examples of the /api/ page and docs/api.md (scripts/lib/api-examples.mjs) must keep working.
-// Every JavaScript and Python snippet runs here against the built site/ files, with fetch and urllib.request.urlopen
-// replaced by a reader of site/ that refuses any other URL, so nothing reaches the network. The curl snippets run
+// Every JavaScript and Python snippet runs here against the built dataset (dist/dataset/), with fetch and
+// urllib.request.urlopen replaced by a reader of it that refuses any other URL, so nothing reaches the network. The curl snippets run
 // too where bash, curl and jq exist (always in the Linux CI job), with the site URL rewritten to file://.
 // For each example the languages must print the same lines, so a snippet that silently filters differently fails.
 import { test } from 'node:test';
@@ -11,20 +11,20 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
 import { shellSkip } from './lib/test-tools.mjs';
+import { builtDataset } from './lib/private-tree.mjs';
 import { API_EXAMPLES, API_EXAMPLES_SITE, apiExamplesMarkdown } from './lib/api-examples.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const SITE_DIR = join(ROOT, 'site');
-const NEEDED = ['api/v1/providers.json', 'api/v1/status.json', 'providers.csv', 'llms.txt'];
-if (NEEDED.some((f) => !existsSync(join(SITE_DIR, f)))) {
-  const run = spawnSync(process.execPath, ['scripts/build.mjs'], { cwd: ROOT, stdio: 'pipe', encoding: 'utf8' });
-  assert.equal(run.status, 0, `build failed: ${run.stderr}`);
-}
+// The files of the dataset, as `npm run dataset` writes them, at the paths the site serves them.
+const SITE_DIR = builtDataset(ROOT);
+// An example whose file is not a file of the dataset (llms.txt is a page of the website) is not run here.
+const inDataset = (ex) => existsSync(join(SITE_DIR, ex.file === 'providers.json' || ex.file === 'status.json' ? `api/v1/${ex.file}` : ex.file));
+const notInDataset = (ex) => (inDataset(ex) ? false : `${ex.file} is served by the website, not built in this repository`);
 
 const tmp = makeTmpDir('flah-api-examples-');
 const lines = (out) => out.replace(/\r\n/g, '\n').split('\n').filter(Boolean);
 
-// JavaScript: a preloaded module swaps fetch for a reader of site/.
+// JavaScript: a preloaded module swaps fetch for a reader of the built dataset.
 const jsStub = join(tmp, 'fetch-stub.mjs');
 writeFileSync(jsStub, `import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -44,7 +44,7 @@ const runJs = (ex) => {
   });
 };
 
-// Python: the snippet runs after a prelude that swaps urllib.request.urlopen for a reader of site/.
+// Python: the snippet runs after a prelude that swaps urllib.request.urlopen for a reader of the built dataset.
 const PY_PRELUDE = `import os as _os, urllib.request as _ur
 def _urlopen(url, *args, **kwargs):
     url = url if isinstance(url, str) else url.full_url
@@ -82,16 +82,16 @@ const ok = (r, what) => {
 };
 
 for (const ex of API_EXAMPLES) {
-  test(`API example "${ex.id}" runs in JavaScript`, () => {
+  test(`API example "${ex.id}" runs in JavaScript`, { skip: notInDataset(ex) }, () => {
     const out = ok(runJs(ex), 'JavaScript');
     for (const line of out) assert.ok(!/undefined|NaN|\[object Object\]/.test(line), `suspicious output line: ${line}`);
   });
 
-  test(`API example "${ex.id}" runs in Python and prints what JavaScript prints`, { skip: pySkip }, () => {
+  test(`API example "${ex.id}" runs in Python and prints what JavaScript prints`, { skip: notInDataset(ex) || pySkip }, () => {
     assert.deepEqual(ok(runPy(ex), 'Python'), lines(runJs(ex).stdout));
   });
 
-  test(`API example "${ex.id}" runs with curl${ex.sameOutput ? ' and prints what JavaScript prints' : ''}`, { skip: curlSkip }, () => {
+  test(`API example "${ex.id}" runs with curl${ex.sameOutput ? ' and prints what JavaScript prints' : ''}`, { skip: notInDataset(ex) || curlSkip }, () => {
     const out = ok(runCurl(ex), 'curl');
     if (ex.sameOutput) assert.deepEqual(out, lines(runJs(ex).stdout));
   });
@@ -109,13 +109,10 @@ test('every example covers the three languages and the four starting files', () 
   }
 });
 
-test('the /api/ page and docs/api.md carry the generated examples, not hand copies', () => {
+test('docs/api.md carries the generated examples, not hand copies', () => {
   const doc = readFileSync(join(ROOT, 'docs/api.md'), 'utf8');
   const block = doc.match(/<!-- AUTOGEN:api-examples:start -->\n([\s\S]*?)\n<!-- AUTOGEN:api-examples:end -->/);
   assert.ok(block, 'docs/api.md has the api-examples markers');
   assert.equal(block[1], apiExamplesMarkdown(), 'docs/api.md is in sync with scripts/lib/api-examples.mjs (run npm run build)');
-  const page = readFileSync(join(SITE_DIR, 'api/index.html'), 'utf8');
-  assert.ok(page.includes('id="examples"') && page.includes('id="mcp"'), 'the API page has the examples and the MCP section');
-  for (const ex of API_EXAMPLES) assert.ok(page.includes(`id="example-${ex.id}"`), `the API page shows ${ex.id}`);
-  assert.ok(page.includes('packages/mcp') && doc.includes('packages/mcp'), 'both mention the MCP server in packages/mcp');
+  assert.ok(doc.includes('packages/mcp'), 'docs/api.md mentions the MCP server in packages/mcp');
 });

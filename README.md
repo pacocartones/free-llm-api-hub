@@ -68,20 +68,20 @@ Starting points, not guarantees — read the full profile before you build on it
 - [How verification works](#how-verification-works) — why you can trust a row, and its limits
 - [How this project is maintained](#how-this-project-is-maintained) — agents under the direction of the maintainers
 - [Use the data](#use-the-data) — dataset, JSON API, badge, widget
-- [Contributing](#contributing) · [Project docs](#project-docs)
+- [Contributing](#contributing) · [Project docs](#project-docs) · [Where things live](#where-things-live)
 
 ---
 
 ## The best free LLM APIs
 
-Our top 10 by score — computed from the [<!-- FIG:verified -->94<!-- /FIG --> verified providers](data/providers.json) every time the site is built, never hand-ordered and never padded to ten. The three best form the podium. Money adds nothing to the score. Every row links to its full verified profile: free tier, rate limits and the catch are checked against the provider's own docs. The podium and the method are on the [**/best page ↗**](https://freellmapihub.com/best/) and in [how the score works ↗](https://freellmapihub.com/best/methodology/).
+Our top 10 by score — computed from the [<!-- FIG:verified -->94<!-- /FIG --> verified providers](data/providers.json) by `npm run repo-docs` each time the data on `main` changes, never hand-ordered and never padded to ten. The three best form the podium. Money adds nothing to the score. Every row links to its full verified profile: free tier, rate limits and the catch are checked against the provider's own docs. The podium and the method are on the [**/best page ↗**](https://freellmapihub.com/best/) and in [how the score works ↗](https://freellmapihub.com/best/methodology/).
 
 <sub>💳 no card · 📵 no phone · 📱 phone required · 🏢 commercial OK · 🔬 eval only · 🔌 OpenAI-compatible</sub>
 
 <!-- AUTOGEN:best:start -->
 | # | Provider | Score | What's free | The catch | Verified |
 |---|---|---|---|---|---|
-| 1 | **[Google Gemini API (AI Studio)](https://ai.google.dev/gemini-api/docs/rate-limits)**<br><sub>💳 no card · 🏢 commercial OK (conditional) · 🔌 OpenAI-compat</sub> | 68.4<br><sub>4 of 6 inputs</sub> | Free of charge on the Free Tier: Gemini 4 Hydrogen, 3.8 Flash, 3.6 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite, 3 Flash Preview, 2.5 Flash-Lite, embeddings, Flash TTS models and Gemma 4; 2.5 Pro and 2.5 Flash are deprecated and API access to the 2.5 models is limited to existing users | Free-tier prompts/outputs may be used by Google to improve its products outside the UK/CH/EEA/EU. Since the 2026-03-23 terms, only Paid Services may serve API clients to end users in the EEA/CH/UK. [More ↗](https://freellmapihub.com/p/google-gemini) | ✅ 25 Nov 2026 |
+| 1 | **[Google Gemini API (AI Studio)](https://ai.google.dev/gemini-api/docs/rate-limits)**<br><sub>💳 no card · 🏢 commercial OK (conditional) · 🔌 OpenAI-compat</sub> | 73.9<br><sub>4 of 6 inputs</sub> | Free of charge on the Free Tier: Gemini 4 Hydrogen, 3.8 Flash, 3.6 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite, 3 Flash Preview, 2.5 Flash-Lite, embeddings, Flash TTS models and Gemma 4; 2.5 Pro and 2.5 Flash are deprecated and API access to the 2.5 models is limited to existing users | Free-tier prompts/outputs may be used by Google to improve its products outside the UK/CH/EEA/EU. Since the 2026-03-23 terms, only Paid Services may serve API clients to end users in the EEA/CH/UK. [More ↗](https://freellmapihub.com/p/google-gemini) | ✅ 25 Nov 2026 |
 | 2 | **[ModelScope (API-Inference)](https://www.modelscope.cn/docs/model-service/API-Inference/intro)**<br><sub>📱 phone · 🔬 eval only · 🔌 OpenAI-compat</sub> | 44.9<br><sub>4 of 6 inputs</sub> | Free API-Inference calls paid with daily 'Magicubes': 200/day for signing in + 50/day after linking an Alibaba Cloud account (do not roll over); calls cost ~0.5 / 1 / 2 Magicubes for lightweight / standard / flagship models | Alibaba's model hub — a different product from Alibaba Model Studio. Requires a ModelScope account bound to an Alibaba Cloud account with real-name (ID) verification — a practical barrier for non-China users. [More ↗](https://freellmapihub.com/p/modelscope) | ✅ 27 Nov 2026 |
 | 3 | **[SambaNova Cloud](https://cloud.sambanova.ai/plans)**<br><sub>🔬 eval only · 🔌 OpenAI-compat</sub> | 44.3<br><sub>4 of 6 inputs</sub> | Rate-limited free tier (applies when no payment method is linked) across the models listed in the Free Tier table | Free Tier applies when no payment method is linked to the account. [More ↗](https://freellmapihub.com/p/sambanova) | ✅ 1 Dec 2026 |
 | 4 | **[Cohere](https://docs.cohere.com/docs/rate-limits)**<br><sub>💳 no card · 🔬 eval only · 🔌 OpenAI-compat</sub> | 43.5<br><sub>5 of 6 inputs</sub> | Trial (evaluation) API keys covering chat, embed and rerank | Free evaluation key; the pricing page says trial keys "are not permitted to be used for production or commercial purposes", and production use requires upgrading to a production key. [More ↗](https://freellmapihub.com/p/cohere) | ✅ 27 Nov 2026 |
@@ -152,7 +152,7 @@ Worth saying plainly: these are the APIs people most often expect to be free. Ea
 
 **Retired or removed after re-verification.** Listed here before, removed (or moved) when a re-check of the provider's own pages no longer supported free access.
 
-- **Mistral** — Free mode no longer includes API access; API keys require billing activation and pay-as-you-go (checked 14 Nov 2026 · [Usage limits](https://docs.mistral.ai/admin/billing-usage/usage-limits))
+- **Mistral** — Free mode no longer includes API access; API keys require billing activation and pay-as-you-go (checked 5 Dec 2026 · [Usage limits](https://docs.mistral.ai/admin/billing-usage/usage-limits))
 - **Novita AI** — no published free credit or free tier for the Model API; every LLM is priced above $0 (checked 29 Nov 2026 · [Sandbox pricing](https://docs.novita.ai/guides/sandbox-pricing) · [Pricing](https://novita.ai/pricing))
 - **GitHub Models** — fully retired by GitHub on 2026-07-30 — playground, catalog and inference API shut down for all customers (checked 26 Nov 2026 · [GitHub Models is now retired](https://github.blog/changelog/2026-07-30-github-models-is-now-retired/))
 - **Cerebras** — now listed as a trial credit: the ongoing free tier became a payment-method-gated $5/30-day trial (checked 24 Nov 2026 · [Rate limits](https://inference-docs.cerebras.ai/support/rate-limits))
@@ -207,7 +207,7 @@ curl -s https://raw.githubusercontent.com/pacocartones/free-llm-api-hub/main/dat
 curl -s https://raw.githubusercontent.com/pacocartones/free-llm-api-hub/v2.15.0/data/providers.json   # v2.15.0 was the latest on 2026-12-04; see Releases
 ```
 
-Tags track the dataset `version` in [`data/providers.json`](data/providers.json) (see [CHANGELOG.md](CHANGELOG.md)) — pin `vX.Y.Z` and bump deliberately. The [live JSON API](https://freellmapihub.com/api/v1/providers.json) always serves the latest `main`.
+Tags track the dataset `version` in [`data/providers.json`](data/providers.json) (see [CHANGELOG.md](CHANGELOG.md)) — pin `vX.Y.Z` and bump deliberately; the [latest release](https://github.com/pacocartones/free-llm-api-hub/releases/latest) names the newest dataset tag. The [live JSON API](https://freellmapihub.com/api/v1/providers.json) always serves the latest `main`.
 
 **Vouch for the data from your own README** — embed the live freshness badge:
 
@@ -280,10 +280,27 @@ For a provider fact, cite the provider's own page and the day you read it (UTC);
 | [Changelog](CHANGELOG.md) | What changed, when |
 | [Governance](GOVERNANCE.md) | How decisions get made |
 | [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md) | Reporting & community norms |
+| [Trademarks](TRADEMARKS.md) | The project's name and logo, and what you can do with them |
+
+## Where things live
+
+| What | Where | Open? |
+|---|---|---|
+| Dataset (`data/providers.json`, schema, history) | This repository | Yes, MIT |
+| JSON API files (`/api/v1/*.json`, CSV, feeds, badges) | Built from this repository, served at [freellmapihub.com/api/](https://freellmapihub.com/api/) | Yes, MIT; same URLs as before |
+| MCP server ([`free-llm-api-hub-mcp`](packages/mcp/README.md)) | This repository (`packages/mcp/`), published to npm | Yes, MIT |
+| Methodology, sources, contributing | This repository (`docs/`, `CONTRIBUTING.md`) | Yes |
+| The website (pages, design, search) | [freellmapihub.com](https://freellmapihub.com/), built from this repository's data in a separate private repository | No |
+
+Corrections and new providers still come here: open an issue or a pull request against `data/`. The website picks up every merged change on its next build.
 
 ## License
 
-[MIT](LICENSE) — free to reuse, fork, and adapt, including the dataset. A link back is appreciated but not required.
+[MIT](LICENSE): the dataset, the JSON API files, the MCP server and the tooling in this
+repository are free to reuse, fork and adapt, including for commercial use. A link back is
+appreciated but not required. The freellmapihub.com website is built from this data in a
+separate, private repository; its design, name and logo are not covered by this license
+(see [TRADEMARKS.md](TRADEMARKS.md)).
 
 **Third-party data.** The `model_tier_source` fields (the LMArena rating, interval, votes and snapshot behind each `model_tier`) come from the LMArena [Arena Leaderboard Dataset](https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you redistribute those fields, keep the attribution: *Model quality data: LMArena Arena Leaderboard Dataset (CC BY 4.0)*. This project maps Arena rows to providers' free models and derives the 0–4 tiers from the ratings ([methodology](docs/methodology.md#model-tier)).
 

@@ -5,8 +5,7 @@
 // docs/credit-programs.md.
 //
 // No page markup and no git: every file is a function of the data (lib/dataset-inputs.mjs coreInputs) and of the file's
-// own hand-written text around its generated regions. `node scripts/repo-docs.mjs` writes them without building the
-// site, and build.mjs writes them with the same call (writeRepoDocs), so the two cannot differ.
+// own hand-written text around its generated regions. `node scripts/repo-docs.mjs` writes them (writeRepoDocs).
 
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -151,7 +150,7 @@ function coverageTable(providers) {
     coverageRows.map((r) => `| **${r.label}** | ${r.count} | ${r.ex.join(', ')} |`).join('\n');
 }
 
-const GEN_NOTE = '<!-- Generated from data/providers.json by scripts/build.mjs — do not edit by hand. -->';
+const GEN_NOTE = '<!-- Generated from data/providers.json by scripts/repo-docs.mjs — do not edit by hand. -->';
 const FUNDS_MD = { yes: '✅ LLM API', partial: '◐ via cloud', no: '✖ perks only' };
 
 /** README.md with its generated regions filled in; throws when a figure quoted in its prose no longer matches the data. */

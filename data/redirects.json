@@ -1,5 +1,5 @@
 {
-  "note": "Retired site URLs that search engines still know, mapped to where their content lives now. build.mjs writes a noindex meta-refresh stub for each source (never listed in the sitemap); scripts/lib/redirects.mjs checks that no source is also built as a real page and that every target exists. A retired provider goes to its /not-free/#<id> section when data/not-free.json has one, otherwise to /not-free/#removed. A retired compare pair goes to /compare/?compare=a,b while both providers are listed, otherwise to /compare/.",
+  "note": "Retired site URLs that search engines still know, mapped to where their content lives now. The website serves a noindex redirect for each source (never listed in the sitemap); scripts/lib/redirects.mjs checks that no source is also built as a real page and that every target exists. A retired provider goes to its /not-free/#<id> section when data/not-free.json has one, otherwise to /not-free/#removed. A retired compare pair goes to /compare/?compare=a,b while both providers are listed, otherwise to /compare/.",
   "redirects": {
     "/p/mistral": "/not-free/#mistral",
     "/p/arli-ai": "/not-free/#arli-ai",

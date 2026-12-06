@@ -1,6 +1,6 @@
-// agreements-data.mjs — the rules of data/sponsorships.json, apart from their renderers in agreements.mjs: the types and
-// kinds a row may have, the words a row may not use, the checks of the file and the rows in force on a day. No page
-// markup; validate.mjs and the build run the same checks (see agreements.mjs for what the file is and why it is apart).
+// agreements-data.mjs — the rules of data/sponsorships.json: the types and kinds a row may have, the words a row may not
+// use, the checks of the file and the rows in force on a day. agreements.mjs re-exports this module and holds the
+// description of the file (what it is and why it is apart); validate.mjs runs these checks through it.
 
 import { SLUG_RE } from './slug.mjs';
 

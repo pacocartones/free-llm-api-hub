@@ -7,7 +7,6 @@ import {
   noreplyLogin, coAuthors, parseMergeSubject, squashPr, pathKind, parseGitLog, GIT_LOG_FORMAT, collectContributors,
   knownPrAuthors, initials, latestRelease, newThisCycle, contributorsMarkdown, isBotLogin,
 } from './lib/contributors.mjs';
-import { contributorsMainHtml, contributorRows, goodFirstIssuesUrl } from './lib/contributors-page.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
@@ -178,31 +177,7 @@ const DATA = {
 };
 const RELEASE = { version: '2.14.2', date: '2026-11-20' };
 
-test('contributors page: invalid handles are dropped, never rendered', () => {
-  assert.deepEqual(contributorRows(DATA).map((c) => c.login), ['alice', 'newbie']);
-  assert.ok(!contributorsMainHtml(DATA, { repo: REPO, release: RELEASE }).includes('script>'));
-});
-
-test('contributors page: counts, first-timers of the cycle, kinds and the way in', () => {
-  const html = contributorsMainHtml(DATA, { repo: REPO, release: RELEASE });
-  assert.match(html, /<div class="num">2<\/div><div class="lbl">contributors<\/div>/);
-  assert.match(html, /<div class="num">4<\/div><div class="lbl">merged contributions<\/div>/);
-  const fresh = html.slice(html.indexOf('id="ctb-new-h"'), html.indexOf('id="ctb-all-h"'));
-  assert.ok(fresh.includes('@newbie') && !fresh.includes('@alice'), 'only the first-timer is in "New this cycle"');
-  assert.ok(html.includes('href="https://github.com/alice"'));
-  assert.ok(html.includes('ctb-kind-tests') && html.includes('ctb-kind-data'));
-  assert.ok(html.includes(goodFirstIssuesUrl(REPO)));
-  assert.ok(html.includes('href="../contributing/"'));
-  assert.ok(html.includes(`${REPO}/blob/main/CONTRIBUTING.md`));
-  assert.ok(!/<img\b/.test(html), 'no avatar images: initials only, nothing from a third-party host');
-});
-
-test('contributors page: a cycle with no first-timer yet says so', () => {
-  const html = contributorsMainHtml({ ...DATA, contributors: DATA.contributors.slice(0, 1) }, { repo: REPO, release: RELEASE });
-  assert.match(html, /Nobody has made a first contribution since v2\.14\.2/);
-});
-
-// ---------- the committed data and the built site ----------
+// ---------- the committed data ----------
 
 test('contributors: data/contributors.json holds handles only, in order, without the maintainers or bots', () => {
   const data = JSON.parse(read('data/contributors.json'));
@@ -212,20 +187,11 @@ test('contributors: data/contributors.json holds handles only, in order, without
   for (const l of ['pacocartones', 'leonmag']) assert.ok(!logins.includes(l), l);
   assert.ok(data.contributors.every((c) => !isBotLogin(c.login)));
   assert.equal(new Set(logins).size, logins.length, 'one entry per person');
-  assert.equal(contributorRows(data).length, data.contributors.length, 'every entry is valid');
+  for (const c of data.contributors) {
+    assert.match(String(c.login), /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/, `${c.login}: a GitHub handle`);
+    assert.ok(Number.isInteger(c.contributions) && c.contributions > 0, `${c.login}: contributions`);
+    assert.match(String(c.first), /^\d{4}-\d{2}-\d{2}$/, `${c.login}: first`);
+  }
   const firsts = data.contributors.map((c) => c.first);
   assert.deepEqual(firsts, [...firsts].sort());
-});
-
-test('contributors: the page is built, linked from the footer, in the sitemap and in llms.txt', () => {
-  const page = read('site/contributors/index.html');
-  assert.ok(page.includes('<link rel="canonical" href="https://freellmapihub.com/contributors/">'));
-  assert.ok(page.includes('class="ctb-grid"'));
-  for (const rel of ['site/contributors/index.html', 'site/data-policy/index.html', 'site/index.html']) {
-    const html = read(rel);
-    const footer = html.slice(html.indexOf('<footer class="site-footer"'), html.indexOf('</footer>'));
-    assert.match(footer, /href="(\.\.\/)?contributors\/">Contributors<\/a>/, rel);
-  }
-  assert.ok(read('site/sitemap.xml').includes('<loc>https://freellmapihub.com/contributors/</loc>'));
-  assert.ok(read('site/llms.txt').includes('(https://freellmapihub.com/contributors/)'));
 });

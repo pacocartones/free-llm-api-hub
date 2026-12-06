@@ -32,12 +32,12 @@ Some work comes back on a schedule, so there is always something open. These lis
 
 ## For provider data, edit the source
 
-For a **provider data correction**, edit [`data/providers.json`](data/providers.json), not a generated page. The README tables, the freshness badge, the `collections/` markdown, and the whole interactive site (explorer, per-provider pages, collection pages, badges, sitemap) are generated from it. A docs or code issue names its own source files.
+For a **provider data correction**, edit [`data/providers.json`](data/providers.json), not a generated file. The README tables, the freshness badge, the `collections/` markdown and the JSON API files are generated from it here, and the website at freellmapihub.com is built from the same data. A docs or code issue names its own source files.
 
 **Who regenerates the derived files depends on the regeneration bot's mode** ([docs/regeneration-bot.md](docs/regeneration-bot.md)); the *Regeneration mode* step of the "Dataset integrity" check prints it. Pull requests from forks get the same mode as everyone else: the step reads it from `.github/regen-mode` on the base branch when the repository variable is not visible to the run. Maintainers change the mode by setting the `REGEN_MODE` variable and that file together; rolling back means setting both to `off`.
 
-- **Push mode (`mode=push`): do not regenerate.** Your data pull request changes `data/` plus a changelog fragment, and nothing generated: no `npm run build` or `npm run og` output in the commit. After the merge the bot commits the derived files to `main`. "Dataset integrity" fails only if your pull request edits a derived file that does not match the build (undo it with `git checkout origin/main -- <file>`) or is a release pull request that is not fully regenerated.
-- **Any other mode: your pull request ships its own regenerated files.** After editing `data/providers.json`, run `npm run build` (and `npm run og` if the OG check flags drift) and commit the regenerated files together with the data change. The required "Dataset integrity" check fails until the derived files are in sync.
+- **Push mode (`mode=push`): do not regenerate.** Your data pull request changes `data/` plus a changelog fragment, and nothing generated: no `npm run build` output in the commit. After the merge the bot commits the derived files to `main`. "Dataset integrity" fails only if your pull request edits a derived file that does not match the build (undo it with `git checkout origin/main -- <file>`) or is a release pull request that is not fully regenerated.
+- **Any other mode: your pull request ships its own regenerated files.** After editing `data/providers.json`, run `npm run build` and commit the regenerated files together with the data change. The required "Dataset integrity" check fails until the derived files are in sync.
 
 In both cases, when your pull request's derived files differ from a fresh build, "Dataset integrity" lists them in its run summary and offers them as a patch, the `regen-preview-patch` artifact, if you cannot build locally.
 
@@ -69,7 +69,7 @@ npm ci --ignore-scripts
 npm run build && npm test
 ```
 
-`npm ci --ignore-scripts` installs the locked development tools for JSON Schema validation and local social-image generation without running package lifecycle scripts. The shipped site has no runtime dependencies. Use the Node version pinned in [`.nvmrc`](.nvmrc) (CI uses it too), with `git` on your `PATH`. You can name your fork's branch to match your task; `docs/my-first-change` is only an example.
+`npm ci --ignore-scripts` installs the locked development tools for JSON Schema validation without running package lifecycle scripts. Use the Node version pinned in [`.nvmrc`](.nvmrc) (CI uses it too), with `git` on your `PATH`. You can name your fork's branch to match your task; `docs/my-first-change` is only an example.
 
 ### Which checks to run
 
@@ -78,7 +78,7 @@ Run these commands from the repository root after installing dependencies. Follo
 | Change | Local validation before opening a PR |
 | --- | --- |
 | Hand-written docs or issue/PR template text | `npm run links`, then preview the changed Markdown or form and open its links. The link checker checks local paths and heading `#anchors` in tracked and non-ignored new Markdown files, including nested docs and package READMEs. Absolute paths, paths escaping the repository and missing heading anchors in local Markdown files (including same-file `#anchors`) are rejected; it does not validate GitHub forms or external issue searches. |
-| Provider data or build inputs (including `CONTRIBUTING.md`, which generates the site's contributing page) | `npm run build && npm test`. **In push mode** commit only your source changes, not the files the build rewrote (once your changes are committed, `git restore .` discards them). `npm run check` runs CI's push-mode gate there, against the merge base with `origin/main` (fetch it first): it passes when the only stale derived files are ones the bot regenerates, and fails on a derived file your branch edited that does not match the build. **In any other mode** commit your changes and the regenerated files, then run `npm run check` (it must find no drift), and run `npm run og` too if the OG check flags drift. See [For provider data, edit the source](#for-provider-data-edit-the-source). |
+| Provider data or build inputs | `npm run build && npm test`. **In push mode** commit only your source changes, not the files the build rewrote (once your changes are committed, `git restore .` discards them). `npm run check` runs CI's push-mode gate there, against the merge base with `origin/main` (fetch it first): it passes when the only stale derived files are ones the bot regenerates, and fails on a derived file your branch edited that does not match the build. **In any other mode** commit your changes and the regenerated files, then run `npm run check` (it must find no drift). See [For provider data, edit the source](#for-provider-data-edit-the-source). |
 | Code | `npm test`, plus the focused check named in the issue. If the change affects generated output, also follow the build-input row above. |
 | A quote you added or changed (`data_policy`, `field_checks` or `published_speed`) | `npm run verify-quotes -- --only <slug>` for that provider, and paste the result. CI only checks quotes offline; this re-reads the page and reports `ok`, `expired`, `unreachable` or `other_language`. See [docs/quotes.md](docs/quotes.md). |
 
@@ -88,15 +88,15 @@ CI runs the full integrity suite on every PR, including docs-only changes. Paste
 
 `node --test scripts/<name>.test.mjs` runs a single test file the same way `npm test` runs all of them (`scripts/run-tests.mjs`); any `scripts/*.test.mjs` file is picked up automatically, so a new test needs no list update (`scripts/lib/test-files.mjs`).
 
-Some tests read the built site, so they need `npm run build` first; others only import `scripts/lib/*.mjs` and run on their own in a second. For example, `scripts/find.test.mjs` reads the built `site/explorer.js`, while `scripts/readme-tldr.test.mjs` tests `shortenProse` from `scripts/lib/short-text.mjs` directly. If every test fails at once, check the CRLF note `run-tests.mjs` prints and see [Windows and WSL](#windows-and-wsl).
+Some tests build the dataset into a private copy of the tree first (`scripts/lib/private-tree.mjs`); others only import `scripts/lib/*.mjs` and run on their own in a second. For example, `scripts/api-examples.test.mjs` runs its snippets against the built dataset, while `scripts/readme-tldr.test.mjs` tests `shortenProse` from `scripts/lib/short-text.mjs` directly. If every test fails at once, check the CRLF note `run-tests.mjs` prints and see [Windows and WSL](#windows-and-wsl).
 
 Tests that read git history (the `/changes/` table, a provider's change history) fail on a shallow clone with "this test reads git history: run `git fetch --unshallow`"; run that and try again.
 
 ### Updating your branch from main
 
-Commit all your work first, including new files, and check that `origin` names the repository whose `main` you intend to merge. Run `npm run sync-main` from your full clone on an attached branch. It fetches `origin/main` and merges it; conflicts confined to the shared generated-file list are rebuilt and committed locally. Any source or OG conflict aborts the merge with the conflicting files listed and restores your original local state. Already-current branches, fast-forwards and clean merges need no automatic rebuild. The helper never pushes.
+Commit all your work first, including new files, and check that `origin` names the repository whose `main` you intend to merge. Run `npm run sync-main` from your full clone on an attached branch. It fetches `origin/main` and merges it; conflicts confined to the shared generated-file list are rebuilt and committed locally. Any source conflict aborts the merge with the conflicting files listed and restores your original local state. Already-current branches, fast-forwards and clean merges need no automatic rebuild. The helper never pushes.
 
-OG files are left for you to check: run `node scripts/check-og.mjs`; if it reports drift, run `npm run og` and commit the resulting OG files yourself. Run `npm test` and `npm run check` before submitting. If a commit fails, inspect `git status`, fix the identity or hook error and retry `git commit`. After an interruption or cleanup failure, inspect `git status` and the reported files; use `git merge --abort` if a merge remains and you want to abandon it. New build outputs are retained for inspection. This local helper runs repository build code and your normal Git hooks; use it only in a repository you trust, not as a privileged workflow for untrusted PRs.
+Run `npm test` and `npm run check` before submitting. If a commit fails, inspect `git status`, fix the identity or hook error and retry `git commit`. After an interruption or cleanup failure, inspect `git status` and the reported files; use `git merge --abort` if a merge remains and you want to abandon it. New build outputs are retained for inspection. This local helper runs repository build code and your normal Git hooks; use it only in a repository you trust, not as a privileged workflow for untrusted PRs.
 
 > **You need the full git history.** `npm test` and `npm run build` mine the per-provider change history from `git log` (see [docs/architecture.md](docs/architecture.md)), so they require a **full clone** — not a shallow clone (`git clone --depth 1`), not a tarball download, and `git` must be on your `PATH`. Without full history the suite fails with a message like:
 >
@@ -106,7 +106,7 @@ OG files are left for you to check: run `node scripts/check-og.mjs`; if it repor
 > expected >10 providers in the mined history, got 0
 > ```
 >
-> If you cloned shallow, fix it with `git fetch --unshallow`; otherwise just clone normally: `git clone https://github.com/pacocartones/free-llm-api-hub`. The root integrity and site-build CI jobs check out the full history (`fetch-depth: 0`); workflows that do not mine history may use shallow checkouts.
+> If you cloned shallow, fix it with `git fetch --unshallow`; otherwise just clone normally: `git clone https://github.com/pacocartones/free-llm-api-hub`. The root integrity and regeneration CI jobs check out the full history (`fetch-depth: 0`); workflows that do not mine history may use shallow checkouts.
 
 ### Windows and WSL
 
@@ -118,10 +118,10 @@ OG files are left for you to check: run `node scripts/check-og.mjs`; if it repor
 - **Commit signing:** if your git config signs commits (`commit.gpgsign`), `npm test` turns signing off for the throwaway repositories the tests create. Your own commits are not affected.
 - **A data-only change:** `npm run validate` checks `data/` in seconds while you edit; before the pull request, run `npm run build && npm test` and commit as [Which checks to run](#which-checks-to-run) says for the current mode.
 
-If you want to preview how your entry renders on the site before opening the PR:
+If you want to preview the generated files before opening the PR:
 
 ```bash
-npm run build     # regenerates README tables, badge, site payload, and other derived artifacts
+npm run build     # regenerates the README tables, the collections, the docs and the dataset in dist/dataset/
 ```
 
 In push mode, commit none of the regenerated files: the bot does it after the merge. In any other mode, commit regenerated tracked artifacts when your data or generator change requires them. Never commit a no-op preview.
@@ -170,33 +170,11 @@ A `data_policy` row also needs its entries in `data/quotes.json` (the sentence, 
 
 ## Contributing code
 
-Data PRs are the common case, but scripts and site changes are welcome too. Start with **[docs/architecture.md](docs/architecture.md)** — it maps the pipeline, what each script does, and the two-places rule (the homepage is hand-written; everything else is generated). The checks a code PR must pass: `npm test` (data integrity + internal links) and, if you touched anything the build consumes, `npm run check` (build idempotency + drift).
+Data PRs are the common case, but script and tooling changes are welcome too. Start with **[docs/architecture.md](docs/architecture.md)** — it maps the pipeline and what each script does. The checks a code PR must pass: `npm test` (data integrity + internal links) and, if you touched anything the build consumes, `npm run check` (build idempotency + drift).
+
+**The website is not in this repository.** The code of freellmapihub.com (pages, design, search) lives in a separate repository, so pull requests that change the website are no longer accepted here. Corrections to what the website shows still come here as data: the website is built from this repository's data and picks up every merged change. Data, the JSON API files, the MCP server and the tooling in this repository stay under the [MIT license](LICENSE); see [TRADEMARKS.md](TRADEMARKS.md) for the name and logo.
 
 **Adding a test.** Put it in `scripts/<name>.test.mjs`. `npm test` and CI run every `scripts/*.test.mjs` through `scripts/run-tests.mjs`, which finds the files on disk, so a new test file does not touch `package.json` or `.github/workflows/verify.yml` and does not collide with other pull requests. A test named any other way (`*.test.js`, or inside a subfolder) would not run, and `scripts/test-lists.test.mjs` fails if there is one.
-
-## Running Lighthouse locally
-
-The CI gate is `node scripts/lighthouse-gate.mjs` (after `npm ci` in `tools/lighthouse` and `node scripts/build.mjs`; it needs a Chrome binary in `CHROME_PATH`). On a pull request it runs `--mode=accessibility-seo`: accessibility at least 0.95 with no new or unscored accessibility audit, and SEO exactly 1, one run per page because neither depends on the runner's speed. Performance (at least 0.80, median of three runs per page) runs with `--mode=performance` after a merge to `main` and nightly, and a failure there opens or updates one issue instead of blocking a pull request. Without `--mode` the script checks all three categories with the median of three. It gives every run its own Chrome profile and process group, and on exit (also on Ctrl-C or a kill) it ends those groups by pid, deletes the profile and checks that nothing still points at it.
-
-If you run Lighthouse or Chrome by hand against a local server instead, do it like this so nothing is left running:
-
-```bash
-profile="$(mktemp -d)"
-python3 -m http.server 8080 --directory site --bind 127.0.0.1 &
-server=$!
-cleanup() {
-  kill "$server" 2>/dev/null
-  [ -n "${lh:-}" ] && kill -- -"$lh" 2>/dev/null   # Lighthouse runs in its own process group (setsid), never `pkill -f`
-  rm -rf "$profile"
-}
-trap cleanup EXIT INT TERM
-setsid tools/lighthouse/node_modules/.bin/lighthouse http://127.0.0.1:8080/ \
-  --chrome-flags="--headless --no-sandbox --user-data-dir=$profile" --output=json --quiet > lh.json &
-lh=$!
-wait "$lh"
-# final check: nothing should still reference the profile
-if grep -l -- "$profile" /proc/[0-9]*/cmdline 2>/dev/null | grep -qv "/proc/$$/"; then echo "orphan processes left" >&2; fi
-```
 
 ## Claiming an issue
 
@@ -240,16 +218,15 @@ Contributions here are voluntary. We don't pay for comments, reviews or other wo
 
 ### Required checks
 
-The six required checks on `main` (the `main merge gate` ruleset) are:
+The five required checks on `main` (the `main merge gate` ruleset) are:
 
 - `Dataset integrity`
 - `Windows tests`
 - `commits / Commit policy`
 - `not-blocked / Not blocked` (fails while the pull request is labelled `blocked`)
-- `Lighthouse accessibility and performance` (on pull requests it checks accessibility and SEO; performance runs on `main` and nightly)
 - `Analyze (javascript-typescript)` (CodeQL)
 
-All six report on every PR without path filters. CodeQL also runs weekly and
+All five report on every PR without path filters. CodeQL also runs weekly and
 manually. It scans JavaScript/TypeScript code, not Actions
 workflow YAML. There is no push trigger, avoiding a second scan when a PR merges.
 `mcp tests (node 22)`, `mcp tests (node 24)` and `mcp tests (node 26)` run only when the MCP package or its
@@ -341,9 +318,9 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
 
 ## Maintainer notes
 
-- **Release-only lines.** `version` and `generated` in `data/providers.json`, the version in `package.json`/`package-lock.json`, `date-released` in `CITATION.cff` (built from `generated`) and the move of `changes/unreleased/*.md` into `CHANGELOG.md` change only in a release pull request, prepared with `npm run release:prepare -- X.Y.Z`. The freshness badge is not committed: every deploy builds `site/badge-freshness.json`. Public dates (API `generated`, CSV `dataset_generated`, sitemap) still mean the last dataset change and are derived from the data, so a pull request that records a newer date also rewrites those date lines in the aggregate outputs; they are generated files, so `npm run sync-main` rebuilds them, and two pull requests from the same day write identical lines. What still collides in practice is `derived-fingerprints.json` and, between pull requests from different days, those date lines.
+- **Release-only lines.** `version` and `generated` in `data/providers.json`, the version in `package.json`/`package-lock.json`, `date-released` in `CITATION.cff` (built from `generated`) and the move of `changes/unreleased/*.md` into `CHANGELOG.md` change only in a release pull request, prepared with `npm run release:prepare -- X.Y.Z`. The freshness badge is not committed: every build of the website publishes it. Public dates (API `generated`, CSV `dataset_generated`) still mean the last dataset change and are derived from the data, so a pull request that records a newer date also rewrites those date lines in the aggregate outputs; they are generated files, so `npm run sync-main` rebuilds them, and two pull requests from the same day write identical lines. What still collides in practice is `derived-fingerprints.json` and, between pull requests from different days, those date lines.
 - **Who ships the derived files.** In push mode (`REGEN_MODE=push`, see [docs/regeneration-bot.md](docs/regeneration-bot.md)) the regeneration bot (`regenerate.yml`) commits them to `main` after each merge, so a data pull request ships only its source change and the "Dataset integrity" check blocks only hand-edited derived files and release pull requests that are not regenerated. In any other mode the bot writes nothing to `main` and the author ships them: after editing `data/providers.json` (or `data/programs.json`), run `npm run build` (and `npm run og` if the OG check flags drift), commit the regenerated files together with the data change, and push; the "Dataset integrity" check fails until they are in sync.
-- **Provider maintenance is not scheduled.** Re-verification, model samples and the live probe are local on-demand tasks — see [docs/update-playbook.md](docs/update-playbook.md). GitHub Actions does run the site deployment daily to refresh its build-time star count, plus CodeQL on pull requests and weekly, weekly OpenSSF Scorecard scans, the weekly worklist refresh of issue #4, the monthly source checks (which report in an issue), the monthly contributor issues (`monthly-issues.yml`) and the regeneration bot (push mode: it commits the derived files to `main` after each merge); none of those jobs changes provider claims.
+- **Provider maintenance is not scheduled.** Re-verification, model samples and the live probe are local on-demand tasks — see [docs/update-playbook.md](docs/update-playbook.md). GitHub Actions does run a daily website build trigger, plus CodeQL on pull requests and weekly, weekly OpenSSF Scorecard scans, the weekly worklist refresh of issue #4, the monthly source checks (which report in an issue), the monthly contributor issues (`monthly-issues.yml`) and the regeneration bot (push mode: it commits the derived files to `main` after each merge); none of those jobs changes provider claims.
 
 ### Branch names and commit identity
 

@@ -3,7 +3,7 @@
 // Fixture tests for the pure code, schema checks for the published contracts, and checks on the built files.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,11 +16,12 @@ import { groupModels, modelKey } from './lib/model-keys.mjs';
 import { historyFromRevisions } from './lib/history.mjs';
 import { flattenFieldChanges, groupChangesByWeek, changesRss, changesApiBody, weekGuid } from './lib/changes.mjs';
 import { projectApiV1Changes } from './lib/api-v1.mjs';
-import { freeLimitsTableHtml, limitsHtml } from './lib/provider-sections.mjs';
-import { modelPageMainHtml } from './lib/model-pages.mjs';
+import { builtDataset } from './lib/private-tree.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (rel) => JSON.parse(readFileSync(join(ROOT, rel), 'utf8'));
+// The files of `npm run dataset`, built once in a private copy of the tree.
+const dist = (rel) => JSON.parse(readFileSync(join(builtDataset(ROOT), rel), 'utf8'));
 const DATA = read('data/providers.json');
 const CANONICAL = read('data/schema.json');
 const MODELS_SCHEMA = read('data/models.schema.json');
@@ -107,24 +108,6 @@ test('the validator CLI rejects a per-model limit for a model the provider does 
   assert.doesNotMatch(`${good.stdout}${good.stderr}`, /per_model/, 'a listed ID passes the per_model rule');
 });
 
-test('provider page lists per-model numbers in their own table; the model page shows the numbers for its exact ID', () => {
-  const p = prov('acme', { free_limits: limits({ per_model: [{ model: 'org/alpha-8b', requests_per_minute: 60, tokens_per_day: 500000 }] }) });
-  const page = limitsHtml(p);
-  assert.match(page, /<caption>Limits the provider publishes per model<\/caption>/);
-  assert.match(page, /<th scope="row"><code>org\/alpha-8b<\/code><\/th><td>60<\/td><td>500,000<\/td>/);
-  assert.match(page, /<th scope="row">requests per day<\/th><td>1,000<\/td>/, 'the provider-wide numbers stay');
-  const own = freeLimitsTableHtml(p, { model: 'org/alpha-8b' });
-  assert.match(own, /Published for <code>org\/alpha-8b<\/code>\./);
-  assert.doesNotMatch(own, /1,000/, 'not the provider-wide numbers');
-  assert.match(freeLimitsTableHtml(p, { model: 'beta-70b' }), /Provider-wide limits: none are recorded for this model ID on its own\./);
-  const group = groupModels([p]).find((g) => g.key === 'alpha-8b');
-  assert.match(modelPageMainHtml(group, { asOf: '2026-11-25' }), /Published for <code>org\/alpha-8b<\/code>/);
-  // Without per_model nothing changes: the same markup as before the field existed.
-  const plain = prov('plain', { free_limits: limits() });
-  assert.equal(freeLimitsTableHtml(plain, { model: 'beta-70b' }), freeLimitsTableHtml(plain));
-  assert.doesNotMatch(limitsHtml(plain), /per model/);
-});
-
 // ---------- models.json ----------
 
 test('models.json rows carry only recorded values, the v1 projection and per-row provenance', () => {
@@ -174,17 +157,17 @@ test('models.json from the real dataset validates and matches providers.json pai
   }
 });
 
-test('the built models.json is the published contract and is in the manifest', { skip: !existsSync(join(ROOT, 'site/api/v1/models.json')) && 'run npm run build first' }, () => {
-  const built = read('site/api/v1/models.json');
-  assertValid(compile(MODELS_SCHEMA), built, 'site/api/v1/models.json');
+test('the built models.json is the published contract and is in the manifest', () => {
+  const built = dist('api/v1/models.json');
+  assertValid(compile(MODELS_SCHEMA), built, 'dist/dataset/api/v1/models.json');
   assert.equal(built.schema, 'https://freellmapihub.com/api/v1/models.schema.json');
-  assert.deepEqual(read('site/api/v1/models.schema.json'), MODELS_SCHEMA);
-  const index = read('site/api/v1/index.json');
+  assert.deepEqual(dist('api/v1/models.schema.json'), MODELS_SCHEMA);
+  const index = dist('api/v1/index.json');
   assert.equal(index.endpoints.models, 'v1/models.json');
   assert.equal(index.endpoints['models-schema'], 'v1/models.schema.json');
   assert.equal(index.endpoints['changes-schema'], 'v1/changes.schema.json');
   const pins = read('derived-fingerprints.json');
-  assert.ok(pins['site/api/v1/models.json'], 'models.json depends only on the dataset, so the drift gate pins it');
+  assert.ok(pins['dist/dataset/api/v1/models.json'], 'models.json depends only on the dataset, so the drift gate pins it');
 });
 
 // ---------- changes.json ----------
@@ -256,11 +239,11 @@ test('changes.json keeps its original shape first and adds labels, commits and t
   assert.equal(w42.count, 2);
 });
 
-test('the built changes.json is the published contract and every week is an item of changes.xml', { skip: !existsSync(join(ROOT, 'site/api/v1/changes.json')) && 'run npm run build first' }, () => {
-  const built = read('site/api/v1/changes.json');
-  assertValid(compile(CHANGES_SCHEMA), built, 'site/api/v1/changes.json');
-  assert.deepEqual(read('site/api/v1/changes.schema.json'), CHANGES_SCHEMA);
-  const xml = readFileSync(join(ROOT, 'site/changes.xml'), 'utf8');
+test('the built changes.json is the published contract and every week is an item of changes.xml', () => {
+  const built = dist('api/v1/changes.json');
+  assertValid(compile(CHANGES_SCHEMA), built, 'dist/dataset/api/v1/changes.json');
+  assert.deepEqual(dist('api/v1/changes.schema.json'), CHANGES_SCHEMA);
+  const xml = readFileSync(join(builtDataset(ROOT), 'changes.xml'), 'utf8');
   const items = (xml.match(/<item>[\s\S]*?<\/item>/g) || []).map((it) => ({
     guid: it.match(/<guid[^>]*>([^<]*)<\/guid>/)[1], title: it.match(/<title>([^<]*)<\/title>/)[1],
   }));

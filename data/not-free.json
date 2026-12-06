@@ -1,5 +1,5 @@
 {
-  "note": "The one source for \"Notably NOT free\": scripts/build.mjs renders the README section (AUTOGEN:not-free) and the /not-free/ page from this file. Every quote is copied verbatim from docs/sources.md or data/quotes.json (quote_ids), with the same source URL and date; scripts/not-free.test.mjs checks that. `checked` is the UTC day the provider's page was read, or null when no date is recorded.",
+  "note": "The one source for \"Notably NOT free\": scripts/repo-docs.mjs renders the README section (AUTOGEN:not-free) from this file, and the website its /not-free/ page. Every quote is copied verbatim from docs/sources.md or data/quotes.json (quote_ids), with the same source URL and date; scripts/not-free.test.mjs checks that. `checked` is the UTC day the provider's page was read, or null when no date is recorded.",
   "groups": [
     {
       "id": "no-free-tier",
@@ -182,11 +182,13 @@
       "expectation": "Mistral has a Free mode, and its API used to be listed here as free.",
       "summary": "Free mode no longer includes API access; API keys require billing activation and pay-as-you-go. Free Studio/Vibe budgets are not a free developer API. Removed from the dataset in 2.14.0.",
       "short": "Free mode no longer includes API access; API keys require billing activation and pay-as-you-go",
-      "quotes": [],
+      "quotes": [
+              "Free mode includes a monthly allowance for trying Vibe and Studio, but no API usage."
+      ],
       "sources": [
         { "label": "Usage limits", "url": "https://docs.mistral.ai/admin/billing-usage/usage-limits" }
       ],
-      "checked": "2026-11-14",
+      "checked": "2026-12-05",
       "faq": "Is there a free Mistral API?"
     },
     {

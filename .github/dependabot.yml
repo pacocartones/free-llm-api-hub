@@ -1,14 +1,12 @@
-# The shipped site has zero runtime dependencies. Keep the root development
-# tooling, MCP package, Lighthouse tooling and pinned GitHub Actions current.
+# Keep the root development tooling, the MCP package and the pinned GitHub
+# Actions current.
 #
 # Every Dependabot PR pays the full PR gate and, with strict up-to-date checks,
 # an "update branch" after each merge, so updates are batched:
 #   - one weekly PR for all GitHub Actions;
 #   - the shared workflows of pacocartones/.github in a PR of their own, as soon as a new release tag exists (cooldown exclude);
-#   - one weekly PR for every npm minor and patch update across the three
-#     lockfiles (/, /packages/mcp, /tools/lighthouse). Lighthouse rides in the
-#     same PR, so it adds no PR of its own; one entry has one schedule, so it
-#     cannot be monthly while it shares the group;
+#   - one weekly PR for every npm minor and patch update across the two
+#     lockfiles (/, /packages/mcp);
 #   - a major npm update gets its own PR, so a breaking change is reviewed alone.
 # cooldown: a release is only proposed once it is at least seven days old, so a
 # compromised or yanked version has time to be caught upstream first. Security
@@ -40,7 +38,6 @@ updates:
     directories:
       - /
       - /packages/mcp
-      - /tools/lighthouse
     schedule:
       interval: weekly
       day: monday

@@ -1,5 +1,5 @@
-// The agreements file (data/sponsorships.json): what it may hold, what the pages say about it, and that nothing paid
-// reaches the dataset, the API files, llms.txt, the structured data of a page or the ranking.
+// The agreements file (data/sponsorships.json): what it may hold, how its rows and disclosures read, and that nothing paid
+// reaches the dataset, the API files, the generated documents or the ranking.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from '
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { privateTree } from './lib/private-tree.mjs';
-import { agreementsErrors, agreementsTableHtml, sponsoredBlockHtml, disclosureHtml, inForce, AGREEMENT_TYPES } from './lib/agreements.mjs';
+import { agreementsErrors, inForce, AGREEMENT_TYPES } from './lib/agreements.mjs';
 import { rankProviders } from './lib/score.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,49 +62,10 @@ test('the words the labels do not use (featured, partner, recommended) fail in a
   assert.match(errs(file({ disclosures: [{ slug: 'alpha', company: 'A', kind: 'personal', relation: 'A partner of mine.', since: DAY }] })).join(), /a word the labels do not use/);
 });
 
-test('the table is computed from the rows: empty says so in those words, a row appears only inside its dates', () => {
-  assert.match(agreementsTableHtml(file(), DAY), /<strong>No agreement is in force\.<\/strong> \(as of 2026-10-16\)/);
+test('a row is in force only inside its dates', () => {
   const f = file({ agreements: [block(), block({ id: 'past', company: 'Past Co', since: '2026-09-01', until: '2026-09-30' }), block({ id: 'later', company: 'Later Co', since: '2026-11-01' })] });
   assert.deepEqual(inForce(f, DAY).map((a) => a.id), ['zorbit-block']);
-  const html = agreementsTableHtml(f, DAY);
-  assert.match(html, /Zorbit Labs/); assert.doesNotMatch(html, /Past Co|Later Co|No agreement is in force/);
-  for (const col of ['Company', 'Type', 'Since', 'Until', 'What it receives', 'What it does not receive', 'Who checked its data', 'Last review of this row']) assert.ok(html.includes(`>${col}</th>`), col);
   assert.equal(inForce(f, '2026-09-30').map((a) => a.id).includes('past'), true, 'the last day counts');
-});
-
-test('the agreements table is a focusable, named scroll region, like every other wide table (#885)', () => {
-  const html = agreementsTableHtml(file({ agreements: [block()] }), DAY);
-  const tag = html.match(/<div class="table-scroll"[^>]*>/)?.[0];
-  assert.ok(tag, 'the table sits in a .table-scroll wrapper');
-  assert.match(tag, /\srole="region"/);
-  assert.match(tag, /\saria-label="Agreements in force"/);
-  assert.match(tag, /\stabindex="0"/);
-  assert.ok(html.indexOf(tag) < html.indexOf('<table class="agreements">'), 'the wrapper holds the table');
-});
-
-test('a sponsored block says in text that it is paid, outside the ranking, that the company did not edit the data and who wrote the text', () => {
-  const h = sponsoredBlockHtml(block());
-  assert.match(h, /<strong>Sponsored<\/strong> Paid placement\. Not part of the ranking and not affected by it\./);
-  assert.match(h, /aria-label="Sponsored\. Paid placement\. Not part of the ranking and not affected by it\."/);
-  assert.match(h, /Zorbit Labs paid for this block\. It did not edit any data on this site\./);
-  assert.match(h, /Text written by Zorbit Labs/);
-  assert.match(h, /rel="sponsored nofollow noopener"/);
-  assert.match(h, /href="\/agreements\/#agreements">Agreements and policy<\/a>/, 'the link works from any page, not only from /agreements/');
-  assert.match(agreementsTableHtml(file({ agreements: [block()] }), DAY), /rel="sponsored nofollow noopener"[^>]*>Zorbit Labs<\/a>|>Zorbit Labs<\/a>/);
-  assert.match(agreementsTableHtml(file({ agreements: [block()] }), DAY), /<td>no end date<\/td>/);
-  assert.doesNotMatch(sponsoredBlockHtml(block({ company_wrote_text: false })), /Text written by/);
-  const s = sponsoredBlockHtml(block({ type: 'sponsored_section', company_reviewed_text: false }));
-  assert.match(s, /Sponsored by Zorbit Labs\.<\/strong> Written and verified by Free LLM API Hub\. Zorbit Labs did not edit the data\. Zorbit Labs did not review this text\./);
-  assert.match(sponsoredBlockHtml(block({ type: 'sponsored_section', company_reviewed_text: true })), /Zorbit Labs did review this text/);
-  assert.equal(h.includes('<script'), false); assert.equal(sponsoredBlockHtml(block({ text: '<script>x</script>' })).includes('<script>'), false, 'the text is escaped');
-});
-
-test('a disclosure says no money was paid, says what was given and stays with its own provider', () => {
-  const f = file({ disclosures: [{ slug: 'alpha', company: 'Alpha', kind: 'early_access', since: DAY }, { slug: 'beta', company: 'Beta', kind: 'personal', relation: 'The author is a cousin of the founder.', since: DAY }] });
-  assert.match(disclosureHtml(f, 'alpha'), /<strong>Disclosure:<\/strong> Alpha gave us early access to try its service\. No money was paid\. It does not change how Alpha is scored or described\./);
-  assert.match(disclosureHtml(f, 'beta'), /The author is a cousin of the founder\. It does not change how Beta is scored/);
-  assert.equal(disclosureHtml(f, 'gamma'), '');
-  assert.doesNotMatch(disclosureHtml(f, 'alpha'), /Partner/i);
 });
 
 test('the retired fields are named, and the schema no longer has them', () => {
@@ -132,7 +93,7 @@ test('the score reads nothing of the agreements: any record field of money leave
   assert.deepEqual(run({ sponsored: true, paid: 1000, partner: true }), run({}));
 });
 
-test('built with a paid row and a disclosure: the text is on the agreements page and the provider page, and in no other file', () => {
+test('built with a paid row and a disclosure: no file of the dataset and no generated document carries it', () => {
   const ROOT = privateTree(REPO);
   const dataPath = join(ROOT, 'data/providers.json');
   const slug = JSON.parse(readFileSync(dataPath, 'utf8')).providers[0].slug;
@@ -142,34 +103,20 @@ test('built with a paid row and a disclosure: the text is on the agreements page
     agreements: [block({ since: '2020-01-01', last_review: '2020-01-02' })],
     disclosures: [{ slug, company: 'DISCLOSEDCO', kind: 'free_credit', since: '2020-01-01' }],
   })));
-  execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: ROOT, stdio: 'pipe' });
+  execFileSync(process.execPath, ['scripts/dataset.mjs'], { cwd: ROOT, stdio: 'pipe' });
+  execFileSync(process.execPath, ['scripts/repo-docs.mjs'], { cwd: ROOT, stdio: 'pipe' });
   const hits = [];
   const walk = (dir) => {
     for (const n of readdirSync(dir)) {
-      if (n === 'node_modules' || n === '.git') continue;
       const f = join(dir, n);
       if (statSync(f).isDirectory()) { walk(f); continue; }
-      if (!/\.(html|json|txt|xml|md|yaml|js|css)$/.test(n)) continue;
-      const t = readFileSync(f, 'utf8');
-      if (/ZORBITSENTINEL|Zorbit Labs|DISCLOSEDCO/.test(t)) hits.push(relative(ROOT, f).replaceAll('\\', '/'));
+      if (/ZORBITSENTINEL|Zorbit Labs|DISCLOSEDCO/.test(readFileSync(f, 'utf8'))) hits.push(relative(ROOT, f).replaceAll('\\', '/'));
     }
   };
-  for (const d of ['site', 'collections', '.']) if (d !== '.') walk(join(ROOT, d));
-  for (const n of ['README.md', 'llms.txt', 'llms-full.txt', 'badge-freshness.json', 'badge-verified.json']) if (existsSync(join(ROOT, n))) { const t = readFileSync(join(ROOT, n), 'utf8'); if (/ZORBITSENTINEL|Zorbit Labs|DISCLOSEDCO/.test(t)) hits.push(n); }
-  const allowed = new Set(['site/agreements/index.html'].concat(readdirSync(join(ROOT, 'site/p')).filter((n) => n === slug || n === slug + '.html').map((n) => 'site/p/' + n + (statSync(join(ROOT, 'site/p', n)).isDirectory() ? '/index.html' : ''))));
-  assert.ok(hits.includes('site/agreements/index.html'), 'the agreements page shows the row');
-  assert.ok(hits.some((h) => h.startsWith('site/p/')), 'the provider page shows the disclosure');
-  assert.deepEqual(hits.filter((h) => !allowed.has(h)), [], 'nothing paid anywhere else: not the API files, llms.txt, providers.json, the structured data, the ranking or the sitemap');
-  const page = readFileSync(join(ROOT, 'site/agreements/index.html'), 'utf8');
-  assert.match(page, /Zorbit Labs paid for this block\. It did not edit any data on this site\./);
-  assert.doesNotMatch(page, /No agreement is in force/);
-  // the structured data of the agreements page itself says nothing about the row either
-  for (const m of page.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) assert.doesNotMatch(m[1], /Zorbit|ZORBIT/);
-  // and the provider page, which does carry the disclosure in its text, keeps it out of its structured data
-  const providerFile = ['site/p/' + slug + '.html', 'site/p/' + slug + '/index.html'].find((f) => existsSync(join(ROOT, f)));
-  const providerPage = readFileSync(join(ROOT, providerFile), 'utf8');
-  assert.match(providerPage, /DISCLOSEDCO/, 'the provider page shows the disclosure');
-  const ld = [...providerPage.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
-  assert.ok(ld.length > 0, 'the provider page has structured data');
-  for (const m of ld) assert.doesNotMatch(m[1], /DISCLOSEDCO|Zorbit|ZORBIT/);
+  for (const d of ['dist/dataset', 'collections']) walk(join(ROOT, d));
+  for (const n of ['README.md', 'CITATION.cff', 'badge-verified.json', 'derived-fingerprints.json', 'docs/api.md', 'docs/credit-programs.md']) {
+    if (existsSync(join(ROOT, n)) && /ZORBITSENTINEL|Zorbit Labs|DISCLOSEDCO/.test(readFileSync(join(ROOT, n), 'utf8'))) hits.push(n);
+  }
+  assert.ok(existsSync(join(ROOT, 'dist/dataset/api/v1/providers.json')), 'the dataset was built');
+  assert.deepEqual(hits, [], 'nothing paid in the API files, providers.json, the feeds, the ranking or the generated docs');
 });
