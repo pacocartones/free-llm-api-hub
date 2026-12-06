@@ -79,7 +79,7 @@ test('every area: label has the colour 0052cc', () => {
 });
 
 test('workflows that open issues set the issue type through the API and warn when it is dropped', () => {
-  const cases = [['regenerate.yml', 'Task', "-f 'labels[]=area:ci'"], ['verify.yml', 'Task', ''], ['lighthouse.yml', 'Bug', "-f 'labels[]=area:site'"], ['web-watch.yml', 'Bug', "-f 'labels[]=area:site'"]];
+  const cases = [['regenerate.yml', 'Task', "-f 'labels[]=area:ci'"], ['verify.yml', 'Task', ''], ['web-watch.yml', 'Bug', "-f 'labels[]=area:site'"]];
   for (const [file, type, labels] of cases) {
     const wf = read(`.github/workflows/${file}`);
     assert.doesNotMatch(wf, /gh issue create --/, `${file}: gh issue create cannot set a type`);

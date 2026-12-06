@@ -6,8 +6,10 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { deployToken, bustUrl, makeLiveFetch, NO_CACHE_HEADERS } from './lib/live-fetch.mjs';
+import { MIN_SITEMAP_URLS } from './check-sitemap-live.mjs';
 
 const SCRIPTS = fileURLToPath(new URL('.', import.meta.url));
+const urlset = (locs) => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locs.map((l) => `  <url><loc>${l}</loc></url>`).join('\n')}\n</urlset>\n`;
 
 test('the token is the short commit plus the run, so the daily rebuild of one commit still gets a new key', () => {
   assert.equal(deployToken({ GITHUB_SHA: 'ABCDEF0123456789abcdef0123456789abcdef01', GITHUB_RUN_ID: '42', GITHUB_RUN_ATTEMPT: '2' }), 'abcdef0-42.2');
@@ -72,7 +74,7 @@ test('smoke-live: the sitemap, every page it lists and the extra files are all r
 
 test('check-sitemap-live: sitemap.xml, sitemap-state.xml, robots.txt and the sampled reports are requested past the cache', async () => {
   const seen = await requestsOf(`${SCRIPTS}check-sitemap-live.mjs`, {
-    '/sitemap.xml': readFileSync(new URL('../site/sitemap.xml', import.meta.url), 'utf8'),
+    '/sitemap.xml': urlset(Array.from({ length: MIN_SITEMAP_URLS }, (_, i) => `https://freellmapihub.com/p/provider-${i}`)),
     '/sitemap-state.xml': '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://freellmapihub.com/state/2026-10/</loc></url></urlset>\n',
     '/robots.txt': 'Sitemap: https://freellmapihub.com/sitemap-state.xml\n',
     '/state/2026-10/': 'report',

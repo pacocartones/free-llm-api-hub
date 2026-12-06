@@ -112,7 +112,7 @@ Free on a public repository (Actions minutes are free). Per run: two GraphQL que
 
 | File | Role |
 |---|---|
-| `.github/workflows/merge-train-kick.yml` | `pull_request_target` (`auto_merge_enabled`, `auto_merge_disabled`, and `labeled` with `blocked` or `needs-coordinator` on a pull request with auto-merge enabled) and `workflow_run` (Verify, Commit policy, Lighthouse, CodeQL completed): dispatches `merge-train.yml` on `main`. No checkout, no repository code. |
+| `.github/workflows/merge-train-kick.yml` | `pull_request_target` (`auto_merge_enabled`, `auto_merge_disabled`, and `labeled` with `blocked` or `needs-coordinator` on a pull request with auto-merge enabled) and `workflow_run` (Verify, Commit policy, CodeQL completed): dispatches `merge-train.yml` on `main`. No checkout, no repository code. |
 | `.github/workflows/merge-train.yml` | `workflow_dispatch` + `schedule` (`7,37 * * * *`). Job `plan` (read-only) decides; job `act` (mode `on` only, environment `regenerate`) acts. |
 | `scripts/merge-train.mjs` | the CLI: `plan` and `act`. Node built-ins only, nothing installed. |
 | `scripts/lib/merge-train.mjs` | every decision, as pure functions |
@@ -138,7 +138,7 @@ The `not-blocked / Not blocked` check (`.github/workflows/not-blocked.yml`) fail
 | `MERGE_TRAIN_MODE` | unset = off | `shadow` or `on` |
 | `MERGE_TRAIN_LABELERS` | repository owner | comma-separated logins whose *Enable auto-merge* approves a pull request |
 | `MERGE_TRAIN_MAX` | 6 | most pull requests in one train (1–20) |
-| `MERGE_TRAIN_REQUIRED_CHECKS` | Dataset integrity, Windows tests, commits / Commit policy, Lighthouse accessibility and performance, Analyze (javascript-typescript) | comma- or newline-separated check names |
+| `MERGE_TRAIN_REQUIRED_CHECKS` | Dataset integrity, Windows tests, commits / Commit policy, Analyze (javascript-typescript) | comma- or newline-separated check names |
 | `MERGE_TRAIN_METHOD` | `merge` | `merge`, `squash` or `rebase` |
 
 `MERGE_TRAIN_SIGNAL` was retired and is no longer read: native auto-merge is the only approval, so a leftover repository variable of that name does nothing.
@@ -170,7 +170,7 @@ Each approved pull request then follows the [state machine](#state-machine-of-on
 
 ### Interplay with the regeneration bot
 
-The manager merges with the regeneration App, so `main`'s new commits are pushed by `free-llm-api-hub-regen[bot]`. `regenerate.yml` and `pages.yml` skipped every push by the bot; they now skip only the bot's own commits: a push whose tip is `Merge pull request #N …` is a merge like any other, regenerated and deployed (`isPullRequestMerge()` in `scripts/lib/regenerate.mjs`). `lighthouse.yml`'s performance job still skips pushes by the bot; the nightly run measures `main`.
+The manager merges with the regeneration App, so `main`'s new commits are pushed by `free-llm-api-hub-regen[bot]`. `regenerate.yml` skipped every push by the bot; it now skips only the bot's own commits: a push whose tip is `Merge pull request #N …` is a merge like any other, and is regenerated (`isPullRequestMerge()` in `scripts/lib/regenerate.mjs`).
 
 `main` moving under a train is tolerated only for commits by the bot with the `chore(generated):` subject that touch generated files only.
 
@@ -199,7 +199,7 @@ The manager merges with the regeneration App, so `main`'s new commits are pushed
 
 ### Differences from the local loop
 
-- Generated files take `main`'s side only when they are real generated outputs (`isGeneratedOutput()`), not every `site/**` file: a hand-written script under `site/` that conflicts is parked instead of silently losing the branch's change.
+- Generated files take `main`'s side only when they are real generated outputs (`isGeneratedOutput()`): any other file that conflicts is parked instead of silently losing the branch's change.
 - "Update once per head" needs no memory: a red pull request is updated only when its head is behind `main`, and the update itself makes the head contain `main`.
 - A failed multi-pull-request train is retried one pull request at a time instead of rebuilding the same train.
 - An approved fork pull request loses its approval when it receives new commits (GitHub disables auto-merge on a push by someone without write access).

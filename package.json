@@ -11,7 +11,7 @@
     "release:prepare": "node scripts/release-prepare.mjs",
     "release:pr": "node scripts/release-pr.mjs",
     "changelog:collect": "node scripts/release-prepare.mjs --collect",
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/dataset.mjs && node scripts/repo-docs.mjs",
     "dataset": "node scripts/dataset.mjs",
     "repo-docs": "node scripts/repo-docs.mjs",
     "sync-main": "node scripts/sync-main.mjs",
@@ -26,13 +26,9 @@
     "models": "node scripts/fetch-models.mjs",
     "discover": "node scripts/discover.mjs",
     "probe": "node scripts/probe.mjs",
-    "og": "node scripts/og.mjs",
-    "icons": "node scripts/icons.mjs",
-    "brand-assets": "node scripts/brand-assets.mjs",
     "test": "node scripts/validate.mjs && node scripts/check-release-stamp.mjs && node scripts/check-links.mjs && node scripts/run-tests.mjs",
     "score": "node scripts/score.mjs",
-    "stars": "node scripts/refresh-stars.mjs",
-    "check": "node scripts/validate.mjs && node scripts/build.mjs && node scripts/check-generated.mjs",
+    "check": "node scripts/validate.mjs && node scripts/dataset.mjs && node scripts/repo-docs.mjs && node scripts/check-generated.mjs",
     "check-live": "node scripts/check-sitemap-live.mjs",
     "smoke-live": "node scripts/smoke-live.mjs",
     "check-sources": "node scripts/check-sources.mjs"
@@ -41,12 +37,11 @@
     "node": ">=24"
   },
   "devDependencies": {
-    "@resvg/resvg-js": "^2.6.2",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "unpdf": "2.2.3"
   },
-  "comment": "devDependencies support JSON Schema validation, local social-image generation and reading PDF sources in the quote register (unpdf). The shipped site has zero runtime dependencies; CI installs the locked development dependencies with scripts disabled. badge-freshness.json is not committed (it is date-relative: the oldest age in days moves daily); the build writes it to site/ and every deploy publishes it — see docs/architecture.md. badge-verified.json IS a target (deterministic per dataset). `check` follows the regeneration mode (scripts/check-generated.mjs): in push mode it runs CI's push-mode gate, `regenerate-guard.mjs drift-gate`; in any other mode, or with `--strict`, the strict gate that verify.yml runs outside push mode. Both take the list of generated files from scripts/generated-targets.mjs (docs/regeneration-bot.md).",
+  "comment": "devDependencies support JSON Schema validation and reading PDF sources in the quote register (unpdf). CI installs the locked development dependencies with scripts disabled. `build` writes the dataset to dist/dataset/ (`npm run dataset`, ignored by git) and the committed files generated from the data (`npm run repo-docs`); derived-fingerprints.json pins the files of dist/dataset/ that are neither date-relative nor mined from the git log, so the drift gate sees a change to any of them. badge-freshness.json is not committed (it is date-relative: the oldest age in days moves daily). badge-verified.json IS a target (deterministic per dataset). `check` follows the regeneration mode (scripts/check-generated.mjs): in push mode it runs CI's push-mode gate, `regenerate-guard.mjs drift-gate`; in any other mode, or with `--strict`, the strict gate that verify.yml runs outside push mode. Both take the list of generated files from scripts/generated-targets.mjs (docs/regeneration-bot.md).",
   "license": "MIT",
   "repository": {
     "type": "git",

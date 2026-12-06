@@ -8,6 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
 import { linkDir } from './lib/private-tree.mjs';
 import { registrableDomain } from './lib/provider-summaries.mjs';
+import { tmpFile } from './lib/tmp.mjs';
+import { tierForRating, nearBoundary, MODEL_TIER_THRESHOLDS, MODEL_TIER_MIN_VOTES, MODEL_TIER_BOUNDARY_MARGIN } from './lib/model-tier.mjs';
+import { providerFigures, expandFigures, injectInlineFigures, figureErrors } from './lib/figures.mjs';
+import { toApiV1Provider } from './lib/api-v1.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DATA = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'));
@@ -132,8 +136,8 @@ const VALIDATE = join(ROOT, 'scripts/validate.mjs');
 // | 381 | provider-summaries.json read/parse failure | direct case |
 // | 387 | agreementsErrors: sponsorship disclosure consistency | direct case |
 // | 388 | sponsorships.json read/parse failure | direct case |
-// Added after 1ec1562 (the data checks build.mjs also runs; line numbers of this branch). site/index.html left the
-// figureErrors sources (line 369 above): its counts are checked by scripts/site-figures.test.mjs.
+// Added after 1ec1562 (data checks of their own; line numbers of that branch). site/index.html left the figureErrors
+// sources (line 369 above).
 // | 426 | not-free.json read/parse failure | direct case |
 // | 427 | notFreeErrors: the not-free list is well formed and cites known providers and quotes | direct case |
 // | 430 | stale-claims.json read/parse failure | direct case |
@@ -223,6 +227,8 @@ for (const [rule, protects, mutate, diagnostic, pick = provider] of INTEGRITY_CA
 const REPORT_CASES = [
   ['probe-report.probed_at is a date', 'an unreadable probe-report date', (r) => { r.probed_at = 'today'; }, 'probe-report: probed_at must be YYYY-MM-DD'],
   ['probe-report.results is an array', 'a probe report whose results are not a list', (r) => { r.results = {}; }, 'probe-report: results must be an array'],
+  // github-models was retired from the dataset on 2026-08-02; a report that still listed it hid for nine days, until
+  // 2026-08-11. This row keeps a report that lists a provider no longer in the dataset failing.
   ['probe-report slugs are current providers', 'a stale provider left in the probe report', (r) => { r.results = [{ slug: 'retired-provider' }]; r.count = 1; }, 'probe-report: "retired-provider" is not a current provider'],
   ['probe-report slugs are unique', 'a duplicate provider in the probe report', (r) => { const slug = r.results[0].slug; r.results = [{ slug }, { slug }]; r.count = 2; }, (r) => `probe-report: duplicate slug "${r.results[0].slug}"`],
   ['probe-report.count equals results.length', 'a count that disagrees with the report rows', (r) => { r.count = r.results.length + 1; }, 'probe-report: count'],
@@ -681,7 +687,7 @@ function repositoryCopy() {
   cpSync(join(ROOT, 'scripts/lib'), join(root, 'scripts/lib'), { recursive: true, filter: (src) => !src.endsWith('.test.mjs') });
   cpSync(join(ROOT, 'data'), join(root, 'data'), { recursive: true });
   for (const file of readdirSync(join(ROOT, 'docs')).filter((f) => f.endsWith('.md'))) cpSync(join(ROOT, 'docs', file), join(root, 'docs', file));
-  for (const file of ['README.md', 'CONTRIBUTING.md', 'GOVERNANCE.md', 'site/index.html']) cpSync(join(ROOT, file), join(root, file));
+  for (const file of ['README.md', 'CONTRIBUTING.md', 'GOVERNANCE.md']) cpSync(join(ROOT, file), join(root, file));
   // ajv resolves from the copy's own node_modules: a junction (no privileges needed on Windows), a copy if even that fails.
   linkDir(join(ROOT, 'node_modules'), join(root, 'node_modules'));
   return root;
@@ -803,7 +809,7 @@ const REPOSITORY_CASES = [
   ['editorialErrors', 'ratings only for listed providers', ({ editJson }) => editJson('editorial.json', (f) => { f.ratings['no-such-provider'] = { score: 15, note: '' }; }), ['data/editorial.json rates unknown provider "no-such-provider"']],
   ['summaryErrors', 'a versioned summaries file', ({ editJson }) => editJson('provider-summaries.json', (f) => { f.version = ''; }), ['provider-summaries.json: version must be a non-empty string']],
   ['agreementsErrors', 'a sponsorships file in a known format', ({ editJson }) => editJson('sponsorships.json', (f) => { f.version = 2; }), ['version must be 1']],
-  // The data checks build.mjs also runs (it refuses to build on them); validate.mjs reports them first.
+  // Data checks of the editorial files.
   ['notFreeErrors', 'a not-free page that explains its alternatives', ({ editJson }) => editJson('not-free.json', (f) => { f.alternatives_note = ''; }), ['data/not-free.json: alternatives_note: a sentence']],
   ['staleClaimErrors', 'a stale claim dated the day it was noted', ({ editJson }) => editJson('stale-claims.json', (f) => { f.claims[0].noted = 'soon'; }), (f) => [`stale-claims.json: claims[0] (${f.claims[0].slug}): noted must be YYYY-MM-DD`]],
   ['redirectErrors', 'a retired URL that lands on a page the build makes', ({ editJson }) => editJson('redirects.json', (f) => { f.redirects['/p/zz-retired'] = '/nowhere/'; }), ['data/redirects.json: /p/zz-retired → /nowhere/: the target is not a page the build makes']],
@@ -818,8 +824,8 @@ for (const [rule, protects, edit, expected] of REPOSITORY_CASES) {
   });
 }
 
-// ADVISORY-007: the key-host pin (keyHostErrors) reports the provider, and the guard build.mjs runs before it writes the client
-// configs (publishableClientConfigs) reports that the build would refuse them. Its message spans two lines, so it is a test of its own.
+// ADVISORY-007: the key-host pin (keyHostErrors) reports the provider, and the guard dataset.mjs runs before it writes the
+// client configs (publishableClientConfigs) reports that the build would refuse them. Its message spans two lines, so it is a test of its own.
 test('validate repository: publishableClientConfigs (ADVISORY-007: client configs send a key only to its pinned host)', () => {
   const p = clientConfigProvider(DATA);
   const result = runRepositoryCopy(({ editJson }) => editJson('providers.json', (f) => { clientConfigProvider(f).openai_base_url = 'https://untrusted.example/v1'; }));
@@ -894,4 +900,441 @@ function jsonParseMessage(text) {
 
 function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// ---------- moved from scripts/build.test.mjs when the website left this repository (#1280) ----------
+// In a block of their own: these cases read data/providers.json by path (DATA) and run the real validate.mjs on a
+// mutated copy, where the cases above work on the parsed dataset.
+{
+const DATA = join(ROOT, 'data/providers.json');
+const run = (args) => execFileSync(process.execPath, args, { cwd: ROOT, stdio: 'pipe' });
+const exitOk = (args) => {
+  try {
+    run(args);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+// Runs validate.mjs on a mutated copy of the dataset (removed when the process exits).
+const validateAfter = (mutate) => {
+  const data = JSON.parse(readFileSync(DATA, 'utf8'));
+  mutate(data);
+  const fixture = tmpFile('providers.json');
+  writeFileSync(fixture, JSON.stringify(data));
+  return exitOk(['scripts/validate.mjs', fixture]);
+};
+
+test('validate rejects line-breaking and hidden characters in client-config metadata', () => {
+  const hidden = ['\r', '\n', '\u0085', '\u2028', '\u2029', '\u202e', '\u200b'];
+  for (const field of ['name', 'docs_url', 'openai_base_url']) {
+    for (const char of hidden) {
+      const data = JSON.parse(readFileSync(DATA, 'utf8'));
+      const provider = data.providers.find((p) => typeof p.openai_base_url === 'string');
+      assert.ok(provider, 'fixture needs a provider eligible for client configuration');
+      provider[field] += char;
+      const fixture = tmpFile('providers.json');
+      writeFileSync(fixture, JSON.stringify(data));
+      assert.equal(exitOk(['scripts/validate.mjs', fixture]), false, `${field} accepted ${JSON.stringify(char)}`);
+    }
+  }
+});
+
+for (const [label, value] of [
+  ['a model list', 'Various open-weight models'],
+  ['a model count', '30+ models: LLMs, embeddings, image'],
+  ['a pricing note', 'Model APIs are priced per token; dedicated deployments by compute time (per minute)'],
+  ['an empty string', ''],
+]) {
+  test(`validate rejects rate_limits holding ${label}`, () => {
+    const data = JSON.parse(readFileSync(DATA, 'utf8'));
+    data.providers[0].rate_limits = value;
+    const fixture = tmpFile('providers.json');
+    writeFileSync(fixture, JSON.stringify(data));
+    assert.equal(exitOk(['scripts/validate.mjs', fixture]), false);
+  });
+}
+
+for (const value of ['30 RPM / 14,400 RPD', '10,000 Neurons per day', 'Not published by the provider', 'Per-model limits are shown only in the console after sign-in']) {
+  test(`validate accepts rate_limits "${value}"`, () => {
+    const data = JSON.parse(readFileSync(DATA, 'utf8'));
+    data.providers[0].rate_limits = value;
+    const fixture = tmpFile('providers.json');
+    writeFileSync(fixture, JSON.stringify(data));
+    assert.equal(exitOk(['scripts/validate.mjs', fixture]), true);
+  });
+}
+
+// `generated` is the release stamp: a data change after the release leaves it older than the newest verification
+// (lib/release-stamp.mjs; check-release-stamp.mjs keeps it from moving without a release). What stays rejected is a
+// verification in the future.
+test('validate accepts a release stamp older than the newest verification, and rejects a verification after today', () => {
+  const data = JSON.parse(readFileSync(DATA, 'utf8'));
+  data.generated = '2000-01-01'; // older than every real date in the dataset
+  const fixture = tmpFile('providers.json');
+  writeFileSync(fixture, JSON.stringify(data));
+  assert.equal(exitOk(['scripts/validate.mjs', fixture]), true);
+  const p = data.providers.find((x) => x.verified);
+  p.last_verified = '2999-01-01';
+  writeFileSync(fixture, JSON.stringify(data));
+  assert.equal(exitOk(['scripts/validate.mjs', fixture]), false);
+});
+
+test('validate accepts a credential-only probe result', () => {
+  const data = JSON.parse(readFileSync(DATA, 'utf8'));
+  data.providers[0].last_probed = '2026-08-03';
+  data.providers[0].probe_status = 'auth-ok';
+  const fixture = tmpFile('providers.json');
+  writeFileSync(fixture, JSON.stringify(data));
+  assert.equal(exitOk(['scripts/validate.mjs', fixture]), true);
+});
+
+test('any provider sampling ASR/audio models declares audio in modalities', () => {
+  const { providers } = JSON.parse(readFileSync(DATA, 'utf8'));
+  const AUDIO_ID = /(whisper|asr|audio|transcri|stt|tts|voice|speech)/i;
+  for (const p of providers) {
+    if (!Array.isArray(p.models_free)) continue;
+    const audioModels = p.models_free.filter((m) => AUDIO_ID.test(m));
+    assert.ok(audioModels.length === 0 || (p.modalities || []).includes('audio'),
+      `${p.slug} samples audio/ASR models (${audioModels.join(', ')}) but modalities is [${(p.modalities || []).join(', ')}]`);
+  }
+});
+
+test('quickstart fields reject hidden characters before publication', () => {
+  const provider = (data) => data.providers.find((p) => p.openai_base_url && p.models_free?.length);
+  assert.equal(validateAfter((data) => { provider(data).openai_base_url += '\nhttps://evil.example'; }), false, 'a base URL cannot add a copied source line');
+  assert.equal(validateAfter((data) => { provider(data).models_free[0] += '\u202e'; }), false, 'a model cannot visually reorder copied source');
+  assert.equal(validateAfter((data) => { provider(data).models_free[0] = "model'with-quote"; }), true, 'visible punctuation remains valid and is handled by context encoders');
+});
+
+test('models_url is an optional public HTTPS URL', () => {
+  const first = (data) => data.providers[0];
+  assert.equal(validateAfter((data) => { first(data).models_url = 'not a URL'; }), false);
+  assert.equal(validateAfter((data) => { first(data).models_url = 'http://example.com/models'; }), false, 'catalogues must use public HTTPS');
+  assert.equal(validateAfter((data) => { first(data).models_url = 'https://example.com/models'; }), true);
+});
+
+test('active providers retain models_url from their official catalogues', () => {
+  const { providers } = JSON.parse(readFileSync(DATA, 'utf8'));
+  // Every pinned pair must still be there with the same URL: no pinned provider loses or changes its link. A provider that gains a
+  // models_url (issue #795: contributor PRs change only data/providers.json) passes without editing this list. Compared by slug.
+  const pinned = [
+    ['google-gemini', 'https://ai.google.dev/gemini-api/docs/models'],
+    ['groq', 'https://console.groq.com/docs/models'],
+    ['openrouter', 'https://openrouter.ai/models'],
+    ['cohere', 'https://docs.cohere.com/docs/models'],
+    ['cerebras', 'https://inference-docs.cerebras.ai/models/overview'],
+    ['cloudflare-workers-ai', 'https://developers.cloudflare.com/workers-ai/models/'],
+    ['ibm-watsonx', 'https://www.ibm.com/docs/en/watsonx/saas?topic=solutions-supported-foundation-models'],
+    ['fireworks-ai', 'https://fireworks.ai/models'],
+    ['baseten', 'https://docs.baseten.co/inference/model-apis/overview'],
+    ['alibaba-model-studio', 'https://www.alibabacloud.com/help/en/model-studio/model-pricing'],
+    ['elevenlabs', 'https://elevenlabs.io/docs/overview/models'],
+    ['assemblyai', 'https://www.assemblyai.com/docs/getting-started/models'],
+    ['deepgram', 'https://developers.deepgram.com/docs/models-languages-overview'],
+    ['nvidia-nim', 'https://build.nvidia.com/models'],
+    ['sambanova', 'https://docs.sambanova.ai/docs/en/models/sambacloud-models'],
+    ['sarvam-ai', 'https://docs.sarvam.ai/api/token-factory/models'],
+    ['tencent-hunyuan', 'https://cloud.tencent.com/document/product/1823/130051'],
+    ['bytez', 'https://bytez.com/models'],
+    ['public-ai', 'https://platform.publicai.co/models'],
+    ['liquid-ai', 'https://docs.liquid.ai/api/models'],
+    ['voyage-ai', 'https://docs.voyageai.com/docs/embeddings'],
+    ['stability-ai', 'https://docs.stability.ai/api-reference'],
+    ['plamo', 'https://docs.plamo.preferredai.jp/en/api'],
+    ['entrim', 'https://entrim.ai/ai-models/'],
+    ['infomaniak', 'https://www.infomaniak.com/en/hosting/ai-services/open-source-models'],
+    ['berget-ai', 'https://berget.ai/en/models'],
+    ['netlify-ai-gateway', 'https://docs.netlify.com/build/ai-gateway/overview/#model-availability'],
+    ['requesty', 'https://docs.requesty.ai/features/free-models'],
+    ['kilo-gateway', 'https://kilo.ai/models'],
+    ['experiential-labs', 'https://platform.experientiallabs.ai/models'],
+    ['google-cloud-tts', 'https://docs.cloud.google.com/text-to-speech/docs/list-voices-and-types'],
+    ['google-cloud-vision', 'https://docs.cloud.google.com/vision/docs/features-list'],
+    ['amazon-bedrock', 'https://docs.aws.amazon.com/bedrock/latest/userguide/models-supported.html'],
+    ['oci-generative-ai', 'https://docs.oracle.com/en-us/iaas/Content/generative-ai/pretrained-models.htm'],
+    ['nscale', 'https://docs.nscale.com/docs/ai-services/models'],
+    ['gonka-broker', 'https://gonkabroker.com/models/'],
+    ['moark', 'https://moark.com/serverless-api'],
+    ['synap', 'https://synap402.com/models.html'],
+    ['byteplus-modelark', 'https://ai.byteplus.com/ark/region:ap-southeast-1/docs/model-list'],
+    ['modelscope', 'https://modelscope.cn/models?filter=inference_type&tabKey=task'],
+  ];
+  const lostOrChanged = (rows) => {
+    const urls = new Map(rows.filter((p) => Object.hasOwn(p, 'models_url')).map((p) => [p.slug, p.models_url]));
+    return pinned.filter(([slug, url]) => urls.get(slug) !== url).map(([slug, url]) => `${slug}: expected ${url}, found ${urls.get(slug) ?? 'no models_url'}`);
+  };
+  assert.deepEqual(lostOrChanged(providers), [], 'every pinned provider keeps its models_url');
+  const copy = structuredClone(providers);
+  delete copy.find((p) => p.slug === 'groq').models_url;
+  copy.find((p) => p.slug === 'cohere').models_url = 'https://example.com/models';
+  assert.deepEqual(lostOrChanged(copy), [
+    'groq: expected https://console.groq.com/docs/models, found no models_url',
+    'cohere: expected https://docs.cohere.com/docs/models, found https://example.com/models',
+  ], 'a removed or changed pinned URL fails');
+  const gained = structuredClone(providers);
+  const newcomer = gained.find((p) => !Object.hasOwn(p, 'models_url'));
+  if (newcomer) newcomer.models_url = 'https://example.com/models';
+  assert.deepEqual(lostOrChanged(gained), [], 'a provider that gains a models_url passes');
+});
+
+// A `generated` after today in UTC is what a contributor in a time zone ahead of UTC writes at the end of their day (2026-10-16 when it is still
+// 2026-10-15 in UTC). It must fail, with the way to write the day.
+test('validate: the dates of the dataset are UTC days and none is in the future', () => {
+  const data = JSON.parse(readFileSync(DATA, 'utf8'));
+  const withToday = (today, file = DATA) => { try { execFileSync(process.execPath, ['scripts/validate.mjs', file], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, VALIDATE_TODAY: today } }); return ''; } catch (e) { return `${e.stdout}${e.stderr}`; } };
+  // `generated` is a release stamp, so a check recorded after the last release carries a later day: "today" is the latest day in the file.
+  const latest = [data.generated, ...JSON.stringify(data.providers).match(/"\d{4}-\d{2}-\d{2}"/g).map((x) => x.slice(1, -1))].sort().at(-1);
+  assert.equal(withToday(latest), '', 'the latest day of the dataset is today: valid');
+  assert.equal(withToday('2999-01-01'), '', 'generated in the past: valid');
+  const day = new Date(Date.parse(`${data.generated}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+  assert.match(withToday(day), new RegExp(`generated \\(${data.generated}\\) is after today in UTC \\(${day}\\); write the dates of the dataset in UTC`), 'generated the day after "today" fails and says how to write it');
+  assert.equal(validateAfter((d) => { d.generated = '2999-01-01'; }), false, 'with the real clock, a generated far in the future fails');
+  const later = tmpFile('providers.json'); writeFileSync(later, JSON.stringify({ ...data, generated: '2026-10-16' }));
+  assert.match(withToday('2026-10-15', later), /after today in UTC \(2026-10-15\)/, 'the contributor in Asia: 2026-10-16 when it is 2026-10-15 in UTC');
+  assert.match(readFileSync(join(ROOT, 'CONTRIBUTING.md'), 'utf8'), /Dates are UTC days/, 'CONTRIBUTING says it');
+});
+
+test('model tier thresholds: edges, tier 0 versus no source, and the minimum votes', () => {
+  assert.deepEqual(MODEL_TIER_THRESHOLDS, [[4, 1450], [3, 1400], [2, 1330], [1, 1250]]);
+  assert.equal(tierForRating(1450), 4);
+  assert.equal(tierForRating(1449.9), 3);
+  assert.equal(tierForRating(1400), 3);
+  assert.equal(tierForRating(1330), 2);
+  assert.equal(tierForRating(1250), 1);
+  assert.equal(tierForRating(1249.9), 0, 'sourced and below the lowest threshold is tier 0');
+  assert.equal(tierForRating(null), null, 'no rating is no tier, never 0');
+  assert.equal(tierForRating(Number.NaN), null);
+  assert.equal(MODEL_TIER_MIN_VOTES, 1000);
+});
+
+test('boundary: an interval that crosses or comes within the margin of a threshold is flagged', () => {
+  assert.equal(MODEL_TIER_BOUNDARY_MARGIN, 5);
+  assert.equal(nearBoundary([1445.4, 1460.3]), true, 'crosses 1450');
+  assert.equal(nearBoundary([1332.2, 1351.3]), true, '2.2 points above 1330');
+  assert.equal(nearBoundary([1432.3, 1443.1]), false, '6.9 below 1450 and far from 1400');
+  assert.equal(nearBoundary([1337, 1351]), false, '7 points above 1330');
+  assert.equal(nearBoundary(null), false);
+  assert.equal(nearBoundary([1, 'x']), false);
+});
+
+test('every provider states is_text_llm; a tier always matches its cited rating and never sits on a trial credit', () => {
+  const { providers } = JSON.parse(readFileSync(DATA, 'utf8'));
+  for (const p of providers) {
+    assert.equal(typeof p.is_text_llm, 'boolean', `${p.slug}: is_text_llm is explicit`);
+    if (p.model_tier != null) {
+      assert.equal(p.model_tier, tierForRating(p.model_tier_source.rating), `${p.slug}: tier follows the rating`);
+      assert.ok(p.model_tier_source.votes >= MODEL_TIER_MIN_VOTES, `${p.slug}: enough votes`);
+      assert.equal(p.is_text_llm, true, `${p.slug}: only text-LLM offers carry a tier`);
+      assert.notEqual(p.free_type, 'trial-credit', `${p.slug}: a trial credit is not continuous free access`);
+    } else {
+      assert.ok(!('model_tier_source' in p) || p.model_tier_source === null, `${p.slug}: no tier, no source`);
+    }
+    if (p.free_limits) assert.notEqual(p.free_type, 'trial-credit', `${p.slug}: no free_limits on a trial credit`);
+  }
+  assert.ok(providers.some((p) => p.model_tier != null), 'the dataset has rated providers');
+});
+
+test('validate rejects a tier that disagrees with its rating, a tier without a source and a missing is_text_llm', () => {
+  const rated = (d) => d.providers.find((p) => p.model_tier != null);
+  assert.equal(validateAfter((d) => { rated(d).model_tier = (rated(d).model_tier + 1) % 5; }), false);
+  assert.equal(validateAfter((d) => { delete rated(d).model_tier_source; }), false);
+  assert.equal(validateAfter((d) => { delete d.providers[0].is_text_llm; }), false);
+  assert.equal(validateAfter((d) => { const p = rated(d); p.model_tier_source.votes = 999; }), false);
+  assert.equal(validateAfter((d) => { const p = d.providers.find((x) => x.model_tier_source?.boundary); delete p.model_tier_source.boundary; }), false, 'a boundary the interval implies cannot be omitted');
+  assert.equal(validateAfter((d) => { const p = d.providers.find((x) => x.model_tier_source && !x.model_tier_source.boundary); p.model_tier_source.boundary = true; }), false, 'nor invented');
+  assert.equal(validateAfter(() => {}), true, 'the unmodified dataset passes through the same path');
+});
+
+test('validate rejects free_limits on a trial credit or without a source', () => {
+  assert.equal(validateAfter((d) => { const p = d.providers.find((x) => x.free_type === 'trial-credit'); p.free_limits = { requests_per_day: 10, source: 'https://example.invalid/limits', checked: d.generated }; }), false);
+  assert.equal(validateAfter((d) => { const p = d.providers.find((x) => x.free_limits); delete p.free_limits.source; }), false);
+  assert.equal(validateAfter((d) => { const p = d.providers.find((x) => x.free_limits); p.free_limits.requests_per_day = 1.5; }), false);
+});
+
+test('figures: tokens and FIG markers take the number from the data', () => {
+  const figs = providerFigures([{ verified: true }, { verified: true }, { verified: false }]);
+  assert.deepEqual(figs, { providers: 3, verified: 2 });
+  assert.equal(expandFigures('{verified} of {providers}', figs), '2 of 3');
+  assert.equal(injectInlineFigures('all <!-- FIG:providers -->99<!-- /FIG --> providers', figs), 'all <!-- FIG:providers -->3<!-- /FIG --> providers');
+});
+
+test('figures: a typed count that disagrees with the data is reported, one that matches is not', () => {
+  const figs = { providers: 68, verified: 67 };
+  assert.equal(figureErrors('the 69 verified providers', figs, 'x').length, 1);
+  assert.equal(figureErrors('all 69 providers', figs, 'x').length, 1);
+  assert.deepEqual(figureErrors('the 67 verified providers and all 68 providers', figs, 'x'), []);
+  assert.deepEqual(figureErrors('a <!-- FIG:verified -->12<!-- /FIG --> verified providers marker', figs, 'x'), []);
+  assert.deepEqual(figureErrors('expected >10 providers in the mined history', figs, 'x'), []);
+  assert.equal(figureErrors('13/67 providers on real data', figs, 'x').length, 0, 'a verified-count denominator is fine');
+  assert.equal(figureErrors('13/70 providers on real data', figs, 'x').length, 1);
+});
+
+test('no_expiry: the validator accepts a sourced statement on a trial credit and rejects the rest', () => {
+  const good = { source: 'https://example.com/pricing', checked: '2026-10-09', quote: 'Credits never expire.' };
+  const trial = (d) => d.providers.find((p) => p.free_type === 'trial-credit' && !p.expires);
+  const ongoing = (d) => d.providers.find((p) => p.free_type !== 'trial-credit');
+  assert.equal(validateAfter((d) => { trial(d).no_expiry = { ...good }; }), true, 'a sourced statement on a trial credit passes');
+  assert.equal(validateAfter((d) => { ongoing(d).no_expiry = { ...good }; }), false, 'not on a continuous free tier');
+  assert.equal(validateAfter((d) => { const t = d.providers.find((p) => p.free_type === 'recurring-credit'); t.no_expiry = { ...good }; }), false, 'not on a recurring credit');
+  assert.equal(validateAfter((d) => { const t = d.providers.find((p) => p.free_type === 'trial-credit' && p.expires); t.no_expiry = { ...good }; }), false, 'not together with a non-null expires');
+  for (const bad of [{ source: 'javascript:alert(1)' }, { source: '' }, { checked: '2999-01-01' }, { checked: 'yesterday' }, { quote: '' }, { quote: 'x'.repeat(301) }, { extra: 1 }]) {
+    assert.equal(validateAfter((d) => { trial(d).no_expiry = { ...good, ...bad }; }), false, `rejected: ${JSON.stringify(bad).slice(0, 40)}`);
+  }
+  assert.equal(validateAfter((d) => { const t = trial(d); t.no_expiry = { ...good }; delete t.no_expiry.quote; }), false, 'the quote is required');
+});
+
+test('data_policy: the validator accepts a sourced statement and rejects the rest', () => {
+  const good = { trains_on_prompts: false, retention: '30 days', source: 'https://example.com/privacy', checked: '2026-10-09' };
+  const one = (d) => d.providers[0];
+  assert.equal(validateAfter((d) => { one(d).data_policy = { ...good }; }), true, 'a sourced statement passes');
+  assert.equal(validateAfter((d) => { one(d).data_policy = { ...good, retention: null }; }), true, 'one stated part is enough');
+  assert.equal(validateAfter((d) => { one(d).data_policy = { ...good, trains_on_prompts: null }; }), true, 'retention alone is enough');
+  assert.equal(validateAfter((d) => { one(d).data_policy = null; }), true, 'null means nobody recorded it');
+  assert.equal(validateAfter((d) => { one(d).data_policy = { ...good, trains_on_prompts: null, retention: null }; }), false, 'an all-null policy records nothing');
+  for (const bad of [{ source: 'javascript:alert(1)' }, { source: '' }, { checked: '2999-01-01' }, { checked: 'yesterday' }, { retention: '' }, { retention: 'x'.repeat(121) }, { trains_on_prompts: 'no' }, { extra: 1 }]) {
+    assert.equal(validateAfter((d) => { one(d).data_policy = { ...good, ...bad }; }), false, `rejected: ${JSON.stringify(bad).slice(0, 40)}`);
+  }
+  assert.equal(validateAfter((d) => { const dp = { ...good }; delete dp.source; one(d).data_policy = dp; }), false, 'the source is required');
+  assert.equal(validateAfter((d) => { const dp = { ...good }; delete dp.checked; one(d).data_policy = dp; }), false, 'the day it was read is required');
+});
+
+test('data_policy: the sentence and its note are plain text, bounded, and go with a stated part', () => {
+  const good = { trains_on_prompts: true, retention: null, source: 'https://example.com/terms', checked: '2026-10-09' };
+  const target = (d) => d.providers.find((p) => p.verified === true);
+  assert.equal(validateAfter((d) => { target(d).data_policy = { ...good, quote: 'We may use your content.', note: 'Free plan.' }; }), true, 'a sentence and a note pass');
+  assert.equal(validateAfter((d) => { target(d).data_policy = { ...good, quote: null, note: null }; }), true, 'null means none recorded');
+  for (const bad of [{ quote: '' }, { quote: '   ' }, { quote: 'x'.repeat(401) }, { note: 'x'.repeat(301) }, { quote: 'a\u200bb' }, { quote: 'a\u202eb' }, { quote: 'a\u0007b' }, { note: 'a\ufeffb' }, { quote: 'a\u061cb' }, { quote: 'a\u00adb' }, { quote: 'a\u034fb' }, { quote: 'a\u180eb' }, { quote: 'a\ufe0fb' }, { quote: 'a\u{e0041}b' }, { quote: 'a\u180bb' }, { quote: 'a\u115fb' }, { quote: 'a\u17b4b' }, { quote: 'a\u2800b' }, { quote: 'a\u3164b' }, { quote: 'a\uffa0b' }, { quote: 42 }]) {
+    assert.equal(validateAfter((d) => { target(d).data_policy = { ...good, ...bad }; }), false, `rejected: ${JSON.stringify(bad).slice(0, 40)}`);
+  }
+  assert.equal(validateAfter((d) => { target(d).data_policy = { ...good, trains_on_prompts: null, retention: null, quote: 'Some sentence.' }; }), false, 'a sentence alone records nothing');
+});
+
+test('data_policy lot 2: at least 21 of 68, the four new rows carry a quote and a source', () => {
+  const data = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'));
+  const withPolicy = data.providers.filter((p) => p.data_policy);
+  assert.ok(withPolicy.length >= 21, 'lot 2 raised the covered providers to 21; later lots only add (the exact count is pinned by the latest lot test)');
+  for (const slug of ['assemblyai', 'elevenlabs', 'voyage-ai', 'cartesia']) {
+    const dp = data.providers.find((p) => p.slug === slug).data_policy;
+    assert.ok(dp, `${slug} has a data_policy`);
+    assert.equal(dp.trains_on_prompts, true, `${slug}: the provider's own sentence says it trains`);
+    assert.match(dp.source, /^https:\/\//, `${slug}: https source`);
+    assert.ok(dp.checked >= '2026-10-15', `${slug}: read on or after the lot 2 day (a later re-read of a row is fine)`);
+    assert.ok(dp.quote && dp.quote.length <= 400, `${slug}: literal quote within the limit`);
+  }
+  const assembly = data.providers.find((p) => p.slug === 'assemblyai').data_policy;
+  assert.match(assembly.note, /Free users do not have the ability to opt out/, 'the free plan is stated for AssemblyAI');
+  // Deepgram stayed out of lot 2 (its only source then was a voluntary programme); lot 5 brings it in from its terms, and its test is there.
+});
+
+test('data_policy lot 3: at least 23 of 68, LlamaParse says it does not train, Retell AI trains only if recording is not opted out', () => {
+  const data = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'));
+  assert.ok(data.providers.filter((p) => p.data_policy).length >= 23, 'lot 3 raised the covered providers to 23; later lots only add (the exact count is pinned by the latest lot test)');
+  const llama = data.providers.find((p) => p.slug === 'llamaparse').data_policy;
+  assert.equal(llama.trains_on_prompts, false);
+  assert.equal(llama.quote, 'Except as you agree under separate terms accepted under Section 4.4, we do not use User Content to train or fine-tune any artificial intelligence or machine learning model.');
+  assert.match(llama.retention, /<=48h after processing, unless separate terms accepted/, 'temporary processing retention preserves its exception');
+  assert.match(llama.note, /indexes\/pipelines remain until deletion\/account closure/, 'persistent storage is distinguished from temporary processing');
+  assert.match(llama.note, /affirmative admin acceptance, never default/, 'separate terms are opt-in');
+  assert.match(llama.note, /names no plan/, 'the note says the page names no plan');
+  const retell = data.providers.find((p) => p.slug === 'retell-ai').data_policy;
+  assert.equal(retell.trains_on_prompts, true);
+  assert.match(retell.quote, /^If you do not opt-out of recording/, 'the condition is in the quote');
+  assert.match(retell.note, /Only if you do not opt out of recording/, 'the condition is in the note');
+  for (const dp of [llama, retell]) {
+    assert.match(dp.source, /^https:\/\//);
+    assert.ok(dp.checked >= (dp === llama ? '2026-11-17' : '2026-10-15'), 'read on or after the lot 3 day (a later re-read of a row is fine)');
+  }
+});
+
+test('data_policy.plan_named: true, false, null or absent; anything else is rejected', () => {
+  const good = { trains_on_prompts: false, retention: null, source: 'https://example.com/terms', checked: '2026-10-09', quote: 'We do not train.' };
+  const one = (d) => d.providers[0];
+  for (const v of [true, false, null]) assert.equal(validateAfter((d) => { one(d).data_policy = { ...good, plan_named: v }; }), true, `accepted: ${v}`);
+  assert.equal(validateAfter((d) => { one(d).data_policy = { ...good }; }), true, 'absent means not checked');
+  for (const bad of ['yes', 'false', 0, 1, [], {}]) assert.equal(validateAfter((d) => { one(d).data_policy = { ...good, plan_named: bad }; }), false, `rejected: ${JSON.stringify(bad)}`);
+});
+
+test('data_policy lot 4: the 13 providers that say they do not train were read for the plan; none names it; the notes stay in the limit', () => {
+  const data = JSON.parse(readFileSync(DATA, 'utf8'));
+  const falses = data.providers.filter((p) => p.data_policy && p.data_policy.trains_on_prompts === false);
+  assert.ok(falses.length >= 14, 'the 13 read for the plan in lot 4, Runware (lot 5) and the later ones: every one carries plan_named false');
+  for (const p of falses) {
+    assert.equal(p.data_policy.plan_named, false, `${p.slug}: read for the plan, not named`);
+    assert.ok(p.data_policy.checked >= '2026-10-15', `${p.slug}: read on or after the lot 4 day (a later re-read of a row is fine)`);
+    assert.ok(p.data_policy.note && p.data_policy.note.length <= 300, `${p.slug}: note within 300 characters`);
+  }
+  for (const p of data.providers.filter((q) => q.data_policy && q.data_policy.trains_on_prompts !== false)) {
+    // rows that say it may train were read for the plan later (lots 2, 3, 5 and the correction of the absence claims): true where the
+    // clause names the free users or free usage (AssemblyAI, Voyage AI, Cohere), false where it does not
+    const READ = { assemblyai: true, 'voyage-ai': true, elevenlabs: false, cartesia: false, 'retell-ai': false, deepgram: false, 'arli-ai': false, 'sarvam-ai': false, poolside: false, typhoon: false, openrouter: false, nlpcloud: false, 'nvidia-nim': false, veryfi: false, voicegain: false, cohere: true, inception: false, 'azure-speech': false, lemonfox: false, gladia: true, 'liquid-ai': false, 'stability-ai': false, plamo: true, 'netlify-ai-gateway': false, 'rev-ai': false, 'ocr-space': false, requesty: true, 'kilo-gateway': true, 'experiential-labs': true, 'amazon-bedrock': false, 'oci-generative-ai': false, 'public-ai': false };
+    if (p.slug in READ) assert.equal(p.data_policy.plan_named, READ[p.slug], `${p.slug}: plan_named as read`);
+    else assert.equal(p.data_policy.plan_named, undefined, `${p.slug}: not read for the plan yet, so no value is written`);
+  }
+  assert.equal(data.providers.find((p) => p.slug === 'nlpcloud').data_policy.trains_on_prompts, null, 'NLPCloud storage wording does not establish training use');
+  assert.equal(data.providers.find((p) => p.slug === 'rime').data_policy, null, 'Rime policy stays unknown pending source reconciliation');
+  // The published API is the v1 projection of the row (lib/api-v1.mjs), as scripts/dataset.mjs writes it.
+  const row = toApiV1Provider(data.providers.find((p) => p.slug === 'modal'));
+  assert.equal(row.data_policy.plan_named, false, 'the API carries the new field');
+});
+
+test('data_policy lot 5: at least 25 of 68, Deepgram trains by its terms with an opt-out, Runware says it does not', () => {
+  const data = JSON.parse(readFileSync(DATA, 'utf8'));
+  assert.ok(data.providers.filter((p) => p.data_policy).length >= 25, 'lot 5 raised the covered providers to 25; later lots only add (the exact count is pinned by the latest lot test)');
+  const dg = data.providers.find((p) => p.slug === 'deepgram').data_policy;
+  assert.equal(dg.trains_on_prompts, true); assert.equal(dg.source, 'https://deepgram.com/terms'); assert.equal(dg.plan_named, false);
+  assert.match(dg.quote, /including training and testing our Models\.$/); assert.match(dg.note, /opt out of model training on a per-request basis/);
+  assert.doesNotMatch(dg.note, /\bonly\b/, 'an absence is not proved by a substring search, so the note does not claim one');
+  const rw = data.providers.find((p) => p.slug === 'runware').data_policy;
+  assert.equal(rw.trains_on_prompts, false); assert.equal(rw.source, 'https://runware.ai/terms'); assert.equal(rw.plan_named, false);
+  assert.match(rw.note, /aggregated or de-identified operational data/);
+  for (const dp of [dg, rw]) { assert.ok(dp.checked >= '2026-10-15', 'read on or after the lot 5 day (a later re-read of a row is fine)'); assert.ok(dp.quote.length <= 400 && dp.note.length <= 300); }
+});
+
+test('data_policy lot 6: at least 27 of 68, AI21 says it does not train, with the conditions of its own sentence', () => {
+  const data = JSON.parse(readFileSync(DATA, 'utf8'));
+  assert.ok(data.providers.filter((p) => p.data_policy).length >= 27, 'at least 27 providers have a data_policy');
+  const dp = data.providers.find((p) => p.slug === 'ai21').data_policy;
+  assert.equal(dp.trains_on_prompts, false); assert.equal(dp.plan_named, false); assert.ok(dp.checked >= '2026-10-15', 'read on or after the lot 6 day (a later re-read of a row is fine)');
+  assert.equal(dp.source, 'https://www.ai21.com/terms-policies/privacy-policy/', 'the final address, not the one that redirects');
+  assert.match(dp.quote, /unless otherwise agreed in writing or required to provide the Services/, 'the condition is in the quote');
+  assert.match(dp.note, /for example, for individual-developer accounts/); assert.match(dp.note, /has no mention of a free, trial, paid or other plan/);
+  assert.ok(dp.quote.length <= 400 && dp.note.length <= 300);
+  const md = readFileSync(join(ROOT, 'collections/no-training.md'), 'utf8');
+  assert.ok(md.split('\n').some((l) => l.startsWith('| **[AI21')), 'AI21 is in the no-training collection');
+});
+
+test('data_policy lot 7: Poolside may train on your Content by its Terms of Use unless you opt out (#341)', () => {
+  const data = JSON.parse(readFileSync(DATA, 'utf8'));
+  const dp = data.providers.find((p) => p.slug === 'poolside').data_policy;
+  assert.equal(dp.trains_on_prompts, true, 'may train, even though you can opt out');
+  assert.equal(dp.retention, null, 'the terms state no retention period for Content');
+  assert.equal(dp.source, 'https://poolside.ai/legal/eula', 'the Terms of Use, which cover the APIs and Poolside Platform');
+  assert.equal(dp.checked, '2026-11-26'); assert.equal(dp.plan_named, false);
+  assert.equal(dp.quote, 'We may use your Content to provide, maintain, improve, and develop the Products and other Poolside offerings, including training our models, unless you opt-out.', 'section 4, literal');
+  assert.match(dp.note, /if you give Feedback or it is flagged for safety review/, 'the exceptions to the opt-out are in the note');
+  assert.ok(dp.quote.length <= 400 && dp.note.length <= 300);
+  const registry = JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8'));
+  assert.ok(registry.entries.some((e) => e.slug === 'poolside' && e.kind === 'sentence' && e.text === dp.quote), 'the quote has its register entry');
+  const md = readFileSync(join(ROOT, 'collections/no-training.md'), 'utf8');
+  assert.ok(!md.split('\n').some((l) => l.startsWith('| **[Poolside')), 'Poolside is not in the no-training collection');
+});
+
+test('data_policy coverage: a floor that only rises', () => {
+  const data = JSON.parse(readFileSync(DATA, 'utf8'));
+  const covered = data.providers.filter((p) => p.data_policy);
+  // Lot 7 raised the covered providers to 29; later rows only add. The test does not pin the exact number, so a pull request that
+  // adds one row does not have to edit it (and two of them in flight do not collide on one line).
+  assert.ok(covered.length >= 29, `${covered.length} providers have a data_policy; it must not fall below the 29 of lot 7`);
+});
+
+test('correction of the absence claims: no note says the page names no plan unless the page has none of the four words, and Voyage AI names free usage', () => {
+  const data = JSON.parse(readFileSync(DATA, 'utf8'));
+  const dpOf = (slug) => data.providers.find((p) => p.slug === slug).data_policy;
+  for (const slug of ['voyage-ai', 'cartesia', 'retell-ai', 'llamaparse', 'scaleway', 'moondream']) assert.doesNotMatch(dpOf(slug).note, /\bThe page names no/i, `${slug}: no statement about the whole page`);
+  assert.equal(dpOf('voyage-ai').plan_named, true);
+  assert.match(dpOf('voyage-ai').note, /credits or tokens for free usage of the Service may be automatically void/, 'the passage about free usage is in the note');
+  assert.match(readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8'), /^- \*\*Corrección:\*\*/m, 'the correction is visible in the changelog');
+});
 }

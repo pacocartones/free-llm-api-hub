@@ -1,12 +1,11 @@
-// dataset-inputs.mjs — every value the dataset files, the repository docs and the site pages share, computed once from
+// dataset-inputs.mjs — every value the dataset files and the repository docs share, computed once from
 // the committed data (and, for datasetInputs, the git history of data/providers.json and the monthly reports of
 // content/state/). Nothing here writes a file or renders a page.
 //
 // coreInputs() reads only data/ and needs neither git nor the clock: the repository docs (lib/repo-docs-outputs.mjs) run
 // on it. datasetInputs() adds the git-mined history, the change weeks, the monthly reports of the change feeds, the
 // client configurations (behind the ADVISORY-007 host guard) and the freshness badge, which is graded at `today`.
-// build.mjs calls datasetInputs() once and its pages read these values; lib/dataset-outputs.mjs turns the same object
-// into the files of the dataset.
+// lib/dataset-outputs.mjs turns the object datasetInputs() returns into the files of the dataset.
 
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -39,6 +38,20 @@ export const API_MODS = ['text', 'vision', 'image', 'audio', 'embeddings', 'rera
 
 const readJson = (root, rel) => JSON.parse(readFileSync(join(root, rel), 'utf8'));
 
+/**
+ * The top 10 and the score of every eligible provider (lib/score.mjs), computed at the dataset's own date `asOf`, so the
+ * output is reproducible. The top list is never padded. scoreMap is the score of every eligible provider, published as
+ * scores.json.
+ */
+export function scoresOf({ providers, editorial, probeReport, asOf }) {
+  const now = new Date(asOf + 'T12:00:00Z');
+  const topList = topEntries(providers, { editorial, probeReport, now });
+  const rankedAll = rankProviders(providers, { editorial, probeReport, now, minConfirmed: 0 });
+  const scoreMap = Object.fromEntries(rankedAll
+    .map((r) => [r.slug, { total: Math.round(r.total * 10) / 10, confirmed: r.confirmed, of: r.of, rank: topList.find((e) => e.p.slug === r.slug)?.rank ?? null }]));
+  return { topList, rankedAll, scoreMap };
+}
+
 /** The values that come from data/ alone: no git, no clock. */
 export function coreInputs({ root, site = SITE }) {
   const data = readJson(root, 'data/providers.json');
@@ -53,13 +66,7 @@ export function coreInputs({ root, site = SITE }) {
   const badgeVerified = { schemaVersion: 1, label: 'verified', message: `${verifiedCount}/${providers.length}`, color: 'brightgreen' };
   const editorial = readJson(root, 'data/editorial.json');
   const probeReport = readJson(root, 'data/probe-report.json');
-  // The top 10 and the score of every eligible provider (lib/score.mjs), computed at the dataset's own date, so the output
-  // is reproducible. The top list is never padded.
-  const topList = topEntries(providers, { editorial, probeReport, now: new Date(asOf + 'T12:00:00Z') });
-  const rankedAll = rankProviders(providers, { editorial, probeReport, now: new Date(asOf + 'T12:00:00Z'), minConfirmed: 0 });
-  // The score of every eligible provider, published as scores.json and read by the /compare/ tables.
-  const scoreMap = Object.fromEntries(rankedAll
-    .map((r) => [r.slug, { total: Math.round(r.total * 10) / 10, confirmed: r.confirmed, of: r.of, rank: topList.find((e) => e.p.slug === r.slug)?.rank ?? null }]));
+  const { topList, rankedAll, scoreMap } = scoresOf({ providers, editorial, probeReport, asOf });
   return {
     root, site, data, asOf, providers, publicProviders, badgeVerified, editorial, probeReport, topList, rankedAll, scoreMap,
     // Counts quoted in prose come from the data, never from a typed number (lib/figures.mjs).

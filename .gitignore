@@ -3,37 +3,7 @@ free-llm-api-hub-brief.md
 *.brief.md
 _internal-docs/
 
-# Generated site payload (build.mjs regenerates these during the Pages build)
-site/providers.json
-site/collections/
-site/models/
-site/limits/
-site/alternatives/
-site/free-api/
-site/guides/
-site/guides-and-collections/
-site/best/
-site/p/
-site/badges/
-# Provider badge kit SVGs (/badge/<slug>.svg), emitted by build.mjs from scripts/lib/provider-badges.mjs
-site/badge/
-site/legal/
-site/programs/
-site/updates.html
-site/updates/
-site/feed.xml
-site/changes/
-site/changes.xml
-site/changes.atom
-site/state/
-site/sitemap-state.xml
-site/api/
-site/llms.txt
-site/llms-full.txt
-# Analytics consent banner: built only when GA_MEASUREMENT_ID is set (deploy), never committed
-site/consent.js
-# Freshness badge: moves with the calendar, so it is built on every deploy (daily too) and never committed
-site/badge-freshness.json
+# Freshness badge: moves with the calendar, so it is never committed (`npm run dataset` writes it to dist/dataset/)
 badge-freshness.json
 
 # The dataset as `npm run dataset` writes it (dist/dataset/, scripts/dataset.mjs): a build output, never committed
@@ -51,25 +21,5 @@ Thumbs.db
 .env.*
 !.env.example
 
-# Shared rules, row renderer and sort comparator for the browser, emitted by build.mjs from scripts/lib/rules.mjs + rows.mjs + sort.mjs
-site/shared-rules.js
-site/shared-rows.js
-site/shared-sort.js
-
 # Freebuff desktop data (local DB) — never publish
 .freebuff/
-
-# Provider compare view (#175): static /compare/ pages and the shared table renderer, emitted by build.mjs from scripts/lib/compare.mjs
-site/compare/
-site/shared-compare.js
-
-# Lighthouse runner dependencies (installed by CI from tools/lighthouse/package-lock.json)
-tools/lighthouse/node_modules/
-
-# "Find my free API" (/find/): the page and its shared filter bundle, emitted by build.mjs from scripts/lib/find.mjs + find-page.mjs
-site/find/
-site/shared-find.js
-
-# Screenshot runner (docs/screenshots.md): its dependencies (installed from tools/screenshots/package-lock.json) and output
-tools/screenshots/node_modules/
-tools/screenshots/out/

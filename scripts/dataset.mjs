@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // `npm run dataset`: writes the dataset to dist/dataset/, at the paths the site serves it (providers.json, providers.csv,
-// scores.json, the badges, changes.xml, changes.atom and every file of api/v1/), with the same functions build.mjs uses
-// for site/ (lib/dataset-outputs.mjs), so dist/dataset/X and site/X are byte for byte the same on the same tree. It builds
-// no page and writes nothing outside dist/dataset/.
+// scores.json, the badges, changes.xml, changes.atom and every file of api/v1/), with the functions of
+// lib/dataset-outputs.mjs. It builds no page. Outside dist/dataset/ it writes one file, derived-fingerprints.json at the
+// root: the sha256 of every file of the dataset that depends on the tree alone, committed so the drift gate
+// (scripts/check-generated.mjs) sees a change to any of them although dist/ is ignored.
 //
 // Next to the files, manifest.json says what was built: the dataset version and date, the commit, whether the git
 // history was complete, and the sha256 and size of every file. It is deterministic for a given tree and history (no build
@@ -17,9 +18,10 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { datasetInputs } from './lib/dataset-inputs.mjs';
-import { writeDatasetFiles, datasetManifest } from './lib/dataset-outputs.mjs';
+import { writeDatasetFiles, datasetManifest, datasetFingerprints } from './lib/dataset-outputs.mjs';
 
 export const DATASET_DIR = 'dist/dataset';
+export const FINGERPRINTS = 'derived-fingerprints.json';
 
 const git = (root, args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
@@ -51,6 +53,7 @@ export function buildDataset(root, { allowShallow = false } = {}) {
   const files = writeDatasetFiles(out, inputs);
   const manifest = datasetManifest({ files, data: inputs.data, asOf: inputs.asOf, publicSha, historyComplete: complete, headOfProvidersJson });
   writeFileSync(join(out, 'manifest.json'), manifest);
+  writeFileSync(join(root, FINGERPRINTS), datasetFingerprints(files, `${DATASET_DIR}/`));
   return { files, manifest };
 }
 

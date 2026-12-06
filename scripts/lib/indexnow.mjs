@@ -1,12 +1,12 @@
 // indexnow.mjs — which URLs a deploy adds or changes, and the IndexNow request that announces them.
 //
 // IndexNow (https://www.indexnow.org) lets a site tell Bing, Yandex and the other participating engines that a
-// URL changed, instead of waiting for a crawl. The deploy workflow (pages.yml) calls scripts/indexnow.mjs twice:
-// before the deploy it compares the sitemaps it is about to publish with the ones still live, and after the deploy
-// is verified it sends the difference. These functions are the pure part, tested in scripts/indexnow.test.mjs.
+// URL changed, instead of waiting for a crawl. web-watch.yml compares the live sitemaps with the copies its previous
+// run kept (changedUrls) and sends the difference with scripts/indexnow.mjs --submit. These functions are the pure
+// part, tested in scripts/indexnow.test.mjs.
 //
 // The key is public by design: the protocol proves ownership by serving it at the site root
-// (site/<key>.txt, whose whole content is the key). It authorises nothing but these pings.
+// (/<key>.txt, whose whole content is the key). It authorises nothing but these pings.
 
 export const INDEXNOW_KEY = '96087c6012c181da7cf7f9dcc88f9996';
 export const INDEXNOW_ENDPOINT = 'https://api.indexnow.org/indexnow';

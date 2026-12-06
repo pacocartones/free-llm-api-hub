@@ -3,7 +3,7 @@
 # The needs-coordinator row must match LABELS in scripts/lib/merge-train.mjs: the merge manager sets that label and expects those values.
 needs-coordinator	d93f0b	The merge manager stopped: a human must look at this pull request
 area:mcp	0052cc	The MCP server package (packages/mcp)
-area:site	0052cc	The website and explorer (site/, build output)
+area:site	0052cc	The live website at freellmapihub.com (reports, not code in this repository)
 area:ci	0052cc	Workflows, checks and release tooling
 SWoC27	7057ff	Counts for Social Winter of Code Season 7
 Easy	7057ff	Social Winter of Code level: Easy

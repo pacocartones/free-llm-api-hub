@@ -27,6 +27,8 @@ Direction, not dated promises. The north star: stay the **most trustworthy, curr
 
 ## Next
 
+The work planned for each version, and what is left of it, is in the [milestones](https://github.com/pacocartones/free-llm-api-hub/milestones). This page keeps the direction.
+
 - **Complete the `models_free` backfill** for the key-gated providers — see the [backlog](backlog.md) for the concrete checklist.
 
 ## Additional shipped companions

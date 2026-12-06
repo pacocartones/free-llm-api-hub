@@ -7,7 +7,7 @@
 // It checks the preconditions (each prints OK or STOP; the first STOP ends the run with nothing pushed), then does
 // exactly steps P2–P4 of docs/releases/v2.15.0-checklist.md on a branch chore/release-x-y-z made from
 // refs/remotes/origin/main: release:prepare, the summary paragraph, contributors, the README pin line, the removal of
-// a vX.Y.Z-draft.md, build, OG check, release stamp, one commit `chore(release): vX.Y.Z`, the tests on that commit, the
+// a vX.Y.Z-draft.md, build, release stamp, one commit `chore(release): vX.Y.Z`, the tests on that commit, the
 // drift gate and a read-back of every version field. It builds the release notes from the new CHANGELOG section and
 // opens one pull request, ready for review, whose body carries the markers the `draft` job of tag-release.yml and
 // scripts/release-publish.sh parse (scripts/lib/release-pr.mjs).
@@ -124,11 +124,7 @@ export function run(argv, { git = realGit, gh = realGh, print = console.log } = 
 
     // P4: regenerate and check.
     const build = sh('npm', ['run', 'build']);
-    step('npm run build', build.status === 0, build.status === 0 ? (/Built: [^\n]*/.exec(build.out)?.[0] ?? 'built') : tail(build.out, 3));
-    let og = sh('node', ['scripts/check-og.mjs']);
-    let ogNote = '';
-    if (og.status !== 0) { const regen = sh('npm', ['run', 'og']); ogNote = regen.status === 0 ? ' (after `npm run og`)' : ''; og = sh('node', ['scripts/check-og.mjs']); }
-    step('OG check', og.status === 0, og.status === 0 ? `OK${ogNote}` : tail(og.out, 3));
+    step('npm run build', build.status === 0, build.status === 0 ? (/Dataset: [^\n]*/.exec(build.out)?.[0] ?? 'built') : tail(build.out, 3));
     const stamp = sh('node', ['scripts/check-release-stamp.mjs', '--base', ORIGIN_MAIN]);
     step('check-release-stamp --base origin/main', stamp.status === 0, tail(stamp.out, 1));
 

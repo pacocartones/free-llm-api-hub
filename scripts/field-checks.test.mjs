@@ -1,6 +1,5 @@
 // field_checks: why a tri-state flag holds its value (data/schema.json, scripts/lib/field-checks.mjs).
 // The validator rules, the quote registry kind, the site wording, the coverage counts and the v1 projection.
-import { escapeHtml } from './lib/html.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -11,9 +10,6 @@ import { makeTmpDir } from './lib/tmp.mjs';
 import { FIELD_CHECK_FIELDS, TERMS_FLAG_FIELDS, NULL_REASONS, REASON_LABEL, fieldCheckErrors, fieldCheckStatus, fieldCheckCounts, UNSOURCED_ALLOWLIST, hasReceipt, unsourcedFlagErrors, unsourcedAllowlistErrors } from './lib/field-checks.mjs';
 import { quoteErrors } from './lib/quotes.mjs';
 import { mergeRegistry, fieldEntriesFor } from './lib/quotes-add.mjs';
-import { triStateHtml, clientBundle } from './lib/compare.mjs';
-import { requirementsHtml } from './lib/provider-sections.mjs';
-import { coverage, coverageMainHtml } from './lib/coverage.mjs';
 import { toApiV1Provider, apiV1ProviderSchema } from './lib/api-v1.mjs';
 import { ORDER, serialize } from './_serialize.mjs';
 
@@ -164,50 +160,8 @@ test('quotes:add --field writes only that sentence and a data_policy run keeps i
 });
 
 // ---------- site wording ----------
-test('the site says the reason and the day instead of "not stated", and never turns null into no', () => {
-  for (const s of NULL_REASONS) {
-    const html = triStateHtml(null, 'required', 'not required', { ...silent, status: s });
-    assert.ok(html.includes(`${escapeHtml(REASON_LABEL[s])} (checked 24 Nov 2026)`), s);
-    assert.ok(!/not required/.test(html), s);
-  }
-  assert.equal(triStateHtml(null, 'required', 'not required'), '<span class="tri tri-unk">not stated</span>');
-  assert.match(triStateHtml(null, 'a', 'b', { status: 'source_silent', checked: '<script>' }), /not stated in the provider&#39;s docs</);
-  assert.ok(!triStateHtml(null, 'a', 'b', { status: 'source_silent', checked: '<script>' }).includes('<script>'));
-  assert.equal(triStateHtml(false, 'required', 'not required', { ...silent, status: 'stated' }), '<span class="tri tri-no">not required</span>');
-  assert.match(triStateHtml(null, 'a', 'b', { status: 'toString' }), /not stated/, 'a status that is not a reason reads not stated');
-  // the browser bundle carries the same function, with the same words
-  for (const words of Object.values(REASON_LABEL)) assert.ok(clientBundle().includes(JSON.stringify(words).slice(1, -1)), words);
-});
-
-test('the provider page lists the pages read and the day under a flag, escaped', () => {
-  const p = { slug: 'acme', card_required: null, phone_required: false, commercial_ok: true, field_checks: {
-    card_required: { status: 'sources_disagree', checked: TODAY, sources: ['https://acme.example/a', 'https://acme.example/b'], note: 'Docs say no card <b>; plans say add one' },
-    commercial_ok: { status: 'stated', checked: TODAY, sources: ['https://acme.example/terms'], quote: 'You may use it commercially.' },
-  } };
-  const html = requirementsHtml(p);
-  assert.match(html, /not stated: the provider&#39;s pages disagree \(checked 24 Nov 2026\)/);
-  assert.match(html, /href="https:\/\/acme\.example\/a"[^>]*>page 1<\/a>, <a href="https:\/\/acme\.example\/b"[^>]*>page 2<\/a>/);
-  assert.ok(html.includes('Docs say no card &lt;b&gt;; plans say add one'));
-  assert.match(html, /&ldquo;You may use it commercially\.&rdquo; Per <a href="https:\/\/acme\.example\/terms"/);
-  assert.ok(!requirementsHtml({ ...p, field_checks: { card_required: { ...p.field_checks.card_required, sources: ['javascript:alert(1)', 'https://acme.example/b'] } } }).includes('javascript:'));
-});
 
 // ---------- coverage ----------
-test('coverage: a null with a reason is resolved, not open, and the reasons table counts every status', () => {
-  const ps = [
-    { slug: 'a', name: 'A', verified: true, docs_url: 'https://a.example/', card_required: null },
-    { slug: 'b', name: 'B', verified: true, docs_url: 'https://b.example/', card_required: null, field_checks: { card_required: silent } },
-    { slug: 'c', name: 'C', verified: true, docs_url: 'https://c.example/', card_required: false },
-  ];
-  const row = coverage(ps).find((r) => r.key === 'card_required');
-  assert.deepEqual([row.total, row.confirmed, row.open.map((p) => p.slug), row.resolved.map((p) => p.slug)], [3, 1, ['a'], ['b']]);
-  assert.equal(row.byStatus.source_silent, 1);
-  assert.equal(coverage(ps).find((r) => r.key === 'model_tier').byStatus, undefined, 'only the flags have statuses');
-  const html = coverageMainHtml(coverage(ps), { repo: 'https://github.com/o/r', generated: TODAY });
-  assert.match(html, /<tr id="reasons-card_required"><th scope="row">card_required<\/th><td class="num">0<\/td><td class="num">1<\/td><td class="num">1<\/td><td class="num">1<\/td><td class="num">0<\/td><td class="num">0<\/td><\/tr>/);
-  assert.match(html, /1 not stated, resolved without an answer/);
-  assert.match(html, /<li class="cov-resolved"><a href="\.\.\/p\/b">B<\/a> <span class="sep">·<\/span> not stated in the provider&#39;s docs <span class="sep">·<\/span> checked <time datetime="2026-11-24">24 Nov 2026<\/time><\/li>/);
-});
 
 // ---------- API v1 ----------
 test('API v1: field_checks passes through unchanged, is allowed by the v1 schema, and conditional still projects to null', () => {
@@ -217,13 +171,6 @@ test('API v1: field_checks passes through unchanged, is allowed by the v1 schema
   assert.deepEqual(v1.field_checks, p.field_checks);
   const schema = apiV1ProviderSchema(SCHEMA);
   assert.ok(schema.$defs.provider.properties.field_checks && schema.$defs.field_check, 'the published v1 schema describes the new field');
-});
-
-test('the source links under a flag are underlined, so they do not rely on colour alone (WCAG 1.4.1, Lighthouse link-in-text-block)', () => {
-  const css = readFileSync(join(ROOT, 'site/styles.css'), 'utf8');
-  assert.match(css, /\.req-source a \{[^}]*text-decoration: underline/);
-  // the links are plain anchors inside the req-source block on provider and model pages alike
-  assert.match(requirementsHtml({ slug: 'x', card_required: null, field_checks: { card_required: silent } }), /<div class="req-source muted">Read <a href="https:\/\/example\.com\/terms"/);
 });
 
 // ---------- the receipts rule: a flag with a value carries the provider's sentence ----------

@@ -13,7 +13,7 @@ test('build derives flag gaps without rewriting hand-written field definitions',
   const file = join(out, 'docs/comparison-dimensions.md');
   const before = readFileSync(file, 'utf8').replace(/Current gaps:[^\n]*/, 'Current gaps: stale.');
   writeFileSync(file, before);
-  execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: out, stdio: 'pipe' });
+  execFileSync(process.execPath, ['scripts/repo-docs.mjs'], { cwd: out, stdio: 'pipe' });
   const after = readFileSync(file, 'utf8');
   const { providers } = JSON.parse(readFileSync(join(out, 'data/providers.json'), 'utf8'));
   const counts = ['phone_required', 'commercial_ok', 'card_required'].map((key) => `\`${key}\` ${providers.filter((p) => p[key] === null).length}/${providers.length}`).join(', ');

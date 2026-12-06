@@ -6,7 +6,6 @@ A living, maintainer-facing checklist of concrete follow-ups. Direction and prin
 
 - [ ] **Wire the self-hosted Infisical → run the first real probe.** User creates the `/free-llm-api-hub` folder + read-only Machine Identity on the VPS; then `infisical run -- node scripts/probe.mjs --write`. Harness is built and tested (generic OpenAI-compatible path); waiting only on secrets.
 - [ ] **Provider-specific probe adapters** for the non-OpenAI APIs: Gemini native, Cohere, Deepgram/AssemblyAI (speech), ElevenLabs, Pinecone, etc. (Phase-1 covers the generic OpenAI `/models` + chat/embeddings path only.)
-- [ ] **Decide the zero-Actions deploy** (VPS → gh-pages branch, VPS nginx, or keep light pages.yml). `scripts/probe-cron.sh` only probes and never publishes, so it needs nothing for either choice. The weekly maintenance is already fully local ([update-playbook.md](update-playbook.md)); only the deploy decision remains.
 - [ ] Render `data/probe-report.json` on the site: a live-tested badge (N of the providers that declare an `env_key`, refreshed within 30d) + a **measured** "fastest free APIs" collection from tokens/sec.
 - [ ] Auto-flag `tier-ended` probe results onto the re-verification worklist / "Notably NOT free".
 
@@ -16,15 +15,6 @@ A living, maintainer-facing checklist of concrete follow-ups. Direction and prin
 - [ ] **Custom fetchers for the non-OpenAI-shaped ones.** Google Gemini (`/v1beta/models?key=`), Z.ai, Cohere (`/v1/models`, needs key), Cloudflare Workers AI (account-scoped model search) each need a small dedicated extractor in `scripts/fetch-models.mjs`.
 - [ ] **Improve NVIDIA NIM / ModelScope sample quality.** The publisher round-robin currently surfaces some obscure models (alphabetical-first per vendor). Consider weighting toward headline models, or a small per-provider curated preference list.
 - ✅ **`models_url`** is an optional, validated catalogue URL in the schema and provider pages; see [comparison dimensions](comparison-dimensions.md).
-
-## Site & SEO
-
-- ✅ **Per-page OG images for `/models/` and `/guides/`.** `og.mjs` generalized (`tagSvg`) to render one per guide + one for the model index; wired via `ogImage` in build.mjs.
-- ✅ **Mobile navigation.** Added an accessible hamburger toggle (in the shared `site.js`, so identical on the homepage and every generated page) that drops the nav down as a panel below 900px; closes on link-follow / Escape / outside-click. Also surfaced **Guides** in the primary nav (was footer/hero-only).
-- ✅ **Guides ↔ collections cross-links** and ✅ **FAQ blocks** (with `FAQPage` JSON-LD) on the higher-traffic collections.
-- ✅ **Two new modality guides** — image generation + OCR/document-AI (nine guides as of 2026-10-25), mapping onto the new providers.
-- ✅ **Explorer table polish** — desktop zebra striping, sortable-column affordance, width cap on the widest column, and a **NEW** marker (via the `added` field, rendered by the shared row code in both SSR and client).
-- ✅ **Per-provider OG images** — `og.mjs` renders one per provider (`site/og/p/<slug>.png`), wired via `ogImage` in build.mjs and verified by `check-og.mjs`.
 
 ## Dataset / schema
 

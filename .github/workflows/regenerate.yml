@@ -1,6 +1,7 @@
 name: Regenerate derived files
 
-# Post-merge regeneration of the derived files (README tables, site pages, CSV, sitemap, fingerprints, OG images).
+# Post-merge regeneration of the derived files (README tables, collections, generated docs, CITATION.cff, the badge,
+# the probe report and derived-fingerprints.json, which pins the files of the dataset build).
 # Pull requests change the canonical inputs; this workflow rebuilds the derived files from trusted main and:
 #
 #   REGEN_MODE=shadow  opens (or force-updates) a draft pull request from chore/regenerate-derived, as the GitHub App.
@@ -27,8 +28,6 @@ on:
       - 'data/**'
       - '!data/probe-report.json' # a generated target: the bot writes it
       - 'scripts/**'
-      - 'CONTRIBUTING.md'         # rendered into /contributing/
-      - 'docs/methodology.md'     # rendered into /methodology/
       - '.github/workflows/regenerate.yml'
   schedule:
     - cron: '29 4 * * *' # safety net for a missed or rejected run; UTC, best effort
@@ -87,7 +86,7 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-          fetch-depth: 0 # build.mjs mines per-provider history from git log
+          fetch-depth: 0 # the dataset build mines per-provider history from git log
       - id: base
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -97,17 +96,18 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Validate the data as merged
         run: node scripts/validate.mjs
-      - name: Build
-        run: node scripts/build.mjs
-      - name: Render social images only if they no longer match the data
-        run: node scripts/check-og.mjs || node scripts/og.mjs
+      - name: Build the dataset and the repository docs
+        run: |
+          node scripts/dataset.mjs
+          node scripts/repo-docs.mjs
       - name: Every changed path must be a generated target
         run: |
           git add -A
           git diff --cached --name-only -z | node scripts/regenerate-guard.mjs allowlist
       - name: The build is idempotent (a second build changes nothing)
         run: |
-          node scripts/build.mjs
+          node scripts/dataset.mjs
+          node scripts/repo-docs.mjs
           git diff --exit-code # working tree against the staged first build
           untracked="$(git ls-files --others --exclude-standard)"
           if [ -n "$untracked" ]; then echo "::error::the second build wrote new files: $untracked"; exit 1; fi

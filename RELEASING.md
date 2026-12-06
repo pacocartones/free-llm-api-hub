@@ -44,13 +44,20 @@ publication process (rule 4).
 7. **Pre-releases:** none today. A release candidate would be `vX.Y.Z-rc.N`, marked as a
    pre-release on GitHub.
 8. **Verification:** the notes say how to check the snapshot (see *Verify* below).
-9. **Cadence:** changes accumulate; merging a pull request is not releasing. The dataset `version`
-   is bumped, and so tagged and released, only when one of these holds:
-   (a) a correction users are relying on, or a security fix: release soon, the same day if needed;
-   (b) a milestone of the roadmap is reached;
-   (c) at least 14 days since the last release, with at least one minor change users would notice.
-   At most one minor release a week, and never two releases on the same day except under (a). The
-   owner's OK for a release names which of (a), (b) or (c) applies.
+9. **Cadence:** changes accumulate; merging a pull request is not releasing. Each minor or major
+   version has a [milestone](https://github.com/pacocartones/free-llm-api-hub/milestones) named
+   `vX.Y.Z` with the pull requests and issues it ships; the [roadmap](docs/roadmap.md) links to them.
+   The dataset `version` is bumped, and so tagged and released, only when one of these holds:
+   (a) a correction users are relying on, or a security fix: a patch, released soon, the same day if
+   needed, in a milestone of its own named after that patch;
+   (b) the version's milestone is complete: every pull request in it merged and every issue in it
+   closed or moved to a later milestone;
+   (c) 30 days since the last release, with changes users would notice merged and not yet released:
+   the version that rule 1 gives (a minor version if it adds providers or fields), in the milestone of
+   that version (one named after it, if it is a patch); then a release goes out.
+   At most one minor or major release a week, and never two releases on the same day except under (a). The
+   release pull request is in the milestone it releases and has a line `Release reason: (a)`, `(b)`
+   or `(c)`; the *Release reason* check fails without both. The owner's OK names the same reason.
    **Not a reason to release:** documentation, tests, CI, refactors with no visible effect, metadata,
    or crediting a contributor. Those merge without a version bump; the thanks go in the notes of the
    next real release.
@@ -108,7 +115,7 @@ pushed.
 | changelog fragments | nothing under `changes/unreleased/` to release |
 | owner's OK, release title, summary paragraph | the OK is empty or names another reason than `--reason`; the title is not `vX.Y.Z — <one line>`; the summary is not one paragraph |
 | CHANGELOG section checks (after `release:prepare`) | an entry with no pull request number or only an issue number (rule 5), AI attribution (rule 6), a `vX.Y.Z`, `<…>` or `[RECOUNT]` placeholder, an HTML comment, or an `agent-assisted` the script cannot remove: fix the fragment in a normal pull request, then run again |
-| a later step (build, OG, release stamp, tests, drift gate, read-back) | the same failure the manual procedure would meet; the message says which |
+| a later step (build, release stamp, tests, drift gate, read-back) | the same failure the manual procedure would meet; the message says which |
 
 After a STOP past the preconditions the branch exists only locally: `git switch -` and delete it.
 
@@ -146,13 +153,13 @@ before the previous release date or before the newest `last_verified`/`added`. T
 Write the summary paragraph under the new heading and check the entries against the merged pull
 requests (rule 5, `npm run changelog-draft`). Refresh the contributor list with `npm run contributors`
 (it reads the git history of `main`, which needs a full clone, and rewrites `CONTRIBUTORS.md` and
-`data/contributors.json`, which the build renders as `/contributors/`; `-- --gh` also asks `gh`, read only,
+`data/contributors.json`, which the website renders as `/contributors/`; `-- --gh` also asks `gh`, read only,
 who opened each squash-merged pull request; maintainers and bots are left out and no email is listed), so
 nobody waits more than one release to be credited. Commit both files in the release pull request.
 Point the pinned-snapshot example in `README.md` (the `raw.githubusercontent.com/.../vX.Y.Z/` line
 and its "was the latest on" date) at the new tag: `release:prepare` does not touch it, and the tag exists
 as soon as the release pull request merges.
-Then `npm run build` (`npm run og` if the OG check asks),
+Then `npm run build` (the dataset and the repository docs),
 `npm test`, commit and open the pull request. When it merges, `Tag release` tags that commit
 (rule 2) and creates the draft release (*Release with the scripts*). `npm run changelog:collect` moves the fragments under `## [Unreleased]` without a
 release, for a preview.
@@ -170,7 +177,7 @@ npm ci --ignore-scripts
 npm run check -- --strict && npm test
 ```
 
-Use a clean full clone; inspect `git status` before switching revisions. The checks above run against the tag as fetched from origin (`refs/remotes/origin/tags/vX.Y.Z`), never a local tag of the same name, and not against whichever branch happened to be checked out. `--strict` compares every derived file with the build in any regeneration mode (a release ships fully regenerated); it excludes the date-relative freshness badge. Run it before `npm test`: it builds the site, and since the regeneration bot's push mode the generated pages under `site/p/` are not committed, so the tests that read them fail on a clean checkout that has not been built.
+Use a clean full clone; inspect `git status` before switching revisions. The checks above run against the tag as fetched from origin (`refs/remotes/origin/tags/vX.Y.Z`), never a local tag of the same name, and not against whichever branch happened to be checked out. `--strict` compares every derived file with the build in any regeneration mode (a release ships fully regenerated); it excludes the date-relative freshness badge. Run it before `npm test`: it builds the dataset into `dist/dataset/`, which is not committed.
 
 The notes of each release give the commit and the sha256 of `data/providers.json` at the tag.
 

@@ -1,16 +1,15 @@
 // state.mjs — the monthly "State of free LLM APIs" report numbers. Pure: every
 // figure is computed from a month-end snapshot of data/providers.json (the last
 // revision committed that month, from lib/history.mjs), the git-mined change
-// history and the providers' `added` dates. No editorial input. build.mjs
-// renders site/state/YYYY-MM/; the fixture tests in build.test.mjs pin the math.
+// history and the providers' `added` dates. No editorial input. The dataset reads
+// the monthly report figures from here (lib/dataset-inputs.mjs).
 
 import { ageInDays } from './rules.mjs';
-import { plural } from './text.mjs';
 
 export const STATE_MODALITIES = ['text', 'vision', 'image', 'audio', 'embeddings', 'rerank', 'ocr'];
 
 // Month and day helpers live in dates.mjs.
-import { monthEndDate, monthLabel, humanDate } from './dates.mjs';
+import { monthEndDate } from './dates.mjs';
 
 // month: 'YYYY-MM'. asOf: the date ages are measured at (the month end, or the
 // last revision date for the newest month in the history). snapshot: the
@@ -100,30 +99,3 @@ export const fillMonths = (monthEnd) => {
   return out;
 };
 export const reportMonths = fillMonths;
-
-export const pct = (x) => `${Math.round(x * 1000) / 10}%`;
-
-// The sentence under the title of a month, from the same figures the page shows and nothing else.
-export const monthSummary = (r, previous = null) => {
-  const label = monthLabel(r.month);
-  if (r.carried) return `No revision of providers.json was committed in ${label}, so nothing changed: the figures repeat the end of the month before.`;
-  let delta = '';
-  if (previous) {
-    const points = Math.round((r.verifiedShare - previous.verifiedShare) * 1000) / 10;
-    delta = points === 0 ? ` (no change on ${monthLabel(previous.month)})` : ` (${points > 0 ? '+' : '−'}${Math.abs(points)} ${Math.abs(points) === 1 ? 'point' : 'points'} on ${monthLabel(previous.month)})`;
-  }
-  const changes = r.fieldChanges === 0
-    ? `no field changes`
-    : `${plural(r.fieldChanges, 'field change', 'field changes')} across ${plural(r.providersChanged.length, 'provider', 'providers')}`;
-  return `In ${label} there ${r.fieldChanges === 0 ? 'were' : r.fieldChanges === 1 ? 'was' : 'were'} ${changes}, ${r.added.length === 0 ? 'none' : r.added.length} added, and ${pct(r.verifiedShare)} of the providers were verified${delta}.`;
-};
-
-// The short form for the table of months.
-export const monthBrief = (r) => {
-  if (r.carried) return 'no changes';
-  const parts = [];
-  if (r.fieldChanges) parts.push(plural(r.fieldChanges, 'field change', 'field changes'));
-  if (r.added.length) parts.push(`${r.added.length} added`);
-  const brief = parts.length ? parts.join(', ') : 'no field changes';
-  return r.inProgress ? `${brief} · in progress, data to ${humanDate(r.asOf) || r.asOf}` : brief;
-};

@@ -1,13 +1,13 @@
-// best.mjs — integrity rules for the editorial ranking (data/best.json).
+// best.mjs — integrity rules for the editorial picks (data/best.json), and the top 10 by the score.
 //
-// The /best page, the README top-20 and /api/v1/best.json all claim every pick
-// is a verified provider with editorial copy (why + tag). build.mjs used to
-// check only that slugs resolve and are unique, so an unverified (or copy-empty)
-// pick would silently ship as "best" — a credibility bug. This is the one place
-// those rules live: the validator, check-best.mjs, and the test suite all call them.
+// Every pick in data/best.json must resolve to a known provider, appear once, carry
+// editorial copy (why + tag) and be verified: an unverified (or copy-empty) pick would
+// pass as "best" — a credibility bug. This is the one place those rules live:
+// validate.mjs, check-best.mjs and the tests all call them.
 //
-// The /best top 10 itself is computed by lib/score.mjs (topEntries below); data/best.json
-// only keeps the page texts and the picks the static /compare/ pages are built from.
+// The top 10 itself is not read from data/best.json: topEntries below computes it with
+// lib/score.mjs. lib/dataset-inputs.mjs uses it for api/v1/best.json and the README table
+// (a top 10), and lib/dataset-outputs.mjs reads PODIUM_SIZE.
 
 import { topProviders } from './score.mjs';
 

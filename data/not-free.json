@@ -1,5 +1,5 @@
 {
-  "note": "The one source for \"Notably NOT free\": scripts/build.mjs renders the README section (AUTOGEN:not-free) and the /not-free/ page from this file. Every quote is copied verbatim from docs/sources.md or data/quotes.json (quote_ids), with the same source URL and date; scripts/not-free.test.mjs checks that. `checked` is the UTC day the provider's page was read, or null when no date is recorded.",
+  "note": "The one source for \"Notably NOT free\": scripts/repo-docs.mjs renders the README section (AUTOGEN:not-free) from this file, and the website its /not-free/ page. Every quote is copied verbatim from docs/sources.md or data/quotes.json (quote_ids), with the same source URL and date; scripts/not-free.test.mjs checks that. `checked` is the UTC day the provider's page was read, or null when no date is recorded.",
   "groups": [
     {
       "id": "no-free-tier",

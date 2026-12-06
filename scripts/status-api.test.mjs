@@ -22,8 +22,8 @@ const SCHEMA = () => JSON.parse(readFileSync(join(ROOT, 'data/status.schema.json
 let built;
 const statusApi = () => {
   if (!built) {
-    execFileSync(process.execPath, ['scripts/build.mjs'], { cwd: ROOT, stdio: 'pipe' });
-    built = JSON.parse(readFileSync(join(ROOT, 'site/api/v1/status.json'), 'utf8'));
+    execFileSync(process.execPath, ['scripts/dataset.mjs', '--allow-shallow'], { cwd: ROOT, stdio: 'pipe' });
+    built = JSON.parse(readFileSync(join(ROOT, 'dist/dataset/api/v1/status.json'), 'utf8'));
   }
   return structuredClone(built);
 };
@@ -134,12 +134,11 @@ test('status.json and its schema are listed in index.json, and the published sch
   const status = statusApi();
   assert.equal(status.schema, SCHEMA().$id);
   assert.equal(status.schema, 'https://freellmapihub.com/api/v1/status.schema.json');
-  assert.equal(readFileSync(join(ROOT, 'site/api/v1/status.schema.json'), 'utf8'), readFileSync(join(ROOT, 'data/status.schema.json'), 'utf8'));
-  const index = JSON.parse(readFileSync(join(ROOT, 'site/api/v1/index.json'), 'utf8'));
+  assert.equal(readFileSync(join(ROOT, 'dist/dataset/api/v1/status.schema.json'), 'utf8'), readFileSync(join(ROOT, 'data/status.schema.json'), 'utf8'));
+  const index = JSON.parse(readFileSync(join(ROOT, 'dist/dataset/api/v1/index.json'), 'utf8'));
   assert.equal(index.endpoints.status, 'v1/status.json');
   assert.equal(index.endpoints['status-schema'], 'v1/status.schema.json');
-  assert.match(readFileSync(join(ROOT, 'site/api/index.html'), 'utf8'), /\/api\/v1\/status\.json/);
-  assert.match(readFileSync(join(ROOT, 'site/llms.txt'), 'utf8'), /\/api\/v1\/status\.json/);
+  assert.match(readFileSync(join(ROOT, 'docs/api.md'), 'utf8'), /\/api\/v1\/status\.json/);
 });
 
 test('every field of the status schema is mentioned in docs/api.md', () => {

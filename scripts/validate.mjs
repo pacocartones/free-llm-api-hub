@@ -441,11 +441,12 @@ if (!FIXTURE_MODE) {
 }
 
 // ---------- best.json (editorial ranking must only feature verified providers) ----------
-// The /best page and the README top-20 are the first thing visitors trust.
-// Fixture runs pass a temp providers.json as argv[2] and must not be failed
-// by the on-disk ranking (a fixture that un-verifies typhoon would otherwise
-// trip this instead of the rule under test). The dedicated tests in
-// build.test.mjs exercise bestPickErrors against fabricated lists.
+// Reads data/best.json, the editorial ranking (see the header of
+// scripts/lib/best.mjs), and reports every pick that bestPickErrors rejects.
+// Fixture runs pass a temp providers.json as argv[2] and skip this check, so
+// the on-disk ranking cannot fail them (a fixture that un-verifies typhoon
+// would otherwise trip this instead of the rule under test). The dedicated
+// tests of bestPickErrors, against fabricated lists, are in scripts/best.test.mjs.
 if (!FIXTURE_MODE) {
   try {
     const best = JSON.parse(readFileSync(join(ROOT, 'data/best.json'), 'utf8'));
@@ -484,7 +485,6 @@ try {
 // A count written another way is not caught, so prefer a token over a typed number everywhere.
 {
   const figs = providerFigures(data.providers);
-  // site/index.html is checked by scripts/site-figures.test.mjs: validate.mjs reads data and prose, never site/.
   const sources = ['README.md', 'CONTRIBUTING.md', 'GOVERNANCE.md', 'data/best.json',
     ...readdirSync(join(ROOT, 'docs')).filter((f) => f.endsWith('.md')).map((f) => 'docs/' + f)];
   for (const rel of sources) errors.push(...figureErrors(readFileSync(join(ROOT, rel), 'utf8'), figs, rel));
@@ -508,9 +508,9 @@ try {
   errors.push(...agreementsErrors(JSON.parse(readFileSync(join(ROOT, 'data/sponsorships.json'), 'utf8')), { slugs: (data.providers ?? []).map((p) => p.slug), today: todayUtc }));
 } catch (e) { errors.push('sponsorships.json: ' + e.message); }
 
-// ---------- the data checks the build also runs (not-free, stale claims, redirects, client configs) ----------
-// build.mjs refuses to build when one of these fails; running the same functions here makes `npm run validate` report them
-// first. They read the other files of data/, so fixture runs (argv[2]) skip them like best.json. A check whose input file is
+// ---------- the cross-file data checks (not-free, stale claims, redirects, client configs) ----------
+// Each reads more than providers.json, and the dataset build refuses a client config that fails its guard; running them
+// here makes `npm run validate` report them first. They read the other files of data/, so fixture runs (argv[2]) skip them like best.json. A check whose input file is
 // unreadable (quotes.json, best.json, not-free.json) waits: that file is reported once, by its own check.
 if (!FIXTURE_MODE) {
   const providers = data.providers ?? [];
@@ -525,8 +525,8 @@ if (!FIXTURE_MODE) {
   let staleClaims = null;
   try { staleClaims = readData('stale-claims.json'); } catch (e) { errors.push('data/stale-claims.json: ' + e.message); }
   if (staleClaims && quotes) errors.push(...staleClaimErrors(staleClaims, { providers, quotes, today: todayUtc }));
-  // Retired URLs (data/redirects.json) against the pages the build makes; the static compare pairs come from data/best.json
-  // the way build.mjs picks them.
+  // Retired URLs (data/redirects.json) against the published provider and compare paths; the static compare pairs come
+  // from data/best.json (lib/compare-pairs.mjs).
   let redirects = null;
   try { redirects = readData('redirects.json'); } catch (e) { errors.push('data/redirects.json: ' + e.message); }
   let comparePaths = null;
@@ -534,8 +534,8 @@ if (!FIXTURE_MODE) {
   if (redirects && comparePaths && notFree) {
     for (const e of redirectErrors(redirects, { providerSlugs: providers.map((p) => p.slug), comparePaths, notFree })) errors.push('data/redirects.json: ' + e);
   }
-  // ADVISORY-007: the deploy builds without running validate.mjs, so build.mjs refuses a client config whose key points at a host
-  // that is not pinned for it (publishableClientConfigs throws); the same guard runs here.
+  // ADVISORY-007: a build may run without validate.mjs, so the dataset build refuses a client config whose key points at a
+  // host that is not pinned for it (publishableClientConfigs throws); the same guard runs here.
   try { publishableClientConfigs({ version: data.version, generated: data.generated, providers }); } catch (e) { errors.push(e.message); }
 }
 

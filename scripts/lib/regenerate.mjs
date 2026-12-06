@@ -22,12 +22,11 @@ export const parseMode = (value) => {
   return MODES.includes(mode) ? mode : 'off';
 };
 
-// The paths the bot may write: what the build writes (scripts/generated-targets.mjs) plus site/og/**, written by
-// og.mjs and checked by check-og.mjs. Everything else (data/providers.json, CHANGELOG.md, changes/**, package*.json,
-// .github/**, every *.js and *.css) is outside on purpose.
+// The paths the bot may write: what the build writes (scripts/generated-targets.mjs). Everything else
+// (data/providers.json, CHANGELOG.md, changes/**, package*.json, .github/**) is outside on purpose.
 export const isRegenerationTarget = (path) => typeof path === 'string' && path !== ''
   && !path.split('/').includes('..') && !path.startsWith('/')
-  && (isGeneratedOutput(path) || (path.startsWith('site/og/') && !/\.(js|css)$/.test(path)));
+  && isGeneratedOutput(path);
 
 export const outsideAllowlist = (paths) => paths.filter((p) => !isRegenerationTarget(p));
 
@@ -35,7 +34,7 @@ export const outsideAllowlist = (paths) => paths.filter((p) => !isRegenerationTa
 // login (`<slug>[bot]`, may be empty while no App is configured), `headMessage` the full message of main's tip.
 // The actor and message rules apply to pushes only: a scheduled or manual run is idempotent and always welcome.
 // The merge manager (docs/maintenance/merge-train.md) merges approved pull requests with the same App, so a push by
-// the App whose tip is a pull-request merge is a merge like any other: it is regenerated and deployed. Only the App's
+// the App whose tip is a pull-request merge is a merge like any other: it is regenerated. Only the App's
 // own `chore(generated):` commits (and any other direct push by it) are skipped.
 export const isPullRequestMerge = (headMessage = '') => /^Merge pull request #\d+ /.test(String(headMessage).trimStart());
 
@@ -56,7 +55,7 @@ export const loopGuard = ({ mode, event, actor = '', botLogin = '', headMessage 
 //
 //   release  the pull request changes `version` in data/providers.json (a release pull request)
 //   touched  paths the pull request itself changes (base..head)
-//   drift    paths a fresh build (and `og` if needed) changes on top of the pull request
+//   drift    paths a fresh build changes on top of the pull request
 //
 // Verdicts:
 //   in-sync                nothing to regenerate
@@ -85,7 +84,7 @@ export const datasetVersion = (text) => {
   try { return JSON.parse(text)?.version ?? null; } catch { return null; }
 };
 
-// --- the cut-over (REGEN_MODE=push): what Verify and the deploy decide ---------------------------------------------
+// --- the cut-over (REGEN_MODE=push): what Verify decides ---------------------------------------------
 //
 // Once the bot pushes to main, a data pull request no longer ships its derived files. The drift gate in verify.yml
 // then blocks only what the bot cannot or must not fix after the merge: derived files the pull request edited that
@@ -115,35 +114,10 @@ export const driftGate = ({ mode, release = false, touched = [], drift = [] }) =
 };
 
 // The inputs that start regenerate.yml on a push to main (its `paths` filter, which a test keeps equal to this).
-// pages.yml uses it in push mode: a push that touches one of them is deployed after the bot's run instead (the
-// workflow_run trigger), so the site is never published from a main whose committed derived files are stale.
 export const REGENERATE_INPUTS = Object.freeze([
-  'data/**', '!data/probe-report.json', 'scripts/**', 'CONTRIBUTING.md', 'docs/methodology.md', '.github/workflows/regenerate.yml',
+  'data/**', '!data/probe-report.json', 'scripts/**', '.github/workflows/regenerate.yml',
 ]);
 // The same list, read as GitHub reads a paths filter of this shape: `dir/**` matches everything under dir/, a plain
 // entry one file, and a `!` entry excludes that file.
 export const startsRegeneration = (path) => typeof path === 'string' && !REGENERATE_INPUTS.includes(`!${path}`)
   && REGENERATE_INPUTS.some((p) => !p.startsWith('!') && (p.endsWith('/**') ? path.startsWith(p.slice(0, -2)) : path === p));
-
-// Whether pages.yml deploys this run.
-//   event       github.event_name
-//   actor       github.actor; botLogin the App's login (`<slug>[bot]`, may be empty)
-//   changed     paths of the push (null when they cannot be listed: a new branch or a force push)
-//   conclusion  headBranch  of the finished "Regenerate derived files" run (workflow_run only)
-// Outside push mode it deploys as before on push, schedule and manual runs, and ignores workflow_run (the push
-// already deployed). In push mode a push the bot will follow is skipped, and the finished bot run deploys.
-export const pagesDeploy = ({ mode, event, actor = '', botLogin = '', changed = null, conclusion = '', headBranch = '', headMessage = '' }) => {
-  const m = parseMode(mode);
-  if (event === 'workflow_run') {
-    if (m !== 'push') return { deploy: false, reason: `REGEN_MODE is ${m}: the push itself deployed` };
-    if (headBranch !== 'main') return { deploy: false, reason: `the regeneration ran on ${headBranch || 'an unknown branch'}, not main` };
-    if (conclusion !== 'success') return { deploy: false, reason: `the regeneration run ended ${conclusion || 'without a conclusion'}` };
-    return { deploy: true, reason: 'the regeneration run on main finished' };
-  }
-  if (event !== 'push' || m !== 'push') return { deploy: true, reason: `${event}, mode ${m}` };
-  if (botLogin && actor === botLogin && !isPullRequestMerge(headMessage)) return { deploy: false, reason: 'a push by the bot: its finished run deploys (workflow_run)' };
-  if (!Array.isArray(changed)) return { deploy: true, reason: 'the pushed paths could not be listed' };
-  const inputs = changed.filter(startsRegeneration);
-  if (inputs.length) return { deploy: false, reason: `the push changes regeneration inputs (${inputs.slice(0, 5).join(', ')}): the bot's run deploys` };
-  return { deploy: true, reason: 'the push changes no regeneration input' };
-};

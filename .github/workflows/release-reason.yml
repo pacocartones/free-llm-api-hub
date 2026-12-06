@@ -1,0 +1,19 @@
+name: Release reason
+
+# On a release pull request (the version in data/providers.json goes up), checks its milestone and its Release reason line (RELEASING.md, rule 9).
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, milestoned, demilestoned]
+
+permissions: {}
+
+jobs:
+  release-reason:
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    # Pinned to the commit of a release tag of pacocartones/.github; Dependabot moves it with the other callers.
+    uses: pacocartones/.github/.github/workflows/release-reason.yml@580612273d5b1e41d9c82a6d5d4062996a3d79b8 # v1.3.0
+    with:
+      version-file: data/providers.json

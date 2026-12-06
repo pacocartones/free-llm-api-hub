@@ -1,10 +1,10 @@
 // changes.mjs — the field-level weekly change feed, derived from the git-mined
-// per-provider history (lib/history.mjs). Pure functions only, shared by
-// build.mjs (site/api/v1/changes.json, site/changes.xml, site/changes/) and the
-// fixture tests in build.test.mjs. Everything here is deterministic for a given
-// history: the 12-week window is anchored on the newest change, never on the
-// current date. The outputs are still git-log derived (commit dates move across
-// a squash merge), so build.mjs keeps them out of derived-fingerprints.json.
+// per-provider history (lib/history.mjs). Pure functions only, shared by the
+// dataset (scripts/dataset.mjs: api/v1/changes.json, changes.xml, changes.atom)
+// and the tests. Everything here is deterministic for a given history: the
+// 12-week window is anchored on the newest change, never on the current date.
+// The outputs are still git-log derived (commit dates move across a squash
+// merge), so the dataset keeps them out of derived-fingerprints.json.
 
 import { HISTORY_FIELDS } from './history.mjs';
 import { isoDay } from './dates.mjs';
@@ -80,16 +80,6 @@ export const formatValue = (v) => {
   if (Array.isArray(v)) return v.join(', ');
   return String(v);
 };
-
-// The fields whose change a provider page spells out as "before → after": the limits text and the short values (the
-// free type and the tri-state flags). free_tier, the catch and the commercial-use condition are paragraphs; for them
-// the page keeps the label and links the history.
-export const BEFORE_AFTER_FIELDS = ['rate_limits', 'free_type', 'card_required', 'phone_required', 'commercial_ok', 'openai_compatible'];
-
-/** [{ label, from, to }] for the before → after lines of one history event, in the event's field order. */
-export const beforeAfter = (e) => (e && e.kind === 'changed' ? e.changes || [] : [])
-  .filter((c) => BEFORE_AFTER_FIELDS.includes(c.field))
-  .map((c) => ({ label: HISTORY_FIELDS[c.field] || c.field, from: formatValue(c.from), to: formatValue(c.to) }));
 
 // XML 1.0 text escaping: the five predefined entities, plus removal of the
 // control characters XML 1.0 forbids outright (they cannot be escaped).
@@ -193,40 +183,6 @@ export const changesAtom = (groups, { site, updated = '1970-01-01', reports = []
     `  <link rel="alternate" type="text/html" href="${xmlEsc(`${site}/changes/`)}"/>\n` +
     entries + `</feed>\n`;
 };
-
-// The answer-first summary of the latest week with a change, from the data: the providers whose tracked fields changed,
-// the ongoing free tiers that ended (free_type went from an ongoing shape to trial-credit) and the providers added.
-// `changes` are flattened (projected) field changes; `added` is [{ date, slug, name }]. The week is the ISO week of the
-// newest of those dates, never the clock; it reads "This week" only when it is the week of `asOf` (the dataset's date).
-const ONGOING_TYPES = new Set(['perpetual', 'renewing-quota', 'recurring-credit']);
-export const latestWeek = (changes, added = [], { asOf } = {}) => {
-  const newest = [...changes, ...added].reduce((m, c) => (c.date > m ? c.date : m), '');
-  if (!newest) return null;
-  const w = isoWeek(newest);
-  const inWeek = (c) => c.date >= w.start && c.date <= w.end;
-  const weekChanges = changes.filter(inWeek);
-  const weekAdded = added.filter(inWeek);
-  const changed = new Set(weekChanges.map((c) => c.slug));
-  const ended = new Set(weekChanges.filter((c) => c.field === 'free_type' && ONGOING_TYPES.has(c.from) && c.to === 'trial-credit').map((c) => c.slug));
-  return { week: w.key, start: w.start, end: w.end, current: Boolean(asOf) && isoWeek(asOf).key === w.key,
-    changed: changed.size, ended: ended.size, added: weekAdded.length, changes: weekChanges, addedList: weekAdded };
-};
-
-/** "This week (2026-W48, 2026-11-23 to 2026-11-29): 3 providers changed, 1 free tier ended, 2 new." */
-export const latestWeekSentence = (lw) => lw
-  ? `${lw.current ? 'This week' : 'Latest week with changes'} (${lw.week}, ${lw.start} to ${lw.end}): ` +
-    `${plural(lw.changed, 'provider changed', 'providers changed')}, ${plural(lw.ended, 'free tier ended', 'free tiers ended')}, ${lw.added} new.`
-  : `Latest week: ${NOT_STATED} (no change history is available in this build).`;
-
-/** A tracked value for the summary: like formatValue, but a null reads "not stated" (the shared wording). */
-export const summaryValue = (v) => (v === null || v === undefined || v === '' ? NOT_STATED : formatValue(v));
-
-// "Report a change" link for a provider page: GitHub issue forms prefill an
-// input from a query parameter named after the field id (`provider` in
-// .github/ISSUE_TEMPLATE/inaccuracy.yml) and the issue title from `title`.
-// Returns a raw URL; HTML-escape it when writing it into an attribute.
-export const reportChangeUrl = (p, repo) =>
-  `${repo}/issues/new?template=inaccuracy.yml&provider=${encodeURIComponent(p.slug)}&title=${encodeURIComponent(`[outdated] ${p.name}`)}`;
 
 // The body of /api/v1/changes.json (everything after the shared API envelope).
 // `weeks` comes from groupChangesByWeek over the v1-projected changes. Fields

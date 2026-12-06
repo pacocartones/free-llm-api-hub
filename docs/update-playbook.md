@@ -46,7 +46,7 @@ Run `npm run reverify` for the normal weekly worklist, or pass its size explicit
 Keep one batch in one focused PR. A human reviews the dossiers and updates `data/providers.json`. Only after that trusted edit exists may local automation run:
 
 ```bash
-npm run build && npm run og && npm test
+npm run build && npm test
 ```
 
 Commit the data change and generated files together, and open one PR for that batch.
@@ -63,7 +63,7 @@ npm run worklist:refresh -- --write       # replace only issue #4's body
 
 The publisher reads the dataset, captures one clock, and resolves provenance from `git rev-parse HEAD`. It skips identical bodies and fails visibly on missing/closed issues, pull requests, invalid API replies or denied writes; it never creates or reopens an issue. It preserves the title, state, labels, assignees and comments. A maintainer can also manually dispatch `weekly-worklist.yml` on main and inspect the run result; forks and other refs cannot publish. Weekly and manual runs are serialized.
 
-Publication never changes `generated`, `last_verified`, `verified`, `data_policy.checked`, quotes, probes or site/badge artifacts. It makes no provider requests and collects no evidence. A current issue date does not prove availability, prices, quotas, access, privacy, retention or no-expiry claims; those remain the human review work below.
+Publication never changes `generated`, `last_verified`, `verified`, `data_policy.checked`, quotes, probes or badge artifacts. It makes no provider requests and collects no evidence. A current issue date does not prove availability, prices, quotas, access, privacy, retention or no-expiry claims; those remain the human review work below.
 
 ## Layer 2 — the weekly pass
 
@@ -84,27 +84,25 @@ For each provider on the worklist (`npm run worklist`, or just the reverify batc
      - [`data/provider-summaries.json`](../data/provider-summaries.json): its summary;
      - [`data/probe-report.json`](../data/probe-report.json): its result and the `count`;
      - [`data/redirects.json`](../data/redirects.json): `/p/<slug>` to its `/not-free/` anchor, so old links still land;
-     - [`scripts/lib/long-guides.mjs`](../scripts/lib/long-guides.mjs): any slug list that names it (such as `NO_FREE_MODEL_CALLS`);
      - [`scripts/lib/key-hosts.mjs`](../scripts/lib/key-hosts.mjs): its `env_key`, unless another entry still uses it.
    - Couldn't confirm → `verified: false`, `last_verified: null`, explain in `notes`.
    - **Leave `generated` alone.** It is the release date (top of `data/providers.json`) and moves only with `version` in a release pull request (`npm run release:prepare`, see [RELEASING.md](../RELEASING.md)); the integrity gate fails a data pull request that moves it. Dates after today in UTC are rejected.
 4. **Regenerate and check:**
    ```bash
-   npm run build      # README, exports, collections, site payload (the badge goes to site/, not committed)
+   npm run build      # README, collections, docs and the dataset (dist/dataset/, with the freshness badge; not committed)
    npm test           # dataset integrity gate
-   npm run og         # regenerate social preview PNGs (counts in subtitles drift)
    npm run worklist   # preview the updated worklist locally (optional)
    ```
-   `npm run og` uses `@resvg/resvg-js`; JSON Schema validation also uses locked development tooling. Run `npm ci --ignore-scripts` before the first pass. The CI gate checks that every PNG exists **and matches the current data** (a fingerprint check via `site/og/manifest.json`), not just that it is present — so a changed count, flag or category fails the check until you run `npm run og`.
+   JSON Schema validation uses locked development tooling. Run `npm ci --ignore-scripts` before the first pass.
 
-`npm run build` also rewrites `derived-fingerprints.json` - the sha256 pin of every gitignored build output under `site/` (see [architecture.md](architecture.md)); like the other derived files, it is committed by the regeneration bot in push mode, or by you in any other mode. The git-log-derived files (`updates.html`, `feed.xml`, `api/v1/history.json`) are deliberately excluded from the pin: their content embeds the commit hash/subject or dates, so it shifts across a merge — they are regenerated on every deploy.
+`npm run build` also rewrites `derived-fingerprints.json` - the sha256 pin of every file of the dataset under `dist/dataset/`, which is not committed (see [architecture.md](architecture.md)); like the other derived files, it is committed by the regeneration bot in push mode, or by you in any other mode. The git-log-derived files (`api/v1/history.json`, `api/v1/changes.json`, `api/v1/status.json`, `changes.xml`, `changes.atom`) and the date-relative freshness badge are deliberately excluded from the pin: their content embeds commit dates or today's date, so it shifts across a merge.
 5. **Commit what depends on the regeneration mode** ([regeneration-bot.md](regeneration-bot.md)). In push mode (the current one), commit `data/providers.json`, your changelog fragment and any `data/quotes.json` change, but no regenerated file: the bot commits them to `main` after the merge, and "Dataset integrity" fails only if the pull request hand-edits a derived file. In any other mode, commit the regenerated files with the data in the same pull request; the check fails until they are in sync.
 
 ### Also scan for what's new (monthly is enough)
 
 - **Run `npm run discover`** — diffs OpenRouter's live `:free` catalog against the last snapshot and flags new free models plus publishers we don't list as a first-party provider (leads). Triage each lead against the [inclusion criteria](inclusion-criteria.md); `npm run discover -- --write` re-baselines the snapshot. See [sources.md](sources.md) for the wider source map.
 - New providers or promos worth adding? Check the [inclusion criteria](inclusion-criteria.md), then add via a PR or the [new-provider form](https://github.com/pacocartones/free-llm-api-hub/issues/new?template=new-provider.yml).
-- Watch the usual movers: Gemini limits, Cloudflare Neuron pricing, and any "trial credit" amounts (these change most often). The model *lists* (OpenRouter, Groq, Cerebras, etc.) are refreshed locally by `npm run models -- --write` (there is no scheduled backfill job) — then `npm run build && npm run og && npm test`, commit and PR; you only need to eyeball which models moved.
+- Watch the usual movers: Gemini limits, Cloudflare Neuron pricing, and any "trial credit" amounts (these change most often). The model *lists* (OpenRouter, Groq, Cerebras, etc.) are refreshed locally by `npm run models -- --write` (there is no scheduled backfill job) — then `npm run build && npm test`, commit and PR; you only need to eyeball which models moved.
 - Backfill attribute fields still `null`: `openai_base_url`, and any missing `openai_compatible` / `modalities`.
 
 ### Optional: external source sweep
@@ -204,7 +202,6 @@ This is the human provider-verification pass. A successful metadata publication 
 - No dead `docs_url` in the batch (re-verification opens them anyway).
 - Badge is green (oldest entry under 60 days).
 - `npm test` and `npm run check` pass (`npm run check` is the push-mode gate).
-- `npm run og` produces zero diffs — provider, collection and guide OGs match the current data.
 - Every provider touched had its `data_policy` re-read or explicitly left as it was.
 
 ---
