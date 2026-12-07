@@ -1,4 +1,3 @@
-
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { notFreeErrors } from './lib/not-free-data.mjs';
@@ -39,9 +38,9 @@ test('group id must be kebab-case', () => {
   doc.groups[0].id = 'Invalid_Group';
   doc.entries[0].group = 'Invalid_Group';
 
-assert.deepEqual(notFreeErrors(doc), [
-  'group Invalid_Group: id must be kebab-case',
-]);
+  assert.deepEqual(notFreeErrors(doc), [
+    'group Invalid_Group: id must be kebab-case',
+  ]);
 });
 
 test('duplicate group ids are rejected', () => {
