@@ -2294,7 +2294,7 @@
    "kind": "sentence",
    "text": "(iii) to train, improve, and otherwise further develop the Service (such as by training the artificial intelligence models we use).",
    "source_url": "https://www.voyageai.com/tos",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-02",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "b2c68787c0c9d72ef8a21301f2e6ace4a4d8286cb5dc8faee4125dbebb685553"
@@ -2303,9 +2303,20 @@
    "id": "voyage-ai.note_passage.1",
    "slug": "voyage-ai",
    "kind": "note_passage",
+   "text": "immediately deleted by Voyage AI after it is processed for you",
+   "source_url": "https://www.voyageai.com/tos",
+   "read_on": "2026-12-02",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "b2c68787c0c9d72ef8a21301f2e6ace4a4d8286cb5dc8faee4125dbebb685553"
+  },
+  {
+   "id": "voyage-ai.note_passage.2",
+   "slug": "voyage-ai",
+   "kind": "note_passage",
    "text": "If you opt out, any credits or tokens for free usage of the Service may be automatically void (as determined by Voyage AI in its sole discretion).",
    "source_url": "https://www.voyageai.com/tos",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-02",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "b2c68787c0c9d72ef8a21301f2e6ace4a4d8286cb5dc8faee4125dbebb685553"
