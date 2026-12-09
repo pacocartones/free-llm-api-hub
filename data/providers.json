@@ -1179,6 +1179,7 @@
       "models_url": "https://elevenlabs.io/docs/overview/models",
       "expires": null,
       "docs_url": "https://elevenlabs.io/pricing",
+      "playground_url": "https://elevenlabs.io/",
       "phone_required": null,
       "card_required": null,
       "commercial_ok": false,
