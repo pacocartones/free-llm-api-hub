@@ -2079,34 +2079,12 @@
    "id": "sarvam-ai.sentence",
    "slug": "sarvam-ai",
    "kind": "sentence",
-   "text": "Until an Owner sets a retention period, your workspace’s data is retained indefinitely.",
-   "source_url": "https://docs.sarvam.ai/api/platform/data-retention",
-   "read_on": "2026-12-01",
+   "text": "We use Your content (including inputs, uploads, prompts, or generated outputs) to train, fine-tune, and/ or improve our AI models unless you explicitly opt-out through your account settings",
+   "source_url": "https://www.sarvam.ai/privacy-policy",
+   "read_on": "2026-12-09",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "1d0195d04b4331ddf5c6c39c71b4099181fdfe94b4b7a5dc524f6ed14f7d4310"
-  },
-  {
-   "id": "sarvam-ai.absence_check",
-   "slug": "sarvam-ai",
-   "kind": "absence_check",
-   "terms": [
-    "free",
-    "trial",
-    "paid",
-    "plan"
-   ],
-   "hits": {
-    "free": 0,
-    "trial": 0,
-    "paid": 0,
-    "plan": 0
-   },
-   "source_url": "https://docs.sarvam.ai/api/platform/data-retention",
-   "read_on": "2026-12-01",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "1d0195d04b4331ddf5c6c39c71b4099181fdfe94b4b7a5dc524f6ed14f7d4310"
+   "page_sha256": "c8e1358d95647203dce5edff8e4b2ac5142ca11a426f38a85a33941307b2ae0c"
   },
   {
    "id": "sarvam-ai.commercial_ok.sentence",
