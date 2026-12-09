@@ -202,3 +202,38 @@ test('status loader normalizes missing and invalid metadata to null', () => {
   assert.equal(s.sla.due_after_days, null);
   assert.equal(s.sla.stale_after_days, null);
 });
+
+test('status loader reads string sla days as null', () => {
+  const s = normalizeStatus({
+    sla: {
+      due_after_days: '60',
+      stale_after_days: '60'
+    },
+    providers: {}
+  }, 'x');
+
+  assert.equal(s.sla.due_after_days, null);
+  assert.equal(s.sla.stale_after_days, null);
+});
+
+test('status loader reads non-integer sla days as null', () => {
+  const s = normalizeStatus({
+    sla: {
+      due_after_days: 60.5,
+      stale_after_days: 60.5
+    },
+    providers: {}
+  }, 'x');
+
+  assert.equal(s.sla.due_after_days, null);
+  assert.equal(s.sla.stale_after_days, null);
+});
+
+test('status loader reads a missing sla as null days', () => {
+  const s = normalizeStatus({
+    providers: {}
+  }, 'x');
+
+  assert.equal(s.sla.due_after_days, null);
+  assert.equal(s.sla.stale_after_days, null);
+});
