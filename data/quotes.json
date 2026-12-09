@@ -2087,6 +2087,17 @@
    "page_sha256": "c8e1358d95647203dce5edff8e4b2ac5142ca11a426f38a85a33941307b2ae0c"
   },
   {
+   "id": "sarvam-ai.note_passage.1",
+   "slug": "sarvam-ai",
+   "kind": "note_passage",
+   "text": "Until an Owner sets a retention period, your workspace’s data is retained indefinitely.",
+   "source_url": "https://docs.sarvam.ai/api/platform/data-retention",
+   "read_on": "2026-12-09",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "d659b4e73ce73a391731bd51da1043cb0f124a7e89fe0ad994477b79dbb6dfd2"
+  },
+  {
    "id": "sarvam-ai.commercial_ok.sentence",
    "slug": "sarvam-ai",
    "kind": "field_sentence",
