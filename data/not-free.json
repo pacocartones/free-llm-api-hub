@@ -122,10 +122,10 @@
       "slug": null,
       "modalities": ["text"],
       "expectation": "Often assumed to be free.",
-      "summary": "Currently requires a card or prepayment before any API use, per its own docs.",
-      "short": "a card or prepayment before any API use",
+      "summary": "Currently requires a card or prepayment before any API use, per its own docs, apart from a one-time sign-up credit that some new accounts receive.",
+      "short": "a card or prepayment before any API use, apart from a sign-up credit some new accounts get",
       "quotes": [
-        "Credits are purchased in advance and used for API calls."
+        "Credits are purchased in advance and used for API calls"
       ],
       "sources": [
         {
