@@ -89,6 +89,23 @@ test('model, metric, unit, value, date and uniqueness rules', () => {
   assert.ok(errs(entry({ conditions: 'x'.repeat(201) })).some((m) => /conditions must be text/.test(m)));
 });
 
+test('the remaining entry rules each have a case', () => {
+  assert.ok(errs(null).some((m) => /must be an object/.test(m)));
+  assert.ok(errs(entry({ model: ' ' })).some((m) => /model must be the model ID/.test(m)));
+  assert.ok(errs(entry({ value: '3000' })).some((m) => /value must be a positive number/.test(m)));
+  assert.ok(errs(entry({ qualifier: 'roughly' })).some((m) => /qualifier must be one of/.test(m)));
+  assert.ok(errs(entry({ checked: '24 Nov 2026' })).some((m) => /checked must be a date/.test(m)));
+  assert.ok(errs(entry({
+    quote: `org/fast-8b ~3,000 ${'x'.repeat(300)}`,
+  })).some((m) => /quote must be text of 1 to 300 characters/.test(m)));
+  assert.ok(errs(entry({
+    quote: 'org/fast-8b ~3,000\u200B',
+  })).some((m) => /quote must not contain control, bidirectional or zero-width characters/.test(m)));
+  assert.ok(errs(entry({
+    conditions: 'off-peak\u200B',
+  })).some((m) => /conditions must not contain control, bidirectional or zero-width characters/.test(m)));
+});
+
 test('the dataset holds only provider-published figures for verified providers, each with a registered quote', () => {
   const withSpeed = DATA.providers.filter((p) => p.published_speed);
   assert.ok(withSpeed.length >= 1);
