@@ -1,6 +1,8 @@
 ### Changed and fixed
 
-- Voyage AI (`voyage-ai`): prompt retention recorded (#1063). Its terms
-  say content submitted after opting out of training use is immediately
-  deleted after it is processed; without the opt-out, no retention
-  period is stated. Checked 2026-12-02.
+- Voyage AI (`voyage-ai`): the data policy note now quotes the terms'
+  deletion sentence ("immediately deleted by Voyage AI after it is
+  processed for you"), which applies only after opting out of training
+  use, and opting out may void the free credits. By default no retention
+  period is stated, so `retention` stays empty (#1334, #1063). Checked
+  2026-12-02.
