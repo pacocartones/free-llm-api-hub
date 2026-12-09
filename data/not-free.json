@@ -122,11 +122,18 @@
       "slug": null,
       "modalities": ["text"],
       "expectation": "Often assumed to be free.",
-      "summary": "Currently requires a card or prepayment before any API use, per its own docs. No quote has been recorded in this repository yet.",
+      "summary": "Currently requires a card or prepayment before any API use, per its own docs.",
       "short": "a card or prepayment before any API use",
-      "quotes": [],
-      "sources": [],
-      "checked": null,
+      "quotes": [
+        "Credits are purchased in advance and used for API calls."
+      ],
+      "sources": [
+        {
+          "label": "Projects & Billing",
+          "url": "https://docs.perplexity.ai/docs/getting-started/projects"
+        }
+      ],
+      "checked": "2026-12-08",
       "faq": null
     },
     {
