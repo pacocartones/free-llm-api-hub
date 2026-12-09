@@ -34,6 +34,28 @@ test('discardBody handles rejected cancellation promises', () => {
   assert.doesNotThrow(() => discardBody(res));
 });
 
+test('discardBody cancels the body exactly once', () => {
+  const calls = [];
+  const res = {
+    body: {
+      cancel(...args) {
+        calls.push(args);
+      },
+    },
+  };
+
+  discardBody(res);
+  assert.equal(calls.length, 1);
+});
+
+test('discardBody accepts an undefined response', () => {
+  assert.doesNotThrow(() => discardBody(undefined));
+});
+
+test('discardBody accepts a response with a null body', () => {
+  assert.doesNotThrow(() => discardBody({ body: null }));
+});
+
 test('readBoundedText accepts a body exactly at the byte limit', async () => {
   assert.equal(await readBoundedText(chunked(['12345', '67890']), 10), '1234567890');
 });
