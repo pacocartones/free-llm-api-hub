@@ -161,3 +161,79 @@ test('is_free: published limits, field-check dates, conditional commercial use a
 test('is_free rejects an unknown slug', () => {
   assert.throws(() => isFree(data, { slug: 'nope' }), /Unknown provider slug "nope"/);
 });
+
+test('status loader rejects provider entries that are not objects', () => {
+  assert.throws(
+    () => normalizeStatus({ providers: { invalid: 'not-an-object' } }, 'x'),
+    /status entry "invalid" is not an object/
+  );
+});
+
+test('status loader falls back to generated when generated_at is missing', () => {
+  const s = normalizeStatus({
+    generated: '2026-10-01',
+    providers: {}
+  }, 'x');
+
+  assert.equal(s.generated_at, '2026-10-01');
+});
+
+test('status loader prefers generated_at over generated', () => {
+  const s = normalizeStatus({
+    generated_at: '2026-10-02',
+    generated: '2026-10-01',
+    providers: {}
+  }, 'x');
+
+  assert.equal(s.generated_at, '2026-10-02');
+});
+
+test('status loader normalizes missing and invalid metadata to null', () => {
+  const s = normalizeStatus({
+    sla: {
+      due_after_days: 'invalid',
+      stale_after_days: null
+    },
+    providers: {}
+  }, 'x');
+
+  assert.equal(s.version, null);
+  assert.equal(s.schema_version, null);
+  assert.equal(s.sla.due_after_days, null);
+  assert.equal(s.sla.stale_after_days, null);
+});
+
+test('status loader reads string sla days as null', () => {
+  const s = normalizeStatus({
+    sla: {
+      due_after_days: '60',
+      stale_after_days: '60'
+    },
+    providers: {}
+  }, 'x');
+
+  assert.equal(s.sla.due_after_days, null);
+  assert.equal(s.sla.stale_after_days, null);
+});
+
+test('status loader reads non-integer sla days as null', () => {
+  const s = normalizeStatus({
+    sla: {
+      due_after_days: 60.5,
+      stale_after_days: 60.5
+    },
+    providers: {}
+  }, 'x');
+
+  assert.equal(s.sla.due_after_days, null);
+  assert.equal(s.sla.stale_after_days, null);
+});
+
+test('status loader reads a missing sla as null days', () => {
+  const s = normalizeStatus({
+    providers: {}
+  }, 'x');
+
+  assert.equal(s.sla.due_after_days, null);
+  assert.equal(s.sla.stale_after_days, null);
+});
