@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readBoundedJson, readBoundedText, ResponseTooLargeError } from './lib/bounded-read.mjs';
+import { discardBody, readBoundedJson, readBoundedText, ResponseTooLargeError } from './lib/bounded-read.mjs';
 import { getJson, sample } from './fetch-models.mjs';
 
 const chunked = (chunks, headers = {}) => new Response(new ReadableStream({
@@ -9,6 +9,70 @@ const chunked = (chunks, headers = {}) => new Response(new ReadableStream({
     controller.close();
   },
 }), { status: 200, headers });
+
+test('discardBody ignores synchronous cancellation errors', () => {
+  const res = {
+    body: {
+      cancel() {
+        throw new Error('already cancelled');
+      },
+    },
+  };
+
+  assert.doesNotThrow(() => discardBody(res));
+});
+
+test('discardBody handles rejected cancellation promises', () => {
+  const res = {
+    body: {
+      cancel() {
+        return Promise.reject(new Error('cancellation failed'));
+      },
+    },
+  };
+
+  assert.doesNotThrow(() => discardBody(res));
+});
+
+test('discardBody cancels the body exactly once', () => {
+  const calls = [];
+  const res = {
+    body: {
+      cancel(...args) {
+        calls.push(args);
+      },
+    },
+  };
+
+  discardBody(res);
+  assert.equal(calls.length, 1);
+});
+
+test('discardBody accepts an undefined response', () => {
+  assert.doesNotThrow(() => discardBody(undefined));
+});
+
+test('discardBody accepts a response with a null body', () => {
+  assert.doesNotThrow(() => discardBody({ body: null }));
+});
+
+test('readBoundedText accepts a body exactly at the byte limit', async () => {
+  assert.equal(await readBoundedText(chunked(['12345', '67890']), 10), '1234567890');
+});
+
+test('readBoundedText correctly decodes UTF-8 characters split across chunks', async () => {
+  const bytes = new TextEncoder().encode('A€B');
+
+  const res = new Response(new ReadableStream({
+    start(controller) {
+      controller.enqueue(bytes.slice(0, 2));
+      controller.enqueue(bytes.slice(2));
+      controller.close();
+    },
+  }));
+
+  assert.equal(await readBoundedText(res, bytes.byteLength), 'A€B');
+});
 
 test('readBoundedJson parses a body within the limit', async () => {
   assert.deepEqual(await readBoundedJson(chunked(['{"data":', '[1,2]}']), 64), { data: [1, 2] });
