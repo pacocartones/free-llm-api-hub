@@ -101,6 +101,14 @@ test('register: every entry has its fields in order', () => {
   assert.match(quoteErrors(world().data, { version: 2, entries: [] }).join(), /version 1/);
   assert.match(quoteErrors(world().data, null).join(), /version 1/);
 });
+test('register: an entry without an id, a second sentence, a second absence check and uncollapsed white space are refused', () => {
+  const claim = (w) => { w.data.providers[0].data_policy.note = 'Section «Training». The page names no plan.'; };
+  const check = (hits, extra = {}) => ({ id: 'acme.absence_check', slug: 'acme', kind: 'absence_check', terms: ABSENCE_TERMS, hits, source_url: SRC, read_on: '2026-10-15', lang: 'en', method: METHOD, page_sha256: sha, ...extra });
+  assert.match(errs((w) => { w.registry.entries[0].id = ''; }), /an entry has no id/);
+  assert.match(errs((w) => { w.registry.entries.push(base({ id: 'acme.sentence.2' })); }), /second sentence for acme/);
+  assert.match(errs((w) => { claim(w); w.registry.entries.push(check({ free: 0, trial: 0, paid: 0, plan: 0 }), check({ free: 0, trial: 0, paid: 0, plan: 0 }, { id: 'acme.absence_check.2' })); }), /second absence check for acme/);
+  assert.match(errs((w) => { w.registry.entries[0].text = ' We do not train. '; w.data.providers[0].data_policy.quote = ' We do not train. '; }), /must have its white space collapsed/);
+});
 test('register: a claim about the whole page needs an absence check at zero in the four words', () => {
   const claim = (w) => { w.data.providers[0].data_policy.note = 'Section «Training». The page names no plan.'; };
   const check = (hits, extra = {}) => ({ id: 'acme.absence_check', slug: 'acme', kind: 'absence_check', terms: ABSENCE_TERMS, hits, source_url: SRC, read_on: '2026-10-15', lang: 'en', method: METHOD, page_sha256: sha, ...extra });

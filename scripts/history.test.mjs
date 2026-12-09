@@ -4,7 +4,13 @@ import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { makeTmpDir } from './lib/tmp.mjs';
-import { readProviderRevisions, historyFromRevisions, mineProviderHistory, assertHistoryPlausible } from './lib/history.mjs';
+import {
+  collapseSameDay,
+  readProviderRevisions,
+  historyFromRevisions,
+  mineProviderHistory,
+  assertHistoryPlausible,
+} from './lib/history.mjs';
 import { needsHistory } from './lib/test-tools.mjs';
 
 // A repository where two pull request branches are open at the same time and
@@ -13,10 +19,14 @@ import { needsHistory } from './lib/test-tools.mjs';
 function overlappingBranches(t) {
   const cwd = makeTmpDir('history-');
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  const git = (date, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env,
-    GIT_AUTHOR_NAME: 'Fixture', GIT_AUTHOR_EMAIL: 'fixture@example.com',
-    GIT_COMMITTER_NAME: 'Fixture', GIT_COMMITTER_EMAIL: 'fixture@example.com',
-    GIT_AUTHOR_DATE: `${date}T10:00:00Z`, GIT_COMMITTER_DATE: `${date}T10:00:00Z` } }).trim();
+  const git = (date, ...args) => execFileSync('git', args, {
+    cwd, encoding: 'utf8', env: {
+      ...process.env,
+      GIT_AUTHOR_NAME: 'Fixture', GIT_AUTHOR_EMAIL: 'fixture@example.com',
+      GIT_COMMITTER_NAME: 'Fixture', GIT_COMMITTER_EMAIL: 'fixture@example.com',
+      GIT_AUTHOR_DATE: `${date}T10:00:00Z`, GIT_COMMITTER_DATE: `${date}T10:00:00Z`
+    }
+  }).trim();
   git('2026-10-30', 'init', '-q');
   git('2026-10-30', 'symbolic-ref', 'HEAD', 'refs/heads/main');
   mkdirSync(join(cwd, 'data'));
@@ -60,10 +70,12 @@ test('the history follows main\'s first-parent line: two overlapping merged bran
   const { historyBySlug, monthEnd } = historyFromRevisions(revisions);
   // Each change also carries the main commit that made it (api/v1/changes.json); the values are compared without it.
   const changes = (slug) => historyBySlug[slug].filter((e) => e.kind === 'changed').map((e) => ({ date: e.date, changes: e.changes.map(({ commit, ...c }) => c) }));
-  assert.deepEqual(changes('alpha'), [{ date: '2026-11-05', changes: [
-    { field: 'rate_limits', from: '10 rpm', to: '20 rpm' },
-    { field: 'notes', from: 'none', to: 'card needed' },
-  ] }], 'no flip back to 10 rpm from branch B\'s revision');
+  assert.deepEqual(changes('alpha'), [{
+    date: '2026-11-05', changes: [
+      { field: 'rate_limits', from: '10 rpm', to: '20 rpm' },
+      { field: 'notes', from: 'none', to: 'card needed' },
+    ]
+  }], 'no flip back to 10 rpm from branch B\'s revision');
   assert.deepEqual(historyBySlug.alpha.filter((e) => e.kind === 'changed').flatMap((e) => [e.commit, ...e.changes.map((c) => c.commit)]),
     Array(3).fill(revisions[1].hash), 'the commit is the merge on main, not a commit inside the branch');
   assert.deepEqual(changes('beta'), [{ date: '2026-11-06', changes: [{ field: 'notes', from: 'none', to: 'phone needed' }] }]);
@@ -77,6 +89,105 @@ test('the history follows main\'s first-parent line: two overlapping merged bran
   assert.equal(bySlug.alpha.rate_limits, '20 rpm');
   assert.equal(bySlug.alpha.notes, 'card needed');
   assert.equal(bySlug.beta.notes, 'phone needed');
+});
+test('collapseSameDay merges same-day changes correctly', () => {
+  const events = [
+    {
+      date: '2026-11-24',
+      kind: 'changed',
+      commit: 'c1',
+      changes: [
+        { field: 'notes', from: 'a', to: 'b' },
+        { field: 'card_required', from: true, to: null },
+      ],
+    },
+    {
+      date: '2026-11-24',
+      kind: 'added',
+      text: 'Added to the hub',
+      changes: [],
+    },
+
+    {
+      date: '2026-11-24',
+      kind: 'changed',
+      commit: 'c2',
+      changes: [
+        { field: 'notes', from: 'b', to: 'c' },
+        { field: 'card_required', from: null, to: true },
+      ],
+    },
+    {
+      date: '2026-11-25',
+      kind: 'changed',
+      commit: 'c3',
+      changes: [
+        { field: 'openai_compatible', from: false, to: true },
+        { field: 'free_tier', from: 'old', to: 'new' },
+      ],
+    },
+    {
+      date: '2026-11-26',
+      kind: 'changed',
+      commit: 'c4',
+      changes: [
+        { field: 'notes', from: 'a', to: 'b' },
+      ],
+    },
+    {
+      date: '2026-11-26',
+      kind: 'changed',
+      commit: 'c5',
+      changes: [
+        { field: 'notes', from: 'b', to: 'a' },
+      ],
+    },
+
+
+  ];
+
+  const actual = collapseSameDay(events);
+  assert.deepEqual(actual[0], {
+    date: '2026-11-24',
+    kind: 'changed',
+    fields: ['notes'],
+    commit: 'c2',
+    text: 'Updated the catch',
+    changes: [
+      {
+        field: 'notes',
+        from: 'a',
+        to: 'c',
+        commit: 'c2',
+      },
+    ],
+  });
+  assert.deepEqual(actual[1], events[1]);
+  assert.equal(actual.length, 3);
+  assert.deepEqual(actual[2], {
+    date: '2026-11-25',
+    kind: 'changed',
+    fields: ['free_tier', 'openai_compatible'],
+    commit: 'c3',
+    text: 'Updated free tier, OpenAI compatibility',
+    changes: [
+      {
+        field: 'free_tier',
+        from: 'old',
+        to: 'new',
+        commit: 'c3',
+      },
+      {
+        field: 'openai_compatible',
+        from: false,
+        to: true,
+        commit: 'c3',
+      },
+    ],
+  });
+  assert.deepEqual(collapseSameDay(null), []);
+  assert.deepEqual(collapseSameDay([]), []);
+
 });
 
 // Moved from scripts/build.test.mjs when the website left this repository (#1280). It reads the history of this
