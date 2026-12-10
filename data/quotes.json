@@ -3579,7 +3579,18 @@
    "kind": "sentence",
    "text": "Requesty's own use of content for training is limited to free plan accounts, and an administrator can exclude those models for a whole organisation using Approved Models.",
    "source_url": "https://www.requesty.ai/terms",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-10",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "20cd31efe459617421cccb6907eef59a3f4f5fd3172651f3afa6ae4511261ff8"
+  },
+  {
+   "id": "requesty.note_passage.1",
+   "slug": "requesty",
+   "kind": "note_passage",
+   "text": "When enabled we retain the data for up to 30 days solely for debugging, support and billing.",
+   "source_url": "https://www.requesty.ai/terms",
+   "read_on": "2026-12-10",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "20cd31efe459617421cccb6907eef59a3f4f5fd3172651f3afa6ae4511261ff8"
