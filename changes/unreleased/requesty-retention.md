@@ -1,4 +1,4 @@
-### Changed and fixed
+### Changed
 
 - Requesty (`requesty`): `data_policy.retention` now records the terms'
   logging rule, "up to 30 days, then deleted", because prompt and output

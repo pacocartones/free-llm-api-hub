@@ -1,4 +1,4 @@
-### Changed and fixed
+### Changed
 
 - Cohere (`cohere`): the data policy note now quotes the privacy policy's
   retention sentence, which covers Enterprise Users only ("generally 30

@@ -1,4 +1,4 @@
-### Changed and fixed
+### Changed
 
 - Fish Audio (`fish-audio`): prompt data policy recorded (#1333, #744). Its terms
   say Usage Data and Content may be used to develop, train, or enhance AI

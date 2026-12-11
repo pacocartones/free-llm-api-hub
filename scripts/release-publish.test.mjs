@@ -25,7 +25,7 @@ function sh(code, input) {
 const file = (name, text) => { const p = join(dir, name); writeFileSync(p, text); return p; };
 
 const VALUES = { commit: 'a'.repeat(40), toolingCommit: 'b'.repeat(40), nodeVersion: '24.22.3', providersSha256: 'c'.repeat(64) };
-const NOTES = `Summary of v2.15.1.\n\nNo breaking changes.\n\n### Changed and fixed\n\n- A fix (#1300). Thanks @alice.\n\n### Contributors\n\nThank you @alice, whose work is in this release.\n\n${verifySection('2.15.1')}\n`;
+const NOTES = `Summary of v2.15.1.\n\nNo breaking changes.\n\n### Fixed\n\n- A fix (#1300). Thanks @alice.\n\n### Contributors\n\nThank you @alice, whose work is in this release.\n\n${verifySection('2.15.1')}\n`;
 const BODY = prBody({ version: '2.15.1', reason: 'a', ok: 'OK v2.15.1, rule 9 (a).\nSecond line.', title: 'v2.15.1 — A fix',
   checklist: [{ label: 'x', ok: true, detail: 'y' }], notes: NOTES });
 

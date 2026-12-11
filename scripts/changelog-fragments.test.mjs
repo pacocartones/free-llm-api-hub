@@ -6,11 +6,11 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
-import { collectFragments, fragmentErrors, issueOnlyEntries, mergedPullRequests, pullRequestChangedFiles, pullRequestHints, pullRequestNumber, readFragments, uncitedEntries, warningAnnotation, FRAGMENT_DIR } from './lib/changelog-fragments.mjs';
+import { collectFragments, fragmentErrors, issueOnlyEntries, mergedPullRequests, pullRequestChangedFiles, pullRequestHints, pullRequestNumber, readFragments, uncitedEntries, warningAnnotation, FRAGMENT_DIR, MAX_ENTRY, MAX_SECTION, SECTIONS } from './lib/changelog-fragments.mjs';
 import { prepareRelease, collectOnly, semverGreater } from './release-prepare.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const LOG = `# Changelog\n\nIntro.\n\n## [Unreleased]\n\n### Changed and fixed\n\n- Existing entry (#1).\n\n## [1.0.0] — 2026-11-01\n\nSummary.\n\n### Added\n\n- First (#0).\n`;
+const LOG = `# Changelog\n\nIntro.\n\n## [Unreleased]\n\n### Fixed\n\n- Existing entry (#1).\n\n## [1.0.0] — 2026-11-01\n\nSummary.\n\n### Added\n\n- First (#0).\n`;
 const frag = (name, text) => ({ name, text });
 
 test('every committed fragment is valid', () => {
@@ -19,11 +19,11 @@ test('every committed fragment is valid', () => {
 });
 
 test('fragment rules: a known ### section with "- " entries, and a plain file name', () => {
-  assert.deepEqual(fragmentErrors('modal-terms.md', '### Changed and fixed\n\n- Modal re-verified (#688). Thanks @someone.\n'), []);
+  assert.deepEqual(fragmentErrors('modal-terms.md', '### Fixed\n\n- Modal re-verified (#688). Thanks @someone.\n'), []);
   assert.deepEqual(fragmentErrors('two.md', '### Added\n\n- A.\n\n### Removed\n\n- B.\n  continued\n'), []);
   assert.match(fragmentErrors('Bad Name.md', '### Added\n\n- A.\n').join(), /lowercase letters/);
   assert.match(fragmentErrors('x.md', '- no heading\n').join(), /start with a section heading/);
-  assert.match(fragmentErrors('x.md', '### Fixed\n\n- A.\n').join(), /unknown section "### Fixed"/);
+  assert.match(fragmentErrors('x.md', '### Fixes\n\n- A.\n').join(), /unknown section "### Fixes"/);
   assert.match(fragmentErrors('x.md', '### Added\n\nprose only\n').join(), /at least one entry/);
   assert.match(fragmentErrors('x.md', '### Added\n\n- A.\n\n### Added\n\n- B.\n').join(), /appears twice/);
   assert.match(fragmentErrors('x.md', '### Added\n\n- A.\n## [9.9.9]\n').join(), /only "### " headings/);
@@ -31,19 +31,69 @@ test('fragment rules: a known ### section with "- " entries, and a plain file na
 
 test('collect: fragments join their section after the existing entries, sections in release order', () => {
   const out = collectFragments(LOG, [
-    frag('b.md', '### Changed and fixed\n\n- From b (#3).\n'),
-    frag('a.md', '### Added\n\n- From a (#2).\n\n### Changed and fixed\n\n- Also a (#2).\n'),
+    frag('b.md', '### Fixed\n\n- From b (#3).\n'),
+    frag('a.md', '### Added\n\n- From a (#2).\n\n### Fixed\n\n- Also a (#2).\n'),
   ]);
-  assert.equal(out, `# Changelog\n\nIntro.\n\n## [Unreleased]\n\n### Added\n\n- From a (#2).\n\n### Changed and fixed\n\n- Existing entry (#1).\n- Also a (#2).\n- From b (#3).\n\n## [1.0.0] — 2026-11-01\n\nSummary.\n\n### Added\n\n- First (#0).\n`);
+  assert.equal(out, `# Changelog\n\nIntro.\n\n## [Unreleased]\n\n### Added\n\n- From a (#2).\n\n### Fixed\n\n- Existing entry (#1).\n- Also a (#2).\n- From b (#3).\n\n## [1.0.0] — 2026-11-01\n\nSummary.\n\n### Added\n\n- First (#0).\n`);
   assert.equal(collectFragments(LOG, []), LOG, 'nothing to collect leaves the file byte-identical');
 });
 
 test('collect for a release: Unreleased becomes the version, a new empty Unreleased stays on top', () => {
   const out = collectFragments(LOG, [frag('a.md', '### Removed\n\n- Gone (#4).\n')], { version: '1.1.0', date: '2026-11-25' });
-  assert.match(out, /## \[Unreleased\]\n\n## \[1\.1\.0\] — 2026-11-25\n\n### Changed and fixed\n\n- Existing entry \(#1\)\.\n\n### Removed\n\n- Gone \(#4\)\.\n\n## \[1\.0\.0\]/);
+  assert.match(out, /## \[Unreleased\]\n\n## \[1\.1\.0\] — 2026-11-25\n\n### Removed\n\n- Gone \(#4\)\.\n\n### Fixed\n\n- Existing entry \(#1\)\.\n\n## \[1\.0\.0\]/);
   assert.throws(() => collectFragments(LOG, [], { version: '1.0.0', date: '2026-11-25' }), /already has a section/);
   assert.throws(() => collectFragments(LOG, [frag('x.md', 'nope')]), /start with a section heading/);
   assert.throws(() => collectFragments('# No unreleased\n', []), /no "## \[Unreleased\]"/);
+});
+
+test('the old group "Changed and fixed" is an error that says to use "Changed" or "Fixed"', () => {
+  const errors = fragmentErrors('old.md', '### Changed and fixed\n\n- A fix (#1).\n');
+  assert.deepEqual(errors, ['changes/unreleased/old.md: section "### Changed and fixed" is no longer used; use "### Changed" or "### Fixed"']);
+});
+
+test('the old group "Breaking changes and upgrade" is an error that says to use "Changed" with "**BREAKING:** "', () => {
+  const errors = fragmentErrors('old.md', '### Breaking changes and upgrade\n\n- Renamed a field (#1).\n');
+  assert.deepEqual(errors, ['changes/unreleased/old.md: section "### Breaking changes and upgrade" is no longer used; use "### Changed" with each entry starting with "**BREAKING:** "']);
+  assert.deepEqual(fragmentErrors('new.md', '### Changed\n\n- **BREAKING:** Renamed a field (#1).\n'), [], 'the new form is valid');
+});
+
+test('a collected release lists the six Keep a Changelog sections in order', () => {
+  assert.deepEqual(SECTIONS, ['Added', 'Changed', 'Deprecated', 'Removed', 'Fixed', 'Security']);
+  const out = collectFragments(LOG, [
+    frag('a.md', '### Security\n\n- S (#6).\n\n### Fixed\n\n- F (#5).\n'),
+    frag('b.md', '### Removed\n\n- R (#4).\n\n### Deprecated\n\n- D (#3).\n'),
+    frag('c.md', '### Changed\n\n- C (#2).\n\n### Added\n\n- A (#1).\n'),
+  ], { version: '1.1.0', date: '2026-11-25' });
+  const release = out.slice(out.indexOf('## [1.1.0]'), out.indexOf('## [1.0.0]'));
+  assert.equal(release, '## [1.1.0] — 2026-11-25\n\n### Added\n\n- A (#1).\n\n### Changed\n\n- C (#2).\n\n### Deprecated\n\n- D (#3).\n\n### Removed\n\n- R (#4).\n\n### Fixed\n\n- Existing entry (#1).\n- F (#5).\n\n### Security\n\n- S (#6).\n\n');
+});
+
+test('a section already published with the old groups is left byte for byte', () => {
+  const published = '## [2.16.0] — 2026-12-11\n\nSummary.\n\n### Breaking changes and upgrade\n\n- Renamed (#2).\n\n### Added\n\n- New (#3).\n\n### Changed and fixed\n\n- Fixed (#4).\n  Thanks @someone.\n';
+  const log = `# Changelog\n\nIntro.\n\n## [Unreleased]\n\n${published}`;
+  const out = collectFragments(log, [frag('a.md', '### Fixed\n\n- A fix (#5).\n')], { version: '2.17.0', date: '2026-12-12' });
+  assert.equal(out.slice(out.indexOf('## [2.16.0]')), published);
+  assert.equal(collectFragments(log, []), log, 'nothing to collect leaves the file byte-identical');
+});
+
+test('an entry may have 600 characters, counted without "- " and with line breaks as single spaces; 601 is an error', () => {
+  assert.equal(MAX_ENTRY, 600);
+  const entry = (n) => `- Long ${'a'.repeat(300)}\n  ${'b'.repeat(n - 312)} (#1).`; // "Long " 5 + 300 + one space + b + " (#1)." 6
+  assert.deepEqual(fragmentErrors('ok.md', `### Fixed\n\n${entry(600)}\n- Short (#2).\n`), []);
+  assert.deepEqual(fragmentErrors('long.md', `### Fixed\n\n- Short (#2).\n${entry(601)}\n`),
+    [`changes/unreleased/long.md: entry "Long ${'a'.repeat(300)} ${'b'.repeat(289)} (#1).…" has 601 characters, more than 600; say what changes for someone who uses the data and leave the detail to the pull request`]);
+  assert.throws(() => collectFragments(LOG, [frag('long.md', `### Fixed\n\n${entry(601)}\n`)], { version: '1.1.0', date: '2026-11-25' }), /long\.md: entry "Long[^"]*" has 601 characters/);
+});
+
+test('release: a section over 120,000 characters is refused; a published section of any length does not matter', () => {
+  assert.equal(MAX_SECTION, 120000);
+  const many = (count) => `### Added\n\n${Array.from({ length: count }, (_, i) => `- Entry ${String(i).padStart(4, '0')} ${'x'.repeat(480)} (#${i + 1}).`).join('\n')}\n`;
+  assert.throws(() => collectFragments(LOG, [frag('big.md', many(250))], { version: '1.1.0', date: '2026-11-25' }), /section for 1\.1\.0 would have \d+ characters, more than 120000/);
+  assert.doesNotThrow(() => collectFragments(LOG, [frag('big.md', many(200))], { version: '1.1.0', date: '2026-11-25' }));
+  const huge = `## [1.0.0] — 2026-11-01\n\nSummary.\n\n### Added\n\n- ${'y'.repeat(130000)} (#0).\n`;
+  const log = `# Changelog\n\n## [Unreleased]\n\n${huge}`;
+  const out = collectFragments(log, [frag('a.md', '### Fixed\n\n- A fix (#5).\n')], { version: '1.1.0', date: '2026-11-25' });
+  assert.equal(out.slice(out.indexOf('## [1.0.0]')), huge);
 });
 
 test('semverGreater compares numerically', () => {
@@ -59,7 +109,7 @@ function tree() {
   for (const f of ['data/providers.json', 'package.json', 'package-lock.json']) copyFileSync(join(ROOT, f), join(dir, f));
   writeFileSync(join(dir, 'CHANGELOG.md'), LOG);
   writeFileSync(join(dir, FRAGMENT_DIR, '.gitkeep'), '');
-  writeFileSync(join(dir, FRAGMENT_DIR, 'some-fix.md'), '### Changed and fixed\n\n- A fix (#9).\n');
+  writeFileSync(join(dir, FRAGMENT_DIR, 'some-fix.md'), '### Fixed\n\n- A fix (#9).\n');
   return dir;
 }
 
@@ -81,14 +131,14 @@ test('release:prepare sets version and stamp everywhere and collects the fragmen
   assert.equal(lock.version, next);
   assert.equal(lock.packages[''].version, next);
   const log = readFileSync(join(dir, 'CHANGELOG.md'), 'utf8');
-  assert.ok(log.includes(`## [Unreleased]\n\n## [${next}] — ${today}\n\n### Changed and fixed\n\n- Existing entry (#1).\n- A fix (#9).\n`), log);
+  assert.ok(log.includes(`## [Unreleased]\n\n## [${next}] — ${today}\n\n### Fixed\n\n- Existing entry (#1).\n- A fix (#9).\n`), log);
   assert.equal(existsSync(join(dir, FRAGMENT_DIR, 'some-fix.md')), false, 'collected fragments are removed');
   assert.equal(existsSync(join(dir, FRAGMENT_DIR, '.gitkeep')), true);
 });
 
 test('uncitedEntries lists the entries of a fragment that cite no pull request (RELEASING.md rule 5)', () => {
   assert.deepEqual(uncitedEntries('x.md', '### Added\n\n- Cited (#688).\n- Not cited at all.\n'), ['x.md: Not cited at all.…']);
-  assert.deepEqual(uncitedEntries('y.md', '### Changed and fixed\n\n- A long entry\n  continued (#1234).\n'), [], 'a number on a continuation line counts');
+  assert.deepEqual(uncitedEntries('y.md', '### Fixed\n\n- A long entry\n  continued (#1234).\n'), [], 'a number on a continuation line counts');
 });
 
 test('release:prepare refuses a fragment entry that cites no pull request, writing nothing', () => {
@@ -117,7 +167,7 @@ test('release:prepare refuses a version that does not grow or a stamp older than
 test('changelog:collect moves fragments under Unreleased without a release', () => {
   const dir = tree();
   assert.deepEqual(collectOnly(dir), ['some-fix.md']);
-  assert.match(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8'), /## \[Unreleased\]\n\n### Changed and fixed\n\n- Existing entry \(#1\)\.\n- A fix \(#9\)\.\n\n## \[1\.0\.0\]/);
+  assert.match(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8'), /## \[Unreleased\]\n\n### Fixed\n\n- Existing entry \(#1\)\.\n- A fix \(#9\)\.\n\n## \[1\.0\.0\]/);
 });
 
 test('loose text under a ### heading is an error naming the file and its first words', () => {
@@ -132,12 +182,12 @@ test('loose text under a ### heading is an error naming the file and its first w
 });
 
 test('wrapped entries are not loose text', () => {
-  assert.deepEqual(fragmentErrors('x.md', '### Changed and fixed\n\n- A long entry that wraps\n  onto a second line (#1).\n- Another one\n    indented further,\n  and back (#2). Thanks @someone.\n\n- After a blank line\n  still wrapped (#3).\n'), []);
+  assert.deepEqual(fragmentErrors('x.md', '### Fixed\n\n- A long entry that wraps\n  onto a second line (#1).\n- Another one\n    indented further,\n  and back (#2). Thanks @someone.\n\n- After a blank line\n  still wrapped (#3).\n'), []);
 });
 
 test('issueOnlyEntries lists the entries none of whose numbers is a merged pull request', () => {
   const prs = new Set([10, 20]);
-  const text = '### Changed and fixed\n\n- Cites the pull request (#10).\n- Cites an issue and the pull request (#5, #20).\n- Cites only an issue (#5).\n- Cites two issues\n  across lines (#6, #7).\n- Cites nothing.\n';
+  const text = '### Fixed\n\n- Cites the pull request (#10).\n- Cites an issue and the pull request (#5, #20).\n- Cites only an issue (#5).\n- Cites two issues\n  across lines (#6, #7).\n- Cites nothing.\n';
   assert.deepEqual(issueOnlyEntries('x.md', text, prs), ['x.md: Cites only an issue (#5).… (#5)', 'x.md: Cites two issues across lines (#6, #7).… (#6, #7)']);
   assert.deepEqual(issueOnlyEntries('x.md', text, null), [], 'no history, no warning');
 });
@@ -206,10 +256,10 @@ test('pullRequestHints: a data change with no fragment gets a ready fragment; wi
   const hints = pullRequestHints({ pr: 9, changed: ['data/providers.json', 'site/index.html'], fragments: [frag('other.md', '### Added\n\n- X (#1).\n')], isGenerated: isGen });
   assert.deepEqual(hints.lines, [
     '⚠ this pull request changes data/ and adds no changelog fragment; add changes/unreleased/pr-9.md with:',
-    '    ### Changed and fixed', '', '    - <one line on what changed for users> (#9).', '  A change users would not notice needs no fragment.',
+    '    ### Changed', '', '    - <one line on what changed for users> (#9).', '  A change users would not notice needs no fragment.',
   ]);
   assert.deepEqual(hints.annotations, [
-    'This pull request changes data/ and adds no changelog fragment: add changes/unreleased/pr-9.md with a "### Changed and fixed" heading, a blank line and "- <one line on what changed for users> (#9)."',
+    'This pull request changes data/ and adds no changelog fragment: add changes/unreleased/pr-9.md with a "### Changed" heading, a blank line and "- <one line on what changed for users> (#9)."',
     'A change users would not notice needs no fragment.',
   ]);
   const withFragment = pullRequestHints({ pr: 9, changed: ['data/providers.json', 'changes/unreleased/mine.md'], fragments: [frag('mine.md', '### Added\n\n- X (#9).\n')], isGenerated: isGen });
