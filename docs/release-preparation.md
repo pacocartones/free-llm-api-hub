@@ -102,8 +102,8 @@ not a signature or a live guarantee that the remote has not changed.
    git authors as verified GitHub identities. The miner tracks only its explicit
    HISTORY_FIELDS plus additions: removals, other fields and schema changes need
    manual review. Review major-version migration guidance separately.
-5. Prepare English notes using `.github/release-template.md`, including the
-   exact data commit, canonical JSON hash and `sha256sum -c SHA256SUMS` instructions.
+5. The notes are the version's section of CHANGELOG.md, in English; the data
+   commit and the hashes are in `snapshot.json` and `SHA256SUMS`.
    Have the maintainer review the notes, asset hashes, CI evidence, contributor
    credits and cadence reason (a), (b) or (c) from RELEASING.md.
 6. Only after the owner's explicit OK may the maintainer create/publish a GitHub

@@ -1,4 +1,4 @@
-### Changed and fixed
+### Changed
 
 - Voyage AI (`voyage-ai`): the data policy note now quotes the terms'
   deletion sentence ("immediately deleted by Voyage AI after it is

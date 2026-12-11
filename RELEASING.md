@@ -31,9 +31,8 @@ publication process (rule 4).
    version. The package metadata permits public publication; CI publication remains
    disabled unless the owner enables NPM_PUBLISH_ENABLED=true, and still
    requires the release approval and protected-environment checks above.
-5. **Notes:** written from the pull requests merged between the previous tag and this one, in
-   English. Every pull request that changes something for users is cited by number; related ones
-   may share a line. An entry for an outside contributor ends with
+5. **Notes:** the section of `CHANGELOG.md` for that version, as it is (see *What a release looks like*), in English. Every pull request merged between the previous tag and this one that changes something for users is cited there by number; related ones may share a line.
+   A breaking change is an entry of `### Changed` that starts with `**BREAKING:** `. An entry for an outside contributor ends with
    `Thanks @user`; the contributor is the author of the merged pull request, not the committer
    (the merge queue's merge commits are authored by the regeneration App and committed by GitHub).
    In a fragment, text under a `### ` heading that is neither an entry (`- `) nor an indented continuation of one, and
@@ -43,7 +42,7 @@ publication process (rule 4).
 6. **Attribution:** no AI attribution or AI co-author trailers in the title, the notes or the tags.
 7. **Pre-releases:** none today. A release candidate would be `vX.Y.Z-rc.N`, marked as a
    pre-release on GitHub.
-8. **Verification:** the notes say how to check the snapshot (see *Verify* below).
+8. **Verification:** *Verify* below says how to check a snapshot; `snapshot.json` and `SHA256SUMS`, attached to each release, hold the values to check.
 9. **Cadence:** changes accumulate; merging a pull request is not releasing. Each minor or major
    version has a [milestone](https://github.com/pacocartones/free-llm-api-hub/milestones) named
    `vX.Y.Z` with the pull requests and issues it ships; the [roadmap](docs/roadmap.md) links to them.
@@ -74,15 +73,9 @@ publication process (rule 4).
 
 **Title:** `vX.Y.Z — <one-line summary>`
 
-**Notes**, in this order (sections with nothing to say are left out):
+**Notes:** the text under the `## [X.Y.Z] — <date>` heading of `CHANGELOG.md` at the tag, without that heading and with no other change: a summary paragraph, then the groups of Keep a Changelog that apply. The summary says what changes for people who use the data and whether they need to do anything, and ends with "No breaking changes." when there are none; a thank-you that does not fit an entry goes in it.
 
-- A one-paragraph summary: what changes for people who use the data and whether they need to do anything.
-- `### Breaking changes and upgrade` (major versions only; otherwise the notes say "No breaking changes.").
-- `### Added` and `### Changed and fixed`.
-- `### Contributors`, when an entry thanks someone.
-- `### Verify`: how to check the snapshot.
-
-The skeleton is in [`.github/release-template.md`](.github/release-template.md).
+An entry is at most 600 characters, with its pull request number and its `Thanks @user`; the rest belongs in the pull request. `npm run release:prepare` refuses a longer entry, and a section over 120,000 characters (GitHub accepts about 125,000 in a release): then related entries are joined or shortened.
 
 ## Release with the scripts
 
@@ -179,7 +172,16 @@ npm run check -- --strict && npm test
 
 Use a clean full clone; inspect `git status` before switching revisions. The checks above run against the tag as fetched from origin (`refs/remotes/origin/tags/vX.Y.Z`), never a local tag of the same name, and not against whichever branch happened to be checked out. `--strict` compares every derived file with the build in any regeneration mode (a release ships fully regenerated); it excludes the date-relative freshness badge. Run it before `npm test`: it builds the dataset into `dist/dataset/`, which is not committed.
 
-The notes of each release give the commit and the sha256 of `data/providers.json` at the tag.
+Each release has `snapshot.json` (the data commit, the tooling commit and the Node version) and `SHA256SUMS` attached. With the files of a release in one directory:
+
+```bash
+sha256sum -c SHA256SUMS
+git fetch --no-tags origin "refs/tags/vX.Y.Z:refs/remotes/origin/tags/vX.Y.Z"
+git rev-parse 'refs/remotes/origin/tags/vX.Y.Z^{commit}' # must equal the commit in snapshot.json
+git show refs/remotes/origin/tags/vX.Y.Z:data/providers.json | sha256sum # must equal the providers.canonical.json line
+```
+
+Keep the data commit and the tooling commit apart ([release preparation](docs/release-preparation.md)); neither checksums nor a tag replace CI and owner approval.
 
 ## Prepare snapshot assets without publishing
 
