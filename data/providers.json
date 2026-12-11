@@ -2454,7 +2454,7 @@
       "added": "2026-11-26",
       "last_probed": null,
       "probe_status": null,
-      "data_policy": {"trains_on_prompts":true,"retention":null,"source":"https://www.requesty.ai/terms","checked":"2026-12-01","quote":"Requesty's own use of content for training is limited to free plan accounts, and an administrator can exclude those models for a whole organisation using Approved Models.","note":"Applies to free plan requests to models labelled Training Permitted Models, whose providers also train on them; paid accounts are excluded. Logging is on by default on self-serve plans, up to 30 days.","plan_named":true},
+      "data_policy": {"trains_on_prompts":true,"retention":"Up to 30 days when logging is on (default on self-serve plans), then deleted","source":"https://www.requesty.ai/terms","checked":"2026-12-10","quote":"Requesty's own use of content for training is limited to free plan accounts, and an administrator can exclude those models for a whole organisation using Approved Models.","note":"Applies to free plan requests to models labelled Training Permitted Models, whose providers also train on them; paid accounts are excluded. Logging is on by default on self-serve plans: «When enabled we retain the data for up to 30 days solely for debugging, support and billing.»","plan_named":true},
       "keys_url": "https://app.requesty.ai/api-keys",
       "keys_url_source": "https://docs.requesty.ai/quickstart"
     },
