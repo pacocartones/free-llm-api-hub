@@ -208,7 +208,7 @@ AI-assisted contributions are welcome. Please read [AI_POLICY.md](AI_POLICY.md):
 
 Replies in this repository's issues, pull requests and discussions are prepared by an AI agent working under the direction of the maintainers.
 
-Commit messages: AI-assisted contributions are welcome when you have verified the change (see above). Contributors outside the maintainer identity rules below may use their own email addresses; declare AI help with `Assisted-by:` rather than listing a tool in `Co-authored-by:`. Commits by either maintainer (as author or committer) must use a documented name/email pair and carry no AI attribution trailers; the `commits / Commit policy` check (the shared reusable workflow `.github/workflows/commit-policy.yml` of [pacocartones/.github](https://github.com/pacocartones/.github), called from this repository's `.github/workflows/commit-policy.yml`) checks new non-merge commits in the PR range. See [Branch names and commit identity](#branch-names-and-commit-identity). Only the [maintainers](MAINTAINERS.md) hold maintenance roles and permissions; external contributions do not grant or offer those roles. The merge queue merges each pull request with a merge commit and keeps its commits as they are, so remove an AI `Co-authored-by` line before you push ([AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai)); your authorship stays.
+Commit messages: AI-assisted contributions are welcome when you have verified the change (see above). Contributors outside the maintainer identity rules below may use their own email addresses; declare AI help with `Assisted-by:` rather than listing a tool in `Co-authored-by:`. Commits by either maintainer (as author or committer) must use a documented name/email pair and carry no AI attribution trailers; the `commit-policy / Commit policy` check (the shared reusable workflow `.github/workflows/commit-policy.yml` of [pacocartones/.github](https://github.com/pacocartones/.github), called from this repository's `.github/workflows/commit-policy.yml`) checks new non-merge commits in the PR range. See [Branch names and commit identity](#branch-names-and-commit-identity). Only the [maintainers](MAINTAINERS.md) hold maintenance roles and permissions; external contributions do not grant or offer those roles. The merge queue merges each pull request with a merge commit and keeps its commits as they are, so remove an AI `Co-authored-by` line before you push ([AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai)); your authorship stays.
 
 ## Review
 
@@ -224,9 +224,9 @@ The five required checks on `main` (the `main merge gate` ruleset) are:
 
 - `Dataset integrity`
 - `Windows tests`
-- `commits / Commit policy`
+- `commit-policy / Commit policy`
 - `not-blocked / Not blocked` (fails while the pull request is labelled `blocked`)
-- `Analyze (javascript-typescript)` (CodeQL)
+- `analyze / Analyze (javascript-typescript)` (CodeQL)
 
 All five report on every PR without path filters. CodeQL also runs weekly and
 manually. It scans JavaScript/TypeScript code, not Actions
@@ -326,7 +326,7 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
 
 ### Branch names and commit identity
 
-- **Where these rules are checked:** the `commits / Commit policy` check runs the shared reusable
+- **Where these rules are checked:** the `commit-policy / Commit policy` check runs the shared reusable
   workflow `.github/workflows/commit-policy.yml` of [pacocartones/.github](https://github.com/pacocartones/.github)
   (pinned to the commit of a release tag of pacocartones/.github in this repository's `.github/workflows/commit-policy.yml`; Dependabot proposes newer tags), the same branch,
   identity and attribution rules as the other pacocartones repositories; it also checks the title of

@@ -66,11 +66,8 @@ jobs:
         run: npm ci --ignore-scripts
 
       # One parser for REGEN_MODE (scripts/lib/regenerate.mjs): only `push` relaxes the drift gate below.
-      # A pull request from a fork gets no repository variables, so vars.REGEN_MODE is empty there. It then reads the
-      # mode from .github/regen-mode on the base branch, never from the pull request's own tree, so a pull request
-      # cannot relax its own gate. When the variable is set it always wins. No --depth on the fetch: the clone is
-      # complete and a shallow fetch would truncate the history the build mines from git log. A base branch without
-      # the file reads as off, the strict gate.
+      # A pull request from a fork gets no repository variables, so vars.REGEN_MODE is empty there; the mode command
+      # then reads .github/regen-mode from the base branch, never from the pull request's own tree (see its header).
       - id: regen
         name: Regeneration mode
         shell: bash
@@ -78,14 +75,7 @@ jobs:
           REGEN_MODE: ${{ vars.REGEN_MODE }}
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
-        run: |
-          if [ -z "$REGEN_MODE" ] && [ "$EVENT" = pull_request ]; then
-            git fetch --no-tags origin "refs/heads/$BASE_REF"
-            REGEN_MODE="$(git show FETCH_HEAD:.github/regen-mode 2>/dev/null || true)"
-            echo "vars.REGEN_MODE is not visible to this run; the mode file on $BASE_REF says: ${REGEN_MODE:-<missing>}"
-            export REGEN_MODE
-          fi
-          node scripts/regenerate-guard.mjs mode
+        run: node scripts/regenerate-guard.mjs mode
 
       - name: Validate dataset against integrity rules
         run: node scripts/validate.mjs
@@ -211,11 +201,8 @@ jobs:
       - name: Install locked development dependencies
         run: npm ci --ignore-scripts
 
-      # A pull request from a fork gets no repository variables, so vars.REGEN_MODE is empty there. It then reads the
-      # mode from .github/regen-mode on the base branch, never from the pull request's own tree, so a pull request
-      # cannot relax its own gate. When the variable is set it always wins. No --depth on the fetch: the clone is
-      # complete and a shallow fetch would truncate the history the build mines from git log. A base branch without
-      # the file reads as off, the strict gate.
+      # The same mode command as in Dataset integrity: with vars.REGEN_MODE empty on a pull request, the base branch's
+      # .github/regen-mode decides, never the pull request's own tree.
       - id: regen
         name: Regeneration mode
         shell: bash
@@ -223,14 +210,7 @@ jobs:
           REGEN_MODE: ${{ vars.REGEN_MODE }}
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
-        run: |
-          if [ -z "$REGEN_MODE" ] && [ "$EVENT" = pull_request ]; then
-            git fetch --no-tags origin "refs/heads/$BASE_REF"
-            REGEN_MODE="$(git show FETCH_HEAD:.github/regen-mode 2>/dev/null || true)"
-            echo "vars.REGEN_MODE is not visible to this run; the mode file on $BASE_REF says: ${REGEN_MODE:-<missing>}"
-            export REGEN_MODE
-          fi
-          node scripts/regenerate-guard.mjs mode
+        run: node scripts/regenerate-guard.mjs mode
 
       # As in Dataset integrity: in push mode the suite runs on the tree main will hold after the bot's run.
       - name: Regenerate the derived files first (REGEN_MODE=push)

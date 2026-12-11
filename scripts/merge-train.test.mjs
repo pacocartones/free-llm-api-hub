@@ -48,10 +48,12 @@ test('the configuration defaults to the five required checks, the repository own
   const c = parseConfig({ GITHUB_REPOSITORY: 'pacocartones/free-llm-api-hub' });
   assert.equal(c.mode, 'off');
   assert.deepEqual(c.requiredChecks, [...DEFAULT_REQUIRED_CHECKS]);
-  // A job that calls a reusable workflow reports "<caller job name> / <called job name>".
-  assert.ok(DEFAULT_REQUIRED_CHECKS.includes('commits / Commit policy'));
+  // A job that calls a reusable workflow reports "<caller job id> / <called job name>" (the caller jobs set no name).
+  assert.ok(DEFAULT_REQUIRED_CHECKS.includes('commit-policy / Commit policy'));
   assert.ok(!DEFAULT_REQUIRED_CHECKS.includes('commit policy'), 'the old local check no longer reports');
-  assert.match(workflow('commit-policy.yml'), /\n {2}commits:\n {4}name: commits\n/);
+  assert.match(workflow('commit-policy.yml'), /\n {2}commit-policy:\n {4}permissions:\n/);
+  assert.ok(DEFAULT_REQUIRED_CHECKS.includes('analyze / Analyze (javascript-typescript)'));
+  assert.match(workflow('codeql.yml'), /\n {2}analyze:\n {4}permissions:\n/);
   assert.ok(!DEFAULT_REQUIRED_CHECKS.some((n) => /not.blocked/i.test(n)), 'the manager skips a blocked pull request itself');
   assert.deepEqual(c.labelers, ['pacocartones']);
   assert.equal(c.mergeMethod, 'merge');
@@ -75,14 +77,14 @@ test('check runs and commit statuses are normalized; the latest run of a name wi
     { __typename: 'CheckRun', name: 'Dataset integrity', status: 'COMPLETED', conclusion: 'FAILURE', completedAt: '2026-01-01T00:00:00Z' },
     { __typename: 'CheckRun', name: 'Dataset integrity', status: 'COMPLETED', conclusion: 'SUCCESS', completedAt: '2026-01-01T01:00:00Z' },
     { __typename: 'CheckRun', name: 'Windows tests', status: 'IN_PROGRESS', conclusion: null, startedAt: '2026-01-01T00:00:00Z' },
-    { __typename: 'StatusContext', context: 'commits / Commit policy', state: 'SUCCESS', createdAt: '2026-01-01T00:00:00Z' },
+    { __typename: 'StatusContext', context: 'commit-policy / Commit policy', state: 'SUCCESS', createdAt: '2026-01-01T00:00:00Z' },
     { __typename: 'CheckRun', name: 'An optional check', status: 'COMPLETED', conclusion: 'SKIPPED' },
     null,
   ]);
-  assert.deepEqual(DEFAULT_REQUIRED_CHECKS, ['Dataset integrity', 'Windows tests', 'commits / Commit policy', 'Analyze (javascript-typescript)']);
+  assert.deepEqual(DEFAULT_REQUIRED_CHECKS, ['Dataset integrity', 'Windows tests', 'commit-policy / Commit policy', 'analyze / Analyze (javascript-typescript)']);
   const s = checksState(ctx, DEFAULT_REQUIRED_CHECKS);
   assert.equal(s.state, 'pending');
-  assert.deepEqual(s.missing, ['Windows tests', 'Analyze (javascript-typescript)']);
+  assert.deepEqual(s.missing, ['Windows tests', 'analyze / Analyze (javascript-typescript)']);
   assert.deepEqual(s.failing, []);
   const red = checksState([...ctx, { name: 'Windows tests', result: 'fail', at: '2026-01-02' }], DEFAULT_REQUIRED_CHECKS);
   assert.equal(red.state, 'red', 'a failure wins over a missing check');
