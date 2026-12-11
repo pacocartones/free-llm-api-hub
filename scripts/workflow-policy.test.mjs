@@ -462,7 +462,8 @@ test('issue-assign.yml, take-reminder.yml and thank-past-contributors.yml: main\
     const jobs = jobsOf(lines);
     assert.deepEqual(Object.keys(jobs).length, 1, `${name}: one job`);
     const [job] = Object.values(jobs);
-    assert.deepEqual(jobPermissions(job), { contents: 'read', issues: 'write' }, `${name}: contents: read for the checkout, issues: write`);
+    const want = name === 'thank-past-contributors.yml' ? { contents: 'read', issues: 'read', 'pull-requests': 'write' } : { contents: 'read', issues: 'write' };
+    assert.deepEqual(jobPermissions(job), want, `${name}: contents: read for the checkout, and only the write it comments with (a pull request comment needs pull-requests: write)`);
     assert.ok(job.includes('    concurrency:'), `${name}: concurrency at job level`);
     const checkouts = [...text.matchAll(/uses: actions\/checkout@[0-9a-f]{40}\n {8}with:\n((?: {10}.*\n?)+)/g)].map((m) => m[1]);
     assert.equal(checkouts.length, 1, `${name}: one checkout`);
@@ -484,6 +485,7 @@ test('issue-assign.yml, take-reminder.yml and thank-past-contributors.yml: main\
   const thank = wf('thank-past-contributors.yml');
   assert.deepEqual(triggers(WORKFLOWS.find((w) => w.name === 'thank-past-contributors.yml').lines), ['workflow_dispatch'], 'started by hand only');
   assert.match(thank, /default: shadow/, 'a run lists only unless asked to post');
+  assert.match(thank, /options: \[shadow, 'on'\]/, "'on' is quoted: bare, YAML reads it as the boolean true and the run can never post");
   assert.match(thank, /github\.ref == 'refs\/heads\/main'/);
   assert.match(thank, /^ {8}run: node scripts\/thank-past-contributors\.mjs$/m);
 });
