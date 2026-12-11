@@ -102,7 +102,7 @@ export function run(argv, { git = realGit, gh = realGh, print = console.log } = 
     const cyclePrs = prNumbersFromSubjects(git(['log', '--first-parent', '--format=%s', `${ORIGIN_TAGS}v${ctx.from}..${ORIGIN_MAIN}`]));
     const credits = creditSentences({
       contributors: JSON.parse(read(join(ROOT, 'data/contributors.json'))).contributors,
-      cyclePrs, previousDate: changelogSection(prepared, ctx.from).date, body: newBody,
+      cyclePrs, body: newBody,
     });
     const summary = summaryWithCredits({ summary: ctx.summaryText, credits, breaking: hasBreaking(newBody) });
     let changelog = insertSummary(prepared, opts.version, summary);

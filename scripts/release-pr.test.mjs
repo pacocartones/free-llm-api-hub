@@ -208,22 +208,33 @@ const CONTRIBUTORS = [ // as data/contributors.json lists them: maintainers and 
 ];
 const CYCLE_BODY = '### Added\n\n- A (#125, #131). Thanks @zed.\n- B (#140). Thanks @ghost-writer and @pacocartones.\n\n### Fixed\n\n- C (#133). Thanks @amy and @dependabot[bot].';
 
-test('the credits name every author of the cycle, first-time then returning, sorted by first contribution then handle', () => {
+test('the credits name every author of the cycle, first-time (every pull request in the cycle) then returning, sorted by first contribution then handle', () => {
   const cyclePrs = prNumbersFromSubjects('Merge pull request #140 from x/y\nMerge pull request #133 from amy/c\nfix: a (#131)\nMerge pull request #128 from Bea/b\nMerge pull request #125 from zed/a\nchore: regenerate');
   assert.deepEqual([...cyclePrs].sort((a, b) => a - b), [125, 128, 131, 133, 140]);
-  const credits = creditSentences({ contributors: CONTRIBUTORS, cyclePrs, previousDate: '2026-12-04', body: CYCLE_BODY });
+  const credits = creditSentences({ contributors: CONTRIBUTORS, cyclePrs, body: CYCLE_BODY });
   assert.equal(credits, 'First-time contributors: @amy (#133) and @zed (#125, #131). Returning contributors: @Bea (#128) and @ghost-writer (#140).');
   assert.doesNotMatch(credits, /old-hand|idle|pacocartones|dependabot/, 'no pull request this cycle, a maintainer, a bot');
-  assert.equal(creditSentences({ contributors: CONTRIBUTORS, cyclePrs: new Set([128]), previousDate: '2026-12-04' }), 'Returning contributors: @Bea (#128).');
-  assert.equal(creditSentences({ contributors: CONTRIBUTORS, cyclePrs: new Set([133]), previousDate: '2026-12-04' }), 'First-time contributors: @amy (#133).');
+  assert.equal(creditSentences({ contributors: CONTRIBUTORS, cyclePrs: new Set([128]) }), 'Returning contributors: @Bea (#128).');
+  assert.equal(creditSentences({ contributors: CONTRIBUTORS, cyclePrs: new Set([133]) }), 'First-time contributors: @amy (#133).');
+});
+
+test('first-time is decided by pull requests, not dates: a first pull request merged on the previous release\'s day after its tag', () => {
+  const sameDay = [ // the previous release is dated 2026-12-11; its tag came before #1359 merged that day
+    { login: 'Daron', prs: [1359], first: '2026-12-11' },
+    { login: 'early', prs: [1300, 1360], first: '2026-12-11' }, // #1300 merged that day before the tag
+  ];
+  assert.equal(creditSentences({ contributors: sameDay, cyclePrs: new Set([1359, 1360]) }),
+    'First-time contributors: @Daron (#1359). Returning contributors: @early (#1360).');
 });
 
 test('no credit sentence when nobody is credited, and "No breaking changes." exactly once at the end of the summary', () => {
-  const none = creditSentences({ contributors: CONTRIBUTORS, cyclePrs: new Set([999]), previousDate: '2026-12-04', body: '### Fixed\n\n- C (#999). Thanks @pacocartones.' });
+  const none = creditSentences({ contributors: CONTRIBUTORS, cyclePrs: new Set([999]), body: '### Fixed\n\n- C (#999). Thanks @pacocartones.' });
   assert.equal(none, '');
   assert.equal(summaryWithCredits({ summary: 'Data only.\n', credits: none }), 'Data only. No breaking changes.');
   assert.equal(summaryWithCredits({ summary: 'Data only. No breaking changes.', credits: 'Returning contributors: @Bea (#128).' }),
     'Data only. Returning contributors: @Bea (#128). No breaking changes.', 'the credits go before it, the sentence is not repeated');
+  assert.equal(summaryWithCredits({ summary: 'No breaking changes. Ten providers updated.', credits: 'Returning contributors: @Bea (#128).' }),
+    'Ten providers updated. Returning contributors: @Bea (#128). No breaking changes.', 'moved to the end from wherever it stands');
   assert.equal(summaryWithCredits({ summary: 'A major release.', credits: 'Returning contributors: @Bea (#128).', breaking: true }),
     'A major release. Returning contributors: @Bea (#128).', 'not added when an entry is breaking');
   const body = insertSummary('## [2.16.0] — 2026-12-11\n\n### Added\n\n- A (#125).\n\n## [2.15.0] — 2026-12-04\n\nOld.\n', '2.16.0',

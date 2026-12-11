@@ -221,9 +221,12 @@ export function latestRelease(changelog) {
   return null;
 }
 
-/** Contributors whose first contribution landed after the release date (the current cycle). */
-export const newThisCycle = (contributors, release) =>
-  release ? contributors.filter((c) => c.first > release.date) : [];
+/**
+ * Contributors new in the current cycle: every pull request of theirs is in `cyclePrs`, those merged since the previous
+ * release's tag. Not a date: a pull request merged on the release's day after its tag is still in the new cycle.
+ */
+export const newThisCycle = (contributors, cyclePrs) =>
+  cyclePrs ? contributors.filter((c) => (c.prs || []).length > 0 && c.prs.every((n) => cyclePrs.has(n))) : [];
 
 /** CONTRIBUTORS.md, from the same data as the page. */
 export function contributorsMarkdown(data, { repo, site }) {

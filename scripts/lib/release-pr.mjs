@@ -9,7 +9,7 @@
 // The rules themselves are in RELEASING.md (rules 2, 5, 6, 9 and "What a release looks like"); the steps are P1–P8 of
 // docs/releases/v2.15.0-checklist.md.
 import { BREAKING_PREFIX, SECTIONS, fragmentErrors, issueOnlyEntries, uncitedEntries } from './changelog-fragments.mjs';
-import { DEFAULT_EXCLUDE, isBotLogin } from './contributors.mjs';
+import { DEFAULT_EXCLUDE, isBotLogin, newThisCycle } from './contributors.mjs';
 
 export const REASONS = ['a', 'b', 'c'];
 export const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -387,15 +387,16 @@ const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1
  * The credit sentences of a release: "First-time contributors: @a (#1, #2) and @b (#3). Returning contributors: @c (#4)."
  *   contributors  data/contributors.json's list (maintainers and bots are already left out there)
  *   cyclePrs      the pull requests merged since the previous release (prNumbersFromSubjects of changelog-fragments.mjs)
- *   previousDate  the previous release's date: first-time means a first contribution after it (newThisCycle)
  *   body          the version's CHANGELOG section: a handle an entry thanks is credited with the pull requests the
  *                 entry cites, also when data/contributors.json does not know it (then it counts as returning)
+ * First-time means every pull request of theirs is in `cyclePrs` (newThisCycle), whatever the dates say.
  * Each sentence is sorted by first contribution, then handle, and left out when empty; '' when nobody is credited.
  */
-export function creditSentences({ contributors, cyclePrs, previousDate, body = '', exclude = DEFAULT_EXCLUDE }) {
+export function creditSentences({ contributors, cyclePrs, body = '', exclude = DEFAULT_EXCLUDE }) {
   const key = (login) => String(login).toLowerCase();
   const excluded = new Set(exclude.map(key));
   const known = new Map((contributors || []).map((c) => [key(c.login), c]));
+  const isNew = new Set(newThisCycle(contributors || [], cyclePrs).map((c) => key(c.login)));
   const people = new Map();
   const credit = (login, prs) => {
     const k = key(login);
@@ -423,7 +424,7 @@ export function creditSentences({ contributors, cyclePrs, previousDate, body = '
     return prs.length ? `@${p.login} (${prs.map((n) => `#${n}`).join(', ')})` : `@${p.login}`;
   };
   const all = [...people.values()].sort(order);
-  const firstTime = all.filter((p) => p.first !== null && p.first > previousDate);
+  const firstTime = all.filter((p) => isNew.has(key(p.login)));
   const returning = all.filter((p) => !firstTime.includes(p));
   return [
     firstTime.length ? `First-time contributors: ${joinAnd(firstTime.map(show))}.` : '',
@@ -448,14 +449,13 @@ export function contributorsStep({ gh, plain = null }) {
 }
 
 /**
- * The summary paragraph a release writes: the maintainer's summary, the credits as its last sentences, then
- * "No breaking changes." once, when the summary ended with it or no entry is breaking.
+ * The summary paragraph a release writes: the maintainer's summary, the credits, then "No breaking changes." once and
+ * last, wherever the maintainer wrote it in the summary, or when no entry is breaking.
  */
 export function summaryWithCredits({ summary, credits = '', breaking = false }) {
-  let text = lf(summary).trim();
-  const ended = text.endsWith(NO_BREAKING);
-  if (ended) text = text.slice(0, -NO_BREAKING.length).trimEnd();
-  return [text, credits, ended || !breaking ? NO_BREAKING : ''].filter(Boolean).join(' ');
+  const parts = lf(summary).trim().split(NO_BREAKING);
+  const text = parts.map((p) => p.trim()).filter(Boolean).join(' ');
+  return [text, credits, parts.length > 1 || !breaking ? NO_BREAKING : ''].filter(Boolean).join(' ');
 }
 
 /**
