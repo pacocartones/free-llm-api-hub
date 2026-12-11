@@ -122,6 +122,15 @@ test('top_level reads the version and release date of the canonical data file on
   assert.equal(sh(`top_level "${f}" version; top_level "${f}" generated`).stdout, '2.15.0\n2026-12-04\n');
 });
 
+test('download hands curl a bare file name inside the directory', { skip }, () => {
+  // curl is a function here: it records its arguments and the directory it runs in, and writes nothing.
+  const r = sh(`curl() { printf '%s\\n' "$PWD" "$@"; }; download "${dir}" SHA256SUMS https://example.test/a`);
+  assert.equal(r.status, 0, r.stderr);
+  const [cwd, ...args] = r.stdout.trimEnd().split('\n');
+  assert.equal(spawnSync('bash', ['-c', 'cd "$1" && pwd', '_', dir], { encoding: 'utf8' }).stdout.trim(), cwd);
+  assert.deepEqual(args, ['-fsSL', '--retry', '2', '-o', 'SHA256SUMS', 'https://example.test/a']);
+});
+
 test('the command line is checked before anything is read', { skip }, () => {
   const run = (...args) => spawnSync('bash', [SCRIPT, ...args], { encoding: 'utf8', timeout: 20000 });
   assert.equal(run().status, 2);

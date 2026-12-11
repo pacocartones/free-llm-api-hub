@@ -20,6 +20,10 @@ export LC_ALL=C
 # stdin → stdout: CR removed, trailing blank lines removed, one final newline.
 normalise() { tr -d '\r' | sed -e :a -e '/^[[:space:]]*$/{$d;N;ba' -e '}'; }
 
+# download DIR NAME URL: curl writes NAME inside DIR, given as a bare file name. In Git Bash curl is a native Windows
+# program, and MSYS_NO_PATHCONV=1 above keeps a /tmp/… path from being converted for it (curl then exits 23).
+download() { (cd "$1" && curl -fsSL --retry 2 -o "$2" "$3"); }
+
 # count_lines FILE LINE: how many lines of FILE (CR ignored) are exactly LINE.
 count_lines() { tr -d '\r' < "$1" | grep -c -x -F -- "$2" || true; }
 
@@ -323,7 +327,7 @@ reread() {
   mkdir "$WORK/assets"
   n=0
   while IFS=$'\t' read -r name url; do
-    curl -fsSL --retry 2 -o "$WORK/assets/$name" "$url" || { stop "could not download $name" || true; continue; }
+    download "$WORK/assets" "$name" "$url" || { stop "could not download $name" || true; continue; }
     n=$((n + 1))
   done < <(gh api "repos/$REPO/releases/tags/$TAG" --jq '.assets[] | [.name, .browser_download_url] | @tsv' | tr -d '\r')
   if [[ "$n" == 6 ]] && (cd "$WORK/assets" && sha256sum -c --quiet SHA256SUMS); then ok "six assets downloaded with curl; sha256sum -c SHA256SUMS passes"
