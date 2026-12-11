@@ -24,6 +24,7 @@ Descriptions are copied from each property itself. “No description in schema.�
 | `playground_url` | string | No | No | Format: <code>uri</code>; Pattern: <code>^https://</code> | Provider-owned no-code playground, linked from the provider's own docs or console. Omit when unrecorded; requires a non-empty docs_url. |
 | `keys_url` | string | No | No | Format: <code>uri</code>; Pattern: <code>^https://</code> | The provider's own page where a signed-up user creates an API key, exactly as the provider's docs link it. Omit when unrecorded (never guessed); requires keys_url_source and a non-empty docs_url. Adds a "Get a free key" button on the provider page. |
 | `keys_url_source` | string | No | No | Format: <code>uri</code>; Pattern: <code>^https://</code> | The provider's own docs page that names or links keys_url. Present if and only if keys_url is. |
+| `external_ids` | object | No | No | Min properties: 1; No additional properties | This provider's id in the catalogs API routers and gateways use, so they can join this dataset with them. Each key is optional and written only when it matches the same provider (same company and API base URL, or the provider's own docs naming the integration); omitted means not matched, never null or a guess. scripts/validate.mjs checks every value against the newest snapshot of its catalog in data/external-catalogs/. |
 | `phone_required` | boolean | Yes | No | — | No description in schema. |
 | `card_required` | boolean | Yes | No | — | No description in schema. |
 | `commercial_ok` | boolean or string | Yes | No | One of: (Type: boolean or null) OR (Value: <code>"conditional"</code>) | No description in schema. |
@@ -50,6 +51,13 @@ Descriptions are copied from each property itself. “No description in schema.�
 | `added` | string | No | No | Format: <code>date</code> | Date (YYYY-MM-DD) the provider first entered the dataset. Optional provenance field; drives a client-side "new" marker on the explorer. Never changes once set. |
 | `last_probed` | string | Yes | No | — | Date (YYYY-MM-DD) the provider's API was last called live with a real key by scripts/probe.mjs. Independent of `verified` (which is docs-based). |
 | `probe_status` | string | Yes | No | Allowed: <code>"live"</code>, <code>"auth-ok"</code>, <code>"auth-failed"</code>, <code>"tier-ended"</code>, <code>"rate-limited"</code>, <code>"error"</code>, <code>null</code> | Outcome of the last probe. `live` = a real free-tier inference call succeeded; `auth-ok` = credentials accessed /models but no inference was attempted. `tier-ended` = the key authenticated but the free tier appears gone (e.g. 402). |
+
+## <code>external_ids</code>
+
+| Field | Type (excluding null) | Nullable | Required | Allowed values / constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| `external_ids.models_dev` | string | No | No | Max length: 64; Pattern: <code>^[a-z0-9][a-z0-9._-]*$</code> | The provider id used as a top-level key of https://models.dev/api.json. |
+| `external_ids.litellm` | string | No | No | Max length: 64; Pattern: <code>^[a-z0-9][a-z0-9._-]*$</code> | The litellm_provider value LiteLLM uses for this provider in model_prices_and_context_window.json (for example gemini or groq). |
 
 ## <code>model_tier_source</code>
 
