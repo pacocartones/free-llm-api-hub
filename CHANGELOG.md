@@ -7,6 +7,325 @@ Notable changes to the dataset and the project. Format based on [Keep a Changelo
 
 ## [Unreleased]
 
+## [2.16.0] — 2026-12-11
+
+This release adds `/api/v1/models.json`, a matrix of the 183 models in the providers' free-model samples with one row for each of the 221 provider–model pairs, and two terms flags for people who route requests across accounts: `multi_account_forbidden` (with `multi_account_condition`) and `limit_circumvention_forbidden`. `/api/v1/changes.json` gains fields, and the dataset schema gains an optional `free_limits.per_model`. The dataset still lists 95 providers (94 verified); 47 were re-read on their own pages on 2026-12-01. Every change to the data and the API is additive, and no action is needed. `providers.csv` gains three columns after `commercial_ok_condition`, so read it by column name.
+
+### Added
+
+- `npm run add-provider` writes the changelog fragment `changes/unreleased/add-<slug>.md` when it appends the provider and prints the next steps, and the new-provider issue form points to the first-provider tutorial (#1237).
+- `/api/v1/models.json`, the free-model matrix: one record per model (the
+  same keys and groups as the model pages `/models/<key>/`), with one row per
+  provider that lists the model in its free-model sample. Each row carries the
+  exact model ID, the plan, the card, phone, commercial-use and
+  OpenAI-compatibility flags (projected to v1 types), the base URL, the data
+  policy, the limits that apply to that model (`limits_scope`: published for
+  that exact ID, provider-wide, none published or not recorded) and its
+  provenance: the page to check it on and the day the entry was last verified.
+  Only recorded values; `null` is never "no". Described by
+  `/api/v1/models.schema.json`, listed in `/api/v1/index.json` and documented
+  in `docs/api.md` (#774).
+- `/api/v1/changes.json` gains fields, all additive to v1: `schema`
+  (`/api/v1/changes.schema.json`, new), `page`, `feed`, `fields` (the tracked
+  fields and their labels), `window_weeks` and `count`; on each week `title`,
+  `summary` and `guid`, the same as the matching item of `/changes.xml`, and
+  `providers`; on each change `label` and `commit` (the git commit of the
+  change). The existing fields keep their names, order and meaning (#774).
+- `free_limits.per_model` (optional, dataset schema): numbers a provider
+  publishes for one model of its `models_free`, from the same page and reading
+  day as the provider-wide limits. The validator requires the ID exactly as
+  listed in `models_free`, once, with at least one number. Provider pages show
+  the per-model numbers in their own table, and a model page shows the numbers
+  for its exact ID, falling back to the provider-wide ones, marked as such. No
+  provider carries it yet: it is filled only when an official page gives
+  limits per model. `free_limits` stays one object, so v1 clients are
+  unaffected (#774).
+- Unstructured data policy recorded: the Platform Terms of Service license Customer Data, submitted documents included, for training and improving Unstructured's models (#1213). Thanks @mananbharti.
+- `npm run dataset` writes every file of the dataset to `dist/dataset/`, at
+  the path the site serves it (`providers.json`, `providers.csv`,
+  `scores.json`, the badges, `changes.xml`, `changes.atom` and all of
+  `/api/v1/`), with a deterministic `manifest.json` (sha256 and size of each
+  file, the commit, and whether the Git history was complete; a shallow clone
+  fails unless `--allow-shallow`). `npm run repo-docs` writes the committed
+  files generated from the data (the README regions, `docs/schema.md`,
+  `docs/api.md`, `docs/comparison-dimensions.md`, `docs/credit-programs.md`,
+  `CITATION.cff`, `badge-verified.json` and `collections/`) without building
+  the site. Both run the code `scripts/build.mjs` now calls
+  (`scripts/lib/dataset-outputs.mjs`, `scripts/lib/repo-docs-outputs.mjs`), so
+  their files are byte for byte the ones the build writes. Every built file is
+  unchanged. `docs/api.md` says how to build and check `dist/dataset/` (#1200).
+- **Dataset 2.16.0: two terms flags for API routers.** `multi_account_forbidden`
+  (`true`, `false`, `"conditional"` or `null`, with `multi_account_condition`
+  saying which users or which part of the offer a conditional ban covers) records
+  whether the provider's own terms forbid one person holding more than one
+  account. `limit_circumvention_forbidden` (`true`, `false` or `null`) records
+  whether they forbid getting around rate limits, quotas or usage limits by any
+  means, rotating keys or accounts included. Both are optional, additive in
+  `/api/v1/` and new CSV columns. Each recorded value has a `field_checks` entry
+  with the provider's sentence (registered in `data/quotes.json`) or, for
+  `null`, the reason `source_silent`: the terms were read and say nothing.
+  `null` is never permission. First values for 81 providers: the 79 of the
+  research less Novita (which left the dataset), plus Google Cloud
+  Text-to-Speech, Speech-to-Text and Vision API (Google Cloud Terms of Service
+  3.3, read on 2026-11-27): 27 with a stated multi-account answer (20 `true`, 6
+  `"conditional"`, 1 `false`) and 47 with a stated limit answer (46 `true`, 1
+  `false`). Veryfi's Starter API terms page answers 404, so its two flags are
+  `null` (re-read 2026-12-01). The 14 providers added since whose terms could
+  not be read yet have neither flag, so their pages read Not stated. Provider pages show both
+  under "What you need to start", reading forbidden, allowed, conditional or
+  Not stated. The research, with every sentence, is in
+  `docs/research/multi-account-terms-2026-11.md`; quotes were re-read on
+  2026-11-26 and 2026-11-27 (#933).
+- Free tier limits pages, `/limits/<provider>/`, with an index at `/limits/`.
+  Each page brings together the recorded facts about one free tier: the
+  structured limits, the limits as the provider words them, the card, phone
+  and commercial-use flags, the data policy and the verification date. Each
+  fact links to its source page and shows its reading date, plus the
+  provider's own sentence where the dataset records one. A flag nobody has
+  confirmed reads "not stated", with the reason recorded in `field_checks`
+  when there is one ("not stated in the provider's docs", "not stated: needs
+  an account to check", "not stated: the provider's pages disagree").
+  The verified date appears in the title only while it is at most 30 days
+  old. A page is built only for a verified entry inside the freshness window
+  that has sourced `free_limits` and at least four of five sourced facts.
+  Otherwise there is no page and no sitemap entry. A provider with a
+  `keys_url` gets the same "Get a free key" button as on its provider page.
+  31 pages today (#775).
+- Free alternatives pages, `/alternatives/<provider>/`, with an index at
+  `/alternatives/`, for a fixed list of providers that people look for
+  alternatives to. The alternatives are verified providers with the same
+  primary modality, OpenAI-compatible when the original is, and a comparable
+  free offer (an ongoing tier, or a trial for a trial). The closest come
+  first, up to eight. Each row shows card, phone, limits, verified date and
+  one line on how it differs, built from recorded fields. A page needs at
+  least five qualifying providers. A provider on the Not free page
+  (Cerebras, Mistral, Together AI today) gets no page here: the index links
+  its Not free entry, which already lists the closest free alternatives.
+  OpenAI has no free API tier: the index links its Not free entry and the
+  free OpenAI API alternatives guide. 7 pages today (#775).
+- Provider pages get a "Hit the limit?" block that links their limits and
+  alternatives pages when they exist, plus up to three similar providers.
+  Every footer links both indexes. The new pages carry `WebPage` or
+  `CollectionPage` + `ItemList` structured data with the same publisher and
+  creator as the rest of the site. They have their own social images, are
+  measured by the Lighthouse gate, and a test fails when two pages of the same
+  template overlap more than 80 % (#775).
+
+### Changed and fixed
+
+- The `/take` and `/release` bot now answers two commands it used to ignore: a `/take` on an issue already assigned to you, and a `/release` on an issue that is not assigned to you. Nothing is assigned or unassigned in either case (#1277).
+- Updated three Cartesia field checks to link to the current Terms of Service page (#1271). Thanks @stan270.
+- Changelog fragments are checked more closely: text under a heading that is neither an entry nor an indented
+  continuation of one is an error, `npm run validate` warns about unreleased entries with no `#NNN`, and
+  `npm run release:prepare` warns about entries that cite only numbers that are not merged pull requests (#1192).
+- `npm run links` now also reports a local Markdown link whose `#heading` anchor matches no heading of the target file, ATX and Setext headings included (#1095). Thanks @playlikeboy.
+- CI: the commit policy now calls the shared reusable workflow of `pacocartones/.github` (pinned by full sha) instead of `scripts/check-commit-policy.sh`, so its required check is `commits / Commit policy`; the maintainer description check stays as its own job, and a new `not-blocked / Not blocked` check fails while a pull request is labelled `blocked` (#1190).
+- Google Gemini: `model_tier` is matched again from the same LMArena snapshot (2026-10-02, `text_style_control`, overall) now that Gemini 2.5 Pro is no longer a free model. The best exact row among the current free models is `gemini-3.5-flash-lite` (rating 1455.0, 95% interval 1450.5–1459.5, 35,763 votes), so the tier goes from 3 to 4, marked as near a boundary. Rows with a reasoning-level suffix such as `-high` are not counted as the same model (#1307).
+- Google Gemini: `openai_compatible` now has its provider sentence, from
+  aistudio.google.com/docs/openai read in a browser on 2026-12-05 (the page
+  renders only with JavaScript), so its unsourced allowlist entry is removed
+  and the allowlist is empty (#1303).
+- Google Gemini: `models_free` drops the deprecated Gemini 2.5 Pro and 2.5
+  Flash, whose API requests now route to Gemini 3.8 Flash and 3.5 Flash-Lite,
+  and lists the text models free on the Free Tier (Gemini 4 Hydrogen, 3.8
+  Flash, 3.6 Flash, 3.5 Flash-Lite, 3.1 Flash-Lite, 3 Flash Preview and 2.5
+  Flash-Lite) (#1303).
+- Google Gemini: the terms and billing sources point to the
+  aistudio.google.com/docs addresses that ai.google.dev now redirects to;
+  Pollinations' privacy quotes are recorded as read in a browser on
+  2026-12-05. No quoted text changed (#1303).
+- `feed.xml` and `/updates/` link each commit by its full hash, so an item's id
+  no longer changes as the repository grows. Every current item gets its new id
+  once. The feed's maintenance filter also reads the type after one leading
+  `[Tag] ` (`[Muse] docs: …` is left out), and the `/updates/` intro says that
+  the RSS leaves maintenance commits out (#1197).
+- `opencode.json`: Cloudflare Workers AI's base URL uses
+  `{env:CLOUDFLARE_ACCOUNT_ID}` instead of `{account_id}`, which OpenCode does
+  not substitute. `data/providers.json` and the other client configs are
+  unchanged (#1197).
+- `status.schema.json`: the `oldest_field_check` description says it can be
+  later than `last_verified`, as `docs/api.md` does (#1197).
+- Inclusion criteria: providers run by entities under EU or US sanctions are
+  rejected, linking the existing GigaChat decision (#1197).
+- Public AI: "Get a free key" now links the key page its plans page names (keys_url, from https://platform.publicai.co/plans, checked 2026-12-05) (#1315). Thanks @TheAgencyMGE.
+- Merge manager: GitHub's native auto-merge, enabled by an account in `MERGE_TRAIN_LABELERS`, is the only approval; no label approves a pull request, and a `merge-train` label still on one is ignored. The manager puts approved pull requests through its trains and turns auto-merge off on any pull request it parks or that is labelled `blocked` or `needs-coordinator` (#1241, #1256).
+- Merge manager: a pull request labelled `blocked` or `needs-coordinator` gets native auto-merge turned off whoever
+  enabled it, not only when an account in `MERGE_TRAIN_LABELERS` did, so GitHub never merges it (#1251).
+- `/not-free/`: Mistral now shows the sentence from its usage-limits page
+  ("Free mode includes a monthly allowance for trying Vibe and Studio, but
+  no API usage."), its source and the day it was read (#1314). Thanks @TheAgencyMGE.
+- Point the OCR.space API documentation link to its redirect target (#1313). Thanks @TheAgencyMGE.
+- A dataset release now needs the owner's recorded OK and three runs: `npm run release:pr` prepares the release
+  pull request with its checklist and notes, `Tag release` builds the snapshot assets and a draft release when it
+  creates the tag, and `scripts/release-publish.sh` checks the draft and publishes it (#1252).
+- Re-verified six entries on official pages only (read
+  2026-12-01): Aion Labs, Azure Speech, Baseten, Bytez, Camb.ai and SambaNova
+  move `last_verified` to 2026-12-01, including a first re-reading of the
+  `multi_account_forbidden` and `limit_circumvention_forbidden` flags (#1198).
+- Aion Labs: `limit_circumvention_forbidden` is now `true`. Its terms list
+  trying to "bypass our security, limits or billing" among the uses not
+  allowed (#1198).
+- Baseten: the Model APIs rate limits are now described as account defaults
+  that a model, service tier or organization configuration can change; the
+  figures are unchanged (#1198).
+- SambaNova: docs.sambanova.ai can be read again, so its rate limits, Free Tier
+  table and Preview-model note were re-read unchanged, and its
+  OpenAI-compatibility quote is now registered (#1198).
+- AI Horde keeps its 2026-11-25 verification: its main sources could not be
+  read under the robots rules, so only its submit limits were re-read (#1198).
+- Re-verified ElevenLabs, Entrim, Gladia and Inception (official
+  pages only, read 2026-12-01): they move `last_verified` to 2026-12-01, and their
+  data policies, flag quotes and the two terms flags were re-read (#1199).
+- Inception: the Mercury API is winding down. It stays fully available through
+  2026-12-28, and after that API requests stop being served. `free_tier` and
+  `notes` now say so. `mercury-decide` is added to `models_free`, because the free
+  credit is shared across all models (#1199).
+- Gladia: the docs now give free accounts (the one-time €50 credit) 3 concurrent
+  pre-recorded jobs and 1 live session. The 25 async / 30 real-time figures are
+  the paid Self-serve defaults (#1199).
+- ElevenLabs: "No credit card to sign up" is removed from `notes`, because no
+  official page read states it. `notes` also says that the models page lists API
+  concurrency limits for the Free plan (#1199).
+- Inception: the `commercial_ok` check now quotes the terms' clause limiting use
+  to "your own internal, personal use"; the value stays `null` (#1199).
+- Google Gemini keeps its 2026-11-25 verification: its ai.google.dev docs now
+  redirect to aistudio.google.com/docs, which renders only with JavaScript. Its
+  stored values are kept, and the affected `field_checks` say why (#1199).
+- Re-verified five of the entries last verified on 2026-11-25 (official pages
+  only, read 2026-12-01): Infomaniak AI Services, Lemonfox.ai, Liquid AI,
+  MegaNova AI and PLaMo API move `last_verified` to 2026-12-01. Their data
+  policies, flag quotes and terms flags were re-read where the pages could be
+  read (#1201).
+- Liquid AI: `models_free` lists d1.2 instead of d1.1, which the models page now
+  marks deprecated (#1201).
+- OVHcloud AI Endpoints keeps its 2026-11-25 verification: the robots.txt of
+  its site and docs hosts redirects in a loop, so its pages are left for a
+  person to read in a browser (#1201).
+- Re-verified Public AI, SEA-LION, SiliconFlow and Stability AI (official pages only, read 2026-12-01): all four move `last_verified` to
+  2026-12-01, and their data policies and flag quotes were re-read (#1202).
+- SiliconFlow: `rate_limits` now says that free models with dynamic rate
+  limiting follow model load instead of fixed per-model limits (#1202).
+- Public AI: the notes say that the model catalogue no longer lists Olmo,
+  which the models page still uses in an example request (#1202).
+- Re-verified five entries last verified on 2026-11-26 (official pages only, read 2026-12-01): AI21 Labs, Experiential Labs, Google
+  Cloud Speech-to-Text and Google Cloud Text-to-Speech move `last_verified` to
+  2026-12-01. Their flag checks, free limits and data policies were re-read, and
+  no value changed (#1206).
+- Experiential Labs now records both terms flags: its terms forbid using
+  multiple accounts to circumvent usage limits or fees
+  (`multi_account_forbidden: true`) and circumventing usage or rate limits
+  (`limit_circumvention_forbidden: true`). Its billing docs moved to
+  docs.experientiallabs.ai/kb/credits-and-billing, and the sources follow (#1206).
+- Fireworks AI keeps its 2026-11-26 verification: its terms are a PDF that the
+  host's robots.txt disallows, so the terms-based flags were not re-read. Its
+  pricing, billing FAQ, account quotas, quickstart and privacy policy were
+  re-read and are unchanged (#1206).
+- Re-verified Google Cloud Vision, Hugging Face, IBM watsonx.ai, Kilo Gateway,
+  LlamaParse and Nanonets against their official pages (read
+  2026-12-01); all six move `last_verified` to 2026-12-01 (#1207).
+- Kilo Gateway now records both terms flags: its terms bar more than one
+  account per person or entity (`multi_account_forbidden: true`) and name no
+  usage or rate limit to circumvent (`limit_circumvention_forbidden: null`) (#1207).
+- Hugging Face and IBM watsonx.ai: notes that no official page states any more
+  are removed (the Custom Provider Key remark; IBM's fine-tuning, "never
+  expires" and ~$1 hold claims). IBM's notes now follow its plans page and
+  account FAQ (#1207).
+- Hugging Face's sign-up page and Nanonets' API reference could not be read by
+  script; their checks keep their earlier dates and say why (#1207).
+- Re-verified Netlify AI Gateway, Nutrient, OCR.space and Photoroom
+  (official pages only, read 2026-12-01): they move
+  `last_verified` to 2026-12-01. Their data policies, flag quotes and the two
+  terms flags were re-read, and no value of a flag changed (#1209).
+- Nutrient: its pricing FAQ now says existing credits plans see "Nothing yet"
+  change and that users will be told when they can move to the new plans, so
+  `free_tier` and `notes` no longer say those plans continue unchanged (#1209).
+- Netlify AI Gateway: the null `commercial_ok` and `card_required` checks now
+  quote the acceptable use policy's reselling clause and the pricing FAQ's
+  credit-card sentence (#1209).
+- NVIDIA NIM keeps its 2026-11-26 verification: its catalogue on
+  build.nvidia.com and its API Trial Terms on assets.ngc.nvidia.com are left to
+  a person by robots rules. Only its docs.api.nvidia.com pages and the NIM page
+  were re-read; its notes add the NIM page's "unlimited prototyping" sentence
+  (#1209).
+- Re-verification batch R8 (quotes in the pull request): Requesty, Retell AI, Rev AI, Rime, Runware and Sarvam AI re-read on their own pages; `last_verified` and every re-read `checked` moved to 2026-12-01 (#1208).
+  - Sarvam AI (`sarvam-ai`): the published Pay as you go limits for Speech to Text (REST and realtime streaming) and Text to Speech (REST, HTTP streaming and WebSocket) are now 150 requests a minute each, and `glm5.3-flash` is listed among the 50-a-minute language models (#1208).
+  - Retell AI (`retell-ai`): the 20 included concurrent calls are per account, with more at $8 per concurrent call a month; its notes add that each person can verify only one account for outbound-call KYC (#1208).
+  - Requesty (`requesty`): its terms now give both terms flags, `multi_account_forbidden` and `limit_circumvention_forbidden`, each `true` with the provider's sentence (#1208).
+- Re-verified Smallest.ai, Typhoon, Upstage, Vercel AI Gateway, Veryfi and Voyage
+  AI (official pages only, read 2026-12-01): they move `last_verified` to
+  2026-12-01, and their data policies, flag quotes and the two terms flags were
+  re-read (#1211).
+- Vercel AI Gateway: three ids of the `models_free` sample left Vercel's
+  catalogue, so the sample was built again by the method in its `notes`
+  (`bytedance/seed-2.1-turbo`, `elorian/glimpse` and `google/gemini-2.5-flash`
+  replace `anthropic/claude-3-haiku`, `arcee-ai/trinity-large-thinking` and
+  `bytedance/seed-1.6`). The zero-priced models it names are now
+  `reflection/beam` and `reflection/beam-free` (#1211).
+- Voyage AI: "one-time complimentary" is removed from `free_tier` and `notes`,
+  because no official page says it. The pricing page makes the first tokens of
+  each model free for every account (#1211).
+- Typhoon: `notes` now says the terms give the user ownership of the Output,
+  instead of "SCB claims no rights in outputs" (#1211).
+- Veryfi: `notes` records that the pricing page ("Up to 100 docs / mo") and
+  the FAQ on API plans ("Free plan includes 100 Documents in total") still
+  disagree. The Starter API terms page still answers 404 (#1211).
+- Upstage, Vercel AI Gateway and Veryfi: the `openai_compatible` sources point
+  to the pages their old addresses now redirect to (#1211).
+- Re-verified W&B Inference and Z.ai (official pages only,
+  read 2026-12-01): both move `last_verified` to 2026-12-01. Their data
+  policies and flag quotes were re-read and found unchanged (#1210).
+- Z.ai: "on a permanent basis" is removed from `free_tier` and "permanently"
+  from `best_for`, because the pricing page lists the three Flash models as
+  Free without saying for how long (#1210).
+- Tools: the scripts that read provider pages (`source-watch`,
+  `verify-quotes`, `quotes:add`, `check-sources`, `reverify`) now obey
+  `robots.txt`. Each asks for it once per site and run, through the same
+  public-URL transport and with the user-agent it reads pages with, checks the
+  exact path and query before requesting a page, and checks every redirect hop
+  through a new `beforeHop` hook of `scripts/lib/public-fetch.mjs`. A new pure
+  parser, `scripts/lib/robots.mjs`, follows RFC 9309 (groups, longest match,
+  a tie allows, `*` and `$`). `source-watch` and the monthly routine (which
+  now passes `--robots=rfc9309` to `verify-quotes` and `check-sources`) follow
+  RFC 9309 under their own names; run by a person or an agent, the scripts are
+  stricter (only 404 and 410 mean "no rules"; 401, 403, 429, a challenge or
+  an HTML page instead of rules, a group naming an AI assistant's or a
+  generic client's user-agent that disallows the page, or `ai-input=no` in a
+  `Content-Signal`, means the page is not requested). A page that may not be
+  requested is reported as `person_only` with the rule that applies, never as
+  a missing quote, a dead link or a fetch error, and does not fail the
+  monthly checks. In `verify-quotes --json`, a `person_only` result also
+  carries `detail`, the rule that applies, and `observed_page_sha256: null`.
+  A `robots.txt` that does not answer or answers 5xx is not
+  `person_only`: the page is not requested and each script reports it as a
+  page it could not read, with a reason that says `robots.txt` was not read.
+  Patterns are compared piece by piece, with no regular expression built from
+  a site's file. `reverify` now sends
+  `free-llm-api-hub-reverify/1.0 (+https://github.com/pacocartones/free-llm-api-hub)` (#1195).
+- Updated Scaleway's data-policy source to its canonical privacy documentation URL (#1219).
+- Berget AI: `rate_limits` now gives the Trial plan's published limit, 75
+  requests per minute shared per account, from the plan comparison on its
+  pricing page (#1258).
+- Source addresses that moved now cite the page they redirect to:
+  AssemblyAI's billing docs, Cartesia's pricing and terms, Pinecone
+  Inference's FAQ, API reference and billing docs, and Speechify's
+  quickstart and docs home. Values and dates are unchanged, except Cartesia's
+  data-policy date, whose two quotes were re-read on the new terms address
+  (#1258).
+- Twelve null flags of Berget AI, Cloudflare Workers AI, Groq, Jina AI,
+  Mixedbread, OpenRouter, Pinecone Inference, Speechify and Speechmatics stay
+  `source_silent`; their notes now quote the sentence that bears on them and
+  say why it does not settle the flag (#1258).
+- The `/take` bot no longer assigns an issue labelled `tracker`: it replies that trackers are commented on, or that one of the tasks they link to can be taken, as CONTRIBUTING.md says (#1274).
+- `npm run validate` warns, without failing, when a URL in `notes` is on a domain none of the provider's structured sources use (#1222).
+
+### Removed
+
+- The website's code, assets and site-only workflows (`pages.yml`, `lighthouse.yml`, `screenshots.yml`) are no
+  longer in this repository. The dataset, the files of `/api/v1/`, the MCP server and the maintenance tooling stay.
+  `npm run build` now runs `npm run dataset` and then `npm run repo-docs`; `npm run og` and `check-og` are gone, and
+  `npm run check-live` checks the live sitemaps without reading a local copy. Website pull requests are no longer
+  accepted here; contributions to the data and the tooling stay MIT (#1280).
+
 ## [2.15.0] — 2026-12-04
 
 Thirty-four providers join the dataset and Novita AI leaves it (62 → 95),
