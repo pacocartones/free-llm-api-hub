@@ -44,13 +44,17 @@ export async function run({
   const team = maintainers(readFile(join(ROOT, 'MAINTAINERS.md')));
   if (!team.length) { error('::error::No maintainer found in MAINTAINERS.md.'); return 1; }
   let pulls; let goodFirst; let stargazers; let trackers;
+  let reading = 'the pull requests';
   try {
     pulls = await all(api, `/repos/${repo}/pulls?state=closed`);
+    reading = 'the good first issues';
     goodFirst = await all(api, `/repos/${repo}/issues?state=open&labels=${encodeURIComponent('good first issue')}`);
+    reading = 'the stargazers';
     stargazers = await all(api, `/repos/${repo}/stargazers`);
+    reading = 'the tracker issues';
     trackers = await all(api, `/repos/${repo}/issues?state=open&labels=tracker`);
   } catch (err) {
-    error(`::error::Could not read the pull requests, issues or stargazers (${describe(err)}).`);
+    error(`::error::Could not read ${reading} (${describe(err)}).`);
     return 1;
   }
   const supply = freeGoodFirst(goodFirst);

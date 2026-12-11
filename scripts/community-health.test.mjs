@@ -98,6 +98,7 @@ test('a failed read writes nothing and fails; the output names no person', async
   const r = await report(WORLD, { fail: (m, p) => (p.includes('/stargazers') ? 502 : 0) });
   assert.equal(r.code, 1);
   assert.deepEqual(r.calls, []);
+  assert.match(r.out, /Could not read the stargazers \(HTTP 502\)/, 'the error names what it could not read');
   const ok = await report(WORLD);
   assert.doesNotMatch(ok.summary + ok.out, /ana/i, 'totals only');
 });

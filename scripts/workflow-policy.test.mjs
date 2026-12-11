@@ -462,7 +462,10 @@ test('issue-assign.yml, take-reminder.yml and thank-past-contributors.yml: main\
     const jobs = jobsOf(lines);
     assert.deepEqual(Object.keys(jobs).length, 1, `${name}: one job`);
     const [job] = Object.values(jobs);
-    const want = name === 'thank-past-contributors.yml' ? { contents: 'read', issues: 'read', 'pull-requests': 'write' } : { contents: 'read', issues: 'write' };
+    const want = {
+      'thank-past-contributors.yml': { contents: 'read', issues: 'read', 'pull-requests': 'write' },
+      'community-health.yml': { contents: 'read', issues: 'write', 'pull-requests': 'read' }, // listing pull requests needs it
+    }[name] ?? { contents: 'read', issues: 'write' };
     assert.deepEqual(jobPermissions(job), want, `${name}: contents: read for the checkout, and only the write it comments with (a pull request comment needs pull-requests: write)`);
     assert.ok(job.includes('    concurrency:'), `${name}: concurrency at job level`);
     const checkouts = [...text.matchAll(/uses: actions\/checkout@[0-9a-f]{40}\n {8}with:\n((?: {10}.*\n?)+)/g)].map((m) => m[1]);
