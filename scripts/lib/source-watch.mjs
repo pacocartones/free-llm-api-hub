@@ -41,7 +41,9 @@ export const PERSON_ONLY_HEAD = '## Pages robots.txt does not let this job read'
 const MAX_ROWS = 300; // an issue body is capped at 65,536 characters; far more rows than the register has today
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const hostOf = (url) => { try { return new URL(url).host; } catch { return url; } };
+// Unlike the exported hostOf of lib/provider-summaries-data.mjs (the lower-case hostname without www., or null): the URL's host with its
+// port and www., or the input unchanged when it is not a URL. readAll groups its fetches by it, one request at a time per host.
+const hostPortOf = (url) => { try { return new URL(url).host; } catch { return url; } };
 
 /**
  * Reads every distinct (language, URL) pair once, at most `concurrency` hosts at a time and one request at a time per host, with a pause
@@ -50,7 +52,7 @@ const hostOf = (url) => { try { return new URL(url).host; } catch { return url; 
 export async function readAll(entries, readPage, { concurrency = DEFAULT_CONCURRENCY, delayMs = DEFAULT_DELAY_MS, wait = sleep } = {}) {
   const byHost = new Map();
   for (const e of entries) {
-    const key = `${e.lang}\0${e.source_url}`; const host = hostOf(e.source_url);
+    const key = `${e.lang}\0${e.source_url}`; const host = hostPortOf(e.source_url);
     if (!byHost.has(host)) byHost.set(host, new Map());
     byHost.get(host).set(key, { url: e.source_url, lang: e.lang });
   }

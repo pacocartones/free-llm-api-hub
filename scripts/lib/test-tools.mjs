@@ -66,9 +66,10 @@ export function crlfFiles(root) {
 // for the tests that read it, and they fail with a bare "false == true" or a missing month that reads like a regression.
 // needsHistory(message) adds the cause and the fix to the message of such an assertion in a shallow clone, and returns
 // it unchanged in a full one. The state is read once, from the repository root; false when git cannot answer. Pass
-// `shallow` to decide it yourself (the test of this helper does).
+// `shallow` to decide it yourself (the test of this helper does). isShallowClone() is that state, for a test whose own
+// arguments depend on it (dataset.test.mjs passes --allow-shallow in a shallow clone).
 let shallowRepo;
-function isShallowClone() {
+export function isShallowClone() {
   if (shallowRepo === undefined) {
     const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
     const run = spawnSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: root, encoding: 'utf8' });

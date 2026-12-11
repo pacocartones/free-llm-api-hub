@@ -121,7 +121,8 @@ const withReports = (weekly, monthly) => {
 
 // RSS 2.0, one <item> per ISO week. Deterministic: pubDate is the date of the
 // newest change in that week, the guid is the week key.
-// `reports`: the published monthly reports ({ title, description, link, guid, date }, lib/monthly-report.mjs), one
+// `reports`: the published monthly reports ({ title, description, link, guid, date }, reportFeedItem of
+// lib/monthly-report-data.mjs, passed on by lib/dataset-inputs.mjs), one
 // item each next to the weekly items, newest first.
 export const changesRss = (groups, { site, reports = [] }) => {
   const weekly = groups.map((g) => ({

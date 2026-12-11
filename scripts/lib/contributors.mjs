@@ -1,6 +1,6 @@
 // contributors.mjs — who contributed, from the git history of main. Pure functions: scripts/contributors.mjs reads git
-// and writes data/contributors.json and CONTRIBUTORS.md; the build renders /contributors/ from the committed JSON only,
-// so the site builds without git history or network.
+// and writes data/contributors.json and CONTRIBUTORS.md; the website build reads only the committed JSON, so it needs
+// no git history or network.
 //
 // A contribution is one merged pull request (or one commit pushed to main outside a pull request). A person is credited
 // for a pull request when they authored or co-authored (Co-authored-by trailer) one of its commits, or opened it. This

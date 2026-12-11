@@ -94,7 +94,6 @@ export async function run({ env, api, readFile = (p) => readFileSync(p, 'utf8'),
 
   if (command === RELEASE) {
     const decision = decideRelease({ author, issue });
-    if (decision.action === 'none') return 0;
     if (decision.action === 'reply') {
       try { await say(decision.body); } catch (err) {
         error(`::error::Could not reply on #${n} (${describe(err)}); nothing was changed.`);
@@ -125,7 +124,6 @@ export async function run({ env, api, readFile = (p) => readFileSync(p, 'utf8'),
     return 1;
   }
   const decision = decideTake({ author, issue, open, max });
-  if (decision.action === 'none') return 0;
   if (decision.action === 'reply') {
     try { await say(decision.body); } catch (err) {
       error(`::error::Could not reply on #${n} (${describe(err)}); nothing was assigned.`);
