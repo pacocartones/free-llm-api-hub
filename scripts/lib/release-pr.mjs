@@ -434,17 +434,22 @@ export function creditSentences({ contributors, cyclePrs, body = '', exclude = D
 
 /**
  * The checklist step of `npm run contributors` from its runs ({ status, out }): `gh`, the run with --gh, and `plain`,
- * the run without it when that one failed. The body of the pull request is public, so gh's error never goes into
- * `detail`; it is in `log`, for the terminal of whoever runs the release.
+ * the run without it when that one failed. The body of the pull request is public, so no output of either run goes
+ * into `detail` (gh's error, local paths, git messages from the publisher's machine); it is in `log`, for the terminal
+ * of whoever runs the release.
  */
 export function contributorsStep({ gh, plain = null }) {
   const run = gh.status === 0 ? gh : plain;
   const people = /wrote data\/contributors\.json and CONTRIBUTORS\.md: (\d+) people/.exec(run.out);
   const mode = gh.status === 0 ? 'with --gh' : 'without --gh (GitHub data unavailable)';
+  const indent = (out) => lf(out).trimEnd().split('\n').map((l) => `    ${l}`).join('\n');
+  const log = [];
+  if (gh.status !== 0) log.push(`  npm run contributors -- --gh failed, so it ran without --gh. Its output:\n${indent(gh.out)}`);
+  if (run.status !== 0) log.push(`  npm run contributors failed. Its output:\n${indent(run.out)}`);
   return {
     ok: run.status === 0,
-    detail: run.status === 0 ? `${mode}; ${people ? `${people[1]} people` : 'written'}` : lf(run.out).trimEnd().split('\n').slice(-3).join('\n'),
-    log: gh.status === 0 ? '' : `  npm run contributors -- --gh failed, so it ran without --gh. Its output:\n${lf(gh.out).trimEnd().split('\n').map((l) => `    ${l}`).join('\n')}`,
+    detail: run.status === 0 ? `${mode}; ${people ? `${people[1]} people` : 'written'}` : 'failed; see the terminal',
+    log: log.join('\n'),
   };
 }
 

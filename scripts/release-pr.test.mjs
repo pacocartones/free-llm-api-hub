@@ -254,6 +254,15 @@ test('the checklist line of npm run contributors never carries gh\'s error, whic
   assert.match(body, /^- OK npm run contributors: without --gh \(GitHub data unavailable\); 12 people$/m);
   const ok = contributorsStep({ gh: { status: 0, out: 'contributors: wrote data/contributors.json and CONTRIBUTORS.md: 12 people' } });
   assert.deepEqual([ok.ok, ok.detail, ok.log], [true, 'with --gh; 12 people', '']);
+  // Without --gh it can fail too; its output may carry local paths or git messages, so it goes to the terminal only.
+  const local = 'fatal: not a git repository: /home/publisher/src/hub/.git';
+  const failed = contributorsStep({ gh: { status: 1, out: `${error}\n` }, plain: { status: 1, out: `> contributors\n${local}\nError: exit 128\n` } });
+  assert.deepEqual([failed.ok, failed.detail], [false, 'failed; see the terminal']);
+  assert.ok(failed.log.includes(local) && failed.log.includes(error), 'both outputs are printed for whoever runs it');
+  const failedBody = prBody({ version: '2.15.1', reason: 'a', ok: 'OK (a)', title: 'v2.15.1 — A fix', notes: `S.\n\n${verifySection('2.15.1')}\n`,
+    checklist: [{ label: 'npm run contributors', ok: failed.ok, detail: failed.detail }] });
+  assert.doesNotMatch(failedBody, /publisher|not a git repository|exit 128|401/);
+  assert.match(failedBody, /npm run contributors: failed; see the terminal$/m);
 });
 
 test('placeholders are filled once each, with valid values, and nothing else may remain', () => {
