@@ -51,10 +51,9 @@ Two workflows write to `main`, both with a one-hour token of the regeneration Gi
 | `monthly-checks.yml` | monthly schedule, manual on `main` | job-scoped `contents: read`, `issues: write` — reports link, URL and quote checks in one issue; never edits data |
 | `monthly-issues.yml` | monthly schedule, manual on `main` | job-scoped `contents: read`, `issues: write` — opens the two monthly contributor issues; never edits data |
 | `mirror-dataset.yml` | release published, manual | job-scoped `contents: read` — copies the release snapshot to Hugging Face and Kaggle with their own secrets, when those are set |
-| `web-deploy-trigger.yml` | `workflow_run` of Regenerate derived files on `main`, schedule every two hours and daily, manual | `contents: read` (workflow and both jobs); the trigger job, in the `web-deploy` environment, posts the website's deploy hook when the live build is behind `main` — checks out nothing (anonymous tree-only fetch of `main`); writes nothing to the repository |
-| `web-watch.yml` | schedule every 6 hours, manual (watch or parity) | workflow default `contents: read`; the watch and parity jobs (`contents: read`) check out the run's ref, never pull-request code; the report job has only `issues: write` — opens or updates one issue when the watch fails; the watch may submit changed URLs to IndexNow |
+| `web-deploy-trigger.yml` | `workflow_run` of Regenerate derived files on `main`, schedule every two hours and daily, manual | `contents: read` (workflow and both jobs); the trigger job, in the `web-deploy` environment (deployments only from `main`), posts the website's deploy hook when the live build is behind `main` — checks out nothing (anonymous tree-only fetch of `main`); writes nothing to the repository |
+| `web-watch.yml` | schedule every 6 hours, manual (watch or parity) | workflow default `contents: read`; the watch and parity jobs (`contents: read`) check out the run's ref (on a manual run from another branch, that branch), never pull-request code; the report job has only `issues: write`, checks out nothing and runs only when the run's ref is `main` — opens or updates one issue when the watch fails; the watch may submit changed URLs to IndexNow |
 | `ai-footer-strip.yml` | issue opened or edited, issue comment and pull-request review comment created or edited | job-scoped `issues: write`, `pull-requests: write` — removes an AI footer from the maintainer account's issues and comments; checks out nothing |
-| `publish-mcp.yml` | manual, only from `main` with `NPM_PUBLISH_ENABLED=true` | job-scoped `contents: read`; the publish job, in the `release-mcp` environment, adds `id-token: write` — the one-time first npm publication of the MCP package |
 
 No workflow that checks out or executes fork pull-request code has repository-content write permissions
 or repository secrets. CodeQL requests `security-events: write` only for code-scanning results;
@@ -104,6 +103,8 @@ Repository rulesets (read 2026-11-29):
   everyone except repository admins.
 - The `release-mcp` environment accepts deployments only from `mcp-v*` tags,
   and requires a reviewer other than the person who triggered it.
+- The `web-deploy` environment (read 2026-12-05) accepts deployments only
+  from the branch `main`, with no required reviewer.
 
 Workflow checks alone do not prevent a user or another token from moving tags;
 these settings do, and live GitHub settings remain authoritative.
