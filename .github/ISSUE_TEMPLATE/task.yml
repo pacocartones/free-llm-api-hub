@@ -78,7 +78,7 @@ body:
       label: For contributors
       description: Keep this text; it ends every prepared task.
       value: |
-        To take it, comment `/take` and the bot assigns it to you (see `CONTRIBUTING.md` › Claiming an issue). A `good first issue` of type Data is not assigned: the first correct, sourced pull request is merged.
+        To take it, comment `/take` and the bot assigns it to you (see `CONTRIBUTING.md` › Claiming an issue). A `good first issue` of type Data, or any issue of type Data labelled `help wanted`, is not assigned: the first correct, sourced pull request is merged.
         Questions are welcome here before you start. AI-assisted work is welcome and must follow `AI_POLICY.md`. A partial answer is useful: tell us what you did and what you could not confirm.
     validations:
       required: true
