@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   NO_BREAKING, PRECONDITIONS, buildNotes, changelogSection, checkOk, checkSummary, checkTitle, checksGreen, compareVersions,
-  contributorsStep, creditSentences, daysBetween, editSection, fillPlaceholders, findReleasePr, hasBreaking, insertSummary,
+  contributorsStep, creditSentences, creditsWithStar, STAR_LINE, daysBetween, editSection, fillPlaceholders, findReleasePr, hasBreaking, insertSummary,
   latestNonBotCommit, notesProblems, parseArgs, parsePrBody, prBody, queueState, releaseBranch, releasePrTitle,
   removeAgentAssisted, repoFromUrl, rule9, runPreconditions, sectionProblems, splitVerify, summaryWithCredits,
   thankedHandles, verifySection,
@@ -225,6 +225,12 @@ test('first-time is decided by pull requests, not dates: a first pull request me
   ];
   assert.equal(creditSentences({ contributors: sameDay, cyclePrs: new Set([1359, 1360]) }),
     'First-time contributors: @Daron (#1359). Returning contributors: @early (#1360).');
+});
+
+test('the release notes add the star line after the credits, and only when someone is credited', () => {
+  assert.equal(STAR_LINE, 'Thank you all. If the project is useful to you, a ⭐ on the repository helps other people find it.');
+  assert.equal(creditsWithStar('Returning contributors: @Bea (#128).'), `Returning contributors: @Bea (#128). ${STAR_LINE}`);
+  assert.equal(creditsWithStar(''), '', 'nobody credited: the notes ask for nothing');
 });
 
 test('no credit sentence when nobody is credited, and "No breaking changes." exactly once at the end of the summary', () => {
