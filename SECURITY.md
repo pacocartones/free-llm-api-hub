@@ -4,7 +4,7 @@ This repository contains JSON datasets, the scripts that build the published JSO
 
 ## Reporting a vulnerability
 
-If you find a security issue — for example, a way the build/validation scripts could be abused, an XSS vector in the interactive site, or a supply-chain concern in the workflows — please report it privately:
+If you find a security issue — for example, a way the build/validation scripts could be abused, unsafe content in the published JSON API files or the MCP server, or a supply-chain concern in the workflows — please report it privately:
 
 - Use **[GitHub's private vulnerability reporting](https://github.com/pacocartones/free-llm-api-hub/security/advisories/new)** (Security → Report a vulnerability), **or**
 - Email **admin@freellmapihub.com** (alternative to the private report above; please don't put exploit details in a public issue).

@@ -103,7 +103,7 @@ The score ranks providers from 0 to 100. `scripts/lib/score.mjs` computes it fro
 
 ## How to read an aura
 
-Every provider has an *aura*, a fan of 40 radial bars drawn at build time from its own record (`scripts/lib/aura.mjs`);
+Every provider has an *aura*, a fan of 40 radial bars drawn by the website at build time from its own record;
 nobody draws it by hand, so it changes when the data does.
 
 - **Colours: what it serves.** Each colour sector is one modality, always in the same order and colour: text

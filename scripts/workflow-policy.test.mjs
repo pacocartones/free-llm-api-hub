@@ -503,11 +503,3 @@ test('no workflow runs `gh pr view` (bot logic is banned from CI)', () => {
   }
   assert.deepEqual(offenders, [], offenders.join('\n'));
 });
-
-
-// ---------- shared row renderer (lib/rows.mjs → site/shared-rows.js) ----------
-// The home table is SSR'd and client-repainted from ONE function. These tests
-// pin what that function must keep guaranteeing: determinism for a fixed
-// reference date, freshness-aware verified badges, escaping, slug guard, and
-// that the client never re-implements the row markup.
-

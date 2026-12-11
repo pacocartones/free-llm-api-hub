@@ -1,6 +1,6 @@
 // security-txt-expiry.mjs — reads the Expires field of a security.txt (RFC 9116) for the post-deploy smoke check (smoke-live.mjs).
 // RFC 9116 requires exactly one Expires field, an RFC 3339 date-time, and advises less than a year ahead; a file past its
-// date must be treated as stale. The check warns MIN_DAYS ahead so there is time to renew it (SECURITY_TXT_ISSUED in lib/security-txt.mjs).
+// date must be treated as stale. The check warns MIN_DAYS ahead so there is time to renew it (where the website sets SECURITY_TXT_ISSUED, in the website repository).
 
 export const MIN_DAYS = 30;
 const DAY_MS = 86400000;

@@ -5,7 +5,7 @@
 # spending GitHub Actions minutes.
 #
 # Prereqs on the VPS (once):
-#   - node >= 18, git, and the Infisical CLI installed.
+#   - node 24, git, and the Infisical CLI installed.
 #   - A read-only Infisical Machine Identity scoped to the project's secrets
 #     folder. Export its creds + API URL in this script's environment (e.g. a
 #     root-only /etc/free-llm-api-hub.env sourced below) — NEVER commit them:
@@ -60,8 +60,4 @@ else
   echo "probe-cron: no maintenance changes"
 fi
 
-# Publish the built site to the gh-pages branch (deploy-from-branch = 0 Actions).
-# Uncomment once the deploy approach is chosen:
-#   npx --yes gh-pages -d site -b gh-pages -m "deploy $(date -u +%F)" || \
-#   git subtree push --prefix site origin gh-pages
 echo "probe-cron done."
