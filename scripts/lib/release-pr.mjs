@@ -8,7 +8,7 @@
 //
 // The rules themselves are in RELEASING.md (rules 2, 5, 6, 9 and "What a release looks like"); the steps are P1–P8 of
 // docs/releases/v2.15.0-checklist.md.
-import { SECTIONS, fragmentErrors, issueOnlyEntries, uncitedEntries } from './changelog-fragments.mjs';
+import { BREAKING_PREFIX, SECTIONS, fragmentErrors, issueOnlyEntries, uncitedEntries } from './changelog-fragments.mjs';
 
 export const REASONS = ['a', 'b', 'c'];
 export const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -350,24 +350,25 @@ export function verifySection(version) {
 }
 
 /**
- * The release notes, in the order of RELEASING.md "What a release looks like": the summary paragraph; "### Breaking
- * changes and upgrade" for a major version, else "No breaking changes."; the other sections in release order
- * (Added, Changed and fixed, Removed, Security); "### Contributors" when an entry thanks someone; "### Verify".
+ * The release notes, in the order of RELEASING.md "What a release looks like": the summary paragraph, then "No breaking
+ * changes." unless an entry of "### Changed" starts with "**BREAKING:** " (which a major version needs, and only a
+ * major version may have); the sections in release order (SECTIONS: Added, Changed, Deprecated, Removed, Fixed,
+ * Security); "### Contributors" when an entry thanks someone; "### Verify".
  */
 export function buildNotes({ version, from, body }) {
   const { summary, sections } = splitSection(body);
   if (!summary) throw new Error('the section has no summary paragraph');
   const major = bumpKind(from, version) === 'major';
-  const breaking = sections.find((s) => s.heading === 'Breaking changes and upgrade');
-  if (major && !breaking) throw new Error(`${from} → ${version} is a major version: the section needs "### Breaking changes and upgrade" with the migration guide`);
-  if (!major && breaking) throw new Error(`${from} → ${version} is not a major version but the section has "### Breaking changes and upgrade"`);
+  const changed = sections.find((s) => s.heading === 'Changed');
+  const breaking = Boolean(changed) && lf(changed.body).split('\n').some((l) => l.startsWith(`- ${BREAKING_PREFIX}`));
+  if (major && !breaking) throw new Error(`${from} → ${version} is a major version: the section needs a "### Changed" entry starting with "${BREAKING_PREFIX}" with the migration guide`);
+  if (!major && breaking) throw new Error(`${from} → ${version} is not a major version but an entry of "### Changed" starts with "${BREAKING_PREFIX}"`);
   const known = new Set(SECTIONS);
   const unknown = sections.filter((s) => !known.has(s.heading));
   if (unknown.length) throw new Error(`unknown section(s) in the changelog section: ${unknown.map((s) => s.heading).join(', ')}`);
   const parts = [summary];
-  if (breaking) parts.push(`### Breaking changes and upgrade\n\n${breaking.body}`);
-  else parts.push('No breaking changes.');
-  for (const heading of SECTIONS.filter((h) => h !== 'Breaking changes and upgrade')) {
+  if (!breaking) parts.push('No breaking changes.');
+  for (const heading of SECTIONS) {
     const s = sections.find((x) => x.heading === heading);
     if (s && s.body) parts.push(`### ${heading}\n\n${s.body}`);
   }

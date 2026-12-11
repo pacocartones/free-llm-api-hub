@@ -5,17 +5,32 @@
 // touches) and the release (`npm run release:prepare`) moves every fragment into CHANGELOG.md. The format of a
 // fragment is the format of the changelog itself, so collecting is a plain move:
 //
-//   ### Changed and fixed
+//   ### Fixed
 //
 //   - Modal re-verified: the Starter plan's monthly credit is still not settled for commercial use (#688).
 //     Thanks @user.
+//
+// The sections are the groups of Keep a Changelog 1.1.0 (SECTIONS); a breaking change is an entry of "### Changed"
+// that starts with "**BREAKING:** ". An entry is at most MAX_ENTRY characters; the section a release writes, at most
+// MAX_SECTION. Sections already published in CHANGELOG.md are never checked or rewritten.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const FRAGMENT_DIR = 'changes/unreleased';
-/** The sections a fragment may use, in the order a release lists them (RELEASING.md, "What a release looks like"). */
-export const SECTIONS = ['Breaking changes and upgrade', 'Added', 'Changed and fixed', 'Removed', 'Security'];
+/** The sections a fragment may use, in the order a release lists them: the groups of Keep a Changelog 1.1.0. */
+export const SECTIONS = ['Added', 'Changed', 'Deprecated', 'Removed', 'Fixed', 'Security'];
+/** How a breaking change starts: an entry of "### Changed" (RELEASING.md, "What a release looks like"). */
+export const BREAKING_PREFIX = '**BREAKING:** ';
+/** The groups used before the Keep a Changelog ones, with what to use instead. */
+export const OLD_SECTIONS = new Map([
+  ['Changed and fixed', 'use "### Changed" or "### Fixed"'],
+  ['Breaking changes and upgrade', `use "### Changed" with each entry starting with "${BREAKING_PREFIX}"`],
+]);
+/** The most characters of one entry: without its leading "- ", line breaks as single spaces, thanks and number included. */
+export const MAX_ENTRY = 600;
+/** The most characters of the section a release writes in CHANGELOG.md (GitHub accepts about 125,000 in a release). */
+export const MAX_SECTION = 120000;
 export const FRAGMENT_NAME_RE = /^[a-z0-9][a-z0-9-]{0,79}\.md$/;
 // Files in the directory that are not fragments.
 const NOT_FRAGMENT = new Set(['.gitkeep', 'README.md']);
@@ -45,17 +60,28 @@ export function fragmentErrors(name, text) {
   if (!sections.length) errors.push(`${where}: has no section`);
   const seen = new Set();
   for (const s of sections) {
-    if (!SECTIONS.includes(s.heading)) errors.push(`${where}: unknown section "### ${s.heading}"; use one of: ${SECTIONS.join(', ')}`);
+    if (OLD_SECTIONS.has(s.heading)) errors.push(`${where}: section "### ${s.heading}" is no longer used; ${OLD_SECTIONS.get(s.heading)}`);
+    else if (!SECTIONS.includes(s.heading)) errors.push(`${where}: unknown section "### ${s.heading}"; use one of: ${SECTIONS.join(', ')}`);
     if (seen.has(s.heading)) errors.push(`${where}: section "### ${s.heading}" appears twice`);
     seen.add(s.heading);
     if (!/^- \S/m.test(s.body)) errors.push(`${where}: section "### ${s.heading}" needs at least one entry starting with "- "`);
     if (/^#{1,2} /m.test(s.body)) errors.push(`${where}: only "### " headings are allowed inside a fragment`);
     for (const line of looseLines(s.body)) errors.push(`${where}: section "### ${s.heading}" has text that is neither an entry ("- ") nor an indented continuation of one: "${firstWords(line)}…"`);
+    for (const entry of entries(s.body)) {
+      const length = entryLength(entry);
+      if (length > MAX_ENTRY) errors.push(`${where}: entry "${firstWords(entry.slice(2))}…" has ${length} characters, more than ${MAX_ENTRY}; say what changes for someone who uses the data and leave the detail to the pull request`);
+    }
   }
   return errors;
 }
 
 const firstWords = (text) => text.trim().split(/\s+/).slice(0, 8).join(' ');
+
+/** The entries of a section body, each from its "- " line to the next one. */
+const entries = (body) => normalise(body).split(/\n(?=- )/).filter((b) => b.startsWith('- '));
+
+/** The length MAX_ENTRY counts: the entry without its leading "- ", each line break (and its indentation) as one space. */
+export const entryLength = (entry) => entry.replace(/^- /, '').trim().replace(/[ \t]*\n\s*/g, ' ').length;
 
 /**
  * The lines of a section body that are not part of an entry: every non-blank line is an entry ("- ") or a
@@ -177,8 +203,8 @@ export function pullRequestHints({ pr, changed, fragments, isGenerated }) {
     const file = `${FRAGMENT_DIR}/pr-${pr}.md`;
     const entry = `- <one line on what changed for users> (#${pr}).`;
     out.lines.push(`⚠ this pull request changes data/ and adds no changelog fragment; add ${file} with:`,
-      '    ### Changed and fixed', '', `    ${entry}`, '  A change users would not notice needs no fragment.');
-    out.annotations.push(`This pull request changes data/ and adds no changelog fragment: add ${file} with a "### Changed and fixed" heading, a blank line and "${entry}"`,
+      '    ### Changed', '', `    ${entry}`, '  A change users would not notice needs no fragment.');
+    out.annotations.push(`This pull request changes data/ and adds no changelog fragment: add ${file} with a "### Changed" heading, a blank line and "${entry}"`,
       'A change users would not notice needs no fragment.');
   }
   return out;
@@ -231,6 +257,7 @@ export function collectFragments(changelog, fragments, release = null) {
   if (release) {
     if (!/^\d+\.\d+\.\d+$/.test(release.version || '') || !/^\d{4}-\d{2}-\d{2}$/.test(release.date || '')) throw new Error('release needs version X.Y.Z and date YYYY-MM-DD');
     if (text.includes(`\n## [${release.version}]`)) throw new Error(`CHANGELOG.md already has a section for ${release.version}`);
+    if (content.length > MAX_SECTION) throw new Error(`the CHANGELOG.md section for ${release.version} would have ${content.length} characters, more than ${MAX_SECTION} (GitHub accepts about 125,000 in a release): join related entries or shorten them`);
     section = `## [Unreleased]\n\n## [${release.version}] — ${release.date}\n\n${content ? content + '\n\n' : ''}`;
   } else {
     section = `## [Unreleased]\n\n${content ? content + '\n\n' : ''}`;

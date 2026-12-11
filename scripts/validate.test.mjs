@@ -760,7 +760,7 @@ const PR_ENV = { GITHUB_EVENT_NAME: 'pull_request', GITHUB_REF: 'refs/pull/4321/
 
 test('validate repository: in a pull request, an entry with no #NNN is told with its number, as a warning annotation', () => {
   const result = runRepositoryCopy(pullRequestCopy((root) => {
-    writeFileSync(join(root, 'changes/unreleased/mine.md'), '### Changed and fixed\n\n- Fixed 100% of the thing.\n');
+    writeFileSync(join(root, 'changes/unreleased/mine.md'), '### Fixed\n\n- Fixed 100% of the thing.\n');
   }), PR_ENV);
   assert.equal(result.status, 0, result.output);
   assert.deepEqual(outputLines(result.stdout).filter((l) => l.startsWith('::')), ['::warning title=Changelog fragment::In changes/unreleased/mine.md, write the entry as: - Fixed 100%25 of the thing (#4321).']);
@@ -778,7 +778,7 @@ test('validate repository: in a pull request, a data change with no fragment is 
   }), PR_ENV);
   assert.equal(result.status, 0, result.output);
   assert.deepEqual(outputLines(result.stdout).filter((l) => l.startsWith('::')), [
-    '::warning title=Changelog fragment::This pull request changes data/ and adds no changelog fragment: add changes/unreleased/pr-4321.md with a "### Changed and fixed" heading, a blank line and "- <one line on what changed for users> (#4321)."',
+    '::warning title=Changelog fragment::This pull request changes data/ and adds no changelog fragment: add changes/unreleased/pr-4321.md with a "### Changed" heading, a blank line and "- <one line on what changed for users> (#4321)."',
     '::warning title=Changelog fragment::A change users would not notice needs no fragment.',
   ]);
   // Outside a pull request (a push to main) the same repository prints only the generic warning.

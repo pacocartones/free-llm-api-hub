@@ -128,7 +128,7 @@ const CHANGELOG = `# Changelog
 
 - Provider X (agent-assisted, #1300). Thanks @alice.
 
-### Changed and fixed
+### Fixed
 
 - Re-verified Y (agent-assisted, official pages only, read 2026-12-04) (#1301).
 - Fixed Z (agent-assisted) (#1302). Thanks alvaro (@bob-a11y) and @alice.
@@ -176,21 +176,22 @@ test('thanked handles come from "Thanks"/"Thank you" clauses, in order, once eac
 });
 
 test('the notes follow "What a release looks like" and keep the four Verify placeholders', () => {
-  const body = 'Summary line.\n\n### Changed and fixed\n\n- Fix (#2). Thanks @bob.\n\n### Added\n\n- New (#1).\n\n### Removed\n\n- Gone (#3).';
+  const body = 'Summary line.\n\n### Fixed\n\n- Fix (#2). Thanks @bob.\n\n### Added\n\n- New (#1).\n\n### Removed\n\n- Gone (#3).';
   const { notes, thanked } = buildNotes({ version: '2.15.1', from: '2.15.0', body });
   assert.deepEqual(thanked, ['bob']);
-  const order = ['Summary line.', 'No breaking changes.', '### Added', '### Changed and fixed', '### Removed', '### Contributors', '### Verify'].map((h) => notes.indexOf(h));
+  const order = ['Summary line.', 'No breaking changes.', '### Added', '### Removed', '### Fixed', '### Contributors', '### Verify'].map((h) => notes.indexOf(h));
   assert.ok(order.every((n, i) => n >= 0 && (i === 0 || n > order[i - 1])), order.join());
   assert.match(notes, /Thank you @bob, whose work is in this release\./);
   assert.deepEqual(notesProblems(notes, { allowPlaceholders: true }), []);
   assert.match(notesProblems(notes).join(), /unfilled placeholder/);
   assert.match(notes, /git switch --detach refs\/remotes\/origin\/tags\/v2\.15\.1\n/, 'Verify uses the fetched origin tag');
   assert.doesNotMatch(buildNotes({ version: '2.15.1', from: '2.15.0', body: 'S.\n\n### Added\n\n- X (#1).' }).notes, /### Contributors/);
-  assert.throws(() => buildNotes({ version: '3.0.0', from: '2.15.0', body }), /major version: the section needs "### Breaking changes and upgrade"/);
-  const major = buildNotes({ version: '3.0.0', from: '2.15.0', body: 'S.\n\n### Breaking changes and upgrade\n\n- Renamed (#9).\n\n### Added\n\n- X (#1).' }).notes;
-  assert.ok(major.indexOf('### Breaking changes and upgrade') < major.indexOf('### Added'));
+  assert.throws(() => buildNotes({ version: '3.0.0', from: '2.15.0', body }), /major version: the section needs a "### Changed" entry starting with "\*\*BREAKING:\*\* "/);
+  const major = buildNotes({ version: '3.0.0', from: '2.15.0', body: 'S.\n\n### Changed\n\n- **BREAKING:** Renamed (#9).\n\n### Added\n\n- X (#1).' }).notes;
+  assert.ok(major.indexOf('### Added') < major.indexOf('### Changed\n\n- **BREAKING:** Renamed (#9).'), major);
   assert.doesNotMatch(major, /No breaking changes/);
-  assert.throws(() => buildNotes({ version: '2.16.0', from: '2.15.0', body: 'S.\n\n### Breaking changes and upgrade\n\n- X (#1).' }), /not a major version/);
+  assert.throws(() => buildNotes({ version: '2.16.0', from: '2.15.0', body: 'S.\n\n### Changed\n\n- **BREAKING:** X (#1).' }), /not a major version but an entry of "### Changed" starts with/);
+  assert.throws(() => buildNotes({ version: '2.16.0', from: '2.15.0', body: 'S.\n\n### Changed and fixed\n\n- X (#1).' }), /unknown section\(s\)[^\n]*Changed and fixed/);
   assert.throws(() => buildNotes({ version: '2.16.0', from: '2.15.0', body: '### Added\n\n- X (#1).' }), /no summary/);
 });
 
