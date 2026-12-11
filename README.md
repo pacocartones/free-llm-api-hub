@@ -279,7 +279,7 @@ For a provider fact, cite the provider's own page and the day you read it (UTC);
 | [AI policy](AI_POLICY.md) | AI-assisted contributions are welcome; what we ask in return |
 | [Changelog](CHANGELOG.md) | What changed, when |
 | [Governance](GOVERNANCE.md) | How decisions get made |
-| [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md) | Reporting & community norms |
+| [Security](SECURITY.md) · [Code of Conduct](https://github.com/pacocartones/.github/blob/main/CODE_OF_CONDUCT.md) | Reporting & community norms |
 | [Trademarks](TRADEMARKS.md) | The project's name and logo, and what you can do with them |
 
 ## Where things live

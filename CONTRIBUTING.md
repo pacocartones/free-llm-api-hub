@@ -312,7 +312,7 @@ What gets merged is what makes the data more accurate: a field confirmed from th
 
 ## What happens next
 
-Before it is merged, your source link and your claim have to be checked against the provider's page, and the pull request has to pass the automated checks. Once your first PR merges, you are credited in [CONTRIBUTORS.md](CONTRIBUTORS.md) (a maintainer refreshes it from the merged pull requests) — there is nothing extra for you to do. See [GOVERNANCE.md](GOVERNANCE.md) for how decisions are made and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community norms. By contributing you agree to license your contribution under the repository's [MIT License](LICENSE).
+Before it is merged, your source link and your claim have to be checked against the provider's page, and the pull request has to pass the automated checks. Once your first PR merges, you are credited in [CONTRIBUTORS.md](CONTRIBUTORS.md) (a maintainer refreshes it from the merged pull requests) — there is nothing extra for you to do. See [GOVERNANCE.md](GOVERNANCE.md) for how decisions are made and [CODE_OF_CONDUCT.md](https://github.com/pacocartones/.github/blob/main/CODE_OF_CONDUCT.md) for community norms. By contributing you agree to license your contribution under the repository's [MIT License](LICENSE).
 
 ### Your first PR from a fork: the checks may wait
 
