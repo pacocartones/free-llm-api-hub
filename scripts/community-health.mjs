@@ -27,6 +27,31 @@ async function all(api, path) {
   }
 }
 
+const STARS_QUERY = 'query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){stargazers(first:100,after:$after){edges{starredAt node{login}} pageInfo{hasNextPage endCursor}}}}';
+
+/**
+ * The stargazers as [{ user: { login }, starred_at }]: the REST list first, else GraphQL (a workflow token may be refused
+ * one and not the other), else null, with a warning. The people are only counted, never shown.
+ */
+export async function readStargazers(api, repo, warn = () => {}) {
+  try { return await all(api, `/repos/${repo}/stargazers`); } catch (err) { warn(`::warning::REST stargazers: ${describe(err)}; trying GraphQL.`); }
+  try {
+    const [owner, name] = repo.split('/');
+    const out = [];
+    for (let after = null; ;) {
+      const res = await api('POST', '/graphql', { query: STARS_QUERY, variables: { owner, name, after } });
+      const page = res?.data?.repository?.stargazers;
+      if (!page) throw new Error('no stargazers in the answer');
+      out.push(...page.edges.map((e) => ({ user: { login: e.node?.login }, starred_at: e.starredAt })));
+      if (!page.pageInfo.hasNextPage) return out;
+      after = page.pageInfo.endCursor;
+    }
+  } catch (err) {
+    warn(`::warning::GraphQL stargazers: ${describe(err)}; the star rows say not available.`);
+    return null;
+  }
+}
+
 const describe = (err) => (err?.status ? `HTTP ${err.status}` : 'no answer');
 
 /**
@@ -49,8 +74,6 @@ export async function run({
     pulls = await all(api, `/repos/${repo}/pulls?state=closed`);
     reading = 'the good first issues';
     goodFirst = await all(api, `/repos/${repo}/issues?state=open&labels=${encodeURIComponent('good first issue')}`);
-    reading = 'the stargazers';
-    stargazers = await all(api, `/repos/${repo}/stargazers`);
     reading = 'the tracker issues';
     trackers = await all(api, `/repos/${repo}/issues?state=open&labels=tracker`);
   } catch (err) {
@@ -58,7 +81,12 @@ export async function run({
     return 1;
   }
   const supply = freeGoodFirst(goodFirst);
-  const totals = communityTotals({ pulls, stargazers, team, now });
+  stargazers = await readStargazers(api, repo, error);
+  let starCount = null;
+  if (!stargazers) {
+    try { starCount = (await api('GET', `/repos/${repo}`))?.stargazers_count ?? null; } catch { /* the row then says not available */ }
+  }
+  const totals = communityTotals({ pulls, stargazers, starCount, team, now });
   const body = issueBody({ date: new Date(now).toISOString().slice(0, 10), supply, totals });
   const existing = trackers.find((i) => !i.pull_request && i.user?.login === BOT && String(i.body ?? '').includes(MARKER));
   try {
@@ -74,7 +102,7 @@ export async function run({
     return 1;
   }
   summary(`## ${TITLE}\n\n${body}\n`);
-  log(`${TITLE}: ${supply.task} free good first issues to take; ${totals.starred} of ${totals.contributors} contributors starred.`);
+  log(`${TITLE}: ${supply.task} free good first issues to take; ${totals.starred ?? 'n/a'} of ${totals.contributors} contributors starred.`);
   return 0;
 }
 

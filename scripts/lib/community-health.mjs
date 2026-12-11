@@ -49,22 +49,25 @@ export function mergesByPerson(pulls, team) {
  *   eligible         contributors whose first merge is at least RETURN_DAYS old
  *   returned         how many of those merged again within RETURN_DAYS of their first merge
  *   stars            all stargazers; starsLast30: how many starred in the 30 days before `now`
+ * With `stargazers` null (they could not be listed), `stars` is `starCount` and starred and starsLast30 are null.
  */
-export function communityTotals({ pulls, stargazers, team, now }) {
+export function communityTotals({ pulls, stargazers, starCount = null, team, now }) {
+  const listed = Array.isArray(stargazers);
   const merges = mergesByPerson(pulls, team);
   const starredBy = new Set((Array.isArray(stargazers) ? stargazers : []).map((s) => lower(s?.user?.login)).filter(Boolean));
   let starred = 0; let eligible = 0; let returned = 0;
   for (const [login, times] of merges) {
-    if (starredBy.has(login)) starred++;
+    if (listed && starredBy.has(login)) starred++;
     if (now - times[0] < RETURN_DAYS * DAY_MS) continue;
     eligible++;
     if (times.some((t) => t > times[0] && t - times[0] <= RETURN_DAYS * DAY_MS)) returned++;
   }
-  const stars = Array.isArray(stargazers) ? stargazers.length : 0;
-  const starsLast30 = (stargazers ?? []).filter((s) => now - Date.parse(s?.starred_at) <= 30 * DAY_MS).length;
-  return { contributors: merges.size, starred, eligible, returned, stars, starsLast30 };
+  if (!listed) return { contributors: merges.size, starred: null, eligible, returned, stars: starCount, starsLast30: null };
+  const starsLast30 = stargazers.filter((s) => now - Date.parse(s?.starred_at) <= 30 * DAY_MS).length;
+  return { contributors: merges.size, starred, eligible, returned, stars: stargazers.length, starsLast30 };
 }
 
+const NA = 'not available this run (the stargazers could not be listed)';
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : 'n/a');
 
 /** The body of the tracker issue: the figures of `date` (YYYY-MM-DD), then the marker. */
@@ -77,9 +80,9 @@ export function issueBody({ date, supply, totals, threshold = LOW_SUPPLY }) {
     '|---|---|',
     `| Free good first issues claimed with \`/take\` | ${supply.task}${low ? ` (below ${threshold}: add more)` : ''} |`,
     `| Free good first issues of type Data (never used up) | ${supply.data} |`,
-    `| Stars | ${totals.stars} (${totals.starsLast30} in the last 30 days) |`,
+    `| Stars | ${totals.stars ?? NA}${totals.starsLast30 === null ? '' : ` (${totals.starsLast30} in the last 30 days)`} |`,
     `| Outside contributors with a merged pull request | ${totals.contributors} |`,
-    `| … of them who starred the repository | ${totals.starred} (${pct(totals.starred, totals.contributors)}) |`,
+    `| … of them who starred the repository | ${totals.starred === null ? NA : `${totals.starred} (${pct(totals.starred, totals.contributors)})`} |`,
     `| … who merged again within ${RETURN_DAYS} days of their first merge | ${totals.returned} of ${totals.eligible} (${pct(totals.returned, totals.eligible)}) |`,
     '',
     low
