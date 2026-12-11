@@ -300,6 +300,19 @@ test('a failing Verify run on main opens or updates one issue, and a clean run c
   assert.match(top, /\npermissions:\n {2}contents: read\n/, 'the rest of the workflow stays read-only');
 });
 
+test('web-watch.yml: only a run on main reports, and the report job checks out nothing', () => {
+  const lines = WORKFLOWS.find((w) => w.name === 'web-watch.yml').lines;
+  assert.deepEqual(triggers(lines), ['schedule', 'workflow_dispatch'], 'the triggers stay the same');
+  const jobs = jobsOf(lines);
+  const report = jobs.report.map(code).join('\n');
+  assert.match(report, /^ {4}if: \$\{\{ always\(\) && needs\.watch\.result == 'failure' && github\.repository == 'pacocartones\/free-llm-api-hub' && github\.ref == 'refs\/heads\/main' \}\}$/m,
+    'a manual run from another branch runs that branch\'s checks and must not open the issue');
+  assert.deepEqual(jobPermissions(jobs.report), { issues: 'write' });
+  assert.doesNotMatch(report, /actions\/checkout|node scripts\//, 'the report job runs no repository code');
+  for (const id of ['watch', 'parity']) assert.deepEqual(jobPermissions(jobs[id]), { contents: 'read' }, `${id}: read only`);
+  assert.equal(lines.find((l) => /^permissions:/.test(l)), 'permissions:', 'the workflow default stays contents: read');
+});
+
 test('a workflow_run is exempt only when its upstream never runs on a pull request and it is limited to main', () => {
   const sample = (on) => ['name: X', 'on:', ...on, 'permissions:', '  contents: read'];
   assert.equal(workflowRunPrivileged(sample(['  workflow_run:', "    workflows: ['Regenerate derived files']", '    types: [completed]', '    branches: [main]'])), false);

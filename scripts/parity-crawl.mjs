@@ -2,16 +2,18 @@
 // parity-crawl.mjs — does origin B serve the site exactly as origin A does? Zero dependencies, Node 24.
 //
 //   node scripts/parity-crawl.mjs --a https://freellmapihub.com --b https://<staging host> --host-map \
-//     [--allow scripts/parity-allow.json] [--redirects data/redirects.json] --out <dir>
+//     [--allow scripts/parity-allow.json] [--redirects data/redirects.json] [--providers data/providers.json] --out <dir>
 //
 // Built for the move of freellmapihub.com from GitHub Pages to a Cloudflare Worker with static assets
 // (docs/architecture.md, "Around the website"): before the DNS switch, A is the live site and B the Worker on its own
 // host; after it, both can be the production host. The web-watch workflow runs it in `parity` mode.
 //
-// URL set: every <loc> of A's /sitemap.xml and /sitemap-state.xml, every source of data/redirects.json and the fixed
-// paths in FIXED_PATHS (extension and trailing-slash variants, files outside the sitemap, a random path that must be a
-// 404), plus http:// for the apex (and www, when the side is the production host). Each path is requested from both
-// origins with redirects followed by hand, so the whole chain is compared.
+// URL set: every <loc> of A's /sitemap.xml and /sitemap-state.xml, every source of data/redirects.json, the fixed
+// paths in FIXED_PATHS (extension and trailing-slash variants, files outside the sitemap such as /og/manifest.json, a
+// random path that must be a 404), the paths chosen from the data by dataPaths() (one provider's OG image,
+// /og/p/<slug>.png, of a slug in data/providers.json), plus http:// for the apex (and www, when the side is the
+// production host). Each path is requested from both origins with redirects followed by hand, so the whole chain is
+// compared.
 //
 // Compared per URL (FIELDS): status, redirect chain (every hop and its code), final URL, canonical, meta robots,
 // x-robots-tag, content-type, access-control-allow-origin, strict-transport-security, content-security-policy,
@@ -50,7 +52,20 @@ export const FIXED_PATHS = Object.freeze([
   '/api/v1/providers.json', '/providers.csv', '/llms.txt', '/llms-full.txt', '/robots.txt', '/sitemap.xml',
   '/feed.xml', '/changes.atom', '/changes.xml', '/96087c6012c181da7cf7f9dcc88f9996.txt', GOOGLE_VERIFICATION,
   '/widget.js', '/embed.js', '/site.webmanifest', '/.well-known/security.txt', '/badge-verified.json',
+  '/og/manifest.json',
 ]);
+
+const SLUG = /^[a-z0-9][a-z0-9-]*$/;
+
+/**
+ * The paths that depend on the data, kept out of FIXED_PATHS: the OG image of one listed provider, /og/p/<slug>.png,
+ * for the first slug of data/providers.json in sorted order (so a removed provider never leaves a stale path behind).
+ * Empty when no provider has a valid slug.
+ */
+export function dataPaths(providers = []) {
+  const slugs = providers.map((p) => p?.slug).filter((s) => typeof s === 'string' && SLUG.test(s)).sort();
+  return slugs.length ? [`/og/p/${slugs[0]}.png`] : [];
+}
 export const SITEMAPS = Object.freeze(['/sitemap.xml', '/sitemap-state.xml']);
 export const FIELDS = Object.freeze(['status', 'chain', 'final_url', 'canonical', 'meta_robots', 'x_robots_tag', 'content_type',
   'acao', 'hsts', 'csp', 'cache_control', 'ga_id', 'body_sha256']);
@@ -66,7 +81,7 @@ export const STAMP_PATTERNS = Object.freeze([
 // --- arguments ---------------------------------------------------------------------------------------------------
 
 export function parseArgs(argv) {
-  const opts = { hostMap: false, allow: null, redirects: join(ROOT, 'data/redirects.json') };
+  const opts = { hostMap: false, allow: null, redirects: join(ROOT, 'data/redirects.json'), providers: join(ROOT, 'data/providers.json') };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const value = () => {
@@ -79,6 +94,7 @@ export function parseArgs(argv) {
     else if (arg === '--host-map') opts.hostMap = true;
     else if (arg === '--allow') opts.allow = value();
     else if (arg === '--redirects') opts.redirects = value();
+    else if (arg === '--providers') opts.providers = value();
     else if (arg === '--out') opts.out = value();
     else throw new Error(`unknown argument ${arg}`);
   }
@@ -291,14 +307,15 @@ export function allowedBy(diff, allow) {
 
 // --- the crawl ---------------------------------------------------------------------------------------------------
 
-/** The paths to compare: A's sitemaps, the redirect sources and FIXED_PATHS, deduplicated in that order. */
-export function pathSet({ sitemapEntries = [], redirects = {}, random }) {
+/** The paths to compare: A's sitemaps, the redirect sources, FIXED_PATHS and the data paths, deduplicated in that order. */
+export function pathSet({ sitemapEntries = [], redirects = {}, data = [], random }) {
   const seen = new Set();
   const out = [];
   const add = (p) => { if (p && !seen.has(p)) { seen.add(p); out.push(p); } };
   for (const e of sitemapEntries) add(pathOf(e.loc));
   for (const from of Object.keys(redirects)) add(from.startsWith('/') ? from : `/${from}`);
   for (const p of FIXED_PATHS) add(p);
+  for (const p of data) add(p);
   add(random);
   return out;
 }
@@ -313,7 +330,7 @@ export function rateFor(a, b, env = process.env) {
   return loopback(a) && loopback(b) && Number.isFinite(n) && n > 0 ? n : RATE;
 }
 
-export async function crawl({ a, b, hostMap = false, allow = [], bodyIgnore = [], redirects = {}, fetchFn = fetch, limiter = makeLimiter(rateFor(a, b)), log = () => {} }) {
+export async function crawl({ a, b, hostMap = false, allow = [], bodyIgnore = [], redirects = {}, providers = [], fetchFn = fetch, limiter = makeLimiter(rateFor(a, b)), log = () => {} }) {
   const random = `/no-such-page-${randomBytes(6).toString('hex')}`;
   const bProd = isProd(b);
   // --host-map: each side's own host counts as the production host (a no-op for a side that is production already).
@@ -328,7 +345,7 @@ export async function crawl({ a, b, hostMap = false, allow = [], bodyIgnore = []
     const entries = (r) => (r.final && r.final.status === 200 ? parseSitemap(r.final.body) : []);
     sitemaps[sm] = { a: entries(ra), b: entries(rb), statusA: ra.final?.status ?? 0, statusB: rb.final?.status ?? 0 };
   }
-  const paths = pathSet({ sitemapEntries: SITEMAPS.flatMap((sm) => sitemaps[sm].a), redirects, random });
+  const paths = pathSet({ sitemapEntries: SITEMAPS.flatMap((sm) => sitemaps[sm].a), redirects, data: dataPaths(providers), random });
 
   // http:// for the apex of each side, and for www when both sides are the production host.
   const items = paths.map((p) => ({ id: p, a: a + p, b: b + p }));
@@ -440,17 +457,19 @@ async function main(argv) {
   let opts;
   let allowFile;
   let redirects;
+  let providers;
   try {
     opts = parseArgs(argv);
     allowFile = loadAllow(opts.allow ? readFileSync(resolve(opts.allow), 'utf8') : null);
     redirects = JSON.parse(readFileSync(resolve(opts.redirects), 'utf8')).redirects || {};
+    providers = JSON.parse(readFileSync(resolve(opts.providers), 'utf8')).providers || [];
   } catch (e) {
     console.error(`parity-crawl: ${e.message}`);
-    console.error('usage: node scripts/parity-crawl.mjs --a <origin> --b <origin> [--host-map] [--allow scripts/parity-allow.json] --out <dir>');
+    console.error('usage: node scripts/parity-crawl.mjs --a <origin> --b <origin> [--host-map] [--allow scripts/parity-allow.json] [--providers data/providers.json] --out <dir>');
     process.exitCode = 2;
     return;
   }
-  const report = await crawl({ ...opts, allow: allowFile.allow, bodyIgnore: allowFile.patterns, redirects, log: (l) => console.log(l) });
+  const report = await crawl({ ...opts, allow: allowFile.allow, bodyIgnore: allowFile.patterns, redirects, providers, log: (l) => console.log(l) });
   mkdirSync(opts.out, { recursive: true });
   writeFileSync(join(opts.out, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
   writeFileSync(join(opts.out, 'report.md'), `${renderMarkdown(report)}\n`);
