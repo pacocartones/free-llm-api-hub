@@ -1,6 +1,6 @@
 # The register of quoted passages
 
-`data/quotes.json` lists every passage that a `data_policy` row quotes from a provider's page, so that no sentence enters the data without
+`data/quotes.json` lists the passages that the dataset quotes from a provider's page (`data_policy` rows, stated `field_checks`, `published_speed` and `no_expiry`), so that no sentence enters the data without
 its page, the day it was read and how the page text was made. It holds these kinds of entry:
 
 | Kind | What it backs |
