@@ -146,7 +146,7 @@ Worth saying plainly: these are the APIs people most often expect to be free. Ea
 
 - **Together AI** — no free trials; a minimum $5 credit purchase (checked 14 Nov 2026 · [Official free-trial and billing article](https://support.together.ai/articles/1862638756-changes-to-free-tier-and-billing-july-2025))
 - **DeepInfra** — a card or prepayment before use (checked 14 Nov 2026 · [Official pricing page](https://deepinfra.com/pricing))
-- **Perplexity's API** — a card or prepayment before any API use (date not stated)
+- **Perplexity's API** — a card or prepayment before any API use, apart from a sign-up credit some new accounts get (checked 8 Dec 2026 · [Projects & Billing](https://docs.perplexity.ai/docs/getting-started/projects))
 - **Replicate** — a card or prepayment before any API use (checked 25 Nov 2026 · [Prepaid credit](https://replicate.com/docs/topics/billing/prepaid-credit))
 - **Featherless AI** — a card or prepayment before any API use (checked 26 Nov 2026 · [Billing & Payment Methods](https://featherless.ai/docs/billing))
 
