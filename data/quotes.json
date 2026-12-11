@@ -269,7 +269,18 @@
    "kind": "sentence",
    "text": "Section 2.3 (Research and Model Improvement): Analyzing usage patterns and using Trial or Research User Inputs/Outputs to improve the performance and safety of our AI models.",
    "source_url": "https://cohere.com/privacy",
-   "read_on": "2026-11-27",
+   "read_on": "2026-11-30",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "47af8c5bcca782273bb3dc875af509d2e078ef2189f2e4bec24fc4120e112848"
+  },
+  {
+   "id": "cohere.note_passage.1",
+   "slug": "cohere",
+   "kind": "note_passage",
+   "text": "Retention of inputs and outputs on the Platform is generally 30 days for Enterprise Users",
+   "source_url": "https://cohere.com/privacy",
+   "read_on": "2026-11-30",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "47af8c5bcca782273bb3dc875af509d2e078ef2189f2e4bec24fc4120e112848"
