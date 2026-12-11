@@ -10,42 +10,21 @@ on:
     - cron: '0 4 * * 1'
   workflow_dispatch: {}
 
-permissions:
-  contents: read
+permissions: {}
 
 # Cancel obsolete runs for the same PR/ref, keeping each event's results separate.
 concurrency:
   group: codeql-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# The scan itself lives in the shared reusable workflow of pacocartones/.github, pinned with the other callers.
+# The required check is "analyze / Analyze (javascript-typescript)" (<caller job id> / <called job name>).
 jobs:
   analyze:
-    name: Analyze (${{ matrix.language }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
     permissions:
       security-events: write
       actions: read
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - language: javascript-typescript
-            build-mode: none
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        with:
-          languages: ${{ matrix.language }}
-          build-mode: ${{ matrix.build-mode }}
-
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        with:
-          category: "/language:${{ matrix.language }}"
+    uses: pacocartones/.github/.github/workflows/codeql.yml@2d4f7cd28c3b2804e742c5f6b9db10a8c9bc0a95 # v2.3.0
+    with:
+      language: javascript-typescript

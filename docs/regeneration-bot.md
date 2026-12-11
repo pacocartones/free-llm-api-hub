@@ -61,7 +61,7 @@ The switch itself is one variable, but it needs the protection of `main` to move
 1. Repository → *Settings → Rules → Rulesets → New ruleset → New branch ruleset* **"main integrity"**: Enforcement **Active**; *Target branches* → **Include default branch**; rules **Restrict deletions** and **Block force pushes**; **bypass list empty**. *Create*.
 2. *New branch ruleset* **"main merge gate"**: Enforcement **Active**; target the default branch;
    - **Require a pull request before merging**: required approvals 0, tick **Require conversation resolution before merging**;
-   - **Require status checks to pass**: tick **Require branches to be up to date before merging**; add `Dataset integrity`, `Windows tests`, `commits / Commit policy`, `not-blocked / Not blocked`, `Analyze (javascript-typescript)`;
+   - **Require status checks to pass**: tick **Require branches to be up to date before merging**; add `Dataset integrity`, `Windows tests`, `commit-policy / Commit policy`, `not-blocked / Not blocked`, `analyze / Analyze (javascript-typescript)`;
    - *Bypass list → Add bypass → Apps* → `free-llm-api-hub-regen`, mode **Always allow**. If the App is not offered, stop here: the fallback is a deploy key and needs a workflow change.
    - *Create*.
 3. Open a throwaway pull request and check the five checks still show as *Required*. Then *Settings → Branches* → delete the classic rule for `main`, and confirm `gh api repos/pacocartones/free-llm-api-hub/rules/branches/main` lists the rules of both rulesets.
