@@ -6,7 +6,9 @@ figures and adds an item to `changes.xml` and `changes.atom`; the website shows 
 the computed sections. A month without a file still gets its generated sections; the file adds the written parts.
 
 Merging the file publishes the report at the next build, so merge it once the month has ended (on or after the 1st of
-the next month), after re-reading the figures with `npm run dataset`.
+the next month), after re-reading the figures with `npm run dataset`. The figures come from first-parent history
+(`scripts/lib/history.mjs`), so re-read them on `main` with the branch merged into it (`main` as first parent): a branch
+that has not been merged dates the month's last revisions to the day of its own sync merge.
 
 ## Format
 
@@ -36,7 +38,7 @@ description: "… at most 155 characters once the figures are filled …"
 - **Prose rules.** Each change is before → after, with the date it was read and a link already in the data. A flag
   that moved to `null` reads "not stated" (the site's wording for an unknown value) and goes under "What we couldn't
   confirm", never under "less free". No "best" or "fastest". Say
-  which checks were agent-assisted. Thank only the people credited in that month's changelog.
+  which checks were agent-assisted. Thank the outside authors of the month's merged pull requests.
 - **Markdown.** Plain Markdown: headings, paragraphs, lists, pipe tables, bold, italic, inline code and links. Raw HTML
   is shown as text. Link site pages with their full `https://freellmapihub.com/…` URL.
 
