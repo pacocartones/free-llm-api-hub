@@ -38,7 +38,7 @@ publication process (rule 4).
    version. The package metadata permits public publication; CI publication remains
    disabled unless the owner enables NPM_PUBLISH_ENABLED=true, and still
    requires the release approval and protected-environment checks above.
-5. **Notes:** the section of `CHANGELOG.md` for that version, as it is (see *What a release looks like*), in English. Every pull request merged between the previous tag and this one that changes something for users is cited there by number; related ones may share a line.
+5. **Notes:** the section of `CHANGELOG.md` for that version, as it is, followed by the `### Verify` section (see *What a release looks like*), in English. Every pull request merged between the previous tag and this one that changes something for users is cited there by number; related ones may share a line.
    A breaking change is an entry of `### Changed` that starts with `**BREAKING:** `. An entry for an outside contributor ends with
    `Thanks @user`; the contributor is the author of the merged pull request, not the committer
    (the merge queue's merge commits are authored by the regeneration App and committed by GitHub).

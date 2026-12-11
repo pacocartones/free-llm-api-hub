@@ -87,7 +87,7 @@ jobs:
           if [ -n "$picks" ]; then
             body="$(printf '%s\n\nIf you would like to do another, these good first issues are open and unassigned:\n\n%s%s\n\nOr pick any good first issue from the [full list](%s).' "$thanks" "$picks" "$bigger" "$list")"
           else
-            body="$(printf '%s\n\nIf you would like to do another, the [open good first issues](%s) are a good place to start (comment `/take` on one to claim it).%s' "$thanks" "$list" "$bigger")"
+            body="$(printf '%s\n\nIf you would like to do another, the [open good first issues](%s) are a good place to start (comment `/take` on one to claim it; data issues are not claimed: open a pull request, and the first correct one is merged).%s' "$thanks" "$list" "$bigger")"
           fi
           gh api -X POST "repos/$REPO/issues/$NUMBER/comments" -f body="$body" >/dev/null
           echo "thanked $AUTHOR on #$NUMBER"

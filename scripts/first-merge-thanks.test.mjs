@@ -126,8 +126,8 @@ test('first-merge thanks falls back to the filtered list when the issue lookup f
   assert.match(log, /label%3A%22good\+first\+issue%22\+no%3Aassignee/);
   assert.match(log, /-X POST repos\/test\/repo\/issues\/1\/comments/);
   const body = comment(log);
-  assert.match(body, /the \[open good first issues\]\(.*\) are a good place to start \(comment `\/take` on one to claim it\)\./);
+  assert.match(body, /the \[open good first issues\]\(.*\) are a good place to start \(comment `\/take` on one to claim it; data issues are not claimed: open a pull request, and the first correct one is merged\)\./);
   assert.ok(body.endsWith('\n\nReady for something bigger? #15 is open and marked help wanted; questions there are welcome.'), 'the help wanted line stays');
   const neither = comment(run('outside-contributor', 'User', { failIssues: true, failHelp: true }));
-  assert.ok(neither.endsWith('(comment `/take` on one to claim it).'), 'today\'s fallback, unchanged');
+  assert.ok(neither.endsWith('(comment `/take` on one to claim it; data issues are not claimed: open a pull request, and the first correct one is merged).'), 'the fallback names both claim rules');
 });
