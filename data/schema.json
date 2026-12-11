@@ -274,6 +274,7 @@
                   "requests_per_minute": { "type": "integer", "minimum": 1 },
                   "requests_per_day": { "type": "integer", "minimum": 1 },
                   "requests_per_month": { "type": "integer", "minimum": 1 },
+                  "tokens_per_minute": { "type": "integer", "minimum": 1 },
                   "tokens_per_day": { "type": "integer", "minimum": 1 },
                   "tokens_per_month": { "type": "integer", "minimum": 1 },
                   "scope": { "type": "string", "minLength": 1, "description": "The plan or condition these numbers apply to, when the page narrows them further." }

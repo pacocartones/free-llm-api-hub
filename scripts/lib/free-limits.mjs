@@ -29,6 +29,7 @@ export const LIMIT_UNITS = Object.freeze([
   ['requests_per_minute', 'requests per minute'],
   ['requests_per_day', 'requests per day'],
   ['requests_per_month', 'requests per month'],
+  ['tokens_per_minute', 'tokens per minute'],
   ['tokens_per_day', 'tokens per day'],
   ['tokens_per_month', 'tokens per month'],
 ]);
@@ -48,14 +49,18 @@ export const perModelLimits = (p) => (p && p.free_limits && Array.isArray(p.free
  * The limits that apply to model `id` of provider `p`:
  *   { applies_to: 'model', limits, scope, source, checked }    - the provider publishes numbers for this exact ID
  *   { applies_to: 'provider', limits, scope, source, checked } - provider-wide numbers (no entry for this ID)
- *   { applies_to: 'none_published' }                           - free_limits is null: the provider publishes none
- *   { applies_to: 'not_recorded' }                             - nothing recorded for this ID
+ *   { applies_to: 'none_published' }                           - free_limits is absent or null and field_checks.free_limits
+ *                                                                  is source_silent: the official pages were read and give no number
+ *   { applies_to: 'not_recorded' }                             - nothing recorded for this ID (an absent or null free_limits
+ *                                                                  with no source_silent check means "not recorded", never "none")
  * `id` must be the exact ID the provider lists; a different spelling of the same model never matches.
  */
 export function limitsForModel(p, id) {
-  if (p && p.free_limits === null) return { applies_to: 'none_published' };
   const fl = p && p.free_limits;
-  if (!fl || typeof fl !== 'object') return { applies_to: 'not_recorded' };
+  if (!fl || typeof fl !== 'object') {
+    const check = p && p.field_checks && p.field_checks.free_limits;
+    return { applies_to: check && check.status === 'source_silent' ? 'none_published' : 'not_recorded' };
+  }
   const own = perModelLimits(p).find((e) => e.model === id);
   const ownNumbers = own ? limitNumbers(own) : {};
   if (Object.keys(ownNumbers).length) {

@@ -424,6 +424,7 @@ const LIMIT_UNITS = [
   ['requests_per_minute', (v) => `${v} RPM`],
   ['requests_per_day', (v) => `${v} RPD`],
   ['requests_per_month', (v) => `${v} requests/month`],
+  ['tokens_per_minute', (v) => `${v} TPM`],
   ['tokens_per_day', (v) => `${v} TPD`],
   ['tokens_per_month', (v) => `${v} tokens/month`],
 ];

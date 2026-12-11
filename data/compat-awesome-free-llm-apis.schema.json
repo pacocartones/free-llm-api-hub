@@ -52,6 +52,7 @@
                 "requests_per_minute": { "$ref": "#/$defs/limit" },
                 "requests_per_day": { "$ref": "#/$defs/limit" },
                 "requests_per_month": { "$ref": "#/$defs/limit" },
+                "tokens_per_minute": { "$ref": "#/$defs/limit" },
                 "tokens_per_day": { "$ref": "#/$defs/limit" },
                 "tokens_per_month": { "$ref": "#/$defs/limit" },
                 "applies_to": { "enum": ["model", "provider"], "description": "model: published for this exact ID; provider: the provider-wide numbers." },
