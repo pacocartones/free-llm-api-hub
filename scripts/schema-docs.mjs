@@ -31,13 +31,13 @@ const UPPER_BOUNDS = ['maximum', 'exclusiveMaximum', 'maxLength', 'maxItems', 'm
 // schema, so its type, constraints and nested properties are documented like an
 // inline object. Branches with `if` stay in allOf: table() reads them as
 // conditional rules. A node without unconditional branches is returned as is.
-function resolve(node, schema) {
+function expand(node, schema) {
   node = dereference(node, schema);
   const branches = (node.allOf ?? []).filter((branch) => !branch.if);
   if (!branches.length) return node;
   const { allOf, ...own } = node;
   const kept = allOf.filter((branch) => branch.if);
-  const parts = [own, ...branches.map((branch) => resolve(branch, schema))];
+  const parts = [own, ...branches.map((branch) => expand(branch, schema))];
   const merged = {};
   for (const part of parts) {
     for (const [key, value] of Object.entries(part)) {
@@ -66,7 +66,7 @@ function resolve(node, schema) {
     merged.properties = Object.fromEntries(Object.entries(properties).map(([key, list]) => {
       if (list.length === 1) return [key, list[0]];
       const description = list.find((item) => item.description !== undefined)?.description;
-      return [key, { ...resolve({ allOf: list }, schema), ...(description === undefined ? {} : { description }) }];
+      return [key, { ...expand({ allOf: list }, schema), ...(description === undefined ? {} : { description }) }];
     }));
   }
   if (own.description !== undefined) merged.description = own.description;
@@ -75,7 +75,7 @@ function resolve(node, schema) {
 }
 
 function types(node, schema) {
-  node = resolve(node, schema);
+  node = expand(node, schema);
   if (node.type) return Array.isArray(node.type) ? node.type : [node.type];
   if (node.anyOf) return [...new Set(node.anyOf.flatMap((branch) => types(branch, schema)))];
   const values = node.enum ?? (Object.hasOwn(node, 'const') ? [node.const] : []);
@@ -83,7 +83,7 @@ function types(node, schema) {
 }
 
 function constraints(node, schema) {
-  node = resolve(node, schema);
+  node = expand(node, schema);
   const parts = [];
   if (node.enum) parts.push(`Allowed: ${node.enum.map(literal).join(', ')}`);
   if (Object.hasOwn(node, 'const')) parts.push(`Value: ${literal(node.const)}`);
@@ -147,10 +147,10 @@ export function schemaDocs(schema) {
     }
     sections.push('');
     for (const [name, property] of Object.entries(object.properties)) {
-      const nested = resolve(property, schema);
+      const nested = expand(property, schema);
       if (nested.properties) table(nested, `${prefix}${name}.`);
       else if (nested.items) {
-        const item = resolve(nested.items, schema);
+        const item = expand(nested.items, schema);
         if (item.properties) table(item, `${prefix}${name}[].`);
       }
     }
