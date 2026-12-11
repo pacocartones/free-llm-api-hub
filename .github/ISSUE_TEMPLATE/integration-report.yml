@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         For maintainers of routers, gateways and tools that read the dataset. A failure you see in production helps us re-check an entry.
-        **One report is a lead, not proof.** A maintainer re-checks the provider's **own official pages** before any data change. See [How verification works](https://github.com/pacocartones/free-llm-api-hub/blob/main/docs/methodology.md).
+        **One report is a lead, not proof.** The data changes only when the provider's **own official pages** confirm it, under the written rules. See [How verification works](https://github.com/pacocartones/free-llm-api-hub/blob/main/docs/methodology.md).
         If you already have the provider's page that shows the change, the "Report an outdated or incorrect entry" form fits better.
   - type: input
     id: provider
