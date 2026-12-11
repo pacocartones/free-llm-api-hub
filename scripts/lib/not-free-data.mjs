@@ -1,5 +1,4 @@
-// not-free-data.mjs — the guard on data/not-free.json ("Notably NOT free"), the README section and the choice of the
-// closest free alternatives.
+// not-free-data.mjs — the guard on data/not-free.json ("Notably NOT free") and the README section.
 //
 // A data module: no page markup, no file access. validate.mjs runs the guard; the repository docs (scripts/repo-docs.mjs)
 // write the README section from here.
@@ -50,30 +49,6 @@ export function notFreeErrors(doc, { providers = [], quotes = [] } = {}) {
 }
 
 export const NOT_FREE_PATH = '/not-free/';
-export const ALTERNATIVES_MAX = 3;
-
-/** The quotes of an entry with where they come from: its own (docs/sources.md) and those referenced in data/quotes.json. */
-export function entryQuotes(e, quotes = []) {
-  const own = (e.quotes || []).map((text) => ({ text, sources: e.sources, read: e.checked }));
-  const byId = new Map(quotes.map((q) => [q.id, q]));
-  const referenced = (e.quote_ids || []).map((id) => byId.get(id)).filter(Boolean)
-    .map((q) => ({ text: q.text, sources: [(e.sources || []).find((s) => s.url === q.source_url) || { label: 'Source', url: q.source_url }], read: q.read_on }));
-  return [...own, ...referenced];
-}
-
-/**
- * The closest free alternatives in the dataset: verified providers with an ongoing free tier (not a trial) that share a
- * modality with the entry, best score first (then name), never the entry's own provider.
- */
-export function closestAlternatives(e, providers, scoreOf = () => null, max = ALTERNATIVES_MAX) {
-  const mods = new Set(e.modalities);
-  return providers
-    .filter((p) => p.verified === true && p.category === 'ongoing' && p.slug !== e.slug && (p.modalities || []).some((m) => mods.has(m)))
-    .map((p) => ({ p, s: scoreOf(p.slug) }))
-    .sort((a, b) => (b.s ?? -1) - (a.s ?? -1) || (a.p.name < b.p.name ? -1 : a.p.name > b.p.name ? 1 : 0))
-    .slice(0, max)
-    .map((x) => x.p);
-}
 
 const sourceLinksMd = (sources) => sources.map((s) => `[${s.label}](${s.url})`).join(' · ');
 

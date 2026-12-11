@@ -11,9 +11,6 @@ import { SLA_DAYS, DUE_SOON_DAYS, ageInDays, freshnessStatus } from './rules.mjs
 /** Contract version of status.json. Bumped only with a new /api/vN/ path; fields are only added within v1. */
 export const STATUS_SCHEMA_VERSION = 1;
 
-/** The four freshness states. `unverified` is an entry nobody has verified yet. */
-export const FRESHNESS_STATES = Object.freeze(['fresh', 'due', 'stale', 'unverified']);
-
 /** The oldest `checked` day among a provider's field checks, or null when it has none. */
 export function oldestFieldCheck(p) {
   const days = Object.values(p.field_checks || {})
