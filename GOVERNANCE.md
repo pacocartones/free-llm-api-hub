@@ -46,7 +46,7 @@ under a separate Emeritus section.
 
 ## Code of Conduct
 
-[Code of Conduct](./CODE_OF_CONDUCT.md) violations are handled by the maintainers, through
+[Code of Conduct](https://github.com/pacocartones/.github/blob/main/CODE_OF_CONDUCT.md) violations are handled by the maintainers, through
 the contact the Code of Conduct gives.
 
 ## Security Response Team
@@ -74,6 +74,7 @@ Lightweight on purpose. This project is small; the rules exist to keep it **trus
 - **Data changes** (add/update/remove a provider) are accepted when they meet the [inclusion criteria](docs/inclusion-criteria.md) and are backed by the provider's **own documentation**, per the [methodology](docs/methodology.md). This is a factual bar, not a matter of opinion — if the source supports it, it goes in; if it can't be confirmed, it ships flagged ⚠️ or not at all.
 - **Scope and structural changes** (new fields, new sections, tooling) are proposed via issue or [discussion](https://github.com/pacocartones/free-llm-api-hub/discussions) and decided by the maintainers, guided by the [roadmap](docs/roadmap.md) principles: builder-first, trust over coverage, narrow scope.
 - **Disagreements** are resolved by pointing at primary sources. When sources conflict or are silent, the entry is marked uncertain rather than forced to a confident value.
+- **Between the maintainers**, decisions are made by consensus and no maintainer has the final word. When one of them objects, in the issue or pull request, to a change, a policy or a release, it isn't merged or published until they agree; until then, what is already in place stays. For a data value, the primary sources decide, as above: if they don't settle it, the value is marked uncertain. The objection and the agreement stay on record in that issue or pull request. A security fix may ship first; the discussion follows.
 
 ### Neutrality
 
@@ -87,4 +88,4 @@ The dataset is MIT-licensed and fully self-contained in this repository — data
 
 ### Maintainer scope
 
-Only the maintainers listed in [MAINTAINERS.md](MAINTAINERS.md) hold maintainer roles and permissions in this repository. External contributions are welcome; they do not grant or offer maintenance roles, repository permissions or maintainer authority. Appearing in contributor credits does not change that boundary. Contributors are welcome to submit sourced corrections, code and documentation through pull requests.
+Only the maintainers listed in [MAINTAINERS.md](MAINTAINERS.md) hold maintainer roles and permissions in this repository. Each maintainer's scope is in MAINTAINERS.md; they all have the same authority. External contributions are welcome; they do not grant or offer maintenance roles, repository permissions or maintainer authority. Appearing in contributor credits does not change that boundary. Contributors are welcome to submit sourced corrections, code and documentation through pull requests.

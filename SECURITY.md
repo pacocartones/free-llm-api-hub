@@ -2,6 +2,10 @@
 
 This repository contains JSON datasets, the scripts that build the published JSON API files, local maintenance scripts and an optional MCP stdio server in `packages/mcp/`. The website at freellmapihub.com is not built here; it has no application server or database. Local probes use API keys from the operator's environment; those credentials must never enter datasets, logs or generated output.
 
+## Supported versions
+
+Only `main` and the latest dataset release (the highest `vX.Y.Z` tag) receive security fixes. For the MCP server in `packages/mcp/`, only the latest version published on npm does.
+
 ## Reporting a vulnerability
 
 If you find a security issue — for example, a way the build/validation scripts could be abused, unsafe content in the published JSON API files or the MCP server, or a supply-chain concern in the workflows — please report it privately:
@@ -10,6 +14,8 @@ If you find a security issue — for example, a way the build/validation scripts
 - Email **admin@freellmapihub.com** (alternative to the private report above; please don't put exploit details in a public issue).
 
 Please **don't** open a public issue for a genuine vulnerability until it's been addressed. You should get a first answer within 3 working days (best effort).
+
+This is the security policy of this repository; the one shared by the maintainers' repositories is in [pacocartones/.github](https://github.com/pacocartones/.github/blob/main/SECURITY.md).
 
 ## Scope
 

@@ -9,6 +9,14 @@ publication process (rule 4).
 1. **Versioning:** SemVer on the dataset. A change to the shape of a published file (the
    JSON Schema, the API under `/api/v1/`) that breaks a consumer is a major version; new fields,
    providers or pages are minor; re-verifications and corrections are patch.
+
+   The public API, for this rule, is:
+   - the paths, fields, types and meanings of the files under `/api/v1/`, as [`docs/api.md`](docs/api.md#what-apiv1-guarantees) guarantees them, and the JSON Schemas published with them;
+   - `data/providers.json` at a tag, and its schema `data/schema.json`;
+   - the columns of `providers.csv`;
+   - the names and formats of the files attached to a dataset release.
+
+   Not part of it: the values of the data, the order of providers, the text and layout of the website, and the scripts of this repository. `packages/mcp` has its own version and its own public API (rule 4).
 2. **Tags:** `vX.Y.Z`, never moved. The tag is created by the `Tag release` workflow, from the
    bump of `version` in `data/providers.json`; nobody tags by hand. A release in GitHub is
    written on an existing tag. The same bump sets the private root `package.json` and
