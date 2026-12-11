@@ -86,6 +86,7 @@ test('the best schema validates the built best.json, each pick against the provi
   const validate = compile(SCHEMA, [providerSchema]);
   assertValid(validate, built, 'dist/dataset/api/v1/best.json');
   assert.ok(built.picks.length > 0, 'best.json lists picks');
+  for (const pick of built.picks) assert.ok(!('env_key' in pick), `${pick.slug}: a pick never carries env_key, which providers.json does not serve`);
   assert.equal(built.count, built.picks.length);
   // The score fields of a pick are exactly the ones the schema names next to the provider profile.
   const providerFields = new Set(Object.keys(providerSchema.$defs.provider.properties));
