@@ -23,12 +23,11 @@ jobs:
   commit-policy:
     permissions:
       contents: read
-    uses: pacocartones/.github/.github/workflows/commit-policy.yml@2d4f7cd28c3b2804e742c5f6b9db10a8c9bc0a95 # v2.3.0
+    uses: pacocartones/.github/.github/workflows/commit-policy.yml@369819b816d0ad6f497bb1066cd58f4024238133 # v3.0.0
     with:
-      # Leon's verified pairs (CONTRIBUTING.md, "Branch names and commit identity").
+      # Leon's verified pairs (CONTRIBUTING.md, "Branch names and commit identity"). Setting this input
+      # replaces the reusable's default (the noreply pair only), so both pairs are listed. Since v3.0.0
+      # the second maintainer's login, account id and patterns are the reusable's defaults.
       extra-identities: |
         Leon Marcos <leonaniagomez@gmail.com>
         Leon Marcos <261010486+LeonMAG@users.noreply.github.com>
-      # The reusable's default, plus Leon's login and its noreply without the account number, so a
-      # commit under either is still treated (and checked) as a maintainer commit.
-      maintainer-patterns: '^(maintainer|agent:.*)$|@hq\.local$|^leonmag$|(^|\+)leonmag@users\.noreply\.github\.com$'
