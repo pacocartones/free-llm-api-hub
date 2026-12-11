@@ -42,7 +42,7 @@
         "text": { "type": "string", "minLength": 1, "description": "A short English sentence for the event, as the provider page shows it." }
       },
       "if": { "properties": { "kind": { "const": "changed" } } },
-      "then": { "required": ["fields"] }
+      "then": { "properties": { "fields": true }, "required": ["fields"] }
     }
   }
 }
