@@ -454,7 +454,7 @@ test('tag-release.yml: no manual run, nothing at the top, write only in tag and 
 });
 
 test('issue-assign.yml, take-reminder.yml and thank-past-contributors.yml: main\'s code only, the narrowest permissions, concurrency per job', () => {
-  for (const name of ['issue-assign.yml', 'take-reminder.yml', 'thank-past-contributors.yml']) {
+  for (const name of ['issue-assign.yml', 'take-reminder.yml', 'thank-past-contributors.yml', 'community-health.yml']) {
     const lines = WORKFLOWS.find((w) => w.name === name).lines;
     const text = lines.map(code).join('\n');
     assert.equal(lines.find((l) => /^permissions:/.test(l)), 'permissions: {}', `${name}: nothing at the top`);
@@ -488,6 +488,10 @@ test('issue-assign.yml, take-reminder.yml and thank-past-contributors.yml: main\
   assert.match(thank, /options: \[shadow, 'on'\]/, "'on' is quoted: bare, YAML reads it as the boolean true and the run can never post");
   assert.match(thank, /github\.ref == 'refs\/heads\/main'/);
   assert.match(thank, /^ {8}run: node scripts\/thank-past-contributors\.mjs$/m);
+  const health = wf('community-health.yml');
+  assert.deepEqual(triggers(WORKFLOWS.find((w) => w.name === 'community-health.yml').lines), ['schedule', 'workflow_dispatch']);
+  assert.match(health, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(health, /^ {8}run: node scripts\/community-health\.mjs$/m);
 });
 
 // Moved from scripts/build.test.mjs when the website left this repository (#1280).

@@ -1,0 +1,36 @@
+name: Community health
+
+# Once a week: keeps the "Community health" tracker issue up to date (scripts/community-health.mjs). It counts the good
+# first issues free to take, and comments there when they fall below 10, so the thank-you after a first merge always has
+# something to point at; and it reports, as totals only, the stars and how many outside contributors starred or merged
+# again. No list of people is kept or shown. It checks out main's code only, installs nothing and edits no other issue.
+on:
+  schedule:
+    - cron: '41 8 * * 1' # Monday UTC; delivery is best effort.
+  workflow_dispatch: {}
+
+permissions: {}
+
+jobs:
+  report:
+    if: ${{ github.repository == 'pacocartones/free-llm-api-hub' && github.ref == 'refs/heads/main' }}
+    concurrency:
+      group: community-health
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Update the Community health issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/community-health.mjs
