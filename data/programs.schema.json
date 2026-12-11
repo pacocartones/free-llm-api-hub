@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://freellmapihub.com/api/v1/programs.schema.json",
+  "title": "Free LLM API Hub, credit programs (/api/v1/programs.json)",
+  "description": "The apply-to-get credit programs of data/programs.json: startup programs and student or research programs. They need an application and are kept apart from the providers, which are self-serve. Contract v1: fields are only added within v1, so consumers must ignore fields they do not know; a field named here is never renamed, removed or retyped in v1.",
+  "type": "object",
+  "required": ["dataset", "version", "generated", "license", "homepage", "docs", "startups", "research"],
+  "properties": {
+    "dataset": { "const": "free-llm-api-hub" },
+    "version": { "type": "string", "description": "The dataset release version (SemVer), the same as in every other file of /api/v1/." },
+    "generated": { "type": "string", "format": "date", "description": "The date of the last dataset change, the same as in every other file of /api/v1/." },
+    "license": { "type": "string" },
+    "homepage": { "type": "string", "format": "uri" },
+    "docs": { "type": "string", "format": "uri" },
+    "schema": { "type": "string", "format": "uri", "description": "The URL of this schema." },
+    "startups": {
+      "type": "array",
+      "description": "Credit programs for startups, in the order of data/programs.json.",
+      "items": { "$ref": "#/$defs/program" }
+    },
+    "research": {
+      "type": "array",
+      "description": "Credit programs for students, researchers and educators, in the order of data/programs.json.",
+      "items": {
+        "$ref": "#/$defs/program",
+        "required": ["audience"],
+        "properties": {
+          "audience": { "type": "string", "minLength": 1, "description": "Who the program is for (for example students or academic researchers)." }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "program": {
+      "type": "object",
+      "required": ["name", "url", "what", "funds", "who"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "format": "uri", "pattern": "^https?://", "description": "The program's official page." },
+        "what": { "type": "string", "minLength": 1, "description": "What the program gives, as its official page states it." },
+        "funds": { "enum": ["yes", "partial", "no"], "description": "Whether the credits pay for LLM API calls: yes = first-party LLM-API credits, partial = cloud or compute credits usable for managed LLM APIs, no = training, perks or adjacent infrastructure only." },
+        "who": { "type": "string", "minLength": 1, "description": "Who can apply, and the conditions." }
+      }
+    }
+  }
+}

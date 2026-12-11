@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://freellmapihub.com/api/v1/best.schema.json",
+  "title": "Free LLM API Hub, the top 10 (/api/v1/best.json)",
+  "description": "The top 10 free LLM APIs by the FLLMAPIHUB score, in rank order, each pick with the score, its parts and the provider's full verified profile. The numbers are the same as in /api/v1/score.json, which lists every eligible provider. Contract v1: fields are only added within v1, so consumers must ignore fields they do not know; a field named here is never renamed, removed or retyped in v1.",
+  "type": "object",
+  "required": ["dataset", "version", "generated", "license", "homepage", "docs", "description", "updated", "count", "picks"],
+  "properties": {
+    "dataset": { "const": "free-llm-api-hub" },
+    "version": { "type": "string", "description": "The dataset release version (SemVer), the same as in every other file of /api/v1/." },
+    "generated": { "type": "string", "format": "date", "description": "The date of the last dataset change. The scores are computed at this date, so the file is byte-stable for a given dataset." },
+    "license": { "type": "string" },
+    "homepage": { "type": "string", "format": "uri" },
+    "docs": { "type": "string", "format": "uri" },
+    "description": { "type": "string" },
+    "schema": { "type": "string", "format": "uri", "description": "The URL of this schema." },
+    "updated": { "type": "string", "format": "date", "description": "The day the ranking was computed: the same date as generated." },
+    "count": { "type": "integer", "minimum": 0, "maximum": 10, "description": "The number of picks; equals the length of picks. The top holds up to ten and is never padded." },
+    "picks": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "The top, best first: text-LLM providers that are verified, inside the freshness window and meet the minimum of confirmed inputs. Ties break by the mathematical score, then by name.",
+      "items": {
+        "$ref": "https://freellmapihub.com/api/v1/schema.json#/$defs/provider",
+        "description": "A pick: its place in the top and its score, then every field of the provider as /api/v1/providers.json serves it, described by /api/v1/schema.json.",
+        "required": ["rank", "podium", "score", "math", "editorial", "confirmed", "of", "parts", "tier_near_threshold"],
+        "properties": {
+          "rank": { "type": "integer", "minimum": 1, "maximum": 10, "description": "The place in the top, from 1." },
+          "podium": { "type": "boolean", "description": "True for the first three places." },
+          "score": { "type": "number", "minimum": 0, "maximum": 100, "description": "The total, one decimal." },
+          "math": { "type": "number", "minimum": 0, "description": "The mathematical points, one decimal." },
+          "editorial": { "type": "number", "minimum": 0, "description": "The editorial points after the cap, one decimal." },
+          "confirmed": { "type": "integer", "minimum": 0, "description": "How many of the mathematical inputs the data confirms." },
+          "of": { "type": "integer", "minimum": 1, "description": "How many mathematical inputs there are." },
+          "parts": {
+            "type": "object",
+            "description": "The points of each mathematical input, one decimal.",
+            "required": ["quality", "limits", "friction", "commercial", "openai", "stability"],
+            "properties": {
+              "quality": { "type": "number", "minimum": 0 },
+              "limits": { "type": "number", "minimum": 0 },
+              "friction": { "type": "number", "minimum": 0 },
+              "commercial": { "type": "number", "minimum": 0 },
+              "openai": { "type": "number", "minimum": 0 },
+              "stability": { "type": "number", "minimum": 0 }
+            }
+          },
+          "tier_near_threshold": { "type": "boolean", "description": "True when the model-quality tier is near a threshold and could change at the next snapshot; the score keeps it as it is." }
+        }
+      }
+    }
+  }
+}
