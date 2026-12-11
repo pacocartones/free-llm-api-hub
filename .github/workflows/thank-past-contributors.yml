@@ -11,7 +11,7 @@ on:
       mode:
         description: 'shadow lists only; on posts'
         type: choice
-        options: [shadow, on]
+        options: [shadow, 'on'] # quoted: a bare on is the YAML boolean true
         default: shadow
       limit:
         description: 'Comments to post in this run (1 to 30)'

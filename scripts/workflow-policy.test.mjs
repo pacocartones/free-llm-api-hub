@@ -484,6 +484,7 @@ test('issue-assign.yml, take-reminder.yml and thank-past-contributors.yml: main\
   const thank = wf('thank-past-contributors.yml');
   assert.deepEqual(triggers(WORKFLOWS.find((w) => w.name === 'thank-past-contributors.yml').lines), ['workflow_dispatch'], 'started by hand only');
   assert.match(thank, /default: shadow/, 'a run lists only unless asked to post');
+  assert.match(thank, /options: \[shadow, 'on'\]/, "'on' is quoted: bare, YAML reads it as the boolean true and the run can never post");
   assert.match(thank, /github\.ref == 'refs\/heads\/main'/);
   assert.match(thank, /^ {8}run: node scripts\/thank-past-contributors\.mjs$/m);
 });
