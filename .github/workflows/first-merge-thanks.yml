@@ -83,7 +83,9 @@ jobs:
           if [ -n "$next" ]; then
             bigger="$(printf '\n\nReady for something bigger? %s is open and marked help wanted; questions there are welcome.' "$next")"
           fi
-          thanks='Merged, thank you! You will be listed in CONTRIBUTORS.md and thanked in the next release notes.'
+          # A link the contributor can share (a CV, LinkedIn): their merged pull requests here. A login is letters, digits and hyphens.
+          proof="https://github.com/$REPO/pulls?q=is%3Apr+is%3Amerged+author%3A$AUTHOR"
+          thanks="$(printf 'Merged, thank you! You will be listed in CONTRIBUTORS.md and thanked in the next release notes. To show your work, [this link](%s) lists your merged pull requests here. If the project is useful to you, a star helps others find it.' "$proof")"
           if [ -n "$picks" ]; then
             body="$(printf '%s\n\nIf you would like to do another, these good first issues are open and unassigned:\n\n%s%s\n\nOr pick any good first issue from the [full list](%s).' "$thanks" "$picks" "$bigger" "$list")"
           else

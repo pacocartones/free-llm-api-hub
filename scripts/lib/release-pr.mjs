@@ -432,6 +432,12 @@ export function creditSentences({ contributors, cyclePrs, body = '', exclude = D
   ].filter(Boolean).join(' ');
 }
 
+/** The optional star line the release notes add after the credits: one sentence, no condition. */
+export const STAR_LINE = 'Thank you all. If the project is useful to you, a ⭐ on the repository helps other people find it.';
+
+/** The credits followed by STAR_LINE, or '' when nobody is credited (then the notes ask for nothing). */
+export const creditsWithStar = (credits) => (credits ? `${credits} ${STAR_LINE}` : '');
+
 /**
  * The checklist step of `npm run contributors` from its runs ({ status, out }): `gh`, the run with --gh, and `plain`,
  * the run without it when that one failed. The body of the pull request is public, so no output of either run goes

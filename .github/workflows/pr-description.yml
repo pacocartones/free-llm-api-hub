@@ -15,7 +15,5 @@ jobs:
   pr-description:
     permissions:
       pull-requests: read
-    uses: pacocartones/.github/.github/workflows/pr-description.yml@2d4f7cd28c3b2804e742c5f6b9db10a8c9bc0a95 # v2.3.0
-    with:
-      # The second maintainer's login, so their pull requests are checked too.
-      extra-logins: LeonMAG
+    uses: pacocartones/.github/.github/workflows/pr-description.yml@369819b816d0ad6f497bb1066cd58f4024238133 # v3.0.0
+    # No inputs: since v3.0.0 the second maintainer's login is the reusable's default extra-logins.
