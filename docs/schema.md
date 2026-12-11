@@ -143,7 +143,7 @@ Descriptions are copied from each property itself. â€œNo description in schema.â
 | `field_checks.multi_account_forbidden` | object | No | No | No additional properties | No description in schema. |
 | `field_checks.limit_circumvention_forbidden` | object | No | No | No additional properties | No description in schema. |
 | `field_checks.free_limits` | object | No | No | No additional properties | Why free_limits holds its numbers or stays absent. stated: free_limits is set, quote is the sentence of its main figure (the first unit set, in the order requests per day, minute, second, month, then tokens per minute, day, month), sources[0] is free_limits.source and checked is free_limits.checked. source_silent: the pricing, rate-limit or quota pages were read and give no figure in a unit free_limits has; when they give one in another unit (per hour, concurrency, credits), the note names that unit and the figure as the page gives it, so 'not stated' is never read as 'no limit' (a recording rule, not checked by the validator). needs_account: the limits are shown only in the console. A reason goes with an absent or null free_limits. A one-time trial credit has no entry. |
-| `field_checks.data_policy` | object | No | No | â€” | Why data_policy stays absent: source_silent, needs_account or sources_disagree, never stated and never a quote. A set data_policy is its own receipt (data_policy.quote), so its stated status is derived, not written. |
+| `field_checks.data_policy` | object | No | No | No additional properties | Why data_policy stays absent: source_silent, needs_account or sources_disagree, never stated and never a quote. A set data_policy is its own receipt (data_policy.quote), so its stated status is derived, not written. |
 
 ## <code>field_checks.phone_required</code>
 
@@ -214,6 +214,16 @@ Descriptions are copied from each property itself. â€œNo description in schema.â
 | `field_checks.free_limits.sources` | array | No | Yes | Min items: 1; max items: 4; Unique items; Items: string (Format: <code>uri</code>; Pattern: <code>^https://</code>) | The provider's own pages that were read. |
 | `field_checks.free_limits.quote` | string | Yes | No | Min length: 1; max length: 400 | For stated: the provider's own sentence, copied as the page words it, from the first source. It has an entry in data/quotes.json. |
 | `field_checks.free_limits.note` | string | Yes | No | Min length: 1; max length: 300 | What was read and what it says, in plain words; for sources_disagree, what each page says. |
+
+## <code>field_checks.data_policy</code>
+
+| Field | Type (excluding null) | Nullable | Required | Allowed values / constraints | Description |
+| --- | --- | --- | --- | --- | --- |
+| `field_checks.data_policy.status` | string | No | Yes | Allowed: <code>"source_silent"</code>, <code>"needs_account"</code>, <code>"sources_disagree"</code> | stated = an official page says it (the flag is true, false or 'conditional'); source_silent = the official pages that should say it (pricing, terms, sign-up docs or FAQ) were read and do not; needs_account = the public pages do not say it and only creating an account would tell, which this project does not do; sources_disagree = two official pages contradict each other (at least two sources and a note). The last three go with a null flag, or with an absent or null free_limits or data_policy, and never turn into a value. |
+| `field_checks.data_policy.checked` | string | No | Yes | Format: <code>date</code> | The day the pages were read (UTC). |
+| `field_checks.data_policy.sources` | array | No | Yes | Min items: 1; max items: 4; Unique items; Items: string (Format: <code>uri</code>; Pattern: <code>^https://</code>) | The provider's own pages that were read. |
+| `field_checks.data_policy.quote` | null only | Yes | No | Min length: 1; max length: 400 | For stated: the provider's own sentence, copied as the page words it, from the first source. It has an entry in data/quotes.json. |
+| `field_checks.data_policy.note` | string | Yes | No | Min length: 1; max length: 300 | What was read and what it says, in plain words; for sources_disagree, what each page says. |
 
 ## <code>published_speed[]</code>
 
