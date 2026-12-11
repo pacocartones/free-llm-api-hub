@@ -83,7 +83,7 @@ jobs:
           if [ -n "$next" ]; then
             bigger="$(printf '\n\nReady for something bigger? %s is open and marked help wanted; questions there are welcome.' "$next")"
           fi
-          thanks='Merged, thank you! You will be listed in CONTRIBUTORS.md and thanked in the next release notes.'
+          thanks='Merged, thank you! You will be listed in CONTRIBUTORS.md and thanked in the next release notes. If the project is useful to you, a star helps others find it.'
           if [ -n "$picks" ]; then
             body="$(printf '%s\n\nIf you would like to do another, these good first issues are open and unassigned:\n\n%s%s\n\nOr pick any good first issue from the [full list](%s).' "$thanks" "$picks" "$bigger" "$list")"
           else
