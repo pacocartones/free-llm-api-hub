@@ -1,6 +1,15 @@
-// provider-summaries-data.mjs — the checks of data/provider-summaries.json: the five fields, the provider's own domains
-// and every rule a line and its sources must meet. provider-summaries.mjs re-exports this module and holds the
-// description of the file; validate.mjs runs these checks through it.
+// provider-summaries-data.mjs — what a provider is, in a few lines, written only from the provider's own pages.
+//
+// data/provider-summaries.json holds, for a provider, up to five short plain-text lines (what it is, what it is good
+// for, who operates it, who owns it, where it is from). A line exists only if a source says it: every line must be
+// named in the `supports` of at least one source, a source has a URL and the day it was read, and the page of that
+// URL must be the provider's own. "Its own" is the registrable domain of a URL already in the provider's record
+// (docs_url, openai_base_url), or a host that data/provider-summaries.json lists in `exceptions` with the reason
+// (the parent company that owns it, the project's own repository, the same service on its other domain).
+// A line nobody could source is left empty and not shown: empty is a valid state, an invented line is not.
+//
+// This module holds the checks of the file: the five fields, the provider's own domains and every rule a line and its
+// sources must meet. validate.mjs runs these checks.
 
 import { hasHiddenChars } from './hidden-chars.mjs';
 

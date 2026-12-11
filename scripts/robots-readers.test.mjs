@@ -15,7 +15,7 @@ import { READ_HEADERS } from './lib/page-text.mjs';
 import { USER_AGENT as SOURCE_CHECK_UA } from './lib/check-sources.mjs';
 import { USER_AGENT as REVERIFY_UA, fetchDocs } from './lib/reverify-fetch.mjs';
 import { readText, entriesFor } from './lib/quotes-add.mjs';
-import { verifyEntries, buildReport as buildQuotesReport, reportErrors } from './lib/quotes-report.mjs';
+import { verifyEntries, buildReport as buildQuotesReport, reportErrors } from './lib/quotes-report-data.mjs';
 import { judge as judgeWatch, buildReport as buildWatchReport, renderIssue, parseState, plan } from './lib/source-watch.mjs';
 import { readPage } from './lib/read-page.mjs';
 

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { summaryErrors, registrableDomain, ownDomains, SUMMARY_FIELDS } from './lib/provider-summaries.mjs';
+import { summaryErrors, registrableDomain, ownDomains, SUMMARY_FIELDS } from './lib/provider-summaries-data.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const providers = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8')).providers;

@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from '
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { privateTree } from './lib/private-tree.mjs';
-import { agreementsErrors, inForce, AGREEMENT_TYPES } from './lib/agreements.mjs';
+import { agreementsErrors, inForce, AGREEMENT_TYPES } from './lib/agreements-data.mjs';
 import { rankProviders } from './lib/score.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
