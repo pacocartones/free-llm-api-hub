@@ -453,8 +453,8 @@ test('tag-release.yml: no manual run, nothing at the top, write only in tag and 
   assert.doesNotMatch(draft, /--prerelease|draft=false|make_latest|git (?:tag|push)/, 'never publishes and never tags');
 });
 
-test('issue-assign.yml and take-reminder.yml: main\'s code only, the narrowest permissions, concurrency per job', () => {
-  for (const name of ['issue-assign.yml', 'take-reminder.yml']) {
+test('issue-assign.yml, take-reminder.yml and thank-past-contributors.yml: main\'s code only, the narrowest permissions, concurrency per job', () => {
+  for (const name of ['issue-assign.yml', 'take-reminder.yml', 'thank-past-contributors.yml']) {
     const lines = WORKFLOWS.find((w) => w.name === name).lines;
     const text = lines.map(code).join('\n');
     assert.equal(lines.find((l) => /^permissions:/.test(l)), 'permissions: {}', `${name}: nothing at the top`);
@@ -481,6 +481,11 @@ test('issue-assign.yml and take-reminder.yml: main\'s code only, the narrowest p
   assert.match(remind, /vars\.TAKE_REMINDER_MODE == 'on' \|\| vars\.TAKE_REMINDER_MODE == 'shadow'/);
   assert.match(remind, /github\.ref == 'refs\/heads\/main'/);
   assert.match(remind, /^ {8}run: node scripts\/take-reminder\.mjs$/m);
+  const thank = wf('thank-past-contributors.yml');
+  assert.deepEqual(triggers(WORKFLOWS.find((w) => w.name === 'thank-past-contributors.yml').lines), ['workflow_dispatch'], 'started by hand only');
+  assert.match(thank, /default: shadow/, 'a run lists only unless asked to post');
+  assert.match(thank, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(thank, /^ {8}run: node scripts\/thank-past-contributors\.mjs$/m);
 });
 
 // Moved from scripts/build.test.mjs when the website left this repository (#1280).
