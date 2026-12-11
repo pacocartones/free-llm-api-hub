@@ -23,7 +23,5 @@ jobs:
     permissions:
       issues: write
       pull-requests: write
-    uses: pacocartones/.github/.github/workflows/ai-footer-strip.yml@2d4f7cd28c3b2804e742c5f6b9db10a8c9bc0a95 # v2.3.0
-    with:
-      # The second maintainer's numeric account id (LeonMAG), so a footer in their text is removed too.
-      extra-ids: '261010486'
+    uses: pacocartones/.github/.github/workflows/ai-footer-strip.yml@369819b816d0ad6f497bb1066cd58f4024238133 # v3.0.0
+    # No inputs: since v3.0.0 the second maintainer's account id is the reusable's default extra-ids.

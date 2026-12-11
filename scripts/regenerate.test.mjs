@@ -224,9 +224,11 @@ test('publish installs nothing, re-checks the allowlist before minting the token
 test('the bot commits as <slug>[bot], which commit policy does not treat as a maintainer identity', () => {
   // The reusable workflow treats a commit as a maintainer commit when a name or email equals the maintainer's
   // (Paco Cartones, pacocartones, 253313177+pacocartones@… or pacocartones@…), equals a name or email of an
-  // extra-identities pair, or matches maintainer-patterns (case-insensitively). The caller passes the last two.
+  // extra-identities pair, or matches maintainer-patterns (case-insensitively). The caller passes extra-identities;
+  // maintainer-patterns is the reusable's default (copied here; workflow-policy.test.mjs checks the copy at the pin).
   const caller = readFileSync(join(ROOT, '.github/workflows/commit-policy.yml'), 'utf8').replace(/\r\n/g, '\n');
-  const patterns = new RegExp(caller.match(/^ {6}maintainer-patterns: '([^']+)'$/m)[1], 'i');
+  assert.doesNotMatch(caller, /maintainer-patterns:/);
+  const patterns = new RegExp('^(maintainer|agent:.*)$|@hq\\.local$|^leonmag$|(^|\\+)leonmag@users\\.noreply\\.github\\.com$', 'i');
   const extra = [...caller.split(/\n {6}extra-identities: \|\n/)[1].matchAll(/^ {8}(.+?) <([^>]+)>$/gm)].flatMap((m) => [m[1], m[2]]);
   assert.equal(extra.length, 4);
   const maintainer = ['Paco Cartones', 'pacocartones', '253313177+pacocartones@users.noreply.github.com', 'pacocartones@users.noreply.github.com', ...extra]

@@ -101,7 +101,7 @@ test('first-merge thanks adds one help wanted issue of the same kind, skipping w
   const line = (n) => `Ready for something bigger? #${n} is open and marked help wanted; questions there are welcome.`;
   const code = comment(run('outside-contributor'));
   assert.ok(code.includes(`merged.\n\n${line(15)}\n\nOr pick any good first issue from the [full list](`), code);
-  assert.match(code, /^Merged, thank you! You will be listed in CONTRIBUTORS\.md and thanked in the next release notes\.\n\n/);
+  assert.match(code, /^Merged, thank you! You will be listed in CONTRIBUTORS\.md and thanked in the next release notes\. To show your work, \[this link\]\(https:\/\/github\.com\/test\/repo\/pulls\?q=is%3Apr\+is%3Amerged\+author%3Aoutside-contributor\) lists your merged pull requests here\. If the project is useful to you, a star helps others find it\.\n\n/);
   assert.ok(comment(run('outside-contributor', 'User', { files: DATA_PR })).includes(line(16)), 'a data pull request gets the Data one');
   // With no issue of the same kind left, the first other one in the API's order.
   const noCode = JSON.stringify(HELP.filter((i) => i.number !== 15));

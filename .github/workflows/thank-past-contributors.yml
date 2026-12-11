@@ -1,0 +1,48 @@
+name: Thank past contributors
+
+# A one-off round, started by hand: one comment per outside person with a merged pull request, on their latest merged
+# one, with thanks, up to three open good first issues and an optional star line (scripts/thank-past-contributors.mjs).
+# `mode: shadow` only lists who would get it, and the first comment, in the job summary; `mode: on` posts at most `limit`
+# comments. A hidden marker per person makes later runs skip whoever was thanked, so the round goes in small batches.
+# It checks out main's code only, installs nothing and never labels, assigns, closes or edits anything.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'shadow lists only; on posts'
+        type: choice
+        options: [shadow, 'on'] # quoted: a bare on is the YAML boolean true
+        default: shadow
+      limit:
+        description: 'Comments to post in this run (1 to 30)'
+        type: string
+        default: '15'
+
+permissions: {}
+
+jobs:
+  thank:
+    if: ${{ github.repository == 'pacocartones/free-llm-api-hub' && github.ref == 'refs/heads/main' }}
+    concurrency:
+      group: thank-past-contributors
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Thank past contributors
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+          LIMIT: ${{ inputs.limit }}
+        run: node scripts/thank-past-contributors.mjs
