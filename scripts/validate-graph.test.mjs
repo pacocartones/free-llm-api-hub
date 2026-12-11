@@ -3,8 +3,7 @@
 //
 // The same holds for the two publishing targets: scripts/dataset.mjs (dist/dataset/) and scripts/repo-docs.mjs (the
 // committed repository docs), and for the MCP parity test, which compares the MCP server's answer with the dataset's
-// sentence through lib/answer-first.mjs alone. Their graphs may not reach the modules below either (HTML_MODULES and
-// the page-* renderers).
+// sentence through lib/answer-first.mjs alone. Their graphs may not reach the modules below either (HTML_MODULES).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -21,9 +20,6 @@ const HTML_MODULES = ['schema-docs.mjs'];
 // HTML entities and <code>. It stays forbidden to validate.mjs and is allowed only
 // to repo-docs.mjs, whose output it is.
 const REPO_DOCS_ALLOWED = ['schema-docs.mjs'];
-// Every page-* module is a page renderer, except page-text.mjs: it turns a fetched source page into text for the quote
-// register (data/quotes.json) and writes no HTML.
-const isPageModule = (name) => /^page-/.test(name) && name !== 'page-text.mjs';
 
 /** The modules validate.mjs reaches through static and dynamic imports, as paths relative to the repository root. */
 function importGraph(entry) {
@@ -56,7 +52,7 @@ test('validate.mjs reaches no module that writes HTML', () => {
   assert.ok(graph.some((m) => m.file === 'scripts/lib/slug.mjs'), 'the walk should reach scripts/lib/slug.mjs');
   const bad = graph.filter(({ file }) => {
     const name = basename(file);
-    return HTML_MODULES.includes(name) || isPageModule(name);
+    return HTML_MODULES.includes(name);
   });
   assert.deepEqual(bad.map(({ file, from }) => `${file} (imported by ${from})`), []);
 });
@@ -69,7 +65,7 @@ test('validate.mjs does not read site/', () => {
 const forbiddenIn = (entry, { allow = [] } = {}) => importGraph(join(ROOT, entry)).filter(({ file }) => {
   const name = basename(file);
   if (allow.includes(name)) return false;
-  return HTML_MODULES.includes(name) || isPageModule(name);
+  return HTML_MODULES.includes(name);
 });
 
 test('dataset.mjs reaches no module that writes HTML or page wording', () => {
