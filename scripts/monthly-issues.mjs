@@ -138,7 +138,7 @@ export function nonTextShare(providers, cap = NON_TEXT_CAP) {
 const pct = (x) => `${(Math.round(x * 1000) / 10).toFixed(1)}%`;
 
 /**
- * The "New provider candidates" issue for the month it is opened in. Labelled `help wanted` only: it is opened by a
+ * The "New provider candidates" issue for the month it is opened in. Labelled `help wanted` and `tracker`: it is opened by a
  * schedule, not reviewed by a maintainer in the last 30 days, and adding a provider touches more than two files, so it
  * does not meet the `good first issue` criteria in CONTRIBUTING.md.
  */
