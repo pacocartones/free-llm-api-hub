@@ -42,8 +42,8 @@ add publisher accounts or change repository permissions as part of this procedur
    `npm view free-llm-api-hub-mcp versions --registry=https://registry.npmjs.org/`:
    the version you release must not be there yet, unless only its Registry stage is
    missing (see [Release and recovery](#release-and-recovery)). The first version came
-   from the [First publication bootstrap](#first-publication-bootstrap) below, which
-   refuses any version npm already has; later versions come from `release-mcp.yml`.
+   from the one-time [First publication bootstrap](#first-publication-bootstrap) below, now
+   done; later versions come from `release-mcp.yml`.
 2. **GitHub environment.** Check that the `release-mcp` environment has **LeonMAG as
    a required reviewer** and prevent self-review. Restrict deployments to the intended
    `mcp-v*` tags and protect tag creation using repository rulesets. Maintain the
@@ -74,37 +74,18 @@ add publisher accounts or change repository permissions as part of this procedur
 
 ## First publication bootstrap
 
-npm configures a trusted publisher only in the settings of a package that exists, so the
-first version cannot come from `release-mcp.yml`.
-[`publish-mcp.yml`](../.github/workflows/publish-mcp.yml) publishes it once, with
-provenance (the job's GitHub OIDC identity signs it) and a token for npm authentication:
-
-1. The owner's npm account has two-factor authentication enabled.
-2. The owner creates an npm granular access token with read and write permission for
-   packages (all packages: the name does not exist yet), "bypass two-factor
-   authentication" enabled so CI can publish, and the shortest expiry that covers the run.
-   It is stored as the repository secret `NPM_TOKEN`, never anywhere else.
-3. The `release-mcp` environment and `NPM_PUBLISH_ENABLED=true` are set as in steps 2 and
-   5 above.
-4. A maintainer runs **Actions → Publish MCP package (first npm version) → Run workflow**
-   on `main`. The test job (no token, no OIDC) checks that the version is absent from npm
-   and matches `server.json`, runs the tests and packs the archive; after the environment
-   reviewer approves, the publish job publishes that exact archive with
-   `npm publish --provenance --access public` and checks its signatures.
-5. Afterwards: add the trusted publisher (step 3 above), delete the `NPM_TOKEN` secret,
-   revoke the token on npm, and disallow token publishing in the package settings. To list
-   the version in the MCP registry, push the matching `mcp-vX.Y.Z` tag: `release-mcp.yml`
-   skips the npm version that already exists and publishes only the registry entry.
+Done: npm configures a trusted publisher only in the settings of a package that exists, so
+the first version could not come from `release-mcp.yml`. A one-time, hand-run workflow
+published it from `main` in the `release-mcp` environment, with provenance and a short-lived
+npm token, behind a guard that refused any version npm already had. That version is on npm;
+the workflow, its guard and its test were removed afterwards, and every later version goes
+out with `release-mcp.yml`. Nothing here is left to do.
 
 ### What the first publication taught us (2026-11-27)
 
-- **Environment branch policy.** `release-mcp` normally allows only the `mcp-v*` tag pattern, because that is what `release-mcp.yml` runs on. `publish-mcp.yml` runs on `main`, so for the bootstrap the environment has to allow `main` too. Add it for that run with the owner's OK and remove it afterwards.
 - **Self-review.** With *Prevent self-review* on, the account that started the run cannot approve it. If the owner starts the run, either the second reviewer (LeonMAG) approves it, or *Prevent self-review* is switched off for that run with the owner's OK and switched back on right after. The same applies to the `mcp-vX.Y.Z` tag runs of `release-mcp.yml` when the owner pushes the tag.
-- **Staged publishing.** A granular token created with "publish and stage" sends the version to npm's **staged publishing**: npm shows a provisional `0.0.0-stage` and holds the real version until the package owner approves it on npmjs.com. Until then, the workflow's "Verify what was published" step fails. That is expected: after the owner approves, verify by hand (`npm view free-llm-api-hub-mcp versions`, the provenance attestation and `npm audit signatures`) and re-run the verification if needed.
-- Then follow step 5 above: add the trusted publisher, disallow tokens, revoke the token and delete the `NPM_TOKEN` secret.
-
-The guard ([`check-mcp-bootstrap.sh`](../scripts/check-mcp-bootstrap.sh)) refuses a version
-that npm already has, so the workflow cannot republish or replace later versions.
+- **Staged publishing.** A granular token created with "publish and stage" sends the version to npm's **staged publishing**: npm shows a provisional `0.0.0-stage` and holds the real version until the package owner approves it on npmjs.com. Until then, a workflow step that verifies what was published fails. That is expected: after the owner approves, verify by hand (`npm view free-llm-api-hub-mcp versions`, the provenance attestation and `npm audit signatures`) and re-run the verification if needed.
+- **Environment branch policy.** The bootstrap ran on `main`, so `release-mcp` allowed `main` for that run only; it accepts deployments only from `mcp-v*` tags again (see [SECURITY.md](../SECURITY.md#release-tag-integrity-and-follow-up-settings)).
 
 ## Release and recovery
 
