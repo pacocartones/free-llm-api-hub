@@ -29,7 +29,7 @@ Don't list a tool as a co-author (`Co-authored-by:`). Authorship stays with the 
 
 Quality comes first, however a change is drafted. Changes go through pull requests and are checked against written standards: automated checks, tests and a review that follows the project's protocols. We use AI agents across this work, under the direction of the maintainers ([MAINTAINERS.md](MAINTAINERS.md)), who set the rules and the quality bar, decide scope, policy and releases, and answer for everything that is merged. We do not mark individual pull requests as AI-assisted, and our own commits carry no AI trailer or footer.
 
-The re-verification fetch produces human-only dossiers; never pass those pages or dossiers into a tool-capable agent. When the owner asks for it, re-verification can instead be agent-assisted: isolated read-only fetchers quote the provider's own pages, and the pull request says so (see the update playbook). Follow the clean-worktree handoff in [the update playbook](docs/update-playbook.md). Automated review comments are advisory.
+The re-verification fetch produces human-only dossiers; never pass those pages or dossiers into a tool-capable agent. When the owner asks for it, re-verification can instead be agent-assisted: isolated read-only fetchers quote the provider's own pages, and the pull request has to say so (see the update playbook). Follow the clean-worktree handoff in [the update playbook](docs/update-playbook.md). Automated review comments are advisory.
 
 ## What we will close
 

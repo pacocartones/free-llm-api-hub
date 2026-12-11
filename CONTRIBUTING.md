@@ -136,14 +136,14 @@ Field types, nullability and required keys are generated from the schema in **[d
 2. **Use concrete numbers.** `30 req/min`, `10,000 tokens/day`, `$5 credit` — never "generous limits" or other marketing language. If a provider doesn't publish exact figures, say so explicitly instead of inventing a plausible-looking one.
 3. **Capture the catch.** Phone/card requirements, "evaluation only / not for production" clauses, data-training opt-ins, resale/commercial restrictions, region locks — the fine print is usually the most useful part of an entry.
 4. **Set the honesty flags correctly:**
-   - A human reviewer confirmed the entry's core facts against the provider's own docs today? → `verified: true`, `last_verified: "<today, YYYY-MM-DD>"`, real `docs_url`. Follow the [verification pass](docs/update-playbook.md#layer-2--the-weekly-pass); a single-field correction or automated check does not complete it.
+   - The entry's core facts were confirmed today against the provider's own docs, following the [verification pass](docs/update-playbook.md#layer-2--the-weekly-pass)? → `verified: true`, `last_verified: "<today, YYYY-MM-DD>"`, real `docs_url`. Follow the [verification pass](docs/update-playbook.md#layer-2--the-weekly-pass); a single-field correction or automated check does not complete it.
    - Couldn't confirm the core facts during that review? → `verified: false`, `last_verified: null`, and explain what's unconfirmed in `notes`. **An honestly-flagged uncertain entry is more valuable than a confident wrong one** — and the validator will reject a `verified: true` entry that lacks a date or source link.
 
 Slugs are permanent identifiers — never rename or reuse a `slug`.
 
 ### Confirming a single field that is not stated
 
-The smallest useful contribution: many entries carry `null` in `card_required`, `phone_required`, `commercial_ok` or `openai_compatible`, which the site shows as *not stated*: nobody has confirmed it yet — not that the answer is "no". Turning one `null` into a sourced `true`/`false` is a genuine improvement and takes minutes. Open a PR with the corrected field, primary source and date read, and record the provider's sentence in a `stated` `field_checks` entry (below) so the next reader sees why the flag holds its value. Leave `verified` and `last_verified` unchanged unless a human reviewer also completes the [core-fact verification pass](docs/update-playbook.md#layer-2--the-weekly-pass).
+The smallest useful contribution: many entries carry `null` in `card_required`, `phone_required`, `commercial_ok` or `openai_compatible`, which the site shows as *not stated*: nobody has confirmed it yet — not that the answer is "no". Turning one `null` into a sourced `true`/`false` is a genuine improvement and takes minutes. Open a PR with the corrected field, primary source and date read, and record the provider's sentence in a `stated` `field_checks` entry (below) so the next reader sees why the flag holds its value. Leave `verified` and `last_verified` unchanged unless the [core-fact verification pass](docs/update-playbook.md#layer-2--the-weekly-pass) is also completed.
 
 If you read the provider's official pages and they do not settle a flag, record that too, so nobody repeats the search: add a `field_checks` entry with `status` `source_silent` (the pages that should say it, such as pricing, terms and sign-up docs, do not), `needs_account` (only an account would tell) or `sources_disagree` (two official pages contradict each other: list both and say what each says in `note`), the day you read them in `checked`, and the pages in `sources`. When a page does state the value, use `status: "stated"` with the provider's sentence in `quote`, then run `npm run quotes:add -- <slug> --field <flag>`. The field is defined in [docs/comparison-dimensions.md](docs/comparison-dimensions.md#why-a-flag-holds-its-value-field_checks).
 
@@ -312,7 +312,7 @@ What gets merged is what makes the data more accurate: a field confirmed from th
 
 ## What happens next
 
-A maintainer re-checks the source link and the claim, then merges. Once your first PR merges, you are credited in [CONTRIBUTORS.md](CONTRIBUTORS.md) (a maintainer refreshes it from the merged pull requests) — there is nothing extra for you to do. See [GOVERNANCE.md](GOVERNANCE.md) for how decisions are made and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community norms. By contributing you agree to license your contribution under the repository's [MIT License](LICENSE).
+Before it is merged, your source link and your claim have to be checked against the provider's page, and the pull request has to pass the automated checks. Once your first PR merges, you are credited in [CONTRIBUTORS.md](CONTRIBUTORS.md) (a maintainer refreshes it from the merged pull requests) — there is nothing extra for you to do. See [GOVERNANCE.md](GOVERNANCE.md) for how decisions are made and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community norms. By contributing you agree to license your contribution under the repository's [MIT License](LICENSE).
 
 ### Your first PR from a fork: the checks may wait
 
