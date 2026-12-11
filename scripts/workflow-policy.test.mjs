@@ -97,18 +97,22 @@ const wf = (name) => WORKFLOWS.find((w) => w.name === name)?.lines.join('\n') ??
 // commit policy at the pinned commit" checks it in CI.
 const REUSABLE_MAINTAINER_PATTERNS = '^(maintainer|agent:.*)$|@hq\\.local$';
 
-test('commit-policy.yml, not-blocked.yml and release-reason.yml call the shared reusable workflows at the same full sha', () => {
+test('commit-policy.yml, not-blocked.yml, release-reason.yml and codeql.yml call the shared reusable workflows at the same full sha', () => {
   const policy = wf('commit-policy.yml').match(SHARED);
   const blocked = wf('not-blocked.yml').match(SHARED);
   const reason = wf('release-reason.yml').match(SHARED);
-  assert.ok(policy && blocked && reason, 'all callers pin pacocartones/.github by full sha with a # vX.Y.Z comment');
+  const codeql = wf('codeql.yml').match(SHARED);
+  assert.ok(policy && blocked && reason && codeql, 'all callers pin pacocartones/.github by full sha with a # vX.Y.Z comment');
   assert.equal(policy[1], 'commit-policy.yml');
+  assert.equal(codeql[1], 'codeql.yml');
   assert.equal(blocked[1], 'not-blocked.yml');
   assert.equal(reason[1], 'release-reason.yml');
   const tag = (m) => m[0].slice(m[0].lastIndexOf(' # ') + 3);
   assert.deepEqual([policy[2], tag(policy)], [blocked[2], tag(blocked)],
     'pin all to the same release tag of pacocartones/.github; Dependabot moves them together');
   assert.deepEqual([reason[2], tag(reason)], [policy[2], tag(policy)],
+    'pin all to the same release tag of pacocartones/.github; Dependabot moves them together');
+  assert.deepEqual([codeql[2], tag(codeql)], [policy[2], tag(policy)],
     'pin all to the same release tag of pacocartones/.github; Dependabot moves them together');
 });
 
@@ -155,8 +159,8 @@ test('commit-policy.yml: Leon\'s pairs, maintainer patterns and the description 
   const text = wf('commit-policy.yml');
   assert.match(text, /^on:\n {2}pull_request:\n(?: {4}#.*\n)* {4}types: \[opened, edited, synchronize, reopened\]$/m, 'edited reruns it on a corrected title');
   assert.match(text, /^permissions: \{\}$/m);
-  const commits = text.split(/\n {2}commits:\n/)[1].split(/\n {2}[a-z-]+:\n/)[0];
-  assert.match(commits, /^ {4}name: commits$/m, 'the check is "commits / Commit policy"');
+  const commits = text.split(/\n {2}commit-policy:\n/)[1].split(/\n {2}[a-z-]+:\n/)[0];
+  assert.doesNotMatch(commits, /^ {4}name:/m, 'the check is "commit-policy / Commit policy" (<job id> / <called job name>)');
   assert.match(commits, /^ {4}permissions:\n {6}contents: read$/m);
   assert.doesNotMatch(commits, /branch-pattern:/, 'the default branch rule applies');
   const extra = commits.split(/\n {6}extra-identities: \|\n/)[1].split('\n').filter((l) => /^ {8}\S/.test(l)).map((l) => l.trim());
@@ -354,7 +358,7 @@ test('tag-release.yml: no manual run, nothing at the top, write only in tag and 
   assert.match(snapshot, /^ {4}needs: tag$/m);
   assert.match(snapshot, /^ {4}if: needs\.tag\.outputs\.created == 'true'$/m, 'only when this run created the tag');
   assert.match(snapshot, /ref: \$\{\{ needs\.tag\.outputs\.commit \}\}\n {10}persist-credentials: false\n {10}fetch-depth: 0/);
-  assert.match(snapshot, /node-version: 24\b/);
+  assert.match(snapshot, /node-version-file: \.nvmrc$/m);
   for (const step of [/run: npm ci --ignore-scripts$/m, /run: npm run check -- --strict$/m, /run: npm test$/m,
     /npm run release-snapshot -- "\$TAG" /, /sha256sum -c SHA256SUMS/, /actions\/upload-artifact@/]) assert.match(snapshot, step);
 
