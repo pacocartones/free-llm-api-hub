@@ -131,6 +131,20 @@ test('claims about the whole page: which sentences count, and which are limited 
   assert.equal(totalHits({ free: 1, trial: 0, paid: 2, plan: 0 }), 3); assert.equal(totalHits(null), 0);
 });
 
+test('register: a no_expiry_sentence entry is the quote and the source of its no_expiry, byte for byte; a quote with no entry is allowed', () => {
+  const NE = 'https://example.com/pricing';
+  const ne = { source: NE, checked: '2026-10-15', quote: 'Credits never expire.' };
+  const entry = (extra = {}) => base({ id: 'acme.no_expiry.sentence', kind: 'no_expiry_sentence', text: 'Credits never expire.', source_url: NE, ...extra });
+  const withNe = (w) => { w.data.providers[0].no_expiry = { ...ne }; };
+  assert.equal(errs(withNe), '', 'a no_expiry quote with no entry yet is allowed');
+  assert.equal(errs((w) => { withNe(w); w.registry.entries.push(entry()); }), '', 'the entry that matches passes');
+  assert.match(errs((w) => { withNe(w); w.registry.entries.push(entry({ text: 'Credits never expire!' })); }), /no_expiry_sentence entry acme\.no_expiry\.sentence is not byte for byte/);
+  assert.match(errs((w) => { withNe(w); w.registry.entries.push(entry({ source_url: SRC })); }), /no_expiry_sentence entry acme\.no_expiry\.sentence has another source/);
+  assert.match(errs((w) => { w.registry.entries.push(entry()); }), /has no no_expiry quote/, 'an entry with no no_expiry is an orphan');
+  assert.match(errs((w) => { withNe(w); w.registry.entries.push(entry({ id: 'acme.no_expiry' })); }), /<slug>\.no_expiry\.sentence/);
+  assert.equal(errs((w) => { w.data.providers.push({ slug: 'beta', no_expiry: { ...ne } }); w.registry.entries.push(entry({ id: 'beta.no_expiry.sentence', slug: 'beta' })); }), '', 'a provider with no data_policy may have a no_expiry entry');
+});
+
 // ---- the real data and the real register
 test('the real register is consistent with the real data (consistency only: it does not say the pages say that today)', () => {
   const data = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'));
