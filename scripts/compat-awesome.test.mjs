@@ -171,6 +171,7 @@ test('the mapping: url, rateLimit and free_limits, modality and the values the d
   }
   assert.equal(blank.models[0].modality, UNKNOWN);
   assert.equal(limitsText({ requests_per_second: 2, requests_per_month: 12000, tokens_per_month: 1000000 }), '2 RPS, 12,000 requests/month, 1,000,000 tokens/month');
+  assert.equal(limitsText({ tokens_per_month: 1000000, tokens_per_minute: 6000 }), '6,000 TPM, 1,000,000 tokens/month', 'tokens_per_minute has a unit, in schema order');
   assert.equal(limitsText({}), null);
 });
 

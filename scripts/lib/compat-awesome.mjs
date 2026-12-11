@@ -25,7 +25,7 @@ const text = (s) => (typeof s === 'string' && s.trim() ? s : null);
 const MODALITY = { text: 'Text', vision: 'Vision', image: 'Image', audio: 'Audio', embeddings: 'Embeddings', rerank: 'Rerank', ocr: 'OCR' };
 const UNIT = {
   requests_per_second: 'RPS', requests_per_minute: 'RPM', requests_per_day: 'RPD', requests_per_month: 'requests/month',
-  tokens_per_day: 'TPD', tokens_per_month: 'tokens/month',
+  tokens_per_minute: 'TPM', tokens_per_day: 'TPD', tokens_per_month: 'tokens/month',
 };
 const thousands = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
