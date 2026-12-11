@@ -1620,6 +1620,7 @@
       "best_for": "Solar LLM + document OCR behind one OpenAI-compatible key",
       "modalities": ["text", "ocr", "embeddings"],
       "models_free": null,
+      "models_url": "https://console.upstage.ai/docs/models",
       "expires": null,
       "docs_url": "https://console.upstage.ai/docs/getting-started",
       "phone_required": null,
