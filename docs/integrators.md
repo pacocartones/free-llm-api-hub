@@ -15,7 +15,7 @@ All four are static files under `https://freellmapihub.com/api/v1/`. There is no
 
 For OpenCode users, [`opencode.json`](https://freellmapihub.com/api/v1/opencode.json) is a ready config fragment (a `providers` block, IDs `fllmh-<slug>`, keys as `{env:<env_key>}`) for the same providers, and [`opencode.meta.json`](https://freellmapihub.com/api/v1/opencode.meta.json) carries the dataset version and each provider's `docs_url`, which OpenCode's schema does not accept ([api.md](api.md#generated-client-configs)). Free-tier terms change without notice: check each provider's docs before you rely on it.
 
-Tools built on the `data.json` of mnfst/awesome-free-llm-apis can read [`compat/awesome-free-llm-apis.json`](https://freellmapihub.com/api/v1/compat/awesome-free-llm-apis.json) instead: the same shape, filled from this dataset, a lossy projection of it ([api.md](api.md#compatibility-export-apiv1compatawesome-free-llm-apisjson)).
+Tools built on the `data.json` of mnfst/awesome-free-llm-apis can read [`compat/awesome-free-llm-apis.json`](https://freellmapihub.com/api/v1/compat/awesome-free-llm-apis.json) instead: the same shape, filled with the text LLM providers of these client configs, a lossy projection of the dataset ([api.md](api.md#compatibility-export-apiv1compatawesome-free-llm-apisjson)).
 
 A provider enters or leaves the client configs when it becomes, or stops being, verified and OpenAI-compatible with a known base URL and key variable. The full list of v1 files is in [`index.json`](https://freellmapihub.com/api/v1/index.json) under `endpoints`.
 

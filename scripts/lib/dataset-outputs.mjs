@@ -200,10 +200,12 @@ export const apiOpencode = (inputs) => opencode(inputs).config;
 export const apiOpencodeMeta = (inputs) => opencode(inputs).meta;
 
 /**
- * api/v1/compat/awesome-free-llm-apis.json: the verified OpenAI-compatible text LLM providers in the shape of the data.json of
- * mnfst/awesome-free-llm-apis, for tools that read that file (lib/compat-awesome.mjs). A lossy projection; models.json is the full record.
+ * api/v1/compat/awesome-free-llm-apis.json: the text LLM providers of the client configs in the shape of the data.json of
+ * mnfst/awesome-free-llm-apis, for tools that read that file (lib/compat-awesome.mjs). Its readers send the user's key to
+ * baseUrl, so its list comes from inputs.clientConfigs, built behind the ADVISORY-007 guard like openai-clients.json.
+ * A lossy projection; models.json is the full record.
  */
-export const apiCompatAwesome = (inputs) => json({ ...apiBase(inputs), ...compatBody({ providers: inputs.publicProviders, asOf: inputs.asOf, site: inputs.site }) });
+export const apiCompatAwesome = (inputs) => json({ ...apiBase(inputs), ...compatBody({ providers: inputs.publicProviders, clientProviders: inputs.clientConfigs?.providers, asOf: inputs.asOf, site: inputs.site }) });
 export const apiCompatAwesomeSchema = ({ root }) => copy(root, 'data/compat-awesome-free-llm-apis.schema.json');
 
 /** api/v1/schema.json: the v1 provider schema, projected from data/schema.json. */

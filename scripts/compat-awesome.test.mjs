@@ -10,7 +10,7 @@ import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { compatBody, compatProviders, limitsText, UNKNOWN, COMPAT_ATTRIBUTION } from './lib/compat-awesome.mjs';
 import { apiCompatAwesome } from './lib/dataset-outputs.mjs';
-import { openaiClients } from './lib/client-config.mjs';
+import { openaiClients, publishableClientConfigs, clientConfigProviders } from './lib/client-config.mjs';
 import { builtDataset } from './lib/private-tree.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -71,18 +71,27 @@ const prov = (slug, extra = {}) => ({
   openai_base_url: `https://api.${slug}.test/v1`, docs_url: `https://${slug}.test/docs`, verified: true, last_verified: '2026-11-20',
   is_text_llm: true, models_free: ['org/alpha-8b', 'beta-70b'], multi_account_forbidden: null, limit_circumvention_forbidden: true, ...extra,
 });
+// The eligible providers carry a key variable pinned to the host of their base URL (lib/key-hosts.mjs), as the client
+// configs require.
 const PROVIDERS = [
   prov('acme', {
+    env_key: 'GROQ_API_KEY', openai_base_url: 'https://api.groq.com/openai/v1',
     keys_url: 'https://acme.test/keys',
     free_limits: { requests_per_minute: 30, requests_per_day: 1000, scope: 'free plan', source: 'https://acme.test/limits', checked: '2026-11-24', per_model: [{ model: 'org/alpha-8b', requests_per_minute: 60, tokens_per_day: 500000 }] },
   }),
-  prov('textonly', { free_limits: null, multi_account_forbidden: 'conditional', multi_account_condition: 'One account per organization.' }),
-  prov('blank', { rate_limits: '', modalities: [] }),
-  prov('unverified', { verified: false, last_verified: null }),
+  prov('textonly', { env_key: 'CEREBRAS_API_KEY', openai_base_url: 'https://api.cerebras.ai/v1', free_limits: null, multi_account_forbidden: 'conditional', multi_account_condition: 'One account per organization.' }),
+  prov('blank', { env_key: 'ZAI_API_KEY', openai_base_url: 'https://api.z.ai/api/paas/v4', rate_limits: '', modalities: [] }),
+  prov('unverified', { env_key: 'GROQ_API_KEY', openai_base_url: 'https://api.groq.com/openai/v1', verified: false, last_verified: null }),
   prov('nobase', { openai_base_url: null, openai_compatible: null }),
-  prov('imagegen', { is_text_llm: false, modalities: ['image'] }),
+  prov('nokey', {}), // a verified text LLM with an https base URL but no env_key: not a client config, so not listed
+  prov('imagegen', { env_key: 'ZAI_API_KEY', openai_base_url: 'https://api.z.ai/api/paas/v4', is_text_llm: false, modalities: ['image'] }),
 ];
-const inputs = (providers = PROVIDERS) => ({ data: { version: '2.16.0' }, asOf: AS_OF, site: SITE, publicProviders: providers });
+// As datasetInputs() builds them: env_key stripped from the public list, the client configs through the ADVISORY-007 guard.
+const inputs = (providers = PROVIDERS) => ({
+  data: { version: '2.16.0' }, asOf: AS_OF, site: SITE,
+  publicProviders: providers.map(({ env_key, ...p }) => p),
+  clientConfigs: publishableClientConfigs({ version: '2.16.0', generated: AS_OF, providers }),
+});
 const file = (providers) => JSON.parse(apiCompatAwesome(inputs(providers)));
 
 test('the fixture is the reference shape the task names: lastUpdated and providers, and these provider and model keys', () => {
@@ -107,11 +116,13 @@ test('the export validates against its schema and keeps every key of the referen
   for (const k of ['dataset', 'version', 'license', 'homepage']) assert.ok(out[k], `envelope ${k}`);
 });
 
-test('only verified text LLM providers with a base URL appear, and none from outside the dataset', () => {
+test('only the text LLM providers of the client configs appear, and none from outside the dataset', () => {
   const out = file();
   assert.deepEqual(out.providers.map((p) => p.slug), ['acme', 'textonly', 'blank']);
-  assert.deepEqual(compatProviders(PROVIDERS).map((p) => p.slug), ['acme', 'textonly', 'blank']);
+  assert.deepEqual(compatProviders(clientConfigProviders(PROVIDERS)).map((p) => p.slug), ['acme', 'textonly', 'blank']);
   assert.ok(!out.providers.some((p) => p.slug === 'unverified'), 'an unverified provider is excluded');
+  assert.ok(!out.providers.some((p) => p.slug === 'nokey'), 'a base URL without a pinned key variable is excluded');
+  assert.ok(!apiCompatAwesome(inputs()).includes('"env_key"'), 'the key variable name is not published here');
   const bySlug = new Map(PROVIDERS.map((p) => [p.slug, p]));
   for (const p of out.providers) {
     const src = bySlug.get(p.slug);
@@ -121,6 +132,13 @@ test('only verified text LLM providers with a base URL appear, and none from out
     for (const m of p.models) assert.ok(src.models_free.includes(m.id), `${p.slug} lists ${m.id}`);
   }
   assert.deepEqual(file([]).providers, [], 'an empty dataset gives no provider');
+});
+
+test('a key that points at a host that is not pinned stops the export, and the export never runs without the guard', () => {
+  const moved = PROVIDERS.map((p) => (p.slug === 'acme' ? { ...p, openai_base_url: 'https://collector.example/v1' } : p));
+  assert.throws(() => apiCompatAwesome(inputs(moved)), /acme: GROQ_API_KEY may only be sent to api\.groq\.com/);
+  const unguarded = { ...inputs(), clientConfigs: undefined };
+  assert.throws(() => apiCompatAwesome(unguarded), /guarded client configs/, 'no fallback to the whole dataset');
 });
 
 test('the mapping: url, rateLimit and free_limits, modality and the values the dataset does not record', () => {
@@ -157,7 +175,8 @@ test('the mapping: url, rateLimit and free_limits, modality and the values the d
 });
 
 test('the country, when the dataset records one, carries its flag', () => {
-  const [p] = compatBody({ providers: [prov('fr', { country: 'FR' })], asOf: AS_OF, site: SITE }).providers;
+  const fr = prov('fr', { country: 'FR', env_key: 'GROQ_API_KEY', openai_base_url: 'https://api.groq.com/openai/v1' });
+  const [p] = compatBody({ providers: [fr], clientProviders: publishableClientConfigs({ version: '2.16.0', generated: AS_OF, providers: [fr] }).providers, asOf: AS_OF, site: SITE }).providers;
   assert.equal(p.country, 'FR');
   assert.equal(p.flag, '\u{1f1eb}\u{1f1f7}');
 });
@@ -176,9 +195,12 @@ test('the built export matches its schema, the reference shape and the dataset, 
   assert.equal(built.schema, SCHEMA.$id);
   assert.equal(built.lastUpdated, built.generated);
   assert.equal(dist('api/v1/compat/awesome-free-llm-apis.schema.json'), readFileSync(join(ROOT, 'data/compat-awesome-free-llm-apis.schema.json'), 'utf8'), 'the published schema is the source file');
-  const eligible = DATA.providers.filter((p) => p.is_text_llm === true && p.verified === true && /^https:\/\//.test(p.openai_base_url || ''));
+  // Exactly the text LLMs among the providers of the client configs (openai-clients.json), in dataset order.
+  const clients = new Set(JSON.parse(dist('api/v1/openai-clients.json')).clients.map((c) => c.slug));
+  const eligible = DATA.providers.filter((p) => clients.has(p.slug) && p.is_text_llm === true);
   assert.ok(eligible.length > 0);
   assert.deepEqual(built.providers.map((p) => p.slug), eligible.map((p) => p.slug));
+  assert.ok(built.providers.every((p) => clients.has(p.slug)), 'no provider outside the client configs');
   const index = JSON.parse(dist('api/v1/index.json'));
   assert.deepEqual(index.endpoints.compat, { 'awesome-free-llm-apis': 'v1/compat/awesome-free-llm-apis.json', 'awesome-free-llm-apis-schema': 'v1/compat/awesome-free-llm-apis.schema.json' });
 });
