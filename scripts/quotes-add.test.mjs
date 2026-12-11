@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { entriesFor, mergeRegistry, readText } from './lib/quotes-add.mjs';
+import { entriesFor, fieldEntriesFor, noExpiryEntriesFor, mergeRegistry, readText } from './lib/quotes-add.mjs';
 import { quoteErrors } from './lib/quotes.mjs';
 import * as pageText from './lib/page-text.mjs';
 
@@ -61,6 +61,48 @@ test('mergeRegistry: only the entries of that provider change, the order is the 
   assert.equal(out.note, 'n');
   const replaced = mergeRegistry(out, data, 'c', [e('c', 'sentence')]);
   assert.deepEqual(replaced.entries.filter((x) => x.slug === 'c').map((x) => x.id), ['c.sentence'], 'the old entries of the provider are replaced, not added to');
+});
+test('noExpiryEntriesFor: the no_expiry quote read on its source, with day, hash and method; refused when it is not on the page', async () => {
+  const ne = { source: 'https://a.example/pricing', checked: '2026-10-01', quote: 'Your credits never expire.' };
+  const asked = [];
+  const { entries, problems } = await noExpiryEntriesFor('acme', ne, async (u) => { asked.push(u); return pageOf('Pricing. Your credits never expire.'); }, opts);
+  assert.deepEqual(problems, []); assert.deepEqual(asked, ['https://a.example/pricing']);
+  assert.deepEqual(Object.keys(entries[0]), ['id', 'slug', 'kind', 'text', 'source_url', 'read_on', 'lang', 'method', 'page_sha256']);
+  assert.deepEqual([entries[0].id, entries[0].kind, entries[0].text, entries[0].source_url, entries[0].read_on], ['acme.no_expiry.sentence', 'no_expiry_sentence', ne.quote, ne.source, '2026-10-15']);
+  const missing = await noExpiryEntriesFor('acme', ne, async () => pageOf('Credits expire after 30 days.'), opts);
+  assert.match(missing.problems[0], /no_expiry quote of acme is not literally on/); assert.deepEqual(missing.entries, []);
+  const unread = await noExpiryEntriesFor('acme', ne, async () => ({ ok: false, why: 'https://a.example/pricing answered HTTP 403' }), opts);
+  assert.match(unread.problems[0], /HTTP 403/); assert.deepEqual(unread.entries, []);
+});
+test('mergeRegistry --no-expiry: only that entry changes; other runs keep it, and every other entry keeps its read_on', () => {
+  const data = { providers: [{ slug: 'acme' }, { slug: 'beta' }] };
+  const e = (id, slug, kind, read_on = '2026-09-01') => ({ id, slug, kind, read_on });
+  const reg = { version: 1, entries: [e('acme.sentence', 'acme', 'sentence'), e('acme.card_required.sentence', 'acme', 'field_sentence'), e('acme.speed.m.output_tokens_per_second', 'acme', 'speed_quote'), e('acme.no_expiry.sentence', 'acme', 'no_expiry_sentence'), e('beta.sentence', 'beta', 'sentence')] };
+  const out = mergeRegistry(reg, data, 'acme', [e('acme.no_expiry.sentence', 'acme', 'no_expiry_sentence', '2026-10-15')], { noExpiry: true });
+  assert.deepEqual(out.entries.map((x) => [x.id, x.read_on]), [['acme.sentence', '2026-09-01'], ['acme.card_required.sentence', '2026-09-01'], ['acme.speed.m.output_tokens_per_second', '2026-09-01'], ['acme.no_expiry.sentence', '2026-10-15'], ['beta.sentence', '2026-09-01']]);
+  assert.ok(mergeRegistry(reg, data, 'acme', []).entries.some((x) => x.id === 'acme.no_expiry.sentence'), 'a data_policy run keeps the no_expiry sentence');
+  assert.ok(mergeRegistry(reg, data, 'acme', [], { speed: true }).entries.some((x) => x.id === 'acme.no_expiry.sentence'), 'a --speed run keeps it');
+  assert.ok(mergeRegistry(reg, data, 'acme', [], { field: 'card_required' }).entries.some((x) => x.id === 'acme.no_expiry.sentence'), 'a --field run keeps it');
+});
+test('--field on a flag that is no longer stated: no page is read, no problem, and the merge removes its sentence; stated with no quote is still refused', async () => {
+  const read = async () => { throw new Error('no page may be read'); };
+  for (const check of [undefined, { status: 'source_silent', checked: '2026-10-15', sources: ['https://a.example/p'], note: 'Silent.' }, { status: 'needs_account', checked: '2026-10-15', sources: ['https://a.example/p'] }]) {
+    assert.deepEqual(await fieldEntriesFor('acme', 'card_required', check, read, opts), { entries: [], problems: [] }, JSON.stringify(check));
+  }
+  const refused = await fieldEntriesFor('acme', 'card_required', { status: 'stated', checked: '2026-10-15', sources: ['https://a.example/p'], quote: null }, read, opts);
+  assert.match(refused.problems.join(), /field_checks\.card_required has no quote/);
+  const data = { providers: [{ slug: 'acme', card_required: null, field_checks: { card_required: { status: 'source_silent', checked: '2026-10-15', sources: ['https://a.example/p'] } } }] };
+  const sentence = { id: 'acme.card_required.sentence', slug: 'acme', kind: 'field_sentence', field: 'card_required', text: 'No card.', source_url: 'https://a.example/p', read_on: '2026-10-01', lang: 'en', method: METHOD, page_sha256: 'c'.repeat(64) };
+  const reg = { version: 1, entries: [sentence] };
+  assert.match(quoteErrors(data, reg).join('\n'), /has no field_checks\.card_required quote/, 'before the run, the old sentence is an orphan');
+  const next = mergeRegistry(reg, data, 'acme', [], { field: 'card_required' });
+  assert.deepEqual(next.entries, []); assert.deepEqual(quoteErrors(data, next), []);
+});
+test('the committed register is in the order mergeRegistry gives, so a run for one provider moves no other entry', () => {
+  const data = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'));
+  const registry = JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8'));
+  const merged = mergeRegistry(registry, data, '\u0000no provider', []);
+  assert.deepEqual(merged.entries.map((e) => e.id), registry.entries.map((e) => e.id));
 });
 // Tests of reading that are not about robots.txt: a gate that requests every page as asked (robots.txt is tested in robots-readers.test.mjs).
 const noRobots = (fetchImpl) => ({ robots: { fetch: (url, options) => fetchImpl(url, options) } });
@@ -130,6 +172,9 @@ test('the command: usage errors do not touch the register', () => {
   const none = run(); assert.equal(none.status, 2); assert.match(none.stderr, /--lang <code>/);
   const badLang = run('acme', '--lang', 'x'); assert.equal(badLang.status, 2); assert.match(badLang.stderr, /--lang <code>/);
   const nobody = run('nobody-at-all'); assert.equal(nobody.status, 2); assert.match(nobody.stderr, /no provider with that slug/);
+  const both = run('acme', '--speed', '--no-expiry'); assert.equal(both.status, 2); assert.match(both.stderr, /--no-expiry/);
+  const noNe = run('nobody-at-all', '--no-expiry'); assert.equal(noNe.status, 2); assert.match(noNe.stderr, /no_expiry quote/);
+  const noField = run('nobody-at-all', '--field', 'card_required'); assert.equal(noField.status, 2); assert.match(noField.stderr, /no provider with that slug/);
   assert.equal(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8'), before);
 });
 test('the real register agrees with the data', () => {

@@ -10,7 +10,10 @@ import { ABSENCE_TERMS, methodFor, sameLanguage, PDF_METHOD } from './page-text.
 import { publicHttpsUrlError } from './public-fetch.mjs';
 import { speedQuoteId } from './published-speed.mjs';
 
-export const KINDS = ['sentence', 'note_passage', 'absence_check', 'field_sentence', 'speed_quote'];
+export const KINDS = ['sentence', 'note_passage', 'absence_check', 'field_sentence', 'speed_quote', 'no_expiry_sentence'];
+
+/** The id of the no_expiry_sentence entry of a provider. */
+export const noExpiryQuoteId = (slug) => `${slug}.no_expiry.sentence`;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SHA_RE = /^[0-9a-f]{64}$/;
 const SPAN_RE = /«([^»]*)»/g;
@@ -40,6 +43,11 @@ export function quoteErrors(data, registry, { today = utcToday() } = {}) {
   const speedQuotes = new Map();
   for (const p of data.providers || []) for (const e of Array.isArray(p.published_speed) ? p.published_speed : []) if (e && e.quote != null) speedQuotes.set(speedQuoteId(p.slug, e), { slug: p.slug, entry: e });
   const speedEntries = new Map();
+  // no_expiry_sentence: the quote of a no_expiry statement, id <slug>.no_expiry.sentence. A quote with no entry yet is allowed;
+  // an entry has to be its quote and its source, byte for byte.
+  const noExpiryQuotes = new Map();
+  for (const p of data.providers || []) if (p.no_expiry && p.no_expiry.quote != null) noExpiryQuotes.set(noExpiryQuoteId(p.slug), { slug: p.slug, ne: p.no_expiry });
+  const noExpiryEntries = new Map();
   const seen = new Set();
   const by = { sentence: new Map(), note_passage: new Map(), absence_check: new Map() };
   for (const e of registry.entries) {
@@ -54,6 +62,10 @@ export function quoteErrors(data, registry, { today = utcToday() } = {}) {
       if (e.id !== `${e.slug}.speed.${e.model}.${e.metric}`) fail(`${where}: a speed quote has the id <slug>.speed.<model>.<metric>`);
       if (!speedQuotes.has(e.id)) { fail(`${where}: provider "${e.slug}" has no published_speed entry for ${e.model} ${e.metric}`); continue; }
       speedEntries.set(e.id, e);
+    } else if (e.kind === 'no_expiry_sentence') {
+      if (e.id !== noExpiryQuoteId(e.slug)) fail(`${where}: a no_expiry sentence has the id <slug>.no_expiry.sentence`);
+      if (!noExpiryQuotes.has(e.id)) { fail(`${where}: provider "${e.slug}" has no no_expiry quote`); continue; }
+      noExpiryEntries.set(e.id, e);
     } else if (!withPolicy.has(e.slug)) { fail(`${where}: provider "${e.slug}" has no data_policy`); continue; }
     if (!KINDS.includes(e.kind)) { fail(`${where}: unknown kind ${JSON.stringify(e.kind)}`); continue; }
     if (publicHttpsUrlError(e.source_url)) fail(`${where}: source_url must be a public HTTPS address`);
@@ -74,7 +86,7 @@ export function quoteErrors(data, registry, { today = utcToday() } = {}) {
     if (typeof e.text !== 'string' || !e.text.trim() || e.text.length > 400) fail(`${where}: text must be 1 to 400 characters`);
     else if (hasHiddenChars(e.text)) fail(`${where}: text has control, bidirectional or zero-width characters`);
     else if (/\s{2}|^\s|\s$/.test(e.text)) fail(`${where}: text must have its white space collapsed, as the page text is`);
-    if (e.kind === 'field_sentence' || e.kind === 'speed_quote') { /* matched against its field check or speed entry below */ }
+    if (e.kind === 'field_sentence' || e.kind === 'speed_quote' || e.kind === 'no_expiry_sentence') { /* matched against its field check, speed entry or no_expiry below */ }
     else if (e.kind === 'sentence') { if (by.sentence.has(e.slug)) fail(`${where}: second sentence for ${e.slug}`); by.sentence.set(e.slug, e); }
     else { if (!by.note_passage.has(e.slug)) by.note_passage.set(e.slug, []); by.note_passage.get(e.slug).push(e); }
   }
@@ -93,6 +105,11 @@ export function quoteErrors(data, registry, { today = utcToday() } = {}) {
       if (s.text !== entry.quote) fail(`${slug}: the speed_quote entry ${id} is not byte for byte the quote of its published_speed entry`);
       if (s.source_url !== entry.source) fail(`${slug}: the speed_quote entry ${id} has another source than its published_speed entry`);
     }
+  }
+  for (const [id, s] of noExpiryEntries) {
+    const { slug, ne } = noExpiryQuotes.get(id);
+    if (s.text !== ne.quote) fail(`${slug}: the no_expiry_sentence entry ${id} is not byte for byte the quote of its no_expiry`);
+    if (s.source_url !== ne.source) fail(`${slug}: the no_expiry_sentence entry ${id} has another source than its no_expiry`);
   }
   for (const [slug, dp] of withPolicy) {
     const s = by.sentence.get(slug);

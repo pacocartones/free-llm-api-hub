@@ -1,15 +1,16 @@
 # The register of quoted passages
 
 `data/quotes.json` lists every passage that a `data_policy` row quotes from a provider's page, so that no sentence enters the data without
-its page, the day it was read and how the page text was made. It holds three kinds of entry:
+its page, the day it was read and how the page text was made. It holds these kinds of entry:
 
 | Kind | What it backs |
 |---|---|
 | `sentence` | the `quote` of a row: the provider's own sentence |
 | `note_passage` | a phrase that a `note` puts between « » |
 | `absence_check` | a note that says something about the **whole** page ("the page has no mention of ..."): a count, on the page as it was read, of the four words `free`, `trial`, `paid`, `plan` |
-| `field_sentence` | the `quote` of a stated `field_checks` entry (id `<slug>.<field>.sentence`, with a `field` key), read on the first of its `sources`. Written with `npm run quotes:add -- <slug> --field <flag>`, which replaces only that entry |
+| `field_sentence` | the `quote` of a stated `field_checks` entry (id `<slug>.<field>.sentence`, with a `field` key), read on the first of its `sources`. Written with `npm run quotes:add -- <slug> --field <flag>`, which replaces only that entry, or removes it, without reading any page, when the flag is no longer `stated` |
 | `speed_quote` | the `quote` of a `published_speed` entry (id `<slug>.speed.<model>.<metric>`, with `model` and `metric` keys), read on its `source`. Written with `npm run quotes:add -- <slug> --speed`, which replaces the speed quotes of that provider only |
+| `no_expiry_sentence` | the `quote` of a provider's `no_expiry` (id `<slug>.no_expiry.sentence`), read on its `source`. Written with `npm run quotes:add -- <slug> --no-expiry`, which replaces that entry only |
 
 Each entry carries `source_url` (https), `read_on`, `lang` (the language of the passage and of the page it is read in), `method` (how the page
 text was made, see `scripts/lib/page-text.mjs`) and `page_sha256` (the hash of that text, or `null` if the page could not be read). Only the
@@ -24,6 +25,8 @@ CI (`npm test`, `npm run check`) checks **consistency, offline**:
   our own put between guillemets fails;
 - a note may say that a whole page has none of the four words only if its `absence_check` counted zero in all four. A claim limited to the
   sentence or the clause ("the sentence names no plan") cannot be tested by a machine and is not tested;
+- a `no_expiry_sentence` entry, when there is one, is byte for byte the `quote` of its provider's `no_expiry`, with the same source. A
+  `no_expiry` quote with no entry yet is allowed;
 - dates, https addresses, hashes and hidden characters are in order.
 - the receipts rule: every `card_required`, `phone_required`, `commercial_ok` and `openai_compatible` that holds a value (true, false or
   `"conditional"`) has a `stated` `field_checks` entry with its `quote`, and that quote has its `field_sentence`. A value that no official
@@ -113,4 +116,17 @@ type them. Then run `npm test`.
 - A page that answers an error, needs scripts, or declares a different language cannot be read this way; the message says so. Do not paste the
   entry by hand: open the pull request and say that the page could not be read, and a maintainer will read it from the server.
 - To change a row that already has entries, change the row and run the command again: it replaces the entries of that provider and touches no
-  other.
+  other. A run for one provider keeps the entries of every other provider as they are, `read_on` included, and writes the whole register in
+  one order: the dataset order of the providers, then sentence, passages, absence check, field sentences, speed quotes and no_expiry
+  sentence, then the id. The committed register is kept in that order, so a run never moves another provider's entries.
+- When a `field_checks` flag is no longer `stated` (it went back to `source_silent`, `needs_account` or `sources_disagree`, or its entry
+  was removed), run `npm run quotes:add -- <slug> --field <flag>`: it reads no page and removes `<slug>.<flag>.sentence`. A `stated`
+  flag with no `quote` is still refused.
+- For a `no_expiry` statement, run `npm run quotes:add -- <slug> --no-expiry`: it reads the `source` and writes the
+  `no_expiry_sentence` entry of that provider only.
+
+### Retention needs a quoted backing
+
+A `data_policy` that states its `retention` should have the provider's words in the register: either a `quote` (with its `sentence`
+entry) or a phrase of the `note` between « » (with its `note_passage`). CI does not enforce this yet, because a row still lacks it;
+such a row is a follow-up, not a reason to drop the value.
