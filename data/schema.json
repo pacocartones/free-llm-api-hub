@@ -49,11 +49,11 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["status", "checked", "sources"],
-      "description": "One recorded check of a flag against the provider's own pages.",
+      "description": "One recorded check of a flag, or of the object field free_limits or data_policy, against the provider's own pages.",
       "properties": {
         "status": {
           "enum": ["stated", "source_silent", "needs_account", "sources_disagree"],
-          "description": "stated = an official page says it (the flag is true, false or 'conditional'); source_silent = the official pages that should say it (pricing, terms, sign-up docs or FAQ) were read and do not; needs_account = the public pages do not say it and only creating an account would tell, which this project does not do; sources_disagree = two official pages contradict each other (at least two sources and a note). The last three go with a null flag."
+          "description": "stated = an official page says it (the flag is true, false or 'conditional'); source_silent = the official pages that should say it (pricing, terms, sign-up docs or FAQ) were read and do not; needs_account = the public pages do not say it and only creating an account would tell, which this project does not do; sources_disagree = two official pages contradict each other (at least two sources and a note). The last three go with a null flag, or with an absent or null free_limits or data_policy, and never turn into a value."
         },
         "checked": { "type": "string", "format": "date", "description": "The day the pages were read (UTC)." },
         "sources": {
@@ -227,12 +227,13 @@
           "additionalProperties": false,
           "required": ["source", "checked"],
           "minProperties": 3,
-          "description": "Numeric free limits exactly as the provider publishes them. Null when the provider publishes none; never estimated or converted between units. scope says which models, plan or condition the numbers apply to.",
+          "description": "Numeric free limits exactly as the provider publishes them. Absent or null = not recorded, never 'no limit'; field_checks.free_limits says why when the pages were read. Never estimated or converted between units. scope says which models, plan or condition the numbers apply to.",
           "properties": {
             "requests_per_second": { "type": "integer", "minimum": 1 },
             "requests_per_minute": { "type": "integer", "minimum": 1 },
             "requests_per_day": { "type": "integer", "minimum": 1 },
             "requests_per_month": { "type": "integer", "minimum": 1 },
+            "tokens_per_minute": { "type": "integer", "minimum": 1 },
             "tokens_per_day": { "type": "integer", "minimum": 1 },
             "tokens_per_month": { "type": "integer", "minimum": 1 },
             "scope": { "type": "string", "minLength": 1 },
@@ -303,14 +304,26 @@
           "type": "object",
           "additionalProperties": false,
           "minProperties": 1,
-          "description": "Why a tri-state flag (including the two terms flags multi_account_forbidden and limit_circumvention_forbidden) holds its value: the official pages read, the day, and what they said. A flag with no entry here has no recorded check (not_checked), which is never 'no'.",
+          "description": "Why a tri-state flag (including the two terms flags multi_account_forbidden and limit_circumvention_forbidden), or the object field free_limits or data_policy, holds its value or stays absent: the official pages read, the day, and what they said. A field with no entry here has no recorded check (not_checked), which is never 'no'.",
           "properties": {
             "phone_required": { "$ref": "#/$defs/field_check" },
             "card_required": { "$ref": "#/$defs/field_check" },
             "commercial_ok": { "$ref": "#/$defs/field_check" },
             "openai_compatible": { "$ref": "#/$defs/field_check" },
             "multi_account_forbidden": { "$ref": "#/$defs/field_check" },
-            "limit_circumvention_forbidden": { "$ref": "#/$defs/field_check" }
+            "limit_circumvention_forbidden": { "$ref": "#/$defs/field_check" },
+            "free_limits": {
+              "$ref": "#/$defs/field_check",
+              "description": "Why free_limits holds its numbers or stays absent. stated: free_limits is set, quote is the sentence of its main figure (the first unit set, in the order requests per day, minute, second, month, then tokens per minute, day, month), sources[0] is free_limits.source and checked is free_limits.checked. source_silent: the pricing, rate-limit or quota pages were read and give no figure in a unit free_limits has; when they give one in another unit (per hour, concurrency, credits), the note names that unit and the figure as the page gives it, so 'not stated' is never read as 'no limit' (a recording rule, not checked by the validator). needs_account: the limits are shown only in the console. A reason goes with an absent or null free_limits. A one-time trial credit has no entry."
+            },
+            "data_policy": {
+              "type": "object",
+              "description": "Why data_policy stays absent: source_silent, needs_account or sources_disagree, never stated and never a quote. A set data_policy is its own receipt (data_policy.quote), so its stated status is derived, not written.",
+              "allOf": [
+                { "$ref": "#/$defs/field_check" },
+                { "properties": { "status": { "enum": ["source_silent", "needs_account", "sources_disagree"] }, "quote": { "type": "null" } } }
+              ]
+            }
           }
         },
         "published_speed": {

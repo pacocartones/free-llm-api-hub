@@ -67,7 +67,7 @@ _[← Docs index](README.md) · [Main README](../README.md)_
 - **Trial credits are not rated:** a one-time credit is not continuous free access, so those offers carry no tier and no `free_limits`.
 - **Limits:** preference votes are human, subject to the usual sampling biases, and move with each snapshot. `validate.mjs` checks that every `model_tier` equals the tier of its cited rating.
 
-`free_limits` follows the same rule: numbers exactly as the provider publishes them, with the page and the day they were read, `null` when it publishes none.
+`free_limits` follows the same rule: numbers exactly as the provider publishes them, with the page and the day they were read. Absent or `null` = not recorded; `field_checks.free_limits` says why when someone read the pages (from dataset 2.17.0, as for `data_policy`; see [comparison-dimensions.md](comparison-dimensions.md#object-fields-free_limits-and-data_policy)).
 
 `field_checks` follows the same rule for the four tri-state flags and for the two terms flags (`multi_account_forbidden`, `limit_circumvention_forbidden`; see [comparison-dimensions.md](comparison-dimensions.md#terms-flags-multi_account_forbidden-and-limit_circumvention_forbidden)): a check records the provider's pages that were read, the day, and either the provider's sentence (`stated`) or why the flag stays `null`: the pages do not say it (`source_silent`), only an account would tell (`needs_account`), or two official pages disagree (`sources_disagree`). A reason never turns `null` into "no", and the score, filters and collections ignore it. A flag with no recorded check is `not_checked`. See [comparison-dimensions.md](comparison-dimensions.md#why-a-flag-holds-its-value-field_checks).
 

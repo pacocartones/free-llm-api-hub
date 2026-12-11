@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import Ajv2020 from 'ajv/dist/2020.js';
+import addFormats from 'ajv-formats';
 import { limitOf, limitNumbers, perModelLimits, LIMIT_METRICS } from './lib/free-limits.mjs';
+
+const SCHEMA = JSON.parse(readFileSync(new URL('../data/schema.json', import.meta.url), 'utf8'));
 
 test('limitOf returns the number of one metric, or null when it is missing or not a finite number', () => {
   assert.equal(limitOf({ free_limits: { requests_per_day: 100 } }, 'requests_per_day'), 100);
@@ -36,4 +41,17 @@ test('LIMIT_METRICS names each metric once, with a non-empty label and heading',
     assert.equal(typeof m.label, 'string'); assert.ok(m.label.trim(), `${m.key}: label`);
     assert.equal(typeof m.head, 'string'); assert.ok(m.head.trim(), `${m.key}: head`);
   }
+});
+
+test('schema: free_limits allows every metric LIMIT_METRICS reads, tokens_per_minute included, as an optional positive integer', () => {
+  const fl = SCHEMA.$defs.provider.properties.free_limits;
+  for (const { key } of LIMIT_METRICS) assert.deepEqual(fl.properties[key], { type: 'integer', minimum: 1 }, key);
+  assert.ok(!fl.required.includes('tokens_per_minute'), 'tokens_per_minute is optional');
+  const ajv = new Ajv2020({ allErrors: true, strict: false });
+  addFormats(ajv, ['date', 'uri']);
+  const validate = ajv.compile({ $defs: SCHEMA.$defs, ...fl });
+  const base = { requests_per_day: 100, source: 'https://acme.example/limits', checked: '2026-11-24' };
+  assert.ok(validate({ ...base, tokens_per_minute: 6000 }), JSON.stringify(validate.errors));
+  assert.ok(!validate({ ...base, tokens_per_minute: 0 }), 'zero is refused');
+  assert.ok(!validate({ ...base, tokens_per_minute: 1.5 }), 'a fraction is refused');
 });
