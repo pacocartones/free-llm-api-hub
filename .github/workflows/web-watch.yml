@@ -211,7 +211,7 @@ jobs:
           {
             echo "The web watch of \`$ORIGIN\` failed or did not finish (timeout or cancelled)."
             echo
-            echo "Open the run and read the failed step (build.json, live sitemaps, smoke test, headers or retired OG images); see docs/architecture.md, Around the website. Run: $RUN_URL"
+            echo "Open the run and read the failed or cancelled step (build.json, live sitemaps, smoke test, headers or retired OG images); see docs/architecture.md, Around the website. Run: $RUN_URL"
           } > "$body"
           if [ -n "$number" ]; then
             gh issue comment "$number" --body-file "$body"
