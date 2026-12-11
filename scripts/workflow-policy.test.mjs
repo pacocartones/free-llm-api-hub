@@ -95,7 +95,7 @@ const SHARED = /^ {4}uses: pacocartones\/\.github\/\.github\/workflows\/([\w-]+\
 const wf = (name) => WORKFLOWS.find((w) => w.name === name)?.lines.join('\n') ?? '';
 // The reusable commit policy's default maintainer-patterns at the pinned commit; "the copied defaults match the reusable
 // commit policy at the pinned commit" checks it in CI.
-const REUSABLE_MAINTAINER_PATTERNS = '^(maintainer|agent:.*)$|@hq\\.local$';
+const REUSABLE_MAINTAINER_PATTERNS = '^(maintainer|agent:.*)$|@hq\\.local$|^leonmag$|(^|\\+)leonmag@users\\.noreply\\.github\\.com$';
 
 test('commit-policy.yml, not-blocked.yml, release-reason.yml and codeql.yml call the shared reusable workflows at the same full sha', () => {
   const policy = wf('commit-policy.yml').match(SHARED);
@@ -170,9 +170,9 @@ test('commit-policy.yml: Leon\'s pairs, maintainer patterns and only the commit-
   assert.equal(leonEmails.length, 2);
   assert.deepEqual(extra, leonEmails.map((e) => `${leonName} <${e}>`));
   assert.ok(extra.some((p) => p.endsWith(' <261010486+LeonMAG@users.noreply.github.com>')) && extra.some((p) => /@gmail\.com>$/.test(p)));
-  const patterns = commits.match(/^ {6}maintainer-patterns: '([^']+)'$/m)[1];
-  assert.ok(patterns.startsWith(`${REUSABLE_MAINTAINER_PATTERNS}|`), 'extends the reusable default');
-  const re = new RegExp(patterns, 'i');
+  // Since pacocartones/.github v3.0.0 the reusable's default maintainer-patterns already covers Leon's aliases.
+  assert.doesNotMatch(commits, /maintainer-patterns:/, 'the reusable default applies');
+  const re = new RegExp(REUSABLE_MAINTAINER_PATTERNS, 'i');
   for (const alias of ['LeonMAG', 'leonmag@users.noreply.github.com', '1+LeonMAG@users.noreply.github.com', 'agent:x', 'a@hq.local']) assert.match(alias, re);
   for (const other of ['Leon', 'notleonmag', 'someone@users.noreply.github.com']) assert.doesNotMatch(other, re);
   const jobs = [...text.split(/^jobs:$/m)[1].matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]);
@@ -201,7 +201,7 @@ function checkSharedCaller(text, { reusable, triggers: expected, job, permission
   assert.equal(pin[1], reusable);
   const policy = wf('commit-policy.yml').match(SHARED);
   assert.equal(pin[0].slice(pin[0].indexOf('@')), policy[0].slice(policy[0].indexOf('@')), 'same sha and tag as commit-policy.yml');
-  const given = [...body.split(/^ {4}with:\n/m)[1].matchAll(/^ {6}([\w-]+): (.*)$/gm)].map((m) => [m[1], m[2]]);
+  const given = [...(body.split(/^ {4}with:\n/m)[1] ?? '').matchAll(/^ {6}([\w-]+): (.*)$/gm)].map((m) => [m[1], m[2]]);
   assert.deepEqual(given, inputs, 'the inputs it passes');
   assert.doesNotMatch(text, /secrets:|runner:/, 'no secrets, no runner input');
 }
@@ -214,7 +214,7 @@ test('ai-footer.yml calls the shared AI footer strip', () => {
       ['pull_request_review_comment', ['created', 'edited']], ['pull_request_review', ['submitted', 'edited']]],
     job: 'strip',
     permissions: ['issues: write', 'pull-requests: write'],
-    with: [['extra-ids', "'261010486'"]],
+    with: [],
   });
 });
 
@@ -224,14 +224,14 @@ test('pr-description.yml calls the shared PR description check', () => {
     triggers: [['pull_request', ['opened', 'edited', 'synchronize', 'reopened']]],
     job: 'pr-description',
     permissions: ['pull-requests: read'],
-    with: [['extra-logins', 'LeonMAG']],
+    with: [],
   });
 });
 
 test('the shared caller check fails on a wrong caller', () => {
   const good = wf('pr-description.yml');
   const spec = { reusable: 'pr-description.yml', triggers: [['pull_request', ['opened', 'edited', 'synchronize', 'reopened']]],
-    job: 'pr-description', permissions: ['pull-requests: read'], with: [['extra-logins', 'LeonMAG']] };
+    job: 'pr-description', permissions: ['pull-requests: read'], with: [] };
   assert.doesNotThrow(() => checkSharedCaller(good, spec));
   const sha = good.match(SHARED)[2];
   const wrong = {
@@ -243,7 +243,7 @@ test('the shared caller check fails on a wrong caller', () => {
     'no tag comment': good.replace(/ # v\d+\.\d+\.\d+$/m, ''),
     'another sha': good.replace(sha, 'f'.repeat(40)),
     'another reusable': good.replace('workflows/pr-description.yml@', 'workflows/not-blocked.yml@'),
-    'a runner input': good.replace('      extra-logins: LeonMAG', '      extra-logins: LeonMAG\n      runner: \'"x"\''),
+    'a runner input': good.replace(/^( {4}uses: .*)$/m, '$1\n    with:\n      runner: \'"x"\''),
   };
   for (const [what, text] of Object.entries(wrong)) {
     assert.notEqual(text, good, `${what}: the mutation changed nothing`);
