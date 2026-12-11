@@ -6,11 +6,12 @@
 //
 // It checks the preconditions (each prints OK or STOP; the first STOP ends the run with nothing pushed), then does
 // exactly steps P2–P4 of docs/releases/v2.15.0-checklist.md on a branch chore/release-x-y-z made from
-// refs/remotes/origin/main: release:prepare, the summary paragraph, contributors, the README pin line, the removal of
-// a vX.Y.Z-draft.md, build, release stamp, one commit `chore(release): vX.Y.Z`, the tests on that commit, the
-// drift gate and a read-back of every version field. It builds the release notes from the new CHANGELOG section and
-// opens one pull request, ready for review, whose body carries the markers the `draft` job of tag-release.yml and
-// scripts/release-publish.sh parse (scripts/lib/release-pr.mjs).
+// refs/remotes/origin/main: release:prepare, contributors, the summary paragraph with the credits of the cycle, the
+// README pin line, the removal of a vX.Y.Z-draft.md, build, release stamp, one commit `chore(release): vX.Y.Z`, the
+// tests on that commit, the drift gate and a read-back of every version field. It builds the release notes from the
+// new CHANGELOG section and opens one pull request with the release commit's subject as its title, ready for review,
+// whose body carries the markers the `draft` job of tag-release.yml and scripts/release-publish.sh parse
+// (scripts/lib/release-pr.mjs).
 //
 // --dry-run does everything locally on a detached HEAD and prints the body instead of pushing. --keep-going (dry run
 // only) reports each STOP and carries on where it can, to preview the whole body while, for example, the merge queue is
@@ -22,12 +23,13 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { mergedPullRequests } from './lib/changelog-fragments.mjs';
+import { mergedPullRequests, prNumbersFromSubjects } from './lib/changelog-fragments.mjs';
 import { utcToday } from './lib/release-stamp.mjs';
 import { tmpFile } from './lib/tmp.mjs';
 import {
-  ORIGIN_MAIN, buildNotes, changelogSection, editSection, insertSummary, notesProblems, parseArgs, parsePrBody, prBody,
-  releaseBranch, removeAgentAssisted, repoFromUrl, runPreconditions, sectionProblems, splitVerify, PLACEHOLDERS,
+  ORIGIN_MAIN, ORIGIN_TAGS, buildNotes, changelogSection, contributorsStep, creditSentences, editSection, hasBreaking,
+  insertSummary, notesProblems, parseArgs, parsePrBody, prBody, releaseBranch, releasePrTitle, removeAgentAssisted,
+  repoFromUrl, runPreconditions, sectionProblems, splitVerify, summaryWithCredits, PLACEHOLDERS,
 } from './lib/release-pr.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -86,28 +88,32 @@ export function run(argv, { git = realGit, gh = realGh, print = console.log } = 
     const warning = prep.out.indexOf('release-prepare: warning');
     if (warning >= 0) print(prep.out.slice(warning).split('\n').filter((l) => /^(release-prepare: warning|  - )/.test(l)).map((l) => `       ${l}`).join('\n'));
 
-    // P3.1: the summary paragraph, then the retired marker, then the checks of the new section only.
+    // P3.2: contributors, with gh when gh works; first, since the summary credits the cycle from its data.
+    const withGh = sh('npm', ['run', 'contributors', '--', '--gh']);
+    const contrib = contributorsStep({ gh: withGh, plain: withGh.status === 0 ? null : sh('npm', ['run', 'contributors']) });
+    if (contrib.log) print(contrib.log);
+    step('npm run contributors', contrib.ok, contrib.detail);
+
+    // P3.1: the summary paragraph with the credits of the cycle, then the retired marker, then the checks of the new
+    // section only.
     const clPath = join(ROOT, 'CHANGELOG.md');
-    let changelog = insertSummary(read(clPath), opts.version, ctx.summaryText);
+    const prepared = read(clPath);
+    const newBody = changelogSection(prepared, opts.version).body;
+    const cyclePrs = prNumbersFromSubjects(git(['log', '--first-parent', '--format=%s', `${ORIGIN_TAGS}v${ctx.from}..${ORIGIN_MAIN}`]));
+    const credits = creditSentences({
+      contributors: JSON.parse(read(join(ROOT, 'data/contributors.json'))).contributors,
+      cyclePrs, previousDate: changelogSection(prepared, ctx.from).date, body: newBody,
+    });
+    const summary = summaryWithCredits({ summary: ctx.summaryText, credits, breaking: hasBreaking(newBody) });
+    let changelog = insertSummary(prepared, opts.version, summary);
     let removed = 0;
     changelog = editSection(changelog, opts.version, (body) => { const r = removeAgentAssisted(body); removed = r.count; return r.text; });
     writeFileSync(clPath, changelog);
     const section = changelogSection(changelog, opts.version);
-    step('summary paragraph', true, `inserted under "${section.heading}"`);
+    step('summary paragraph', true, `inserted under "${section.heading}"; ${credits ? 'credits appended' : 'nobody to credit'} (${cyclePrs.size} pull request(s) merged since v${ctx.from})`);
     step('"agent-assisted" markers removed', true, String(removed));
     const problems = sectionProblems(section.body, { prs: mergedPullRequests(ROOT) });
     step('CHANGELOG section checks (rules 5, 6; placeholders, HTML comments)', problems.length === 0, problems.length ? problems.join(' | ') : 'every entry cites a merged pull request; no AI attribution, placeholder or HTML comment');
-
-    // P3.2: contributors, with gh when gh works.
-    let contrib = sh('npm', ['run', 'contributors', '--', '--gh']);
-    let mode = 'with --gh';
-    if (contrib.status !== 0) {
-      const why = contrib.out.split('\n').find((l) => /error|graphql|http \d|gh:|not found|auth/i.test(l)) || tail(contrib.out, 1);
-      mode = `without --gh (gh failed: ${why.trim().slice(0, 160)})`;
-      contrib = sh('npm', ['run', 'contributors']);
-    }
-    const people = /wrote data\/contributors\.json and CONTRIBUTORS\.md: (\d+) people/.exec(contrib.out);
-    step('npm run contributors', contrib.status === 0, contrib.status === 0 ? `${mode}; ${people ? `${people[1]} people` : 'written'}` : tail(contrib.out, 3));
 
     // P3.3: the README pin line.
     const readmePath = join(ROOT, 'README.md');
@@ -190,7 +196,7 @@ export function run(argv, { git = realGit, gh = realGh, print = console.log } = 
   if (push.status !== 0) { print(`STOP git push: ${tail(push.out, 3)}`); return 1; }
   const file = tmpFile('body.md');
   writeFileSync(file, body);
-  const pr = JSON.parse(gh(['api', '-X', 'POST', `repos/${repo}/pulls`, '-f', `title=${tag}`, '-f', `head=${branch}`, '-f', 'base=main', '-F', 'draft=false', '-F', `body=@${file}`]));
+  const pr = JSON.parse(gh(['api', '-X', 'POST', `repos/${repo}/pulls`, '-f', `title=${releasePrTitle(opts.version)}`, '-f', `head=${branch}`, '-f', 'base=main', '-F', 'draft=false', '-F', `body=@${file}`]));
   print(`Opened ${pr.html_url} (ready for review).`);
   const milestones = JSON.parse(gh(['api', `repos/${repo}/milestones?state=open&per_page=100`]));
   const milestone = milestones.find((m) => m.title === tag);
