@@ -1430,6 +1430,7 @@
       "verified": true,
       "last_verified": "2026-11-27",
       "added": "2026-07-31",
+      "data_policy": {"trains_on_prompts":true,"retention":null,"source":"https://fish.audio/terms/","checked":"2026-12-01","quote":"Usage Data and Content may be used to develop, train, or enhance artificial intelligence or machine learning models that are part of Fish.Audio’s products and services, including third-party components of the Services, and you authorize Fish.Audio to process your Usage Data and Content for such purposes.","note":"The Terms allow Usage Data and Content to train models by default; the enterprise Customer Agreement §4.4 offers an opt-in Zero Data Retention setting under which Fish Audio will not use Customer Materials to train.","plan_named":false},
       "keys_url": "https://fish.audio/app/api-keys",
       "keys_url_source": "https://docs.fish.audio/developer-guide/getting-started/quickstart"
     },
