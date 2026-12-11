@@ -2,11 +2,13 @@
 // data/external-catalogs/ with no network. Fixture snapshots only, in a private temporary directory.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { makeTmpDir } from './lib/tmp.mjs';
+import { utcToday } from './lib/dates.mjs';
 import { EXTERNAL_CATALOGS, catalogIds, externalIdErrors, readCatalogSnapshots, snapshotFile } from './lib/external-ids.mjs';
 import { roundTripError, serialize } from './_serialize.mjs';
 
@@ -110,4 +112,44 @@ test('the committed snapshots are in the format the refresh writes', () => {
     const committed = readFileSync(join(dir, snap.file.split('/').pop()), 'utf8');
     assert.equal(committed, snapshotFile(key, snap.fetched, [...snap.ids]).text, snap.file);
   }
+});
+
+// The refresh script in a throwaway copy (scripts/ only), so it writes into that copy's data/external-catalogs/ and never the
+// repository's. --from never reaches the network: the fixture names a catalog the gate could not read and the test still passes.
+function runRefresh(args, file) {
+  const root = makeTmpDir('flah-external-catalogs-');
+  cpSync(fileURLToPath(new URL('./external-catalogs.mjs', import.meta.url)), join(root, 'scripts/external-catalogs.mjs'));
+  cpSync(fileURLToPath(new URL('./lib/', import.meta.url)), join(root, 'scripts/lib'), { recursive: true });
+  if (file !== undefined) writeFileSync(join(root, 'api.json'), JSON.stringify(file));
+  const result = spawnSync(process.execPath, [join(root, 'scripts/external-catalogs.mjs'), ...args], { cwd: root, encoding: 'utf8' });
+  const dir = join(root, 'data/external-catalogs');
+  const written = existsSync(dir) ? Object.fromEntries(readdirSync(dir).map((name) => [name, readFileSync(join(dir, name), 'utf8')])) : {};
+  rmSync(root, { recursive: true, force: true });
+  return { ...result, output: `${result.stdout}${result.stderr}`, written };
+}
+
+test('--from writes the snapshot of a downloaded catalog exactly as a fetched one, dated today, without the network', () => {
+  const before = utcToday();
+  const { status, output, written } = runRefresh(['models_dev', '--from', 'api.json'], { openai: { models: {} }, anthropic: {}, 'amazon-bedrock': {} });
+  const after = utcToday();
+  assert.equal(status, 0, output);
+  const [name] = Object.keys(written);
+  const fetched = name.slice('models_dev-'.length, -'.json'.length);
+  assert.ok(fetched === before || fetched === after, `${name} is dated today`);
+  assert.deepEqual(written, { [name]: snapshotFile('models_dev', fetched, ['amazon-bedrock', 'anthropic', 'openai']).text });
+  const { snapshots, errors } = read(written);
+  assert.deepEqual(errors, []);
+  assert.equal(snapshots.models_dev.file, `data/external-catalogs/${name}`, 'the validator reads it');
+});
+
+test('--from takes exactly one catalog and a path, and writes nothing otherwise', () => {
+  for (const args of [['--from', 'api.json'], ['models_dev', 'litellm', '--from', 'api.json'], ['models_dev', '--from'], ['openrouter', '--from', 'api.json']]) {
+    const { status, output, written } = runRefresh(args, { openai: {} });
+    assert.notEqual(status, 0, `${args.join(' ')}: ${output}`);
+    assert.deepEqual(written, {}, args.join(' '));
+  }
+  const empty = runRefresh(['models_dev', '--from', 'api.json'], {});
+  assert.notEqual(empty.status, 0, 'a file with no ids');
+  assert.match(empty.output, /no ids found/);
+  assert.deepEqual(empty.written, {});
 });
