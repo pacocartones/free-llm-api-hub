@@ -3,7 +3,7 @@
   "version": "2.16.0",
   "generated": "2026-12-11",
   "source": "https://github.com/pacocartones/free-llm-api-hub",
-  "note": "Canonical dataset. README tables, badge-freshness.json and the interactive site are all generated from this file — do not hand-edit them. `verified: true` means the core facts (tier, limits, key catch, link) were independently confirmed against the provider's own docs on `last_verified`. `verified: false` means sourced from community tracking and not yet independently re-confirmed here — treat those as indicative. Attribute fields (openai_compatible, modalities, best_for) are progressively backfilled and may be null.",
+  "note": "Canonical dataset. The README tables, collections, generated docs, badges and the published dataset files (JSON API, CSV, change feeds) are all generated from this file — do not hand-edit them. `verified: true` means the core facts (tier, limits, key catch, link) were independently confirmed against the provider's own docs on `last_verified`. `verified: false` means sourced from community tracking and not yet independently re-confirmed here — treat those as indicative. Attribute fields (openai_compatible, modalities, best_for) are progressively backfilled and may be null.",
   "providers": [
     {
       "slug": "google-gemini",
