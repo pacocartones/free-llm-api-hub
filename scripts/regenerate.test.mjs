@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
   BOT_COMMIT_PREFIX, PREVIEW_VERDICTS, SHADOW_BRANCH, datasetVersion, isRegenerationTarget, loopGuard,
   outsideAllowlist, parseMode, previewVerdict,
 } from './lib/regenerate.mjs';
+import { makeTmpDir } from './lib/tmp.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WORKFLOW = readFileSync(join(ROOT, '.github/workflows/regenerate.yml'), 'utf8').replace(/\r\n/g, '\n');
@@ -59,6 +60,53 @@ test('the CLI fails on a path outside the allowlist and passes NUL-separated tar
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /data\/providers\.json/);
   assert.equal(run('').status, 0);
+});
+
+// The mode command of verify.yml (both jobs, Linux and Windows). A pull request from a fork sees no repository
+// variables: the mode then comes from .github/regen-mode on the base branch at origin, never from the pull request's
+// own tree, so a pull request cannot relax its own gate.
+test('mode: the variable wins; without it a pull request reads the base branch file, never its own', () => {
+  const root = makeTmpDir('regen-mode-');
+  const origin = join(root, 'origin.git');
+  const repo = join(root, 'repo');
+  const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  execFileSync('git', ['init', '-q', '--bare', origin]);
+  execFileSync('git', ['init', '-q', '-b', 'main', repo]);
+  git('config', 'user.name', 'Test');
+  git('config', 'user.email', 'test@example.invalid');
+  git('config', 'commit.gpgsign', 'false');
+  git('remote', 'add', 'origin', origin);
+  mkdirSync(join(repo, '.github'));
+  writeFileSync(join(repo, '.github/regen-mode'), 'push\n');
+  git('add', '.github/regen-mode');
+  git('commit', '-q', '-m', 'base: push');
+  git('push', '-q', 'origin', 'main');
+  git('rm', '-q', '.github/regen-mode');
+  git('commit', '-q', '-m', 'base without the file');
+  git('push', '-q', 'origin', 'HEAD:refs/heads/nofile');
+  // The pull request's own tree asks for shadow; it must never be read.
+  git('switch', '-q', '-c', 'pr', 'origin/main');
+  writeFileSync(join(repo, '.github/regen-mode'), 'shadow\n');
+  git('commit', '-q', '-am', 'pr: shadow');
+
+  const run = (env) => {
+    const clean = { ...process.env };
+    for (const k of ['REGEN_MODE', 'EVENT', 'BASE_REF', 'GITHUB_OUTPUT']) delete clean[k];
+    return spawnSync(process.execPath, [join(ROOT, 'scripts/regenerate-guard.mjs'), 'mode'], { cwd: repo, env: { ...clean, ...env }, encoding: 'utf8' });
+  };
+  const modeOf = (r) => { assert.equal(r.status, 0, r.stderr); return r.stdout.match(/^mode=(\w+)$/m)[1]; };
+
+  const fork = run({ REGEN_MODE: '', EVENT: 'pull_request', BASE_REF: 'main' });
+  assert.equal(modeOf(fork), 'push', 'the base branch file decides, not the pull request\'s shadow');
+  assert.match(fork.stdout, /vars\.REGEN_MODE is not visible to this run; the mode file on main says: push$/m);
+  const missing = run({ EVENT: 'pull_request', BASE_REF: 'nofile' });
+  assert.equal(modeOf(missing), 'off', 'a base branch without the file is the strict gate');
+  assert.match(missing.stdout, /the mode file on nofile says: <missing>$/m);
+  const set = run({ REGEN_MODE: 'off', EVENT: 'pull_request', BASE_REF: 'main' });
+  assert.equal(modeOf(set), 'off', 'a set variable always wins');
+  assert.doesNotMatch(set.stdout, /not visible/);
+  assert.equal(modeOf(run({ REGEN_MODE: '', EVENT: 'push' })), 'off', 'outside a pull request nothing is fetched or read');
+  assert.equal(run({ EVENT: 'pull_request' }).status, 2, 'a pull request run without BASE_REF fails');
 });
 
 // --- mode and loop guard -----------------------------------------------------------------------------------------
