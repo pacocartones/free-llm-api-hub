@@ -61,11 +61,17 @@ async function report(world, { fail = () => 0 } = {}) {
       if (status) throw Object.assign(new Error('x'), { status });
       const url = new URL(path, 'https://api.test');
       if (method === 'GET') {
+        if (url.pathname === '/repos/test/repo') return { stargazers_count: 162 };
         if (url.searchParams.get('page') !== '1') return [];
         if (url.pathname.endsWith('/pulls')) return world.pulls;
         if (url.pathname.endsWith('/stargazers')) return world.stars;
         if (url.searchParams.get('labels') === 'tracker') return world.trackers;
         return world.issues;
+      }
+      if (url.pathname === '/graphql') {
+        const after = body.variables.after;
+        const edges = (world.stars).slice(after ? 1 : 0, after ? undefined : 1).map((x) => ({ starredAt: x.starred_at, node: { login: x.user.login } }));
+        return { data: { repository: { stargazers: { edges, pageInfo: { hasNextPage: !after && world.stars.length > 1, endCursor: 'c1' } } } } };
       }
       calls.push({ method, path: url.pathname, body });
       return method === 'POST' && url.pathname.endsWith('/issues') ? { number: 99 } : {};
@@ -94,11 +100,25 @@ test('later runs rewrite the same issue; the low comment only when the supply ha
   assert.deepEqual(plenty.calls.map((c) => `${c.method} ${c.path}`), ['PATCH /repos/test/repo/issues/4']);
 });
 
+test('stargazers: REST refused, GraphQL pages through them; both refused, the repository count and not available', async () => {
+  const world = { ...WORLD, stars: [star('ana', 5), star('zed', 40)] };
+  const viaGraphql = await report(world, { fail: (m, p) => (p.includes('/stargazers') ? 403 : 0) });
+  assert.equal(viaGraphql.code, 0);
+  assert.match(viaGraphql.summary, /\| Stars \| 2 \(1 in the last 30 days\) \|/);
+  assert.match(viaGraphql.summary, /\| … of them who starred the repository \| 1 \(100%\) \|/);
+  assert.match(viaGraphql.out, /REST stargazers: HTTP 403; trying GraphQL/);
+  const neither = await report(world, { fail: (m, p) => (p.includes('/stargazers') || p === '/graphql' ? 403 : 0) });
+  assert.equal(neither.code, 0, 'the issue is still updated');
+  assert.match(neither.summary, /\| Stars \| 162 \|/);
+  assert.match(neither.summary, /\| … of them who starred the repository \| not available this run/);
+  assert.equal(neither.calls[0].method, 'POST');
+});
+
 test('a failed read writes nothing and fails; the output names no person', async () => {
-  const r = await report(WORLD, { fail: (m, p) => (p.includes('/stargazers') ? 502 : 0) });
+  const r = await report(WORLD, { fail: (m, p) => (p.includes('/pulls') ? 502 : 0) });
   assert.equal(r.code, 1);
   assert.deepEqual(r.calls, []);
-  assert.match(r.out, /Could not read the stargazers \(HTTP 502\)/, 'the error names what it could not read');
+  assert.match(r.out, /Could not read the pull requests \(HTTP 502\)/, 'the error names what it could not read');
   const ok = await report(WORLD);
   assert.doesNotMatch(ok.summary + ok.out, /ana/i, 'totals only');
 });
