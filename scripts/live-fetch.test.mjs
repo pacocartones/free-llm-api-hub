@@ -87,8 +87,8 @@ test('check-sitemap-live: sitemap.xml, sitemap-state.xml, robots.txt and the sam
   }
 });
 
-test('neither live check calls fetch directly', () => {
-  for (const f of ['smoke-live.mjs', 'check-sitemap-live.mjs']) {
+test('no live check calls fetch directly', () => {
+  for (const f of ['smoke-live.mjs', 'check-sitemap-live.mjs', 'check-og-retired-live.mjs']) {
     const src = readFileSync(new URL(`./${f}`, import.meta.url), 'utf8');
     assert.doesNotMatch(src, /(?<![A-Za-z])fetch\(/, `${f} goes through makeLiveFetch`);
   }

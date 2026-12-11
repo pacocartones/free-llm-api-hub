@@ -5,6 +5,7 @@ This file lists the third-party material in this repository.
 | File | Source and revision | Licence | Change |
 |---|---|---|---|
 | `.github/ISSUE_TEMPLATE/bug_report.yml` | GitHub Docs issue-form examples, `github/docs` @ `df6faa2`; [vitejs/vite](https://github.com/vitejs/vite/tree/main/.github/ISSUE_TEMPLATE) `bug_report.yml`, `feature_request.yml`, `docs.yml` @ `e205e30` | CC BY 4.0; MIT (notice below) | `type:` set to the account type, no labels; names, descriptions and some fields reworded; Vite-specific fields, links and the reproduction fields removed; this account's own links added (security policy, code of conduct, support); `data.yml` reuses the docs form's structure. Copied from pacocartones/.github @ `844953b1789a8544e30111ae9f2d32f80495091d`. |
+| `GOVERNANCE.md` | [cncf/project-template](https://github.com/cncf/project-template) `GOVERNANCE-maintainer.md` @ `e66ba44` | Apache-2.0 (`LICENSES/Apache-2.0.txt`) | Trimmed and partly rewritten for two maintainers who decide together: council, voting, meetings and CNCF resources removed; the decision, joining, conduct, security, evolution and amendment sections reworded. Copied from pacocartones/.github @ `580612273d5b1e41d9c82a6d5d4062996a3d79b8`; the section *Project-specific rules* that follows it is this project's own text, not from the template. |
 
 ### vitejs/vite
 
