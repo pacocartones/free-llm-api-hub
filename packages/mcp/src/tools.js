@@ -134,6 +134,83 @@ export function searchProviders(data, args = {}) {
   return out;
 }
 
+export const MODEL_ROWS_DEFAULT = 50;
+export const MODEL_ROWS_MAX = 200;
+
+const MODEL_SAMPLE_NOTE = 'Model lists are a sample and change often; confirm on the provider catalogue before you build.';
+
+/**
+ * Search the free-model matrix (models.json): one row per (model, provider) with the
+ * model page and the provider row, including the exact model_id to pass as `model`.
+ * `provider` keeps only that provider's rows; `category` keeps only rows of that
+ * category (a null category is not a match); `limit` bounds the rows returned.
+ */
+export function searchModels(modelsData, args = {}) {
+  const { query, provider, category, limit } = args;
+  if (category !== undefined && !CATEGORIES.includes(category)) {
+    throw new ToolError(`Unknown category "${category}". Use one of: ${CATEGORIES.join(', ')}.`);
+  }
+  const max = limit === undefined ? MODEL_ROWS_DEFAULT : limit;
+  if (!Number.isInteger(max) || max < 1 || max > MODEL_ROWS_MAX) {
+    throw new ToolError(`limit must be an integer from 1 to ${MODEL_ROWS_MAX}.`);
+  }
+  const wantedProvider = typeof provider === 'string' ? provider.trim().toLowerCase() : '';
+  if (provider !== undefined && !wantedProvider) {
+    throw new ToolError('provider must be a non-empty provider slug.');
+  }
+  const tokens = typeof query === 'string' ? query.toLowerCase().split(/\s+/).filter(Boolean) : [];
+  const known = new Set(modelsData.models.flatMap((m) => m.providers.map((p) => p.slug.toLowerCase())));
+  if (provider !== undefined && !known.has(wantedProvider)) {
+    const near = [...known]
+      .filter((s) => wantedProvider && (s.includes(wantedProvider) || wantedProvider.includes(s)))
+      .slice(0, 5);
+    const hint = near.length ? ` Did you mean: ${near.join(', ')}?` : ' Use search_providers to list slugs.';
+    throw new ToolError(`No provider "${provider}" appears in the free-model samples (models.json).${hint}`);
+  }
+
+  const rows = [];
+  for (const model of modelsData.models) {
+    for (const p of model.providers) {
+      if (provider !== undefined && p.slug.toLowerCase() !== wantedProvider) continue;
+      if (category !== undefined && p.category !== category) continue;
+      if (tokens.length) {
+        const haystack = [model.key, model.name, p.slug, p.name, p.model_id].join('\n').toLowerCase();
+        if (!tokens.every((t) => haystack.includes(t))) continue;
+      }
+      rows.push({
+        model: {
+          key: model.key,
+          name: model.name,
+          page: model.page,
+          indexable: model.indexable,
+          provider_count: model.provider_count,
+        },
+        provider: p,
+      });
+    }
+  }
+
+  const out = {
+    count: Math.min(max, rows.length),
+    total_rows: rows.length,
+    truncated: rows.length > max,
+    rows: rows.slice(0, max),
+    dataset: {
+      version: modelsData.version,
+      generated: modelsData.generated,
+      count: modelsData.count,
+      pairs: modelsData.pairs,
+    },
+    note: modelsData.caveat ?? MODEL_SAMPLE_NOTE,
+    disclaimer: DISCLAIMER,
+  };
+  if (out.truncated) {
+    out.truncation_note =
+      `Showing the first ${max} of ${rows.length} rows. Narrow query or provider, or raise limit (max ${MODEL_ROWS_MAX}).`;
+  }
+  return out;
+}
+
 function findProvider(data, slug) {
   const p = data.providers.find((x) => x.slug === slug);
   if (!p) {

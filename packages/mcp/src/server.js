@@ -6,12 +6,15 @@ import * as z from 'zod/v4';
 import {
   CATEGORIES,
   MODALITIES,
+  MODEL_ROWS_DEFAULT,
+  MODEL_ROWS_MAX,
   ToolError,
   datasetInfo,
   getProviderStatus,
   getProviderWithStatus,
   isFree,
   openaiClientConfig,
+  searchModels,
   searchProvidersWithStatus,
 } from './tools.js';
 
@@ -36,9 +39,9 @@ function fail(err) {
 /**
  * `loadStatus` reads status.json. `freshness: false` keeps provider results free of the status.json freshness grade
  * (used when providers.json is a local file and status.json is not, so the two never mix builds);
- * get_provider_status still reads status.json.
+ * get_provider_status still reads status.json. `loadModels` reads models.json for search_models.
  */
-export function createServer(load, loadClients, loadStatus = null, { freshness = true } = {}) {
+export function createServer(load, loadClients, loadStatus = null, { freshness = true, loadModels = null } = {}) {
   const server = new McpServer({ name: pkg.name, version: pkg.version });
 
   // The freshness grade is optional enrichment: a missing or failing status.json never fails a provider tool.
@@ -84,6 +87,36 @@ export function createServer(load, loadClients, loadStatus = null, { freshness =
       annotations: READ_ONLY,
     },
     run((data, args, status) => searchProvidersWithStatus(data, args, status)),
+  );
+
+  server.registerTool(
+    'search_models',
+    {
+      title: 'Search free model samples',
+      description:
+        'Search the free-model matrix from /api/v1/models.json: one row per (model, provider) that lists the model in its ' +
+        'free-model sample, with the model key, name and page, the exact model_id to pass as `model`, and the provider row ' +
+        '(category, free_type, expires, tri-state flags, OpenAI base URL, limits_scope and, when recorded, free_limits and provenance). ' +
+        'All filters are optional and combine with AND. `limit` bounds the rows returned; total_rows and truncated report what was left out. ' +
+        'An unknown provider is an error that suggests close matches. Model lists are a sample and change often, so confirm on the ' +
+        "provider's catalogue. " +
+        TERMS,
+      inputSchema: {
+        query: z.string().max(200).optional().describe('Words to match in the model key or name, or in the provider name, slug or exact model ID (all words must match, case-insensitive).'),
+        provider: z.string().max(100).optional().describe('Only rows of this provider slug, e.g. "groq" (see search_providers).'),
+        category: z.enum(CATEGORIES).optional().describe('"ongoing" (free tier that keeps going) or "trial" (one-off credit); rows whose category is null are left out.'),
+        limit: z.number().int().min(1).max(MODEL_ROWS_MAX).default(MODEL_ROWS_DEFAULT).describe('Maximum rows returned (1 to 200). Defaults to 50.'),
+      },
+      annotations: READ_ONLY,
+    },
+    async (args) => {
+      try {
+        if (!loadModels) throw new ToolError('models.json is not configured for this server.');
+        return ok(searchModels(await loadModels(), args ?? {}));
+      } catch (err) {
+        return fail(err);
+      }
+    },
   );
 
   server.registerTool(

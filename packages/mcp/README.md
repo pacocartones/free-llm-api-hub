@@ -1,10 +1,12 @@
 # free-llm-api-hub-mcp
 
-An [MCP](https://modelcontextprotocol.io) server over the free-llm-api-hub dataset. An MCP client (Claude Desktop, an IDE agent, any MCP host) can use it to search free-tier and trial-credit LLM API providers, read one entry, check how fresh each entry is, ask "Is <provider> free?", and get a ready-to-paste OpenAI-client config.
+An [MCP](https://modelcontextprotocol.io) server over the free-llm-api-hub dataset. An MCP client (Claude Desktop, an IDE agent, any MCP host) can use it to search free-tier and trial-credit LLM API providers and their free-model samples, read one entry, check how fresh each entry is, ask "Is <provider> free?", and get a ready-to-paste OpenAI-client config.
 
-> **Published on npm.** Version 0.2.1 is on npm as `free-llm-api-hub-mcp`
-> (`npx -y free-llm-api-hub-mcp@0.2.1`, see [With npx](#with-npx)) and is listed in the
-> MCP Registry as `io.github.pacocartones/free-llm-api-hub`. Releases stay maintainer-gated; see the
+> **Published on npm.** Version 0.2.1 is the latest published version of `free-llm-api-hub-mcp`
+> (`npx -y free-llm-api-hub-mcp@0.2.1`, see [With npx](#with-npx)); it is listed in the
+> MCP Registry as `io.github.pacocartones/free-llm-api-hub`. `main` carries 0.3.0, which adds
+> `search_models` over `/api/v1/models.json`; pin the published version until 0.3.0 is released.
+> Releases stay maintainer-gated; see the
 > [release setup](https://github.com/pacocartones/free-llm-api-hub/blob/main/docs/mcp-release.md)
 > for external ownership, OIDC and review prerequisites.
 
@@ -12,17 +14,20 @@ An [MCP](https://modelcontextprotocol.io) server over the free-llm-api-hub datas
 
 ## Data source
 
-The server reads three files of the static API, each fetched once (on first use) and kept in memory for the life of the process:
+The server reads four files of the static API, each fetched once (on first use) and kept in memory for the life of the process:
 
 | File | Used by | Local override |
 |---|---|---|
-| `https://freellmapihub.com/api/v1/providers.json` | every tool | `--data <path>` or `FLAH_DATA=<path>` |
+| `https://freellmapihub.com/api/v1/providers.json` | every tool except `search_models` | `--data <path>` or `FLAH_DATA=<path>` |
 | `https://freellmapihub.com/api/v1/openai-clients.json` | `openai_client_config` | `--clients <path>` or `FLAH_CLIENTS=<path>` |
 | `https://freellmapihub.com/api/v1/status.json` | `get_provider_status`; the optional `freshness` field of `search_providers`, `get_provider` and `is_free` | `--status <path>` or `FLAH_STATUS=<path>` |
+| `https://freellmapihub.com/api/v1/models.json` | `search_models` | `--models <path>` or `FLAH_MODELS=<path>` |
 
 Both the published `providers.json` and the repository's `data/providers.json` work as `--data`. After `npm run dataset`, the repository's `dist/dataset/api/v1/openai-clients.json` works as `--clients`. The `env_key` field is dropped from `providers.json` on load, as it is from every public output. The API-key variable name comes only from `openai-clients.json`, the one file the project publishes it in.
 
 `status.json` adds a freshness grade to provider results only when it comes from the same build as `providers.json` (same `version`), and only when it is available: if it cannot be loaded, the provider tools answer as before, without `freshness`. With a local `--data` and no `--status`, provider results are not graded with the published `status.json`, so two builds never mix; `get_provider_status` still reads it. After `npm run dataset`, the repository's `dist/dataset/api/v1/status.json` works as `--status`.
+
+`models.json` is the free-model matrix: one record per model key, with one row per provider that lists the model in its `models_free` sample. `search_models` reads only this file, so a local `--models` works even when the provider and client files are fetched from the API. After `npm run dataset`, the repository's `dist/dataset/api/v1/models.json` works as `--models`.
 
 ## Run it
 
@@ -34,7 +39,7 @@ update never changes the tools under you; the examples pin `0.2.1`.
 
 ```bash
 npx -y free-llm-api-hub-mcp@0.2.1
-npx -y free-llm-api-hub-mcp@0.2.1 --data ./providers.json --clients ./openai-clients.json --status ./status.json
+npx -y free-llm-api-hub-mcp@0.2.1 --data ./providers.json --clients ./openai-clients.json --status ./status.json --models ./models.json
 ```
 
 **Claude Desktop** (`claude_desktop_config.json`):
@@ -70,7 +75,7 @@ claude mcp add --transport stdio free-llm-api-hub -- npx -y free-llm-api-hub-mcp
 ```
 
 To read local files instead of the published API, add
-`"env": { "FLAH_DATA": "/absolute/path/to/providers.json", "FLAH_CLIENTS": "/absolute/path/to/openai-clients.json", "FLAH_STATUS": "/absolute/path/to/status.json" }`
+`"env": { "FLAH_DATA": "/absolute/path/to/providers.json", "FLAH_CLIENTS": "/absolute/path/to/openai-clients.json", "FLAH_STATUS": "/absolute/path/to/status.json", "FLAH_MODELS": "/absolute/path/to/models.json" }`
 next to `args`. The server needs no API key.
 
 ### From a local checkout
@@ -82,7 +87,7 @@ npm ci --ignore-scripts
 node src/index.js                              # live dataset
 node src/index.js --data ../../data/providers.json   # local dataset
 # after `npm run dataset` at the repository root:
-node src/index.js --data ../../data/providers.json --clients ../../dist/dataset/api/v1/openai-clients.json --status ../../dist/dataset/api/v1/status.json
+node src/index.js --data ../../data/providers.json --clients ../../dist/dataset/api/v1/openai-clients.json --status ../../dist/dataset/api/v1/status.json --models ../../dist/dataset/api/v1/models.json
 ```
 
 The server speaks MCP over stdio, so on its own it just waits for a client. Requires Node 22.14 or later.
@@ -105,9 +110,9 @@ Claude Desktop (`claude_desktop_config.json`), from a local checkout:
 }
 ```
 
-To use the published package, replace `command`/`args` with `"command": "npx", "args": ["-y", "free-llm-api-hub-mcp@0.2.1"]` (see [With npx](#with-npx)). To pin local files, add `"env": { "FLAH_DATA": "/absolute/path/to/providers.json", "FLAH_CLIENTS": "/absolute/path/to/openai-clients.json", "FLAH_STATUS": "/absolute/path/to/status.json" }`.
+To use the published package, replace `command`/`args` with `"command": "npx", "args": ["-y", "free-llm-api-hub-mcp@0.2.1"]` (see [With npx](#with-npx)). To pin local files, add `"env": { "FLAH_DATA": "/absolute/path/to/providers.json", "FLAH_CLIENTS": "/absolute/path/to/openai-clients.json", "FLAH_STATUS": "/absolute/path/to/status.json", "FLAH_MODELS": "/absolute/path/to/models.json" }`.
 
-Any other MCP host that launches stdio servers takes the same three things: the command (`node`), the arguments (the path to `src/index.js`, optionally `--data <path>`, `--clients <path>` and `--status <path>`), and optionally the `FLAH_DATA` / `FLAH_CLIENTS` / `FLAH_STATUS` environment variables.
+Any other MCP host that launches stdio servers takes the same three things: the command (`node`), the arguments (the path to `src/index.js`, optionally `--data <path>`, `--clients <path>`, `--status <path>` and `--models <path>`), and optionally the `FLAH_DATA` / `FLAH_CLIENTS` / `FLAH_STATUS` / `FLAH_MODELS` environment variables.
 
 ### Codex
 
@@ -176,6 +181,7 @@ fetches. Annotations describe capabilities; they do not grant permissions.
 | Tool | Arguments | Returns |
 |---|---|---|
 | `search_providers` | `query?`, `modality?` (`text`, `vision`, `image`, `audio`, `embeddings`, `rerank`, `ocr`), `category?` (`ongoing`, `trial`), `no_card?`, `no_phone?`, `commercial_ok?`, `openai_compatible?` | Compact list: `slug`, `name`, `category`, `free_tier`, `rate_limits`, `docs_url`, `last_verified`, `verified`, and `freshness` when `status.json` is available (with `freshness_source`: its `generated_at` and `sla`) |
+| `search_models` | `query?`, `provider?`, `category?` (`ongoing`, `trial`), `limit?` (1 to 200, default 50) | One row per (model, provider) from `models.json`: the model `key`, `name`, `page`, `indexable` and `provider_count`, and the provider row with the exact `model_id` to pass as `model`, `category`, `free_type`, `expires`, the tri-state flags, `openai_base_url`, `limits_scope` and, when recorded, `free_limits` and `provenance`. `total_rows` and `truncated` report rows left out by `limit`; `note` repeats the matrix caveat. An unknown provider is an error that suggests close matches. |
 | `get_provider` | `slug` | The full entry, the tri-state flags spelled out (`yes` / `no` / `not confirmed`), the list of unconfirmed fields, and `freshness` when `status.json` is available. An unknown slug is an error that suggests close matches. |
 | `openai_client_config` | `slug`, `model?` | For a provider listed in `openai-clients.json` (verified, OpenAI-compatible, with a base URL): its `base_url`, the API-key variable name published there (`env_key`, returned as `env_var`), and Python and JavaScript snippets for the official `openai` SDK. For any other provider, `available: false` and the reason: not verified, not OpenAI-compatible (or not confirmed), or no base URL. If a provider qualifies but is missing from the list, the reply says the two files may come from different builds. |
 | `dataset_info` | none | Dataset `version` and `generated` date, counts, and freshness (oldest, median and newest `last_verified`, never-verified count, the oldest entries). |
@@ -197,6 +203,14 @@ fetches. Annotations describe capabilities; they do not grant permissions.
 - `openai_client_config` says "not confirmed" for a null `openai_compatible`, and "not OpenAI-compatible" only for an explicit false.
 
 Chat snippets require confirmed free text/chat access (`is_text_llm: true`). Other providers still return their published client configuration and official docs, with no invented endpoint. For text/vision-only providers the default model is the first `models_free` sample, which may be out of date; mixed or unknown modalities return configuration and docs only, even with an explicit model, because samples have no endpoint labels. An explicit model must be a free chat model confirmed in the official docs.
+
+### Free-model samples
+
+`search_models` returns the free-model matrix's own grouping. A model `key` is the shared group (the same as its `/models/<key>/` page), not necessarily an ID to send: use the row's `model_id`, which is the exact ID the provider lists and the one to pass as `model`. When a provider lists two IDs that share a key, its row carries the first one.
+
+`models_free` is a **sample and changes often**; it is not part of the dataset's verified core claim. The reply's `note` repeats the matrix caveat, and `indexable` says whether the model page may be indexed (two or more verified providers list it); it is not a quality signal. `limits_scope` says what `free_limits` holds: `model` (numbers published for this exact ID), `provider` (provider-wide numbers, not specific to this model), `none_published` (no numeric free limits published) or `not_recorded`. As elsewhere, a `null` flag means **not confirmed**, never `no`, and `commercial_ok: null` with a `commercial_ok_condition` means commercial use is conditional.
+
+`search_models` matches row by row: a query that matches the model key or name returns every provider row of that model, so they can be compared; a query that matches only a provider or a model ID returns those rows. `provider` keeps only that provider's rows. `limit` counts rows, not models; `total_rows` and `truncated` say how many matched, and narrowing `query` or `provider` is the way to see the rest.
 
 ## Tests
 

@@ -2,19 +2,19 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.pacocartones/free-llm-api-hub",
   "title": "Free LLM API Hub",
-  "description": "Search free LLM API tiers, read an entry, get an OpenAI client config. Read-only, unaffiliated.",
+  "description": "Search free LLM API tiers and model samples, get an OpenAI client config. Read-only, unaffiliated.",
   "repository": {
     "url": "https://github.com/pacocartones/free-llm-api-hub",
     "source": "github",
     "subfolder": "packages/mcp"
   },
   "websiteUrl": "https://freellmapihub.com/",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "free-llm-api-hub-mcp",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "transport": {
         "type": "stdio"
       },
@@ -34,6 +34,12 @@
         {
           "name": "FLAH_STATUS",
           "description": "Optional path to a local status.json instead of fetching the published file",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "FLAH_MODELS",
+          "description": "Optional path to a local models.json instead of fetching the published file",
           "isRequired": false,
           "format": "string"
         }

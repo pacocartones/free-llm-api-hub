@@ -55,10 +55,10 @@ test('npm tarball installs a working read-only stdio CLI outside the checkout', 
     client = new Client({ name: 'installed-package-test', version: '1.0.0' });
     await client.connect(new StdioClientTransport({ command: bin, cwd: consumer,
       args: ['--data', join(root, 'test/fixtures/providers.json'), '--clients', join(root, 'test/fixtures/openai-clients.json'),
-        '--status', join(root, 'test/fixtures/status.json')], stderr: 'pipe' }));
+        '--status', join(root, 'test/fixtures/status.json'), '--models', join(root, 'test/fixtures/models.json')], stderr: 'pipe' }));
     const { tools } = await client.listTools();
     assert.deepEqual(tools.map((t) => t.name).sort(), [
-      'dataset_info', 'get_provider', 'get_provider_status', 'is_free', 'openai_client_config', 'search_providers',
+      'dataset_info', 'get_provider', 'get_provider_status', 'is_free', 'openai_client_config', 'search_models', 'search_providers',
     ]);
     for (const tool of tools) {
       assert.equal(tool.annotations.readOnlyHint, true);
@@ -76,6 +76,9 @@ test('npm tarball installs a working read-only stdio CLI outside the checkout', 
     const free = await client.callTool({ name: 'is_free', arguments: { slug: 'alpha-ai' } });
     assert.equal(free.isError, undefined);
     assert.match(JSON.parse(free.content[0].text).answer, /^Yes\. Alpha AI has an ongoing free tier/);
+    const models = await client.callTool({ name: 'search_models', arguments: { provider: 'alpha-ai' } });
+    assert.equal(models.isError, undefined);
+    assert.equal(JSON.parse(models.content[0].text).rows[0].provider.model_id, 'alpha/qwen3.8-27b');
   } finally {
     if (client) await client.close();
     rmSync(temp, { recursive: true, force: true });

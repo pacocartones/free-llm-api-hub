@@ -7,6 +7,7 @@ export const API_BASE = 'https://freellmapihub.com/api/v1';
 export const DEFAULT_URL = `${API_BASE}/providers.json`;
 export const DEFAULT_CLIENTS_URL = `${API_BASE}/openai-clients.json`;
 export const DEFAULT_STATUS_URL = `${API_BASE}/status.json`;
+export const DEFAULT_MODELS_URL = `${API_BASE}/models.json`;
 const LOCAL_SOURCE = 'local_override';
 const DEFAULT_TIMEOUT_MS = 20_000;
 // The published providers.json is a few hundred kilobytes; a body far beyond
@@ -128,6 +129,96 @@ export function normalizeStatus(raw, origin) {
   };
 }
 
+const LIMIT_FIELDS = [
+  'requests_per_second', 'requests_per_minute', 'requests_per_day', 'requests_per_month',
+  'tokens_per_minute', 'tokens_per_day', 'tokens_per_month',
+];
+const LIMITS_SCOPES = ['model', 'provider', 'none_published', 'not_recorded'];
+const SOURCE_KINDS = ['models_url', 'docs_url'];
+const strOrNull = (v) => (typeof v === 'string' ? v : null);
+const triOrNull = (v) => (typeof v === 'boolean' ? v : null);
+
+/** The documented numbers and their source, or null. Unknown units are ignored, as contract v1 allows. */
+function normalizeFreeLimits(v) {
+  if (!v || typeof v !== 'object') return null;
+  const limits = {};
+  for (const field of LIMIT_FIELDS) {
+    if (Number.isInteger(v[field]) && v[field] > 0) limits[field] = v[field];
+  }
+  limits.scope = strOrNull(v.scope);
+  limits.source = strOrNull(v.source);
+  limits.checked = isoOrNull(v.checked);
+  return limits;
+}
+
+function normalizeProvenance(v) {
+  if (!v || typeof v !== 'object') return null;
+  return {
+    source: strOrNull(v.source),
+    source_kind: SOURCE_KINDS.includes(v.source_kind) ? v.source_kind : null,
+    checked: isoOrNull(v.checked),
+  };
+}
+
+/**
+ * Shape check for models.json (contract v1): { version, generated, caveat, models: [...] }.
+ * Only the fields the tool returns are kept, so fields added later within v1 are ignored.
+ * Every tri-state value that is not a boolean reads as null, never as false;
+ * provider_count is recomputed from the rows, so it always matches the list returned.
+ */
+export function normalizeModels(raw, origin) {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.models)) {
+    throw new Error(`${origin}: not a free-llm-api-hub models.json (no "models" array)`);
+  }
+  const models = raw.models.map((m) => {
+    if (!m || typeof m.key !== 'string' || typeof m.name !== 'string' || !Array.isArray(m.providers)) {
+      throw new Error(`${origin}: model entry without key/name/providers`);
+    }
+    const providers = m.providers.map((r) => {
+      if (!r || typeof r.slug !== 'string' || typeof r.name !== 'string' || typeof r.model_id !== 'string') {
+        throw new Error(`${origin}: model "${m.key}" has a provider row without slug/name/model_id`);
+      }
+      return {
+        slug: r.slug,
+        name: r.name,
+        model_id: r.model_id,
+        verified: r.verified === true,
+        last_verified: isoOrNull(r.last_verified),
+        category: strOrNull(r.category),
+        free_type: strOrNull(r.free_type),
+        expires: strOrNull(r.expires),
+        card_required: triOrNull(r.card_required),
+        phone_required: triOrNull(r.phone_required),
+        commercial_ok: triOrNull(r.commercial_ok),
+        commercial_ok_condition: strOrNull(r.commercial_ok_condition),
+        openai_compatible: triOrNull(r.openai_compatible),
+        openai_base_url: strOrNull(r.openai_base_url),
+        limits_scope: LIMITS_SCOPES.includes(r.limits_scope) ? r.limits_scope : null,
+        free_limits: normalizeFreeLimits(r.free_limits),
+        provenance: normalizeProvenance(r.provenance),
+      };
+    });
+    return {
+      key: m.key,
+      name: m.name,
+      page: strOrNull(m.page),
+      indexable: m.indexable === true,
+      provider_count: providers.length,
+      providers,
+    };
+  });
+  return {
+    version: raw.version ?? null,
+    generated: raw.generated ?? null,
+    caveat: strOrNull(raw.caveat),
+    page: strOrNull(raw.page),
+    count: models.length,
+    pairs: models.reduce((total, m) => total + m.providers.length, 0),
+    source: origin,
+    models,
+  };
+}
+
 /**
  * Returns a loader that resolves one JSON file once and caches it, from a
  * local path when given, otherwise from the URL. A failed load is not
@@ -187,4 +278,9 @@ export function createClientsLoader({ clientsPath, url = DEFAULT_CLIENTS_URL, fe
 /** status.json loader (--status / FLAH_STATUS). */
 export function createStatusLoader({ statusPath, url = DEFAULT_STATUS_URL, fetchImpl, timeoutMs } = {}) {
   return createJsonLoader({ path: statusPath, url, normalize: normalizeStatus, fetchImpl, timeoutMs });
+}
+
+/** models.json loader (--models / FLAH_MODELS). */
+export function createModelsLoader({ modelsPath, url = DEFAULT_MODELS_URL, fetchImpl, timeoutMs } = {}) {
+  return createJsonLoader({ path: modelsPath, url, normalize: normalizeModels, fetchImpl, timeoutMs });
 }

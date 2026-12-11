@@ -11,6 +11,7 @@ const SERVER = fileURLToPath(new URL('../src/index.js', import.meta.url));
 const FIXTURE = fileURLToPath(new URL('./fixtures/providers.json', import.meta.url));
 const CLIENTS = fileURLToPath(new URL('./fixtures/openai-clients.json', import.meta.url));
 const STATUS = fileURLToPath(new URL('./fixtures/status.json', import.meta.url));
+const MODELS = fileURLToPath(new URL('./fixtures/models.json', import.meta.url));
 
 test('stdio server lists its tools and answers calls', async (t) => {
   const transport = new StdioClientTransport({
@@ -26,7 +27,7 @@ test('stdio server lists its tools and answers calls', async (t) => {
 
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((x) => x.name).sort(), [
-    'dataset_info', 'get_provider', 'get_provider_status', 'is_free', 'openai_client_config', 'search_providers',
+    'dataset_info', 'get_provider', 'get_provider_status', 'is_free', 'openai_client_config', 'search_models', 'search_providers',
   ]);
   for (const tool of tools) {
     assert.equal(tool.annotations.openWorldHint, true, `${tool.name} can fetch external static JSON`);
@@ -75,7 +76,7 @@ test('stdio server reads a local status.json for get_provider_status and the fre
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [SERVER, '--data', FIXTURE, '--clients', CLIENTS],
-    env: { ...process.env, FLAH_STATUS: STATUS },
+    env: { ...process.env, FLAH_STATUS: STATUS, FLAH_MODELS: MODELS },
     stderr: 'pipe',
   });
   const client = new Client({ name: 'flah-mcp-test', version: '0.0.0' });
@@ -99,6 +100,18 @@ test('stdio server reads a local status.json for get_provider_status and the fre
   const unknown = await client.callTool({ name: 'get_provider_status', arguments: { slug: 'alpha' } });
   assert.equal(unknown.isError, true);
   assert.match(unknown.content[0].text, /Did you mean: alpha-ai/);
+
+  const sampled = JSON.parse((await client.callTool({ name: 'search_models', arguments: { query: 'gpt-oss' } })).content[0].text);
+  assert.equal(sampled.total_rows, 2);
+  assert.equal(sampled.dataset.version, '9.9.9');
+  assert.deepEqual(sampled.rows.map((r) => r.provider.model_id).sort(), ['gpt-oss-120b', 'openai/gpt-oss-120b']);
+
+  const oneProvider = JSON.parse((await client.callTool({ name: 'search_models', arguments: { provider: 'image-lab' } })).content[0].text);
+  assert.equal(oneProvider.rows[0].provider.card_required, null);
+
+  const badProvider = await client.callTool({ name: 'search_models', arguments: { provider: 'gro' } });
+  assert.equal(badProvider.isError, true);
+  assert.match(badProvider.content[0].text, /Did you mean: groq/);
 });
 
 test('stdio server redacts local loader errors', async (t) => {
