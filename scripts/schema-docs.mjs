@@ -24,8 +24,58 @@ function dereference(node, schema, seen = new Set()) {
   return { ...dereference(target, schema, new Set([...seen, ref])), ...siblings };
 }
 
-function types(node, schema) {
+const LOWER_BOUNDS = ['minimum', 'exclusiveMinimum', 'minLength', 'minItems', 'minProperties'];
+const UPPER_BOUNDS = ['maximum', 'exclusiveMaximum', 'maxLength', 'maxItems', 'maxProperties'];
+
+// Fold the unconditional allOf branches of a node (each $ref resolved) into one
+// schema, so its type, constraints and nested properties are documented like an
+// inline object. Branches with `if` stay in allOf: table() reads them as
+// conditional rules. A node without unconditional branches is returned as is.
+function expand(node, schema) {
   node = dereference(node, schema);
+  const branches = (node.allOf ?? []).filter((branch) => !branch.if);
+  if (!branches.length) return node;
+  const { allOf, ...own } = node;
+  const kept = allOf.filter((branch) => branch.if);
+  const parts = [own, ...branches.map((branch) => expand(branch, schema))];
+  const merged = {};
+  for (const part of parts) {
+    for (const [key, value] of Object.entries(part)) {
+      if (key === 'properties' || key === 'required' || key === 'description') continue;
+      const known = merged[key] !== undefined;
+      if (key === 'type' && known) {
+        const next = new Set(Array.isArray(value) ? value : [value]);
+        merged.type = (Array.isArray(merged.type) ? merged.type : [merged.type]).filter((type) => next.has(type));
+      } else if (key === 'enum' && known) {
+        const next = new Set(value.map((item) => JSON.stringify(item)));
+        merged.enum = merged.enum.filter((item) => next.has(JSON.stringify(item)));
+      } else if (LOWER_BOUNDS.includes(key) && known) merged[key] = Math.max(merged[key], value);
+      else if (UPPER_BOUNDS.includes(key) && known) merged[key] = Math.min(merged[key], value);
+      else merged[key] = value;
+    }
+  }
+  const required = [...new Set(parts.flatMap((part) => part.required ?? []))];
+  if (required.length) merged.required = required;
+  const properties = {};
+  for (const part of parts) {
+    for (const [key, value] of Object.entries(part.properties ?? {})) (properties[key] ??= []).push(value);
+  }
+  if (Object.keys(properties).length) {
+    // A property declared in several branches keeps the first description its
+    // declarations carry, as a single declaration would.
+    merged.properties = Object.fromEntries(Object.entries(properties).map(([key, list]) => {
+      if (list.length === 1) return [key, list[0]];
+      const description = list.find((item) => item.description !== undefined)?.description;
+      return [key, { ...expand({ allOf: list }, schema), ...(description === undefined ? {} : { description }) }];
+    }));
+  }
+  if (own.description !== undefined) merged.description = own.description;
+  if (kept.length) merged.allOf = kept;
+  return merged;
+}
+
+function types(node, schema) {
+  node = expand(node, schema);
   if (node.type) return Array.isArray(node.type) ? node.type : [node.type];
   if (node.anyOf) return [...new Set(node.anyOf.flatMap((branch) => types(branch, schema)))];
   const values = node.enum ?? (Object.hasOwn(node, 'const') ? [node.const] : []);
@@ -33,7 +83,7 @@ function types(node, schema) {
 }
 
 function constraints(node, schema) {
-  node = dereference(node, schema);
+  node = expand(node, schema);
   const parts = [];
   if (node.enum) parts.push(`Allowed: ${node.enum.map(literal).join(', ')}`);
   if (Object.hasOwn(node, 'const')) parts.push(`Value: ${literal(node.const)}`);
@@ -97,10 +147,10 @@ export function schemaDocs(schema) {
     }
     sections.push('');
     for (const [name, property] of Object.entries(object.properties)) {
-      const nested = dereference(property, schema);
+      const nested = expand(property, schema);
       if (nested.properties) table(nested, `${prefix}${name}.`);
       else if (nested.items) {
-        const item = dereference(nested.items, schema);
+        const item = expand(nested.items, schema);
         if (item.properties) table(item, `${prefix}${name}[].`);
       }
     }
