@@ -91,15 +91,19 @@ function constraints(node, schema) {
     const detail = constraints(branch, schema);
     return `(${detail || `Type: ${types(branch, schema).join(' or ')}`})`;
   }).join(' OR ')}`);
+  // A null-only node (an allOf branch narrowed a string to null) cannot hold a
+  // string, so the length bounds and pattern it inherits are left out.
+  const nullOnly = [node.type].flat().join() === 'null';
+  const stringBounds = new Set(['minLength', 'maxLength']);
   for (const [key, label] of [
     ['minimum', 'minimum'], ['maximum', 'maximum'],
     ['exclusiveMinimum', 'exclusive minimum'], ['exclusiveMaximum', 'exclusive maximum'],
     ['minLength', 'min length'], ['maxLength', 'max length'],
     ['minItems', 'min items'], ['maxItems', 'max items'],
     ['minProperties', 'min properties'], ['maxProperties', 'max properties'],
-  ]) if (node[key] !== undefined) parts.push(`${label}: ${node[key]}`);
+  ]) if (node[key] !== undefined && !(nullOnly && stringBounds.has(key))) parts.push(`${label}: ${node[key]}`);
   if (node.format) parts.push(`Format: ${code(node.format)}`);
-  if (node.pattern) parts.push(`Pattern: ${code(node.pattern)}`);
+  if (node.pattern && !nullOnly) parts.push(`Pattern: ${code(node.pattern)}`);
   if (node.uniqueItems) parts.push('Unique items');
   if (node.additionalProperties === false) parts.push('No additional properties');
   if (node.items) {
