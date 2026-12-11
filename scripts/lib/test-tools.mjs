@@ -1,6 +1,6 @@
 // test-tools.mjs — when a test that runs a shell script can run on this machine.
 //
-// A few tests run a real shell script (check-commit-policy.sh, the run: block of a workflow) and those scripts call
+// A few tests run a real shell script (the run: block of a workflow, a release script) and those scripts call
 // tools that GitHub's runners have but a contributor's machine may not: a fresh WSL or Ubuntu install has bash but no
 // jq. Without the tool every one of those tests fails with "jq: command not found", which looks like a broken suite.
 // On such a machine the tests are skipped instead, with a message naming the tool and how to install it.
@@ -66,9 +66,10 @@ export function crlfFiles(root) {
 // for the tests that read it, and they fail with a bare "false == true" or a missing month that reads like a regression.
 // needsHistory(message) adds the cause and the fix to the message of such an assertion in a shallow clone, and returns
 // it unchanged in a full one. The state is read once, from the repository root; false when git cannot answer. Pass
-// `shallow` to decide it yourself (the test of this helper does).
+// `shallow` to decide it yourself (the test of this helper does). isShallowClone() is that state, for a test whose own
+// arguments depend on it (dataset.test.mjs passes --allow-shallow in a shallow clone).
 let shallowRepo;
-function isShallowClone() {
+export function isShallowClone() {
   if (shallowRepo === undefined) {
     const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
     const run = spawnSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: root, encoding: 'utf8' });

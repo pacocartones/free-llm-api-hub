@@ -8,7 +8,8 @@
 //
 // The rules themselves are in RELEASING.md (rules 2, 5, 6, 9 and "What a release looks like"); the steps are P1–P8 of
 // docs/releases/v2.15.0-checklist.md.
-import { SECTIONS, fragmentErrors, issueOnlyEntries, uncitedEntries } from './changelog-fragments.mjs';
+import { BREAKING_PREFIX, SECTIONS, fragmentErrors, issueOnlyEntries, uncitedEntries } from './changelog-fragments.mjs';
+import { DEFAULT_EXCLUDE, isBotLogin, newThisCycle } from './contributors.mjs';
 
 export const REASONS = ['a', 'b', 'c'];
 export const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -41,6 +42,8 @@ export function bumpKind(from, to) {
 }
 /** chore/release-2-15-1: the branch name of the release pull request (the commit-policy branch rule allows it). */
 export const releaseBranch = (version) => `chore/release-${version.replace(/\./g, '-')}`;
+/** The title of the release pull request: the subject of the release commit, which the commit policy accepts. */
+export const releasePrTitle = (version) => `chore(release): v${version}`;
 
 const USAGE = 'Usage: npm run release:pr -- X.Y.Z --reason <a|b|c> --ok-file <file> --title-file <file> --summary-file <file> [--date YYYY-MM-DD] [--dry-run [--keep-going]]';
 
@@ -349,36 +352,110 @@ export function verifySection(version) {
   ].join('\n');
 }
 
+/** Whether an entry of the "### Changed" section of a section body starts with "**BREAKING:** ". */
+export function hasBreaking(body) {
+  const changed = splitSection(body).sections.find((s) => s.heading === 'Changed');
+  return Boolean(changed) && lf(changed.body).split('\n').some((l) => l.startsWith(`- ${BREAKING_PREFIX}`));
+}
+
 /**
- * The release notes, in the order of RELEASING.md "What a release looks like": the summary paragraph; "### Breaking
- * changes and upgrade" for a major version, else "No breaking changes."; the other sections in release order
- * (Added, Changed and fixed, Removed, Security); "### Contributors" when an entry thanks someone; "### Verify".
+ * The release notes, as RELEASING.md "What a release looks like" says: the section of CHANGELOG.md as it is (the
+ * summary paragraph, which carries "No breaking changes." and the credits, then the groups), then "### Verify". It adds
+ * nothing of its own before "### Verify"; it refuses a section with no summary, an unknown group, a major version
+ * with no "**BREAKING:** " entry of "### Changed", or such an entry in a version that is not major.
  */
 export function buildNotes({ version, from, body }) {
   const { summary, sections } = splitSection(body);
   if (!summary) throw new Error('the section has no summary paragraph');
   const major = bumpKind(from, version) === 'major';
-  const breaking = sections.find((s) => s.heading === 'Breaking changes and upgrade');
-  if (major && !breaking) throw new Error(`${from} → ${version} is a major version: the section needs "### Breaking changes and upgrade" with the migration guide`);
-  if (!major && breaking) throw new Error(`${from} → ${version} is not a major version but the section has "### Breaking changes and upgrade"`);
+  const breaking = hasBreaking(body);
+  if (major && !breaking) throw new Error(`${from} → ${version} is a major version: the section needs a "### Changed" entry starting with "${BREAKING_PREFIX}" with the migration guide`);
+  if (!major && breaking) throw new Error(`${from} → ${version} is not a major version but an entry of "### Changed" starts with "${BREAKING_PREFIX}"`);
   const known = new Set(SECTIONS);
   const unknown = sections.filter((s) => !known.has(s.heading));
   if (unknown.length) throw new Error(`unknown section(s) in the changelog section: ${unknown.map((s) => s.heading).join(', ')}`);
-  const parts = [summary];
-  if (breaking) parts.push(`### Breaking changes and upgrade\n\n${breaking.body}`);
-  else parts.push('No breaking changes.');
-  for (const heading of SECTIONS.filter((h) => h !== 'Breaking changes and upgrade')) {
-    const s = sections.find((x) => x.heading === heading);
-    if (s && s.body) parts.push(`### ${heading}\n\n${s.body}`);
+  return { notes: `${lf(body).trim()}\n\n${verifySection(version)}\n` };
+}
+
+// --- the credits of the summary paragraph -------------------------------------------------------------------------
+
+export const NO_BREAKING = 'No breaking changes.';
+
+const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`);
+
+/**
+ * The credit sentences of a release: "First-time contributors: @a (#1, #2) and @b (#3). Returning contributors: @c (#4)."
+ *   contributors  data/contributors.json's list (maintainers and bots are already left out there)
+ *   cyclePrs      the pull requests merged since the previous release (prNumbersFromSubjects of changelog-fragments.mjs)
+ *   body          the version's CHANGELOG section: a handle an entry thanks is credited with the pull requests the
+ *                 entry cites, also when data/contributors.json does not know it (then it counts as returning)
+ * First-time means every pull request of theirs is in `cyclePrs` (newThisCycle), whatever the dates say.
+ * Each sentence is sorted by first contribution, then handle, and left out when empty; '' when nobody is credited.
+ */
+export function creditSentences({ contributors, cyclePrs, body = '', exclude = DEFAULT_EXCLUDE }) {
+  const key = (login) => String(login).toLowerCase();
+  const excluded = new Set(exclude.map(key));
+  const known = new Map((contributors || []).map((c) => [key(c.login), c]));
+  const isNew = new Set(newThisCycle(contributors || [], cyclePrs).map((c) => key(c.login)));
+  const people = new Map();
+  const credit = (login, prs) => {
+    const k = key(login);
+    if (isBotLogin(login) || excluded.has(k)) return;
+    const c = known.get(k);
+    const p = people.get(k) || { login: c ? c.login : login, first: c ? c.first : null, prs: new Set() };
+    for (const n of prs) p.prs.add(n);
+    people.set(k, p);
+  };
+  for (const c of contributors || []) {
+    const prs = (c.prs || []).filter((n) => cyclePrs.has(n));
+    if (prs.length) credit(c.login, prs);
   }
-  const thanked = thankedHandles(sections.map((s) => s.body).join('\n'));
-  if (thanked.length) {
-    const list = thanked.map((h) => `@${h}`);
-    const joined = list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`;
-    parts.push(`### Contributors\n\nThank you ${joined}, whose work is in this release.`);
+  for (const entry of lf(body).split(/\n(?=- )/).filter((e) => e.startsWith('- '))) {
+    const handles = thankedHandles(entry);
+    if (!handles.length) continue;
+    const cited = [...new Set([...entry.matchAll(/#(\d+)/g)].map((m) => Number(m[1])))];
+    const merged = cited.filter((n) => cyclePrs.has(n));
+    for (const h of handles) credit(h, merged.length ? merged : cited);
   }
-  parts.push(verifySection(version));
-  return { notes: parts.join('\n\n') + '\n', thanked };
+  const order = (a, b) => (a.first === b.first ? 0 : a.first === null ? 1 : b.first === null ? -1 : a.first < b.first ? -1 : 1)
+    || (key(a.login) < key(b.login) ? -1 : key(a.login) > key(b.login) ? 1 : 0);
+  const show = (p) => {
+    const prs = [...p.prs].sort((a, b) => a - b);
+    return prs.length ? `@${p.login} (${prs.map((n) => `#${n}`).join(', ')})` : `@${p.login}`;
+  };
+  const all = [...people.values()].sort(order);
+  const firstTime = all.filter((p) => isNew.has(key(p.login)));
+  const returning = all.filter((p) => !firstTime.includes(p));
+  return [
+    firstTime.length ? `First-time contributors: ${joinAnd(firstTime.map(show))}.` : '',
+    returning.length ? `Returning contributors: ${joinAnd(returning.map(show))}.` : '',
+  ].filter(Boolean).join(' ');
+}
+
+/**
+ * The checklist step of `npm run contributors` from its runs ({ status, out }): `gh`, the run with --gh, and `plain`,
+ * the run without it when that one failed. The body of the pull request is public, so gh's error never goes into
+ * `detail`; it is in `log`, for the terminal of whoever runs the release.
+ */
+export function contributorsStep({ gh, plain = null }) {
+  const run = gh.status === 0 ? gh : plain;
+  const people = /wrote data\/contributors\.json and CONTRIBUTORS\.md: (\d+) people/.exec(run.out);
+  const mode = gh.status === 0 ? 'with --gh' : 'without --gh (GitHub data unavailable)';
+  return {
+    ok: run.status === 0,
+    detail: run.status === 0 ? `${mode}; ${people ? `${people[1]} people` : 'written'}` : lf(run.out).trimEnd().split('\n').slice(-3).join('\n'),
+    log: gh.status === 0 ? '' : `  npm run contributors -- --gh failed, so it ran without --gh. Its output:\n${lf(gh.out).trimEnd().split('\n').map((l) => `    ${l}`).join('\n')}`,
+  };
+}
+
+/**
+ * The summary paragraph a release writes: the maintainer's summary, the credits, then "No breaking changes." once and
+ * last, wherever the maintainer wrote it in the summary, or when no entry is breaking.
+ */
+export function summaryWithCredits({ summary, credits = '', breaking = false }) {
+  const parts = lf(summary).trim().split(NO_BREAKING);
+  const text = parts.map((p) => p.trim()).filter(Boolean).join(' ');
+  return [text, credits, parts.length > 1 || !breaking ? NO_BREAKING : ''].filter(Boolean).join(' ');
 }
 
 /**

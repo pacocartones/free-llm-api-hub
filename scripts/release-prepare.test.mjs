@@ -17,7 +17,7 @@ Intro.
 
 ## [Unreleased]
 
-### Changed and fixed
+### Fixed
 
 - Existing entry (#1).
 
@@ -39,15 +39,15 @@ function setupDir(files = {}) {
 
 test('collectOnly orders fragments alphabetically and preserves "Thanks @user" lines', () => {
   const dir = setupDir({
-    'z-second.md': '### Changed and fixed\n\n- Second fix (#20). Thanks @bob.\n',
-    'a-first.md': '### Changed and fixed\n\n- First fix (#10). Thanks @alice.\n',
+    'z-second.md': '### Fixed\n\n- Second fix (#20). Thanks @bob.\n',
+    'a-first.md': '### Fixed\n\n- First fix (#10). Thanks @alice.\n',
   });
   const moved = collectOnly(dir);
   assert.deepEqual(moved, ['a-first.md', 'z-second.md']);
   const log = readFileSync(join(dir, 'CHANGELOG.md'), 'utf8');
   assert.ok(
     log.includes(
-      '### Changed and fixed\n\n- Existing entry (#1).\n- First fix (#10). Thanks @alice.\n- Second fix (#20). Thanks @bob.\n',
+      '### Fixed\n\n- Existing entry (#1).\n- First fix (#10). Thanks @alice.\n- Second fix (#20). Thanks @bob.\n',
     ),
     log,
   );
@@ -58,13 +58,13 @@ test('collectOnly orders fragments alphabetically and preserves "Thanks @user" l
 
 test('collectOnly handles a fragment containing multiple ### headings in release order', () => {
   const dir = setupDir({
-    'multi.md': '### Changed and fixed\n\n- Fix entry (#30).\n\n### Added\n\n- New feature (#31).\n',
+    'multi.md': '### Fixed\n\n- Fix entry (#30).\n\n### Added\n\n- New feature (#31).\n',
   });
   assert.deepEqual(collectOnly(dir), ['multi.md']);
   const log = readFileSync(join(dir, 'CHANGELOG.md'), 'utf8');
   assert.ok(
     log.includes(
-      '## [Unreleased]\n\n### Added\n\n- New feature (#31).\n\n### Changed and fixed\n\n- Existing entry (#1).\n- Fix entry (#30).\n',
+      '## [Unreleased]\n\n### Added\n\n- New feature (#31).\n\n### Fixed\n\n- Existing entry (#1).\n- Fix entry (#30).\n',
     ),
     log,
   );
@@ -97,7 +97,7 @@ function releaseRepo(fragments, { git: withGit = true } = {}) {
 
 test('release:prepare warns about entries that cite only issue numbers and still prepares the release', () => {
   const { dir, next } = releaseRepo({
-    'cited.md': '### Changed and fixed\n\n- Cites a merged pull request (#7, #3).\n',
+    'cited.md': '### Fixed\n\n- Cites a merged pull request (#7, #3).\n',
     'issue-only.md': '### Added\n\n- Cites an issue only (#3).\n- Cites the squash merge (#8).\n',
   });
   const r = prepareRelease(next, { root: dir, date: new Date().toISOString().slice(0, 10) });
@@ -109,4 +109,12 @@ test('release:prepare warns about entries that cite only issue numbers and still
 test('release:prepare lists nothing without git history to compare with', () => {
   const { dir, next } = releaseRepo({ 'issue-only.md': '### Added\n\n- Cites an issue only (#3).\n' }, { git: false });
   assert.deepEqual(prepareRelease(next, { root: dir, date: new Date().toISOString().slice(0, 10) }).issueOnly, []);
+});
+
+test('release:prepare refuses an entry of more than 600 characters, writing nothing', () => {
+  const { dir, next } = releaseRepo({ 'long.md': `### Fixed\n\n- Too long ${'x'.repeat(586)} (#7).\n` }, { git: false });
+  const data = readFileSync(join(dir, 'data/providers.json'), 'utf8');
+  assert.throws(() => prepareRelease(next, { root: dir, date: new Date().toISOString().slice(0, 10) }), /long\.md: entry "Too long x+ \(#7\)\.…" has 601 characters, more than 600/);
+  assert.equal(readFileSync(join(dir, 'data/providers.json'), 'utf8'), data);
+  assert.ok(existsSync(join(dir, FRAGMENT_DIR, 'long.md')));
 });

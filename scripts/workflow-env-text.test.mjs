@@ -4,8 +4,9 @@
 // event file ($GITHUB_EVENT_PATH) or the API, into a file, and never prints it (issue-assign.yml, ai-footer-strip.yml).
 // An `if:` condition may test the text (contains(github.event.comment.body, '/take')): it is evaluated, not printed.
 //
-// Text here means an event body or title (github.event.*.body, github.event.*.title), a commit message
-// (github.event.head_commit.message, github.event.commits) and a review text, in every spelling: dotted, with brackets, or
+// Text here means an event body or title (github.event.*.body, github.event.*.title, github.event.*.display_title), a commit
+// message (github.event.head_commit.message, also under another object: github.event.workflow_run.head_commit.message;
+// github.event.commits) and a review text, in every spelling: dotted, with brackets, or
 // inside toJSON(), including toJSON() of a whole object that holds one (toJSON(github.event), toJSON(github.event.issue)).
 // The guard sees only direct references: a step or job output (steps.*.outputs.*, needs.*.outputs.*) that copies a body or a
 // title and is then passed through env: would get past it, so a step that needs such text reads it itself, as said above.

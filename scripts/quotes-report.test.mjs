@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { verifyEntries, buildReport, buildJsonReport, humanReportLines, reportErrors, reportCoverage, reportAge, AMBER_DAYS, RED_DAYS, PERSISTENT_RUNS, RESULTS } from './lib/quotes-report.mjs';
+import { verifyEntries, buildReport, buildJsonReport, humanReportLines, reportErrors, reportCoverage, reportAge, AMBER_DAYS, RED_DAYS, PERSISTENT_RUNS, RESULTS } from './lib/quotes-report-data.mjs';
 import * as pageText from './lib/page-text.mjs';
 import { STRICT } from './lib/robots-gate.mjs';
 

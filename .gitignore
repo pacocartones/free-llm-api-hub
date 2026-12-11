@@ -11,7 +11,7 @@ badge-freshness.json
 
 # Local tooling
 .claude/settings.local.json
-node_modules/
+node_modules
 .DS_Store
 Thumbs.db
 

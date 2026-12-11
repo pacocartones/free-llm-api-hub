@@ -138,7 +138,7 @@ The `not-blocked / Not blocked` check (`.github/workflows/not-blocked.yml`) fail
 | `MERGE_TRAIN_MODE` | unset = off | `shadow` or `on` |
 | `MERGE_TRAIN_LABELERS` | repository owner | comma-separated logins whose *Enable auto-merge* approves a pull request |
 | `MERGE_TRAIN_MAX` | 6 | most pull requests in one train (1–20) |
-| `MERGE_TRAIN_REQUIRED_CHECKS` | Dataset integrity, Windows tests, commits / Commit policy, Analyze (javascript-typescript) | comma- or newline-separated check names |
+| `MERGE_TRAIN_REQUIRED_CHECKS` | Dataset integrity, Windows tests, commit-policy / Commit policy, analyze / Analyze (javascript-typescript) | comma- or newline-separated check names |
 | `MERGE_TRAIN_METHOD` | `merge` | `merge`, `squash` or `rebase` |
 
 `MERGE_TRAIN_SIGNAL` was retired and is no longer read: native auto-merge is the only approval, so a leftover repository variable of that name does nothing.

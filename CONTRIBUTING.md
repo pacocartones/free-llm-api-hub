@@ -9,7 +9,7 @@ Thanks for helping. Here's how it works.
 Start with one small task and keep your pull request focused on its acceptance criteria.
 
 1. **Choose:** browse [unassigned good first issues](https://github.com/pacocartones/free-llm-api-hub/issues?q=is%3Aissue+is%3Aopen+no%3Aassignee+label%3A%22good+first+issue%22). Read the files, evidence and check named in the issue; check its latest comments and linked pull requests before starting. No assignee does not always mean nobody is working on it. If the scope or check is unclear, ask in that issue first.
-2. **Coordinate:** for a `good first issue` of type Data, do not claim it; the first correct, sourced PR is merged. For other tasks, comment `/take` and check that the bot assigned you before starting. See [Claiming an issue](#claiming-an-issue), including how to release it.
+2. **Coordinate:** for a `good first issue` of type Data, or any issue of type Data labelled `help wanted`, do not claim it; the first correct, sourced PR is merged. For other tasks, comment `/take` and check that the bot assigned you before starting. See [Claiming an issue](#claiming-an-issue), including how to release it.
 3. **Prepare:** follow [Quick start](#quick-start) to fork, clone and create your own branch. If the task verifies a provider fact (in data or docs), read the provider's official page, copy the supporting sentence and note the day you read it (UTC). Otherwise, inspect the behavior and files named in the issue.
 4. **Change and check:** edit the source files named in the issue and run its named check. Use [Which checks to run](#which-checks-to-run) for the baseline commands. If the official source does not answer the question, leave the data unchanged and report the link, date and what remains unknown in the issue.
 5. **Submit:** open a pull request against `main`, link the issue, explain the change and include the exact check commands and results. Use a draft PR if you need feedback on unfinished work; say what is missing. If a check cannot run, report the error instead of marking it passed.
@@ -45,9 +45,9 @@ Fixing a rate limit means editing one field (plus, outside push mode, the files 
 
 **Leave `version` and `generated` alone.** The two lines at the top of `data/providers.json` are the release: `generated` is the day of the dataset release and changes only together with `version`, in a release pull request (see [RELEASING.md](RELEASING.md)). Your dates go in the fields you checked (`last_verified`, `added`, `checked`). The *Dataset integrity* check fails if a data pull request moves `generated`: every pull request used to bump that one line, so any two open data pull requests conflicted on it.
 
-**Describe your change in a changelog fragment, not in `CHANGELOG.md`.** Add one small file, `changes/unreleased/<short-name>.md` (lowercase letters, digits and hyphens), in the changelog's own format: a section heading line such as `### Changed and fixed`, a blank line, then one entry per line such as `- Modal re-verified: the Starter plan's monthly credit is still not settled for commercial use (#688).` (see [changes/README.md](changes/README.md)).
+**Describe your change in a changelog fragment, not in `CHANGELOG.md`.** Add one small file, `changes/unreleased/<short-name>.md` (lowercase letters, digits and hyphens), in the changelog's own format: a section heading line such as `### Changed`, a blank line, then one entry per line such as `- Modal re-verified: the Starter plan's monthly credit is still not settled for commercial use (#688).` (see [changes/README.md](changes/README.md)). Keep each entry to 600 characters or fewer: say what changes for someone who uses the data, and leave the detail to the pull request.
 
-Use one or more of the sections `### Added`, `### Changed and fixed`, `### Removed`, `### Breaking changes and upgrade` and `### Security`, each with entries starting with `- `. End each entry with the pull request number, for example `(#1234)`, once you have opened the pull request. In a pull request, the `npm run validate` step of CI prints the exact line to write, with the pull request's number. If you leave it out, a maintainer adds it before the release (`npm run release:prepare` refuses an entry without one), together with the `Thanks @user` credit. The release moves every fragment into `CHANGELOG.md` (`npm run release:prepare`), so no two pull requests edit the same lines. A change users would not notice (docs, tests, CI) needs no fragment. `npm test` checks the format.
+Use one or more of the sections of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed` and `### Security`, each with entries starting with `- `. A breaking change is an entry of `### Changed` that starts with `**BREAKING:** `. End each entry with the pull request number, for example `(#1234)`, once you have opened the pull request. In a pull request, the `npm run validate` step of CI prints the exact line to write, with the pull request's number. If you leave it out, a maintainer adds it before the release (`npm run release:prepare` refuses an entry without one), together with the `Thanks @user` credit. The release moves every fragment into `CHANGELOG.md` (`npm run release:prepare`), so no two pull requests edit the same lines. A change users would not notice (docs, tests, CI) needs no fragment. `npm test` checks the format.
 
 **Adding a provider.** Run `npm run add-provider -- <slug> "<Name>"`. The first run writes an intentionally invalid local draft under `.freebuff/provider-drafts/` and separates the core fields that must be completed from tri-state facts that may legitimately remain unknown; it does not change `data/providers.json`. Fill the draft from the provider's own docs, keeping `verified: false` and `last_verified: null` until the evidence is complete, then run the same command again. The command serializes `added` as the installation day (UTC), leaves `generated` (the release stamp) as it is, appending the row only after the full validator accepts it, including category/free-type and cross-dataset slug checks. A repository-local lock prevents two invocations from replacing the dataset concurrently. The run that appends the provider also writes its changelog fragment, `changes/unreleased/add-<slug>.md`, with a placeholder entry for you to replace, and prints the next steps.
 
@@ -93,6 +93,8 @@ Some tests build the dataset into a private copy of the tree first (`scripts/lib
 Tests that read git history (the `/changes/` table, a provider's change history) fail on a shallow clone with "this test reads git history: run `git fetch --unshallow`"; run that and try again.
 
 ### Updating your branch from main
+
+In a fork, `origin` is your fork, so bring your fork's `main` up to date with the official repository first. Add the official repository once: `git remote add upstream https://github.com/pacocartones/free-llm-api-hub.git`. Then, each time, bring your fork's `main` up to date with `git fetch upstream && git push origin upstream/main:main` (or the **Sync fork** button on your fork's page), so `origin/main` is the official `main`. Never run `git pull upstream main` in your feature branch: `npm run sync-main` below does the merge.
 
 Commit all your work first, including new files, and check that `origin` names the repository whose `main` you intend to merge. Run `npm run sync-main` from your full clone on an attached branch. It fetches `origin/main` and merges it; conflicts confined to the shared generated-file list are rebuilt and committed locally. Any source conflict aborts the merge with the conflicting files listed and restores your original local state. Already-current branches, fast-forwards and clean merges need no automatic rebuild. The helper never pushes.
 
@@ -180,7 +182,7 @@ Data PRs are the common case, but script and tooling changes are welcome too. St
 
 There are two kinds of issue:
 
-- **A `good first issue` of type Data** (a data question answered from the provider's own page): don't claim it, open a pull request when it's ready. The first correct, sourced PR is merged. If you found something useful but won't open a PR, post it in the issue with the link and the date; the PR that uses it credits you.
+- **A `good first issue` of type Data, or any issue of type Data labelled `help wanted`** (a data question answered from the provider's own page; each asks for one provider at a time): don't claim it, open a pull request when it's ready. The first correct, sourced PR is merged. If you found something useful but won't open a PR, post it in the issue with the link and the date; the PR that uses it credits you.
 - **Everything else:** comment `/take` on its own as the first line of an issue comment. A bot assigns it to you if nobody has it and you have fewer than two open issues assigned. Check the assignee and bot reply, and wait for that reply before posting another command on the same issue; if there is no reply, ask in the issue before starting duplicate work. If you can't continue, comment `/release` on its own as the first line; that's completely fine. A command alone on a later line works too, but not in a code block, an HTML comment, or an indented or quoted line; a comment with both commands on lines of their own does nothing. Check that your assignment was removed so someone else can take it. Share any useful findings or draft PR link when handing it back. An assigned issue with no activity for two weeks may be offered to another contributor, after a ping (7 days during a program, see [Programs](#programs-social-winter-of-code-and-similar)). If, 7 days after the assignment, no open pull request of yours and none merged since the assignment mentions the issue, and you have not commented on the issue since, the bot may post one reminder comment. A pull request for an issue assigned to someone else waits for them.
 
 We aim to give issues, pull requests and `/take` requests a real reply within **3 business days**. This is a best-effort goal, not a guarantee (security reports follow [SECURITY.md](SECURITY.md)). A reply is a real answer (a review, a question or an assignment), not an acknowledgement. During a program, the faster times in [Reviews and response times](#reviews-and-response-times) apply.
@@ -206,7 +208,7 @@ AI-assisted contributions are welcome. Please read [AI_POLICY.md](AI_POLICY.md):
 
 Replies in this repository's issues, pull requests and discussions are prepared by an AI agent working under the direction of the maintainers.
 
-Commit messages: AI-assisted contributions are welcome when you have verified the change (see above). Contributors outside the maintainer identity rules below may use their own email addresses; declare AI help with `Assisted-by:` rather than listing a tool in `Co-authored-by:`. Commits by either maintainer (as author or committer) must use a documented name/email pair and carry no AI attribution trailers; the `commits / Commit policy` check (the shared reusable workflow `.github/workflows/commit-policy.yml` of [pacocartones/.github](https://github.com/pacocartones/.github), called from this repository's `.github/workflows/commit-policy.yml`) checks new non-merge commits in the PR range. See [Branch names and commit identity](#branch-names-and-commit-identity). Only the [maintainers](MAINTAINERS.md) hold maintenance roles and permissions; external contributions do not grant or offer those roles. The merge queue merges each pull request with a merge commit and keeps its commits as they are, so remove an AI `Co-authored-by` line before you push ([AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai)); your authorship stays.
+Commit messages: AI-assisted contributions are welcome when you have verified the change (see above). Contributors outside the maintainer identity rules below may use their own email addresses; declare AI help with `Assisted-by:` rather than listing a tool in `Co-authored-by:`. Commits by either maintainer (as author or committer) must use a documented name/email pair and carry no AI attribution trailers; the `commit-policy / Commit policy` check (the shared reusable workflow `.github/workflows/commit-policy.yml` of [pacocartones/.github](https://github.com/pacocartones/.github), called from this repository's `.github/workflows/commit-policy.yml`) checks new non-merge commits in the PR range. See [Branch names and commit identity](#branch-names-and-commit-identity). Only the [maintainers](MAINTAINERS.md) hold maintenance roles and permissions; external contributions do not grant or offer those roles. The merge queue merges each pull request with a merge commit and keeps its commits as they are, so remove an AI `Co-authored-by` line before you push ([AI_POLICY.md](AI_POLICY.md#say-when-you-used-ai)); your authorship stays.
 
 ## Review
 
@@ -222,9 +224,9 @@ The five required checks on `main` (the `main merge gate` ruleset) are:
 
 - `Dataset integrity`
 - `Windows tests`
-- `commits / Commit policy`
+- `commit-policy / Commit policy`
 - `not-blocked / Not blocked` (fails while the pull request is labelled `blocked`)
-- `Analyze (javascript-typescript)` (CodeQL)
+- `analyze / Analyze (javascript-typescript)` (CodeQL)
 
 All five report on every PR without path filters. CodeQL also runs weekly and
 manually. It scans JavaScript/TypeScript code, not Actions
@@ -324,7 +326,7 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
 
 ### Branch names and commit identity
 
-- **Where these rules are checked:** the `commits / Commit policy` check runs the shared reusable
+- **Where these rules are checked:** the `commit-policy / Commit policy` check runs the shared reusable
   workflow `.github/workflows/commit-policy.yml` of [pacocartones/.github](https://github.com/pacocartones/.github)
   (pinned to the commit of a release tag of pacocartones/.github in this repository's `.github/workflows/commit-policy.yml`; Dependabot proposes newer tags), the same branch,
   identity and attribution rules as the other pacocartones repositories; it also checks the title of
@@ -357,8 +359,7 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
   The bare `LeonMAG@users.noreply.github.com` address is not admitted without evidence.
   The repository mailbox guard allows Leon's exact historical address only in the commit-policy
   workflow (`.github/workflows/commit-policy.yml`, which passes both pairs to the shared reusable
-  workflow of [pacocartones/.github](https://github.com/pacocartones/.github)), the old policy
-  script `scripts/check-commit-policy.sh` and its test, which stay for now, the mailbox test
+  workflow of [pacocartones/.github](https://github.com/pacocartones/.github)), the mailbox test
   and this document/generated page; contributor records remain login-only.
   These are name/email **pairs**: mixing one maintainer's name with the other's address fails.
   Both author and committer are checked. Recognized account aliases, tool names and internal

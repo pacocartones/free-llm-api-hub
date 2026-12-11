@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
 import { linkDir } from './lib/private-tree.mjs';
-import { registrableDomain } from './lib/provider-summaries.mjs';
+import { registrableDomain } from './lib/provider-summaries-data.mjs';
 import { tmpFile } from './lib/tmp.mjs';
 import { tierForRating, nearBoundary, MODEL_TIER_THRESHOLDS, MODEL_TIER_MIN_VOTES, MODEL_TIER_BOUNDARY_MARGIN } from './lib/model-tier.mjs';
 import { providerFigures, expandFigures, injectInlineFigures, figureErrors } from './lib/figures.mjs';
@@ -760,7 +760,7 @@ const PR_ENV = { GITHUB_EVENT_NAME: 'pull_request', GITHUB_REF: 'refs/pull/4321/
 
 test('validate repository: in a pull request, an entry with no #NNN is told with its number, as a warning annotation', () => {
   const result = runRepositoryCopy(pullRequestCopy((root) => {
-    writeFileSync(join(root, 'changes/unreleased/mine.md'), '### Changed and fixed\n\n- Fixed 100% of the thing.\n');
+    writeFileSync(join(root, 'changes/unreleased/mine.md'), '### Fixed\n\n- Fixed 100% of the thing.\n');
   }), PR_ENV);
   assert.equal(result.status, 0, result.output);
   assert.deepEqual(outputLines(result.stdout).filter((l) => l.startsWith('::')), ['::warning title=Changelog fragment::In changes/unreleased/mine.md, write the entry as: - Fixed 100%25 of the thing (#4321).']);
@@ -778,7 +778,7 @@ test('validate repository: in a pull request, a data change with no fragment is 
   }), PR_ENV);
   assert.equal(result.status, 0, result.output);
   assert.deepEqual(outputLines(result.stdout).filter((l) => l.startsWith('::')), [
-    '::warning title=Changelog fragment::This pull request changes data/ and adds no changelog fragment: add changes/unreleased/pr-4321.md with a "### Changed and fixed" heading, a blank line and "- <one line on what changed for users> (#4321)."',
+    '::warning title=Changelog fragment::This pull request changes data/ and adds no changelog fragment: add changes/unreleased/pr-4321.md with a "### Changed" heading, a blank line and "- <one line on what changed for users> (#4321)."',
     '::warning title=Changelog fragment::A change users would not notice needs no fragment.',
   ]);
   // Outside a pull request (a push to main) the same repository prints only the generic warning.
@@ -1268,7 +1268,7 @@ test('data_policy lot 4: the 13 providers that say they do not train were read f
   for (const p of data.providers.filter((q) => q.data_policy && q.data_policy.trains_on_prompts !== false)) {
     // rows that say it may train were read for the plan later (lots 2, 3, 5 and the correction of the absence claims): true where the
     // clause names the free users or free usage (AssemblyAI, Voyage AI, Cohere), false where it does not
-    const READ = { assemblyai: true, 'voyage-ai': true, elevenlabs: false, cartesia: false, 'retell-ai': false, deepgram: false, 'arli-ai': false, 'sarvam-ai': false, poolside: false, typhoon: false, openrouter: false, nlpcloud: false, 'nvidia-nim': false, veryfi: false, voicegain: false, cohere: true, inception: false, 'azure-speech': false, lemonfox: false, gladia: true, 'liquid-ai': false, 'stability-ai': false, plamo: true, 'netlify-ai-gateway': false, 'rev-ai': false, 'ocr-space': false, requesty: true, 'kilo-gateway': true, 'experiential-labs': true, 'amazon-bedrock': false, 'oci-generative-ai': false, 'public-ai': false };
+    const READ = { assemblyai: true, 'voyage-ai': true, elevenlabs: false, cartesia: false, 'retell-ai': false, deepgram: false, 'arli-ai': false, 'sarvam-ai': false, poolside: false, typhoon: false, openrouter: false, nlpcloud: false, 'nvidia-nim': false, veryfi: false, voicegain: false, cohere: true, inception: false, 'azure-speech': false, lemonfox: false, gladia: true, 'liquid-ai': false, 'stability-ai': false, plamo: true, 'netlify-ai-gateway': false, 'rev-ai': false, 'ocr-space': false, requesty: true, 'kilo-gateway': true, 'experiential-labs': true, 'amazon-bedrock': false, 'oci-generative-ai': false, 'public-ai': false, 'fish-audio': false };
     if (p.slug in READ) assert.equal(p.data_policy.plan_named, READ[p.slug], `${p.slug}: plan_named as read`);
     else assert.equal(p.data_policy.plan_named, undefined, `${p.slug}: not read for the plan yet, so no value is written`);
   }

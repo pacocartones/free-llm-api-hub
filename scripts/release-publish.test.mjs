@@ -25,7 +25,7 @@ function sh(code, input) {
 const file = (name, text) => { const p = join(dir, name); writeFileSync(p, text); return p; };
 
 const VALUES = { commit: 'a'.repeat(40), toolingCommit: 'b'.repeat(40), nodeVersion: '24.22.3', providersSha256: 'c'.repeat(64) };
-const NOTES = `Summary of v2.15.1.\n\nNo breaking changes.\n\n### Changed and fixed\n\n- A fix (#1300). Thanks @alice.\n\n### Contributors\n\nThank you @alice, whose work is in this release.\n\n${verifySection('2.15.1')}\n`;
+const NOTES = `Summary of v2.15.1.\n\nNo breaking changes.\n\n### Fixed\n\n- A fix (#1300). Thanks @alice.\n\n### Contributors\n\nThank you @alice, whose work is in this release.\n\n${verifySection('2.15.1')}\n`;
 const BODY = prBody({ version: '2.15.1', reason: 'a', ok: 'OK v2.15.1, rule 9 (a).\nSecond line.', title: 'v2.15.1 — A fix',
   checklist: [{ label: 'x', ok: true, detail: 'y' }], notes: NOTES });
 
@@ -120,6 +120,15 @@ test('rule 9 in the shell gives the same verdict as rule9() of script 1', { skip
 test('top_level reads the version and release date of the canonical data file only', { skip }, () => {
   const f = file('providers.json', '{\n  "$schema": "./schema.json",\n  "version": "2.15.0",\n  "generated": "2026-12-04",\n  "providers": [\n    {\n      "version": "9"\n    }\n  ]\n}\n');
   assert.equal(sh(`top_level "${f}" version; top_level "${f}" generated`).stdout, '2.15.0\n2026-12-04\n');
+});
+
+test('download hands curl a bare file name inside the directory', { skip }, () => {
+  // curl is a function here: it records its arguments and the directory it runs in, and writes nothing.
+  const r = sh(`curl() { printf '%s\\n' "$PWD" "$@"; }; download "${dir}" SHA256SUMS https://example.test/a`);
+  assert.equal(r.status, 0, r.stderr);
+  const [cwd, ...args] = r.stdout.trimEnd().split('\n');
+  assert.equal(spawnSync('bash', ['-c', 'cd "$1" && pwd', '_', dir], { encoding: 'utf8' }).stdout.trim(), cwd);
+  assert.deepEqual(args, ['-fsSL', '--retry', '2', '-o', 'SHA256SUMS', 'https://example.test/a']);
 });
 
 test('the command line is checked before anything is read', { skip }, () => {

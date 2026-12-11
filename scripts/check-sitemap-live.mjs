@@ -17,7 +17,7 @@
 
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-import { stateSitemapProblems } from './lib/state-sitemap.mjs';
+import { stateSitemapProblems } from './lib/state-sitemap-data.mjs';
 import { makeLiveFetch } from './lib/live-fetch.mjs';
 import { SITEMAPS } from './lib/indexnow.mjs';
 

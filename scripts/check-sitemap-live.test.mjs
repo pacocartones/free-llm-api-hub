@@ -118,7 +118,7 @@ test('the CLI passes a healthy origin and fails one whose monthly report is miss
 
 // Moved from scripts/build.test.mjs when the website left this repository (#1280).
 test('the live state-sitemap check accepts a well-formed file and names every defect', async () => {
-  const { stateSitemapProblems } = await import('./lib/state-sitemap.mjs');
+  const { stateSitemapProblems } = await import('./lib/state-sitemap-data.mjs');
   const site = 'https://freellmapihub.com';
   const ok = `<urlset xmlns="x"><url><loc>${site}/state/2026-10/</loc></url></urlset>`;
   const robots = `Sitemap: ${site}/sitemap.xml\nSitemap: ${site}/sitemap-state.xml\n`;

@@ -31,9 +31,8 @@ publication process (rule 4).
    version. The package metadata permits public publication; CI publication remains
    disabled unless the owner enables NPM_PUBLISH_ENABLED=true, and still
    requires the release approval and protected-environment checks above.
-5. **Notes:** written from the pull requests merged between the previous tag and this one, in
-   English. Every pull request that changes something for users is cited by number; related ones
-   may share a line. An entry for an outside contributor ends with
+5. **Notes:** the section of `CHANGELOG.md` for that version, as it is (see *What a release looks like*), in English. Every pull request merged between the previous tag and this one that changes something for users is cited there by number; related ones may share a line.
+   A breaking change is an entry of `### Changed` that starts with `**BREAKING:** `. An entry for an outside contributor ends with
    `Thanks @user`; the contributor is the author of the merged pull request, not the committer
    (the merge queue's merge commits are authored by the regeneration App and committed by GitHub).
    In a fragment, text under a `### ` heading that is neither an entry (`- `) nor an indented continuation of one, and
@@ -43,7 +42,7 @@ publication process (rule 4).
 6. **Attribution:** no AI attribution or AI co-author trailers in the title, the notes or the tags.
 7. **Pre-releases:** none today. A release candidate would be `vX.Y.Z-rc.N`, marked as a
    pre-release on GitHub.
-8. **Verification:** the notes say how to check the snapshot (see *Verify* below).
+8. **Verification:** *Verify* below says how to check a snapshot; `snapshot.json` and `SHA256SUMS`, attached to each release, hold the values to check.
 9. **Cadence:** changes accumulate; merging a pull request is not releasing. Each minor or major
    version has a [milestone](https://github.com/pacocartones/free-llm-api-hub/milestones) named
    `vX.Y.Z` with the pull requests and issues it ships; the [roadmap](docs/roadmap.md) links to them.
@@ -74,15 +73,9 @@ publication process (rule 4).
 
 **Title:** `vX.Y.Z — <one-line summary>`
 
-**Notes**, in this order (sections with nothing to say are left out):
+**Notes:** the text under the `## [X.Y.Z] — <date>` heading of `CHANGELOG.md` at the tag, without that heading and with no other change: a summary paragraph, then the groups of Keep a Changelog that apply. The summary says what changes for people who use the data and whether they need to do anything, and ends with "No breaking changes." when there are none; a thank-you that does not fit an entry goes in it. `npm run release:pr` appends the credits of the cycle to the summary from data/contributors.json and the entries' `Thanks @user` ("First-time contributors: @a (#1, #2). Returning contributors: @c (#4).", every outside author of a pull request merged since the previous release; first-time when all their pull requests are in it). The credits go before "No breaking changes.", which ends the summary: it is moved there if the summary file has it elsewhere, and added when no entry is breaking.
 
-- A one-paragraph summary: what changes for people who use the data and whether they need to do anything.
-- `### Breaking changes and upgrade` (major versions only; otherwise the notes say "No breaking changes.").
-- `### Added` and `### Changed and fixed`.
-- `### Contributors`, when an entry thanks someone.
-- `### Verify`: how to check the snapshot.
-
-The skeleton is in [`.github/release-template.md`](.github/release-template.md).
+An entry is at most 600 characters, with its pull request number and its `Thanks @user`; the rest belongs in the pull request. `npm run release:prepare` refuses a longer entry, and a section over 120,000 characters (GitHub accepts about 125,000 in a release): then related entries are joined or shortened.
 
 ## Release with the scripts
 
@@ -97,7 +90,7 @@ fallback, step for step.
 
 | Step | Who and where | What happens |
 |---|---|---|
-| 1. `npm run release:pr -- X.Y.Z --reason <a\|b\|c> --ok-file <file> --title-file <file> --summary-file <file> [--date YYYY-MM-DD]` | the maintainer or an agent, in a full clone where npm may run (Node 24) | Preconditions, then steps P2–P4 of the [v2.15.0 checklist](docs/releases/v2.15.0-checklist.md) on `chore/release-x-y-z` from `refs/remotes/origin/main`; it pushes the branch and opens the pull request `vX.Y.Z`, ready for review, with the OK quoted, the checklist and the notes. `--dry-run` does the same locally and prints the body; `--dry-run --keep-going` also carries on past a STOP to show the whole body. It never merges, labels, enables auto-merge or comments. |
+| 1. `npm run release:pr -- X.Y.Z --reason <a\|b\|c> --ok-file <file> --title-file <file> --summary-file <file> [--date YYYY-MM-DD]` | the maintainer or an agent, in a full clone where npm may run (Node 24) | Preconditions, then steps P2–P4 of the [v2.15.0 checklist](docs/releases/v2.15.0-checklist.md) on `chore/release-x-y-z` from `refs/remotes/origin/main`; it pushes the branch and opens the pull request `chore(release): vX.Y.Z` (the subject of the release commit), ready for review, with the OK quoted, the checklist and the notes. `--dry-run` does the same locally and prints the body; `--dry-run --keep-going` also carries on past a STOP to show the whole body. It never merges, labels, enables auto-merge or comments. |
 | 2. Merge | the maintainer, with the merge queue held until the tag exists | rule 3; CI on the pull request as for any release |
 | 3. `Tag release` | CI, on the push to `main` | `tag` creates the tag (rule 2); in the same run, only for a new tag, `snapshot` checks out the tagged commit, runs `npm run check -- --strict`, the tests and `release-snapshot`, and `draft` creates a **draft** release on the tag (`--verify-tag`, not a pre-release) with the title and notes of the pull request, `### Verify` filled and the six assets. A draft is not public. |
 | 4. `scripts/release-publish.sh vX.Y.Z check`, then `publish`, then `reread` | the maintainer: bash with `gh`, `git`, `sha256sum` and `curl`, no npm (Git Bash works) | `check` compares the draft with the pull request, the tag and its blobs and ends in `GO` or `NO-GO`, writing nothing; `publish` runs the same check and, on `GO`, makes one change: published, not a pre-release, latest. `reread` reads the published release, downloads its assets and lists the last *Mirror dataset* runs. |
@@ -179,7 +172,16 @@ npm run check -- --strict && npm test
 
 Use a clean full clone; inspect `git status` before switching revisions. The checks above run against the tag as fetched from origin (`refs/remotes/origin/tags/vX.Y.Z`), never a local tag of the same name, and not against whichever branch happened to be checked out. `--strict` compares every derived file with the build in any regeneration mode (a release ships fully regenerated); it excludes the date-relative freshness badge. Run it before `npm test`: it builds the dataset into `dist/dataset/`, which is not committed.
 
-The notes of each release give the commit and the sha256 of `data/providers.json` at the tag.
+Each release has `snapshot.json` (the data commit, the tooling commit and the Node version) and `SHA256SUMS` attached. With the files of a release in one directory:
+
+```bash
+sha256sum -c SHA256SUMS
+git fetch --no-tags origin "refs/tags/vX.Y.Z:refs/remotes/origin/tags/vX.Y.Z"
+git rev-parse 'refs/remotes/origin/tags/vX.Y.Z^{commit}' # must equal the commit in snapshot.json
+git show refs/remotes/origin/tags/vX.Y.Z:data/providers.json | sha256sum # must equal the providers.canonical.json line
+```
+
+Keep the data commit and the tooling commit apart ([release preparation](docs/release-preparation.md)); neither checksums nor a tag replace CI and owner approval.
 
 ## Prepare snapshot assets without publishing
 

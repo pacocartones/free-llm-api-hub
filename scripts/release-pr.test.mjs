@@ -4,11 +4,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  PRECONDITIONS, buildNotes, changelogSection, checkOk, checkSummary, checkTitle, checksGreen, compareVersions, daysBetween,
-  editSection, fillPlaceholders, findReleasePr, insertSummary, latestNonBotCommit, notesProblems, parseArgs, parsePrBody,
-  prBody, queueState, releaseBranch, removeAgentAssisted, repoFromUrl, rule9, runPreconditions, sectionProblems,
-  splitVerify, thankedHandles, verifySection,
+  NO_BREAKING, PRECONDITIONS, buildNotes, changelogSection, checkOk, checkSummary, checkTitle, checksGreen, compareVersions,
+  contributorsStep, creditSentences, daysBetween, editSection, fillPlaceholders, findReleasePr, hasBreaking, insertSummary,
+  latestNonBotCommit, notesProblems, parseArgs, parsePrBody, prBody, queueState, releaseBranch, releasePrTitle,
+  removeAgentAssisted, repoFromUrl, rule9, runPreconditions, sectionProblems, splitVerify, summaryWithCredits,
+  thankedHandles, verifySection,
 } from './lib/release-pr.mjs';
+import { prNumbersFromSubjects } from './lib/changelog-fragments.mjs';
 
 const ARGS = ['2.15.1', '--reason', 'a', '--ok-file', 'ok.txt', '--title-file', 't.txt', '--summary-file', 's.txt'];
 
@@ -57,6 +59,7 @@ test('versions, days and the branch name', () => {
   assert.equal(daysBetween('2026-11-30', '2026-12-04'), 4);
   assert.equal(daysBetween('2026-03-28', '2026-03-30'), 2, 'UTC days, no daylight-saving drift');
   assert.equal(releaseBranch('2.15.1'), 'chore/release-2-15-1');
+  assert.equal(releasePrTitle('2.16.0'), 'chore(release): v2.16.0', 'the subject of the release commit, which the commit policy accepts');
   assert.equal(repoFromUrl('https://github.com/pacocartones/free-llm-api-hub'), 'pacocartones/free-llm-api-hub');
   assert.equal(repoFromUrl('git@github.com:pacocartones/free-llm-api-hub.git'), 'pacocartones/free-llm-api-hub');
   assert.equal(repoFromUrl('https://example.com/x/y'), null);
@@ -128,7 +131,7 @@ const CHANGELOG = `# Changelog
 
 - Provider X (agent-assisted, #1300). Thanks @alice.
 
-### Changed and fixed
+### Fixed
 
 - Re-verified Y (agent-assisted, official pages only, read 2026-12-04) (#1301).
 - Fixed Z (agent-assisted) (#1302). Thanks alvaro (@bob-a11y) and @alice.
@@ -175,23 +178,82 @@ test('thanked handles come from "Thanks"/"Thank you" clauses, in order, once eac
   assert.deepEqual(thankedHandles('- A (#1). Thanks @a.\n- B (#2). Thanks alvaro (@b-1) and @a.\n- C mentions @c (#3).\n- D (#4). Thank you\n  @d.'), ['a', 'b-1', 'd']);
 });
 
-test('the notes follow "What a release looks like" and keep the four Verify placeholders', () => {
-  const body = 'Summary line.\n\n### Changed and fixed\n\n- Fix (#2). Thanks @bob.\n\n### Added\n\n- New (#1).\n\n### Removed\n\n- Gone (#3).';
-  const { notes, thanked } = buildNotes({ version: '2.15.1', from: '2.15.0', body });
-  assert.deepEqual(thanked, ['bob']);
-  const order = ['Summary line.', 'No breaking changes.', '### Added', '### Changed and fixed', '### Removed', '### Contributors', '### Verify'].map((h) => notes.indexOf(h));
-  assert.ok(order.every((n, i) => n >= 0 && (i === 0 || n > order[i - 1])), order.join());
-  assert.match(notes, /Thank you @bob, whose work is in this release\./);
+test('the notes are the CHANGELOG section as it is, then ### Verify with its four placeholders', () => {
+  const body = 'Summary line. Returning contributors: @bob (#2). No breaking changes.\n\n### Added\n\n- New (#1).\n\n### Removed\n\n- Gone (#3).\n\n### Fixed\n\n- Fix (#2). Thanks @bob.\n';
+  const { notes } = buildNotes({ version: '2.15.1', from: '2.15.0', body });
+  const { before, verify } = splitVerify(notes);
+  assert.equal(before, body.trim(), 'nothing added, removed or moved before ### Verify');
+  assert.equal(verify, verifySection('2.15.1'));
+  assert.equal(notes.split(NO_BREAKING).length, 2, '"No breaking changes." once, from the summary');
+  assert.doesNotMatch(notes, /### Contributors/);
+  assert.equal(buildNotes({ version: '2.15.1', from: '2.15.0', body: 'S.\n\n### Added\n\n- X (#1).' }).notes.includes(NO_BREAKING), false, 'buildNotes never adds it');
   assert.deepEqual(notesProblems(notes, { allowPlaceholders: true }), []);
   assert.match(notesProblems(notes).join(), /unfilled placeholder/);
   assert.match(notes, /git switch --detach refs\/remotes\/origin\/tags\/v2\.15\.1\n/, 'Verify uses the fetched origin tag');
-  assert.doesNotMatch(buildNotes({ version: '2.15.1', from: '2.15.0', body: 'S.\n\n### Added\n\n- X (#1).' }).notes, /### Contributors/);
-  assert.throws(() => buildNotes({ version: '3.0.0', from: '2.15.0', body }), /major version: the section needs "### Breaking changes and upgrade"/);
-  const major = buildNotes({ version: '3.0.0', from: '2.15.0', body: 'S.\n\n### Breaking changes and upgrade\n\n- Renamed (#9).\n\n### Added\n\n- X (#1).' }).notes;
-  assert.ok(major.indexOf('### Breaking changes and upgrade') < major.indexOf('### Added'));
-  assert.doesNotMatch(major, /No breaking changes/);
-  assert.throws(() => buildNotes({ version: '2.16.0', from: '2.15.0', body: 'S.\n\n### Breaking changes and upgrade\n\n- X (#1).' }), /not a major version/);
+  assert.throws(() => buildNotes({ version: '3.0.0', from: '2.15.0', body }), /major version: the section needs a "### Changed" entry starting with "\*\*BREAKING:\*\* "/);
+  const majorBody = 'S.\n\n### Changed\n\n- **BREAKING:** Renamed (#9).\n\n### Added\n\n- X (#1).';
+  assert.equal(hasBreaking(majorBody), true);
+  assert.equal(splitVerify(buildNotes({ version: '3.0.0', from: '2.15.0', body: majorBody }).notes).before, majorBody);
+  assert.throws(() => buildNotes({ version: '2.16.0', from: '2.15.0', body: 'S.\n\n### Changed\n\n- **BREAKING:** X (#1).' }), /not a major version but an entry of "### Changed" starts with/);
+  assert.throws(() => buildNotes({ version: '2.16.0', from: '2.15.0', body: 'S.\n\n### Changed and fixed\n\n- X (#1).' }), /unknown section\(s\)[^\n]*Changed and fixed/);
   assert.throws(() => buildNotes({ version: '2.16.0', from: '2.15.0', body: '### Added\n\n- X (#1).' }), /no summary/);
+});
+
+const CONTRIBUTORS = [ // as data/contributors.json lists them: maintainers and bots are already left out
+  { login: 'old-hand', prs: [40, 120], first: '2026-08-01' },
+  { login: 'zed', prs: [131, 125], first: '2026-12-06' },
+  { login: 'amy', prs: [133], first: '2026-12-06' },
+  { login: 'Bea', prs: [70, 128], first: '2026-09-02' },
+  { login: 'idle', prs: [50], first: '2026-08-20' },
+];
+const CYCLE_BODY = '### Added\n\n- A (#125, #131). Thanks @zed.\n- B (#140). Thanks @ghost-writer and @pacocartones.\n\n### Fixed\n\n- C (#133). Thanks @amy and @dependabot[bot].';
+
+test('the credits name every author of the cycle, first-time (every pull request in the cycle) then returning, sorted by first contribution then handle', () => {
+  const cyclePrs = prNumbersFromSubjects('Merge pull request #140 from x/y\nMerge pull request #133 from amy/c\nfix: a (#131)\nMerge pull request #128 from Bea/b\nMerge pull request #125 from zed/a\nchore: regenerate');
+  assert.deepEqual([...cyclePrs].sort((a, b) => a - b), [125, 128, 131, 133, 140]);
+  const credits = creditSentences({ contributors: CONTRIBUTORS, cyclePrs, body: CYCLE_BODY });
+  assert.equal(credits, 'First-time contributors: @amy (#133) and @zed (#125, #131). Returning contributors: @Bea (#128) and @ghost-writer (#140).');
+  assert.doesNotMatch(credits, /old-hand|idle|pacocartones|dependabot/, 'no pull request this cycle, a maintainer, a bot');
+  assert.equal(creditSentences({ contributors: CONTRIBUTORS, cyclePrs: new Set([128]) }), 'Returning contributors: @Bea (#128).');
+  assert.equal(creditSentences({ contributors: CONTRIBUTORS, cyclePrs: new Set([133]) }), 'First-time contributors: @amy (#133).');
+});
+
+test('first-time is decided by pull requests, not dates: a first pull request merged on the previous release\'s day after its tag', () => {
+  const sameDay = [ // the previous release is dated 2026-12-11; its tag came before #1359 merged that day
+    { login: 'Daron', prs: [1359], first: '2026-12-11' },
+    { login: 'early', prs: [1300, 1360], first: '2026-12-11' }, // #1300 merged that day before the tag
+  ];
+  assert.equal(creditSentences({ contributors: sameDay, cyclePrs: new Set([1359, 1360]) }),
+    'First-time contributors: @Daron (#1359). Returning contributors: @early (#1360).');
+});
+
+test('no credit sentence when nobody is credited, and "No breaking changes." exactly once at the end of the summary', () => {
+  const none = creditSentences({ contributors: CONTRIBUTORS, cyclePrs: new Set([999]), body: '### Fixed\n\n- C (#999). Thanks @pacocartones.' });
+  assert.equal(none, '');
+  assert.equal(summaryWithCredits({ summary: 'Data only.\n', credits: none }), 'Data only. No breaking changes.');
+  assert.equal(summaryWithCredits({ summary: 'Data only. No breaking changes.', credits: 'Returning contributors: @Bea (#128).' }),
+    'Data only. Returning contributors: @Bea (#128). No breaking changes.', 'the credits go before it, the sentence is not repeated');
+  assert.equal(summaryWithCredits({ summary: 'No breaking changes. Ten providers updated.', credits: 'Returning contributors: @Bea (#128).' }),
+    'Ten providers updated. Returning contributors: @Bea (#128). No breaking changes.', 'moved to the end from wherever it stands');
+  assert.equal(summaryWithCredits({ summary: 'A major release.', credits: 'Returning contributors: @Bea (#128).', breaking: true }),
+    'A major release. Returning contributors: @Bea (#128).', 'not added when an entry is breaking');
+  const body = insertSummary('## [2.16.0] — 2026-12-11\n\n### Added\n\n- A (#125).\n\n## [2.15.0] — 2026-12-04\n\nOld.\n', '2.16.0',
+    summaryWithCredits({ summary: 'S. No breaking changes.', credits: 'Returning contributors: @Bea (#128).' }));
+  const notes = buildNotes({ version: '2.16.0', from: '2.15.0', body: changelogSection(body, '2.16.0').body }).notes;
+  assert.equal(notes.split(NO_BREAKING).length, 2, notes);
+});
+
+test('the checklist line of npm run contributors never carries gh\'s error, which goes to the terminal', () => {
+  const error = 'gh: HTTP 401: Bad credentials (https://api.github.com/graphql)';
+  const step = contributorsStep({ gh: { status: 1, out: `> contributors\n${error}\n` }, plain: { status: 0, out: 'contributors: wrote data/contributors.json and CONTRIBUTORS.md: 12 people, 900 commits' } });
+  assert.deepEqual([step.ok, step.detail], [true, 'without --gh (GitHub data unavailable); 12 people']);
+  assert.ok(step.log.includes(error), 'the whole error is printed for whoever runs it');
+  const body = prBody({ version: '2.15.1', reason: 'a', ok: 'OK (a)', title: 'v2.15.1 — A fix', notes: `S.\n\n${verifySection('2.15.1')}\n`,
+    checklist: [{ label: 'npm run contributors', ok: step.ok, detail: step.detail }] });
+  assert.doesNotMatch(body, /401|credentials|graphql/i);
+  assert.match(body, /^- OK npm run contributors: without --gh \(GitHub data unavailable\); 12 people$/m);
+  const ok = contributorsStep({ gh: { status: 0, out: 'contributors: wrote data/contributors.json and CONTRIBUTORS.md: 12 people' } });
+  assert.deepEqual([ok.ok, ok.detail, ok.log], [true, 'with --gh; 12 people', '']);
 });
 
 test('placeholders are filled once each, with valid values, and nothing else may remain', () => {

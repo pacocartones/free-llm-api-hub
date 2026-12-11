@@ -269,7 +269,18 @@
    "kind": "sentence",
    "text": "Section 2.3 (Research and Model Improvement): Analyzing usage patterns and using Trial or Research User Inputs/Outputs to improve the performance and safety of our AI models.",
    "source_url": "https://cohere.com/privacy",
-   "read_on": "2026-11-27",
+   "read_on": "2026-11-30",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "47af8c5bcca782273bb3dc875af509d2e078ef2189f2e4bec24fc4120e112848"
+  },
+  {
+   "id": "cohere.note_passage.1",
+   "slug": "cohere",
+   "kind": "note_passage",
+   "text": "Retention of inputs and outputs on the Platform is generally 30 days for Enterprise Users",
+   "source_url": "https://cohere.com/privacy",
+   "read_on": "2026-11-30",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "47af8c5bcca782273bb3dc875af509d2e078ef2189f2e4bec24fc4120e112848"
@@ -2079,34 +2090,23 @@
    "id": "sarvam-ai.sentence",
    "slug": "sarvam-ai",
    "kind": "sentence",
-   "text": "Until an Owner sets a retention period, your workspace’s data is retained indefinitely.",
-   "source_url": "https://docs.sarvam.ai/api/platform/data-retention",
-   "read_on": "2026-12-01",
+   "text": "We use Your content (including inputs, uploads, prompts, or generated outputs) to train, fine-tune, and/ or improve our AI models unless you explicitly opt-out through your account settings",
+   "source_url": "https://www.sarvam.ai/privacy-policy",
+   "read_on": "2026-12-09",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "1d0195d04b4331ddf5c6c39c71b4099181fdfe94b4b7a5dc524f6ed14f7d4310"
+   "page_sha256": "c8e1358d95647203dce5edff8e4b2ac5142ca11a426f38a85a33941307b2ae0c"
   },
   {
-   "id": "sarvam-ai.absence_check",
+   "id": "sarvam-ai.note_passage.1",
    "slug": "sarvam-ai",
-   "kind": "absence_check",
-   "terms": [
-    "free",
-    "trial",
-    "paid",
-    "plan"
-   ],
-   "hits": {
-    "free": 0,
-    "trial": 0,
-    "paid": 0,
-    "plan": 0
-   },
+   "kind": "note_passage",
+   "text": "Until an Owner sets a retention period, your workspace’s data is retained indefinitely.",
    "source_url": "https://docs.sarvam.ai/api/platform/data-retention",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-09",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "1d0195d04b4331ddf5c6c39c71b4099181fdfe94b4b7a5dc524f6ed14f7d4310"
+   "page_sha256": "d659b4e73ce73a391731bd51da1043cb0f124a7e89fe0ad994477b79dbb6dfd2"
   },
   {
    "id": "sarvam-ai.commercial_ok.sentence",
@@ -2294,7 +2294,7 @@
    "kind": "sentence",
    "text": "(iii) to train, improve, and otherwise further develop the Service (such as by training the artificial intelligence models we use).",
    "source_url": "https://www.voyageai.com/tos",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-02",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "b2c68787c0c9d72ef8a21301f2e6ace4a4d8286cb5dc8faee4125dbebb685553"
@@ -2303,9 +2303,20 @@
    "id": "voyage-ai.note_passage.1",
    "slug": "voyage-ai",
    "kind": "note_passage",
+   "text": "immediately deleted by Voyage AI after it is processed for you",
+   "source_url": "https://www.voyageai.com/tos",
+   "read_on": "2026-12-02",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "b2c68787c0c9d72ef8a21301f2e6ace4a4d8286cb5dc8faee4125dbebb685553"
+  },
+  {
+   "id": "voyage-ai.note_passage.2",
+   "slug": "voyage-ai",
+   "kind": "note_passage",
    "text": "If you opt out, any credits or tokens for free usage of the Service may be automatically void (as determined by Voyage AI in its sole discretion).",
    "source_url": "https://www.voyageai.com/tos",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-02",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "b2c68787c0c9d72ef8a21301f2e6ace4a4d8286cb5dc8faee4125dbebb685553"
@@ -2379,6 +2390,17 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "34498884396fb8054828a30bf30c39b5e7ce26214decf3ef1770b4e3095f5c3a"
+  },
+  {
+   "id": "fish-audio.sentence",
+   "slug": "fish-audio",
+   "kind": "sentence",
+   "text": "Usage Data and Content may be used to develop, train, or enhance artificial intelligence or machine learning models that are part of Fish.Audio’s products and services, including third-party components of the Services, and you authorize Fish.Audio to process your Usage Data and Content for such purposes.",
+   "source_url": "https://fish.audio/terms/",
+   "read_on": "2026-12-01",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "63a894baf2c05204bdcc9ac1cf84eec8200075e33c5fd7ae870dbbe021c2343c"
   },
   {
    "id": "fish-audio.card_required.sentence",
@@ -3579,7 +3601,18 @@
    "kind": "sentence",
    "text": "Requesty's own use of content for training is limited to free plan accounts, and an administrator can exclude those models for a whole organisation using Approved Models.",
    "source_url": "https://www.requesty.ai/terms",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-10",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "20cd31efe459617421cccb6907eef59a3f4f5fd3172651f3afa6ae4511261ff8"
+  },
+  {
+   "id": "requesty.note_passage.1",
+   "slug": "requesty",
+   "kind": "note_passage",
+   "text": "When enabled we retain the data for up to 30 days solely for debugging, support and billing.",
+   "source_url": "https://www.requesty.ai/terms",
+   "read_on": "2026-12-10",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "20cd31efe459617421cccb6907eef59a3f4f5fd3172651f3afa6ae4511261ff8"
