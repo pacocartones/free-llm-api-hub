@@ -1,0 +1,29 @@
+name: AI footer
+
+# Removes an AI footer line from issues, pull request descriptions, comments, review comments and
+# reviews written by a maintainer account (matched by numeric account id). The logic, its tests and
+# its limits live in the shared reusable workflow of pacocartones/.github (ai-footer-strip.yml);
+# this file only calls it and passes the second maintainer's id.
+on:
+  pull_request:
+    types: [opened, edited]
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created, edited]
+  pull_request_review_comment:
+    types: [created, edited]
+  pull_request_review:
+    types: [submitted, edited]
+
+permissions: {}
+
+jobs:
+  strip:
+    permissions:
+      issues: write
+      pull-requests: write
+    uses: pacocartones/.github/.github/workflows/ai-footer-strip.yml@2d4f7cd28c3b2804e742c5f6b9db10a8c9bc0a95 # v2.3.0
+    with:
+      # The second maintainer's numeric account id (LeonMAG), so a footer in their text is removed too.
+      extra-ids: '261010486'

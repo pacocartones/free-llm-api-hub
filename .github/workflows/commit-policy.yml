@@ -5,7 +5,8 @@ name: Commit policy
 # request) live in the shared reusable workflow of pacocartones/.github, which has its own tests;
 # this file passes the two identities of Leon Marcos and the aliases that mark a maintainer commit.
 # The required check is "commit-policy / Commit policy" (<caller job id> / <called job name>).
-# Also fails when a pull request opened by the maintainer account has an AI footer in its description.
+# An AI footer in a maintainer pull request's description is checked by pr-description.yml and
+# removed by ai-footer.yml, both callers of the shared workflows of pacocartones/.github.
 on:
   pull_request:
     # edited: a changed description or a corrected title is checked again.
@@ -31,34 +32,3 @@ jobs:
       # The reusable's default, plus Leon's login and its noreply without the account number, so a
       # commit under either is still treated (and checked) as a maintainer commit.
       maintainer-patterns: '^(maintainer|agent:.*)$|@hq\.local$|^leonmag$|(^|\+)leonmag@users\.noreply\.github\.com$'
-
-  description:
-    name: maintainer pull request description
-    if: github.event.pull_request.user.login == 'pacocartones'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      # Only to strip an AI footer from a maintainer pull request's own description (step below).
-      pull-requests: write
-    steps:
-      - name: Check the description of a maintainer pull request
-        if: github.event.pull_request.user.login == 'pacocartones'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-        # The description is read from the API, not from the event, so a re-run sees later edits.
-        # An AI footer (Generated with Claude Code, or a Claude co-author line) is removed here and
-        # the check passes; it only fails if the footer could not be removed.
-        run: |
-          pattern='generated (by|with) \[?claude code|co-authored-by:[[:space:]]*claude'
-          gh api "repos/$REPO/pulls/$PR" --jq '.body // ""' > "$RUNNER_TEMP/body.md"
-          if grep -Eiq "$pattern" "$RUNNER_TEMP/body.md"; then
-            perl -0777 -pe 's/^[ \t]*[_*]*[ \t]*(?:\xF0\x9F\xA4\x96[ \t]*)?Generated (?:by|with) \[?Claude Code\]?(?:\([^)]*\))?[_*]*[ \t]*\.?[ \t]*$//gmi; s/^[ \t]*Co-Authored-By:[ \t]*Claude[^\n]*$//gmi; s/\n{3,}/\n\n/g; s/\s+\z/\n/' "$RUNNER_TEMP/body.md" > "$RUNNER_TEMP/clean.md"
-            if grep -Eiq "$pattern" "$RUNNER_TEMP/clean.md"; then
-              echo "::error::Remove the AI footer (Generated with Claude Code, or a Claude co-author line) from the pull request description."
-              exit 1
-            fi
-            gh api -X PATCH "repos/$REPO/pulls/$PR" -F "body=@$RUNNER_TEMP/clean.md" > /dev/null
-            echo "::notice::Removed an AI footer from the pull request description."
-          fi
