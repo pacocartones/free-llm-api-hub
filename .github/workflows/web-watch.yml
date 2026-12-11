@@ -14,8 +14,8 @@ name: Web watch
 #     (check-og-retired-live.mjs; it becomes an error with --error once those images are removed). Once
 #     vars.WEB_HOST is `cloudflare` and the origin is production, the URLs whose <lastmod> changed since the
 #     previous run (its sitemaps kept in actions/cache) go to IndexNow with scripts/indexnow.mjs --submit. A failed
-#     run on main opens or updates one issue, "web-watch failing", of type Bug with the label area:site; a manual run
-#     from another branch checks out that branch and reports nothing.
+#     run on main, or a scheduled one that times out or is cancelled, opens or updates one issue, "web-watch failing",
+#     of type Bug with the label area:site; a manual run from another branch checks out that branch and reports nothing.
 #   parity (by hand): scripts/parity-crawl.mjs --a <a> --b <b> --host-map, with a defaulting to
 #     https://freellmapihub.com and b to WEB_WATCH_ORIGIN; the report is uploaded and written to the run summary.
 #
@@ -190,7 +190,8 @@ jobs:
     name: Report a failing watch
     needs: watch
     # Only a run on main reports: a manual run from another branch runs that branch's checks, which must not open the issue.
-    if: ${{ always() && needs.watch.result == 'failure' && github.repository == 'pacocartones/free-llm-api-hub' && github.ref == 'refs/heads/main' }}
+    # A scheduled watch that timed out or was cancelled reports too: a site that hangs is the case to catch.
+    if: ${{ always() && (needs.watch.result == 'failure' || (needs.watch.result == 'cancelled' && github.event_name == 'schedule')) && github.repository == 'pacocartones/free-llm-api-hub' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -208,7 +209,7 @@ jobs:
             --jq "map(select(.title == \"$title\")) | .[0].number // empty")
           body=$(mktemp)
           {
-            echo "The web watch of \`$ORIGIN\` failed."
+            echo "The web watch of \`$ORIGIN\` failed or did not finish (timeout or cancelled)."
             echo
             echo "Open the run and read the failed step (build.json, live sitemaps, smoke test, headers or retired OG images); see docs/architecture.md, Around the website. Run: $RUN_URL"
           } > "$body"

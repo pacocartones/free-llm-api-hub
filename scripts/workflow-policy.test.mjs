@@ -373,8 +373,8 @@ test('web-watch.yml: only a run on main reports, and the report job checks out n
   assert.deepEqual(triggers(lines), ['schedule', 'workflow_dispatch'], 'the triggers stay the same');
   const jobs = jobsOf(lines);
   const report = jobs.report.map(code).join('\n');
-  assert.match(report, /^ {4}if: \$\{\{ always\(\) && needs\.watch\.result == 'failure' && github\.repository == 'pacocartones\/free-llm-api-hub' && github\.ref == 'refs\/heads\/main' \}\}$/m,
-    'a manual run from another branch runs that branch\'s checks and must not open the issue');
+  assert.match(report, /^ {4}if: \$\{\{ always\(\) && \(needs\.watch\.result == 'failure' \|\| \(needs\.watch\.result == 'cancelled' && github\.event_name == 'schedule'\)\) && github\.repository == 'pacocartones\/free-llm-api-hub' && github\.ref == 'refs\/heads\/main' \}\}$/m,
+    'a manual run from another branch must not open the issue; a scheduled watch that times out or is cancelled reports like a failure');
   assert.deepEqual(jobPermissions(jobs.report), { issues: 'write' });
   assert.doesNotMatch(report, /actions\/checkout|node scripts\//, 'the report job runs no repository code');
   for (const id of ['watch', 'parity']) assert.deepEqual(jobPermissions(jobs[id]), { contents: 'read' }, `${id}: read only`);
