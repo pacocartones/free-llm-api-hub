@@ -202,7 +202,7 @@ If you chose a different branch name, use that name in the push command too.
 
 Open the pull request. Give it a title that says what changed and a body with the source link and what you confirmed.
 
-The required **"Dataset integrity"** check validates the data, the internal links and the OG images, runs the test suite on a freshly regenerated tree, and checks — via the drift gate — that you did not hand-edit a generated file. When it's green, a maintainer re-checks your source link and the claim, then merges.
+The required **"Dataset integrity"** check validates the data, the internal links and the OG images, runs the test suite on a freshly regenerated tree, and checks — via the drift gate — that you did not hand-edit a generated file. Before it is merged, your source link and your claim have to be checked against the provider's page, and the pull request has to pass the automated checks.
 
 > **Your first PR from a fork may sit grey for a bit.** GitHub holds workflow runs from first-time contributors until a maintainer approves them. If the check shows *Expected — Waiting for approval*, that's normal and says nothing about your change. Leave a comment ("Could you approve the checks?") and it'll run.
 

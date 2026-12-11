@@ -17,7 +17,9 @@ An entry is `verified: true` only when its **core facts** were confirmed against
 
 The dataset validator (`scripts/validate.mjs`, run in CI) **rejects** any `verified: true` entry that is missing a `last_verified` date or a real `docs_url`. The honesty rule is enforced by machine, not by good intentions.
 
-Re-verification is done by a maintainer or, at the owner's request, with AI assistance: official pages are read by isolated read-only fetchers that return verbatim quotes, and a maintainer approves every change. Pull requests say which method was used.
+Changes to the data follow written rules: what qualifies ([inclusion criteria](inclusion-criteria.md)), how a source is read and quoted ([update playbook](update-playbook.md), [quotes](quotes.md)) and what "verified" means (this page). They go through public pull requests, with a review that follows the project's protocols, and must pass the automated checks before they are merged. A weekly job checks the registered quotes against their pages, wherever it can read them. Anyone can challenge a value with a source.
+
+Re-verification is done by a maintainer or, at the owner's request, with AI assistance: official pages have to be read in isolation, read-only, and quoted word for word. A pull request with a re-verification has to say which method was used. [AI_POLICY.md](../AI_POLICY.md) says how people and AI agents take part.
 
 ## What "verified" does *not* mean
 
