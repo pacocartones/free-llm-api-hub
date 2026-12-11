@@ -122,13 +122,18 @@ export function mergedPullRequests(root) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1024 * 1024 * 64 });
   try {
     if (git('rev-parse', '--is-shallow-repository').trim() !== 'false') return null;
-    const prs = new Set();
-    for (const subject of git('log', '--first-parent', '--format=%s', 'HEAD').split('\n')) {
-      const m = /^Merge pull request #(\d+)\b/.exec(subject) || /\(#(\d+)\)\s*$/.exec(subject);
-      if (m) prs.add(Number(m[1]));
-    }
-    return prs;
+    return prNumbersFromSubjects(git('log', '--first-parent', '--format=%s', 'HEAD'));
   } catch { return null; }
+}
+
+/** The pull request numbers of first-parent subjects: "Merge pull request #N …" or a squash merge "… (#N)". */
+export function prNumbersFromSubjects(log) {
+  const prs = new Set();
+  for (const subject of normalise(log).split('\n')) {
+    const m = /^Merge pull request #(\d+)\b/.exec(subject) || /\(#(\d+)\)\s*$/.exec(subject);
+    if (m) prs.add(Number(m[1]));
+  }
+  return prs;
 }
 
 /**

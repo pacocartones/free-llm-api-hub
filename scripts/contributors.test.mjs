@@ -142,11 +142,16 @@ test('contributors: ordered by first contribution, ties by handle, case-insensit
 
 // ---------- the cycle, initials, Markdown ----------
 
-test('contributors: the current cycle starts after the latest release in the changelog', () => {
+test('contributors: the latest release in the changelog, and who is new in the cycle by pull request, not by date', () => {
   const rel = latestRelease('# Changelog\n\n## [Unreleased]\n\n## [2.14.2] — 2026-11-20\n\n## [2.14.1] — 2026-11-19\n');
   assert.deepEqual(rel, { version: '2.14.2', date: '2026-11-20' });
-  const list = [{ login: 'old', first: '2026-11-20' }, { login: 'new', first: '2026-11-21' }];
-  assert.deepEqual(newThisCycle(list, rel).map((c) => c.login), ['new']);
+  const list = [
+    { login: 'old', prs: [5, 30], first: '2026-11-20' }, // an older pull request, merged on the release day before the tag
+    { login: 'same-day', prs: [31], first: '2026-11-20' }, // merged on the release day, after the tag
+    { login: 'new', prs: [32, 33], first: '2026-11-21' },
+    { login: 'direct', prs: [], first: '2026-11-22' },
+  ];
+  assert.deepEqual(newThisCycle(list, new Set([30, 31, 32, 33])).map((c) => c.login), ['same-day', 'new']);
   assert.deepEqual(newThisCycle(list, null), []);
 });
 
