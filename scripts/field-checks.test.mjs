@@ -7,7 +7,9 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
-import { FIELD_CHECK_FIELDS, TERMS_FLAG_FIELDS, NULL_REASONS, REASON_LABEL, fieldCheckErrors, fieldCheckStatus, fieldCheckCounts, UNSOURCED_ALLOWLIST, hasReceipt, unsourcedFlagErrors, unsourcedAllowlistErrors } from './lib/field-checks.mjs';
+import Ajv2020 from 'ajv/dist/2020.js';
+import addFormats from 'ajv-formats';
+import { FIELD_CHECK_FIELDS, OBJECT_CHECK_FIELDS, CHECKABLE_FIELDS, TERMS_FLAG_FIELDS, NULL_REASONS, REASON_LABEL, fieldCheckErrors, fieldCheckStatus, fieldCheckCounts, UNSOURCED_ALLOWLIST, hasReceipt, unsourcedFlagErrors, unsourcedAllowlistErrors } from './lib/field-checks.mjs';
 import { quoteErrors } from './lib/quotes.mjs';
 import { mergeRegistry, fieldEntriesFor } from './lib/quotes-add.mjs';
 import { toApiV1Provider, apiV1ProviderSchema } from './lib/api-v1.mjs';
@@ -44,7 +46,8 @@ const silent = { status: 'source_silent', checked: '2026-11-24', sources: ['http
 
 test('the schema and the lib agree on the flags and the statuses', () => {
   const def = SCHEMA.$defs.provider.properties.field_checks;
-  assert.deepEqual(Object.keys(def.properties), FIELD_CHECK_FIELDS);
+  assert.deepEqual(Object.keys(def.properties), CHECKABLE_FIELDS);
+  assert.deepEqual(CHECKABLE_FIELDS, [...FIELD_CHECK_FIELDS, ...OBJECT_CHECK_FIELDS]);
   assert.deepEqual(SCHEMA.$defs.field_check.properties.status.enum, ['stated', ...NULL_REASONS]);
   assert.equal(def.additionalProperties, false);
   assert.ok(ORDER.indexOf('field_checks') === ORDER.indexOf('verified') - 1, 'field_checks is written just before verified');
@@ -234,4 +237,111 @@ test('the dataset: every flag with a value has a receipt or a live allowlist ent
   assert.deepEqual(unsourcedAllowlistErrors(DATA.providers), []);
   const limit = new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10);
   for (const a of UNSOURCED_ALLOWLIST) assert.ok(a.until <= limit, `${a.slug}.${a.field}: an allowlist entry is time-boxed (until ${a.until} is more than 60 days away)`);
+});
+
+// ---------- the object fields free_limits and data_policy (dataset 2.17.0) ----------
+const LIMITS = { requests_per_day: 1000, requests_per_minute: 30, source: 'https://acme.example/limits', checked: TODAY };
+const limitsStated = { status: 'stated', checked: TODAY, sources: ['https://acme.example/limits'], quote: 'Free keys get 1,000 requests per day.' };
+const objSilent = { status: 'source_silent', checked: TODAY, sources: ['https://acme.example/pricing'] };
+const POLICY = { trains_on_prompts: false, source: 'https://acme.example/privacy', checked: TODAY, quote: 'We do not train on your prompts.' };
+const errs = (p) => fieldCheckErrors({ slug: 'acme', free_type: 'free-tier', ...p }, { today: TODAY });
+const one = (p, message) => {
+  const e = errs(p);
+  assert.ok(e.some((x) => x === message || x.includes(message)), `${message}\n${e.join('\n')}`);
+};
+
+test('objects (schema): field_checks takes free_limits and data_policy, data_policy never stated nor quoted, and stays closed', () => {
+  const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, validateFormats: true });
+  addFormats(ajv, ['date', 'uri']);
+  const validate = ajv.compile({ $defs: SCHEMA.$defs, ...SCHEMA.$defs.provider.properties.field_checks });
+  assert.ok(validate({ free_limits: objSilent, data_policy: { ...objSilent, status: 'needs_account' } }), JSON.stringify(validate.errors));
+  assert.ok(validate({ free_limits: limitsStated }), 'a stated free_limits check is allowed by the schema');
+  assert.ok(!validate({ data_policy: { ...objSilent, status: 'stated' } }), 'data_policy is never stated');
+  assert.ok(!validate({ data_policy: { ...objSilent, quote: 'We keep prompts for 30 days.' } }), 'data_policy carries no quote');
+  assert.ok(!validate({ free_limit: objSilent }), 'a misspelt key still fails: the canonical schema stays closed');
+  assert.ok(!validate({ data_policy: { ...objSilent, extra: 1 } }), 'a data_policy entry is a closed field_check');
+  assert.match(SCHEMA.$defs.provider.properties.field_checks.properties.free_limits.description, /the note names that unit and the figure as the page gives it/);
+});
+
+test('objects (API v1): the published schema stays open and accepts the two keys', () => {
+  const v1 = apiV1ProviderSchema(SCHEMA);
+  assert.notEqual(v1.$defs.provider.properties.field_checks.additionalProperties, false);
+  assert.ok(v1.$defs.provider.properties.field_checks.properties.free_limits && v1.$defs.provider.properties.field_checks.properties.data_policy);
+});
+
+test('objects 1: an unknown key names every field with checks', () => {
+  one({ field_checks: { free_tier: objSilent } }, `acme: field_checks.free_tier is not a field with checks (one of ${CHECKABLE_FIELDS.join(', ')})`);
+});
+
+test('objects 2: a reason goes with an absent or null object, never with a recorded one', () => {
+  for (const field of OBJECT_CHECK_FIELDS) {
+    assert.deepEqual(errs({ field_checks: { [field]: objSilent } }), [], `${field} absent`);
+    assert.deepEqual(errs({ [field]: null, field_checks: { [field]: { ...objSilent, status: 'needs_account' } } }), [], `${field} null`);
+    const value = field === 'free_limits' ? LIMITS : POLICY;
+    one({ [field]: value, field_checks: { [field]: objSilent } }, `acme: field_checks.${field} is source_silent, so ${field} must be absent or null (a reason never goes with a recorded value)`);
+  }
+});
+
+test('objects 3: free_limits stated with no object cannot be stated', () => {
+  one({ field_checks: { free_limits: limitsStated } }, 'acme: field_checks.free_limits: free_limits is null, so its check cannot be stated');
+});
+
+test('objects 4-6: a stated free_limits has the quote of its main figure, its source first and the same day', () => {
+  assert.deepEqual(errs({ free_limits: LIMITS, field_checks: { free_limits: limitsStated } }), []);
+  one({ free_limits: LIMITS, field_checks: { free_limits: { ...limitsStated, quote: null } } }, "acme: field_checks.free_limits is stated, so it needs the provider's sentence of the main figure in quote");
+  one({ free_limits: LIMITS, field_checks: { free_limits: { ...limitsStated, sources: ['https://acme.example/faq', LIMITS.source] } } }, 'acme: field_checks.free_limits.sources[0] must be free_limits.source');
+  one({ free_limits: { ...LIMITS, checked: '2026-11-01' }, field_checks: { free_limits: limitsStated } }, 'acme: field_checks.free_limits.checked must be free_limits.checked (one reading)');
+});
+
+test('objects 7: data_policy is never stated in field_checks', () => {
+  one({ data_policy: POLICY, field_checks: { data_policy: { ...objSilent, status: 'stated' } } }, 'acme: field_checks.data_policy is never stated: the sentence goes in data_policy.quote');
+});
+
+test('objects 8: a one-time trial credit has no field_checks.free_limits', () => {
+  one({ free_type: 'trial-credit', field_checks: { free_limits: objSilent } }, 'acme: a one-time trial credit carries no free_limits, so it has no field_checks.free_limits');
+  assert.deepEqual(errs({ free_type: 'trial-credit', field_checks: { data_policy: objSilent } }), [], 'data_policy still applies to a trial credit');
+});
+
+test('objects 9: the shared rules apply to object entries', () => {
+  for (const field of OBJECT_CHECK_FIELDS) {
+    one({ field_checks: { [field]: { ...objSilent, checked: '2099-01-02' } } }, `acme: field_checks.${field}.checked must be a date not after today`);
+    one({ field_checks: { [field]: { ...objSilent, sources: ['https://127.0.0.1/pricing'] } } }, "must be the provider's public HTTPS page");
+    one({ field_checks: { [field]: { ...objSilent, note: 'the page says «no limit»' } } }, 'must not put passages between');
+    one({ field_checks: { [field]: { ...objSilent, note: 'x'.repeat(301) } } }, `acme: field_checks.${field}.note must be text of 1 to 300 characters`);
+    one({ field_checks: { [field]: { ...objSilent, status: 'sources_disagree', note: 'x' } } }, 'needs the two pages that disagree');
+    one({ field_checks: { [field]: { ...objSilent, status: 'sources_disagree', sources: ['https://acme.example/a', 'https://acme.example/b'] } } }, 'needs a note');
+    one({ field_checks: { [field]: { ...objSilent, quote: 'No limits are published.' } } }, 'a quote goes with stated only');
+  }
+});
+
+test('objects: fieldCheckStatus derives stated for data_policy from its quote, and hasReceipt follows', () => {
+  assert.equal(fieldCheckStatus({ data_policy: POLICY }, 'data_policy'), 'stated');
+  assert.equal(hasReceipt({ data_policy: POLICY }, 'data_policy'), true);
+  assert.equal(fieldCheckStatus({ data_policy: { ...POLICY, quote: null } }, 'data_policy'), 'not_checked', 'a set policy with no quote is not stated');
+  assert.equal(hasReceipt({ data_policy: { ...POLICY, quote: ' ' } }, 'data_policy'), false);
+  assert.equal(fieldCheckStatus({ field_checks: { data_policy: objSilent } }, 'data_policy'), 'source_silent');
+  assert.equal(fieldCheckStatus({}, 'data_policy'), 'not_checked');
+  assert.equal(fieldCheckStatus({ free_limits: LIMITS, field_checks: { free_limits: limitsStated } }, 'free_limits'), 'stated');
+  assert.equal(hasReceipt({ free_limits: LIMITS, field_checks: { free_limits: limitsStated } }, 'free_limits'), true);
+  assert.equal(hasReceipt({ free_limits: LIMITS }, 'free_limits'), false);
+  const counts = fieldCheckCounts([{ data_policy: POLICY }, { data_policy: { ...POLICY, quote: null } }, { field_checks: { data_policy: objSilent } }, {}], 'data_policy');
+  assert.deepEqual(counts, { stated: 1, source_silent: 1, needs_account: 0, sources_disagree: 0, not_checked: 1, unsourced: 1 });
+});
+
+test('objects: the receipts rule and its allowlist stay on flags', () => {
+  assert.deepEqual(unsourcedFlagErrors({ slug: 'acme', free_limits: LIMITS, data_policy: { ...POLICY, quote: null } }, { today: TODAY, allowlist: [] }), []);
+  assert.match(unsourcedAllowlistErrors([{ slug: 'acme', free_limits: LIMITS }], { allowlist: [{ slug: 'acme', field: 'free_limits', until: TODAY, reason: 'x' }] }).join('\n'), /names a provider slug and one of/);
+});
+
+test('validate (the real script): a reason on an absent free_limits and data_policy passes; a reason with a recorded object fails', () => {
+  const data = structuredClone(DATA);
+  const p = data.providers.find((x) => x.verified === true && x.free_limits == null && x.data_policy == null && x.free_type !== 'trial-credit');
+  assert.ok(p, 'the dataset has a verified provider with neither object');
+  p.field_checks = { ...p.field_checks, free_limits: { ...objSilent, note: 'The pricing page gives 200 requests per hour, a unit free_limits does not have.' }, data_policy: { ...objSilent, status: 'needs_account' } };
+  const ok = runValidate(data);
+  assert.equal(ok.status, 0, ok.output);
+  p.free_limits = { requests_per_day: 10, source: 'https://acme.example/limits', checked: '2026-11-24' };
+  const bad = runValidate(data);
+  assert.notEqual(bad.status, 0, bad.output);
+  assert.ok(bad.output.includes(`${p.slug}: field_checks.free_limits is source_silent, so free_limits must be absent or null`), bad.output);
 });

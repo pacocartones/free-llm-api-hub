@@ -4,6 +4,11 @@
 // and what they said: `stated` (the page says it, so the flag is true, false or "conditional"), or one of three
 // reasons a null stays null — `source_silent`, `needs_account`, `sources_disagree`. A flag with no entry is
 // `not_checked`: derived here, never written in the data, and never "no".
+//
+// The two object fields free_limits and data_policy (dataset 2.17.0) take the same entries, so an absent object can
+// say why it is absent. A reason goes with an absent or null object and never turns into a value. A stated
+// free_limits check backs the object's main figure. data_policy is its own receipt (data_policy.quote), so its
+// stated status is derived from the object and never written.
 import { hasHiddenChars } from './hidden-chars.mjs';
 import { NOT_STATED } from './not-stated.mjs';
 import { publicHttpsUrlError } from './public-fetch.mjs';
@@ -15,8 +20,12 @@ export const PRODUCTION_FLAG_FIELDS = Object.freeze(['phone_required', 'card_req
  * provider; when present they always carry a field_checks entry. null is never permission.
  */
 export const TERMS_FLAG_FIELDS = Object.freeze(['multi_account_forbidden', 'limit_circumvention_forbidden']);
-/** Every flag that may have a field_checks entry. */
+/** Every flag that may have a field_checks entry. The receipts rule and its allowlist cover these only. */
 export const FIELD_CHECK_FIELDS = Object.freeze([...PRODUCTION_FLAG_FIELDS, ...TERMS_FLAG_FIELDS]);
+/** The object fields that may have a field_checks entry (dataset 2.17.0): absent or null with a reason, or set. */
+export const OBJECT_CHECK_FIELDS = Object.freeze(['free_limits', 'data_policy']);
+/** Every key field_checks accepts. */
+export const CHECKABLE_FIELDS = Object.freeze([...FIELD_CHECK_FIELDS, ...OBJECT_CHECK_FIELDS]);
 export const NULL_REASONS = Object.freeze(['source_silent', 'needs_account', 'sources_disagree']);
 export const STATUSES = Object.freeze(['stated', ...NULL_REASONS]);
 /** Every status a consumer can see for a flag: the recorded ones plus the derived not_checked. */
@@ -30,9 +39,19 @@ export function fieldCheck(p, field) {
   return fc && typeof fc === 'object' && fc[field] && typeof fc[field] === 'object' ? fc[field] : null;
 }
 
-/** stated | source_silent | needs_account | sources_disagree | not_checked. */
+/** True when data_policy is set and carries the provider's sentence in data_policy.quote. */
+const hasDataPolicyQuote = (p) => p != null && p.data_policy != null && typeof p.data_policy.quote === 'string' && p.data_policy.quote.trim() !== '';
+
+/**
+ * stated | source_silent | needs_account | sources_disagree | not_checked. For data_policy, stated is derived: the
+ * object is set with its quote. Otherwise the recorded reason, else not_checked.
+ */
 export function fieldCheckStatus(p, field) {
   const c = fieldCheck(p, field);
+  if (field === 'data_policy') {
+    if (hasDataPolicyQuote(p)) return 'stated';
+    return c && NULL_REASONS.includes(c.status) ? c.status : 'not_checked';
+  }
   return c && STATUSES.includes(c.status) ? c.status : 'not_checked';
 }
 
@@ -62,12 +81,25 @@ export function fieldCheckErrors(p, { today }) {
   if (p.field_checks == null) return errors;
   for (const [field, c] of Object.entries(p.field_checks)) {
     const where = `${id}: field_checks.${field}`;
-    if (!FIELD_CHECK_FIELDS.includes(field) || !c || typeof c !== 'object') { errors.push(`${where} is not a tri-state flag`); continue; }
+    if (!CHECKABLE_FIELDS.includes(field) || !c || typeof c !== 'object') { errors.push(`${where} is not a field with checks (one of ${CHECKABLE_FIELDS.join(', ')})`); continue; }
     const value = p[field];
-    if (c.status === 'stated') {
+    const isObject = OBJECT_CHECK_FIELDS.includes(field);
+    if (field === 'free_limits' && p.free_type === 'trial-credit') errors.push(`${id}: a one-time trial credit carries no free_limits, so it has no field_checks.free_limits`);
+    if (field === 'data_policy' && c.status === 'stated') {
+      errors.push(`${where} is never stated: the sentence goes in data_policy.quote`);
+    } else if (c.status === 'stated') {
       if (value === null || value === undefined) errors.push(`${where}: ${field} is null, so its check cannot be stated (use source_silent, needs_account or sources_disagree)`);
+      if (field === 'free_limits') {
+        if (typeof c.quote !== 'string' || !c.quote.trim()) errors.push(`${where} is stated, so it needs the provider's sentence of the main figure in quote`);
+        if (value != null && typeof value === 'object') {
+          if (!Array.isArray(c.sources) || c.sources[0] !== value.source) errors.push(`${where}.sources[0] must be free_limits.source`);
+          if (c.checked !== value.checked) errors.push(`${where}.checked must be free_limits.checked (one reading)`);
+        }
+      }
     } else if (NULL_REASONS.includes(c.status)) {
-      if (value !== null) errors.push(`${where}: ${field} is ${JSON.stringify(value)}, so its check must be stated (${c.status} goes with null)`);
+      if (isObject) {
+        if (value != null) errors.push(`${where} is ${c.status}, so ${field} must be absent or null (a reason never goes with a recorded value)`);
+      } else if (value !== null) errors.push(`${where}: ${field} is ${JSON.stringify(value)}, so its check must be stated (${c.status} goes with null)`);
       if (c.quote != null) errors.push(`${where}: a quote goes with stated only; say what the pages say in the note`);
     }
     if (c.status === 'sources_disagree') {
@@ -100,8 +132,12 @@ export function fieldCheckErrors(p, { today }) {
  */
 export const UNSOURCED_ALLOWLIST = Object.freeze([]);
 
-/** True when the flag holds a value and has a stated check with a quote. */
+/**
+ * True when the field has the provider's sentence: for a flag or free_limits, a stated check with a quote; for
+ * data_policy, data_policy.quote. For the objects it is used by counts only, not by a failing rule.
+ */
 export function hasReceipt(p, field) {
+  if (field === 'data_policy') return hasDataPolicyQuote(p);
   const c = fieldCheck(p, field);
   return !!c && c.status === 'stated' && typeof c.quote === 'string' && c.quote.trim() !== '';
 }

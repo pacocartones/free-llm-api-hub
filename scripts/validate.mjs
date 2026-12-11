@@ -326,7 +326,8 @@ for (const p of data.providers ?? []) {
     check(dp.plan_named == null || typeof dp.plan_named === 'boolean', `${id}: data_policy.plan_named must be true, false or null`);
   }
 
-  // field_checks: why a tri-state flag holds its value (stated, or the reason a null stays null). See docs/comparison-dimensions.md.
+  // field_checks: why a tri-state flag holds its value (stated, or the reason a null stays null), and why free_limits or
+  // data_policy is absent (dataset 2.17.0). See docs/comparison-dimensions.md.
   errors.push(...fieldCheckErrors(p, { today: todayUtc }));
   // The receipts rule: a flag with a value carries the provider's own sentence (a stated check with its quote).
   errors.push(...unsourcedFlagErrors(p, { today: allowlistToday }));

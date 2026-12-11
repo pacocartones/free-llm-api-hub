@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
-import { FIELD_CHECK_FIELDS, PRODUCTION_FLAG_FIELDS, TERMS_FLAG_FIELDS } from './lib/field-checks.mjs';
+import { CHECKABLE_FIELDS, FIELD_CHECK_FIELDS, PRODUCTION_FLAG_FIELDS, TERMS_FLAG_FIELDS } from './lib/field-checks.mjs';
 import { PROVIDER_CSV_COLUMNS, providersCsv } from './lib/provider-csv.mjs';
 import { toApiV1Provider, apiV1ProviderSchema } from './lib/api-v1.mjs';
 import { ORDER } from './_serialize.mjs';
@@ -50,7 +50,7 @@ test('schema: both flags are optional, the condition follows conditional, and fi
   assert.deepEqual(props.limit_circumvention_forbidden.$ref, '#/$defs/tristate');
   assert.deepEqual(props.multi_account_condition.type, ['string', 'null']);
   for (const f of [...TERMS_FLAG_FIELDS, 'multi_account_condition']) assert.ok(!SCHEMA.$defs.provider.required.includes(f), `${f} stays optional`);
-  assert.deepEqual(Object.keys(props.field_checks.properties), FIELD_CHECK_FIELDS);
+  assert.deepEqual(Object.keys(props.field_checks.properties), CHECKABLE_FIELDS);
   assert.deepEqual(FIELD_CHECK_FIELDS, [...PRODUCTION_FLAG_FIELDS, ...TERMS_FLAG_FIELDS]);
   assert.ok(SCHEMA.$defs.provider.allOf.some((r) => r.if?.properties?.multi_account_forbidden?.const === 'conditional'));
   for (const f of ['multi_account_forbidden', 'multi_account_condition', 'limit_circumvention_forbidden']) assert.ok(ORDER.includes(f), `${f} has a place in the serializer`);
