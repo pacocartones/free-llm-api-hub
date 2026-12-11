@@ -18,6 +18,7 @@ import { SCORE_WEIGHTS, EDITORIAL_WEIGHT, EDITORIAL_DEFAULT, MIN_CONFIRMED, TOP_
 import { opencodeFiles } from './opencode-config.mjs';
 import { groupModels } from './model-keys.mjs';
 import { modelsApiBody } from './models-api.mjs';
+import { compatBody } from './compat-awesome.mjs';
 import { API_SLICES, API_MODS } from './dataset-inputs.mjs';
 
 // Every JSON file of the dataset is written the same way: two-space indent and a final newline.
@@ -187,7 +188,8 @@ export function apiModality(inputs, m) {
 // that publish env_key: the NAME of the variable holding the user's own key, never a value (lib/client-config.mjs). They come
 // from inputs.clientConfigs, which datasetInputs() builds behind the ADVISORY-007 guard (publishableClientConfigs).
 /** api/v1/openai-clients.json. */
-export const apiOpenaiClients = (inputs) => json({ ...apiBase(inputs), description: 'Base URL, API-key env var name and sampled free models for every verified OpenAI-compatible provider. Plug into any OpenAI SDK; confirm free-tier terms in docs_url first.', count: inputs.clientConfigs.clients.length, clients: inputs.clientConfigs.clients });
+export const apiOpenaiClients = (inputs) => json({ ...apiBase(inputs), description: 'Base URL, API-key env var name and sampled free models for every verified OpenAI-compatible provider. Plug into any OpenAI SDK; confirm free-tier terms in docs_url first.', schema: inputs.site + '/api/v1/openai-clients.schema.json', count: inputs.clientConfigs.clients.length, clients: inputs.clientConfigs.clients });
+export const apiOpenaiClientsSchema = ({ root }) => copy(root, 'data/openai-clients.schema.json');
 /** api/v1/litellm.yaml. */
 export const apiLitellm = ({ clientConfigs }) => clientConfigs.yaml;
 // OpenCode fragment for the same providers (published only once publishableClientConfigs accepted their hosts).
@@ -196,6 +198,13 @@ const opencode = ({ data, asOf, providers }) => opencodeFiles({ version: data.ve
 export const apiOpencode = (inputs) => opencode(inputs).config;
 /** api/v1/opencode.meta.json. */
 export const apiOpencodeMeta = (inputs) => opencode(inputs).meta;
+
+/**
+ * api/v1/compat/awesome-free-llm-apis.json: the verified OpenAI-compatible text LLM providers in the shape of the data.json of
+ * mnfst/awesome-free-llm-apis, for tools that read that file (lib/compat-awesome.mjs). A lossy projection; models.json is the full record.
+ */
+export const apiCompatAwesome = (inputs) => json({ ...apiBase(inputs), ...compatBody({ providers: inputs.publicProviders, asOf: inputs.asOf, site: inputs.site }) });
+export const apiCompatAwesomeSchema = ({ root }) => copy(root, 'data/compat-awesome-free-llm-apis.schema.json');
 
 /** api/v1/schema.json: the v1 provider schema, projected from data/schema.json. */
 export const apiSchema = ({ root }) => json(apiV1ProviderSchema(readJson(root, 'data/schema.json')));
@@ -224,11 +233,16 @@ export function apiIndex(inputs) {
     'coding-tools-own-key-schema': 'v1/coding-tools-own-key.schema.json',
     schema: 'v1/schema.json',
     'openai-clients': 'v1/openai-clients.json',
+    'openai-clients-schema': 'v1/openai-clients.schema.json',
     litellm: 'v1/litellm.yaml',
     opencode: 'v1/opencode.json',
     'opencode-meta': 'v1/opencode.meta.json',
     slices: Object.fromEntries(Object.keys(API_SLICES).map((s) => [s, `v1/${s}.json`])),
     modality: Object.fromEntries(API_MODS.map((m) => [m, `v1/modality/${m}.json`])),
+    compat: {
+      'awesome-free-llm-apis': 'v1/compat/awesome-free-llm-apis.json',
+      'awesome-free-llm-apis-schema': 'v1/compat/awesome-free-llm-apis.schema.json',
+    },
   };
   const ongoing = publicProviders.filter((p) => p.category === 'ongoing').length;
   const trial = publicProviders.filter((p) => p.category === 'trial').length;
@@ -270,9 +284,12 @@ export function datasetFiles(inputs) {
     ...Object.keys(API_SLICES).map((name) => [`api/v1/${name}.json`, apiSlice(inputs, name)]),
     ...API_MODS.map((m) => [`api/v1/modality/${m}.json`, apiModality(inputs, m)]),
     ['api/v1/openai-clients.json', apiOpenaiClients(inputs)],
+    ['api/v1/openai-clients.schema.json', apiOpenaiClientsSchema(inputs)],
     ['api/v1/litellm.yaml', apiLitellm(inputs)],
     ['api/v1/opencode.json', apiOpencode(inputs)],
     ['api/v1/opencode.meta.json', apiOpencodeMeta(inputs)],
+    ['api/v1/compat/awesome-free-llm-apis.json', apiCompatAwesome(inputs)],
+    ['api/v1/compat/awesome-free-llm-apis.schema.json', apiCompatAwesomeSchema(inputs)],
     ['api/v1/schema.json', apiSchema(inputs)],
     ['api/v1/index.json', apiIndex(inputs)],
   ];
