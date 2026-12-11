@@ -1,5 +1,9 @@
-// state-sitemap-data.mjs — what a live /sitemap-state.xml must look like (see state-sitemap.mjs for why the monthly
-// reports have a sitemap of their own). A check, no markup: check-sitemap-live.mjs runs it against the live site.
+// state-sitemap-data.mjs — what a live /sitemap-state.xml must look like.
+//
+// The monthly /state/YYYY-MM/ reports are listed in a separate, git-derived sitemap because their months follow commit
+// dates. Nothing here can say which months the live file should list, so the live check validates its shape instead.
+//
+// A check, no markup: check-sitemap-live.mjs runs it against the live site.
 
 
 /** Problems with a live sitemap-state.xml body and the robots.txt that must advertise it. */

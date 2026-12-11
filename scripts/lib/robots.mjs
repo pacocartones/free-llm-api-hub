@@ -109,12 +109,6 @@ export function namedGroups(parsed, token) {
   return parsed.groups.filter((g) => g.agents.includes(token));
 }
 
-/** The groups a reader with `token` obeys: those naming it, or else those of `*`. */
-export function groupsFor(parsed, token) {
-  const named = namedGroups(parsed, token);
-  return named.length ? named : namedGroups(parsed, '*');
-}
-
 // Percent-encodings compare in upper case, and a pattern written with raw UTF-8 matches the encoded path (RFC 9309 2.2.2).
 const normalize = (s) => String(s)
   .replace(/%[0-9a-fA-F]{2}/g, (m) => m.toUpperCase())

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
 import { linkDir } from './lib/private-tree.mjs';
-import { registrableDomain } from './lib/provider-summaries.mjs';
+import { registrableDomain } from './lib/provider-summaries-data.mjs';
 import { tmpFile } from './lib/tmp.mjs';
 import { tierForRating, nearBoundary, MODEL_TIER_THRESHOLDS, MODEL_TIER_MIN_VOTES, MODEL_TIER_BOUNDARY_MARGIN } from './lib/model-tier.mjs';
 import { providerFigures, expandFigures, injectInlineFigures, figureErrors } from './lib/figures.mjs';

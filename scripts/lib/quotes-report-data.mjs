@@ -1,6 +1,11 @@
-// quotes-report-data.mjs — the weekly report of `npm run verify-quotes` as data: reading each quoted passage again, the
-// report file (data/quotes-report.json), its checks, its coverage and its age. quotes-report.mjs re-exports this module
-// and holds the description of the report; verify-quotes, source-watch and validate.mjs read it through that module.
+// quotes-report-data.mjs — the weekly report of `npm run verify-quotes`: did each quoted passage still appear on its page
+// when it was read again?
+//
+// It is a data file (data/quotes-report.json) written by a person's run on the server, committed through a normal pull request, and checked by
+// validate.mjs; nothing regenerates it by itself.
+//
+// This module holds the report as data: reading each quoted passage again, the report file, its checks, its coverage
+// and its age. verify-quotes, source-watch and validate.mjs read it from here.
 
 import { judgeReading, readingText, absenceHits, sha256, METHOD } from './page-text.mjs';
 import { totalHits } from './quotes.mjs';
