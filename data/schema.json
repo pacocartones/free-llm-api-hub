@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/pacocartones/free-llm-api-hub/blob/main/data/schema.json",
   "title": "free-llm-api-hub dataset",
-  "description": "Schema for the canonical dataset of free-tier and trial-credit LLM API providers. README tables, the freshness badge, and the interactive site are all generated from this file.",
+  "description": "Schema for the canonical dataset of free-tier and trial-credit LLM API providers. README tables, collections, generated docs, badges, and the published dataset files (JSON API, CSV, change feeds) are all generated from this file.",
   "type": "object",
   "required": ["version", "generated", "providers"],
   "additionalProperties": false,
