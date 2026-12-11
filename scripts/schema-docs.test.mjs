@@ -67,6 +67,7 @@ test('a property under allOf gets the merged type, constraints and nested rows o
   assert.equal(row(doc, 'checks.policy'), '| `checks.policy` | object | No | No | No additional properties | Narrowed check. |');
   assert.equal(row(doc, 'checks.policy.status'), '| `checks.policy.status` | string | No | Yes | Allowed: <code>"silent"</code>, <code>"disagree"</code> | Shared status. |');
   assert.match(row(doc, 'checks.policy.quote'), /\| null only \| Yes \| No \|/);
+  assert.doesNotMatch(row(doc, 'checks.policy.quote'), /length/i, 'a null-only row lists no string length bounds');
   assert.match(row(doc, 'checks.plain.status'), /Allowed: <code>"stated"<\/code>, <code>"silent"<\/code>, <code>"disagree"<\/code>/);
   assert.match(doc, /## <code>checks\.policy<\/code>/);
   assert.match(row(schemaDocs(SCHEMA), 'field_checks.data_policy.status'), /\| string \| No \| Yes \| Allowed: <code>"source_silent"<\/code>, <code>"needs_account"<\/code>, <code>"sources_disagree"<\/code> \|/);

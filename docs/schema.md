@@ -222,7 +222,7 @@ Descriptions are copied from each property itself. “No description in schema.�
 | `field_checks.data_policy.status` | string | No | Yes | Allowed: <code>"source_silent"</code>, <code>"needs_account"</code>, <code>"sources_disagree"</code> | stated = an official page says it (the flag is true, false or 'conditional'); source_silent = the official pages that should say it (pricing, terms, sign-up docs or FAQ) were read and do not; needs_account = the public pages do not say it and only creating an account would tell, which this project does not do; sources_disagree = two official pages contradict each other (at least two sources and a note). The last three go with a null flag, or with an absent or null free_limits or data_policy, and never turn into a value. |
 | `field_checks.data_policy.checked` | string | No | Yes | Format: <code>date</code> | The day the pages were read (UTC). |
 | `field_checks.data_policy.sources` | array | No | Yes | Min items: 1; max items: 4; Unique items; Items: string (Format: <code>uri</code>; Pattern: <code>^https://</code>) | The provider's own pages that were read. |
-| `field_checks.data_policy.quote` | null only | Yes | No | Min length: 1; max length: 400 | For stated: the provider's own sentence, copied as the page words it, from the first source. It has an entry in data/quotes.json. |
+| `field_checks.data_policy.quote` | null only | Yes | No | — | For stated: the provider's own sentence, copied as the page words it, from the first source. It has an entry in data/quotes.json. |
 | `field_checks.data_policy.note` | string | Yes | No | Min length: 1; max length: 300 | What was read and what it says, in plain words; for sources_disagree, what each page says. |
 
 ## <code>published_speed[]</code>
