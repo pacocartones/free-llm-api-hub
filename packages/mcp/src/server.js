@@ -1,4 +1,4 @@
-// MCP wiring: registers the six tools on an McpServer.
+// MCP wiring: registers the tools on an McpServer.
 
 import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
