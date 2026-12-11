@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RETRIES, run } from './issue-assign.mjs';
-import { keptIssues, missingEvents, parseCommand } from './lib/issue-assign.mjs';
+import { keptIssues, missingEvents, parseCommand, isUnclaimedData, actionable } from './lib/issue-assign.mjs';
 
 const workflow = readFileSync(new URL('../.github/workflows/issue-assign.yml', import.meta.url), 'utf8');
 const contributing = readFileSync(new URL('../CONTRIBUTING.md', import.meta.url), 'utf8');
@@ -86,7 +86,7 @@ class GitHub {
 }
 
 /** Runs the bot for one comment. `event` replaces the event file's text (null: no file at all). */
-async function take(gh, number, body, { author = 'newcomer', type = 'User', createdAt = T, event, api = gh.api, sleep = async () => {} } = {}) {
+async function take(gh, number, body, { author = 'newcomer', type = 'User', createdAt = T, event, api = gh.api, sleep = async () => { } } = {}) {
   const out = [];
   const text = event !== undefined ? event
     : JSON.stringify({ comment: { body, created_at: createdAt, user: { login: author, type } }, issue: { number } });
@@ -449,4 +449,22 @@ test('a missing or invalid event file ends with one ::error:: line that quotes n
     assert.deepEqual(gh.calls, [], 'nothing is called');
     assert.equal(result.out, '::error::Could not read the comment from the event file.');
   }
+});
+test('actionable()', () => {
+  assert.equal(actionable({ state: 'open' }), true);
+  assert.equal(actionable({ state: 'closed' }), false);
+  assert.equal(
+    actionable({ state: 'open', pull_request: {} }),
+    false
+  );
+
+  assert.equal(actionable(null), false);
+});
+
+test('isUnclaimedData()', () => {
+  assert.equal(isUnclaimedData({ type: { name: 'Data' }, labels: [{ name: 'help wanted' }] }), true);
+  assert.equal(isUnclaimedData({ type: { name: 'Data' }, labels: ['good first issue']}), true);
+  assert.equal(isUnclaimedData({ type: { name: 'Data' }}), false);
+  assert.equal(isUnclaimedData({ type: { name: 'Task' }, labels: [{ name: 'help wanted' }] }), false);
+  assert.equal(isUnclaimedData(null), false);
 });
