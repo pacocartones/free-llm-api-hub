@@ -11,6 +11,8 @@ If you find a security issue — for example, a way the build/validation scripts
 
 Please **don't** open a public issue for a genuine vulnerability until it's been addressed. You should get a first answer within 3 working days (best effort).
 
+This is the security policy of this repository; the one shared by the maintainers' repositories is in [pacocartones/.github](https://github.com/pacocartones/.github/blob/main/SECURITY.md).
+
 ## Scope
 
 In scope:
