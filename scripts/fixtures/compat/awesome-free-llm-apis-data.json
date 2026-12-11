@@ -1,0 +1,981 @@
+{
+  "lastUpdated": "2026-11-15",
+  "providers": [
+    {
+      "name": "Aion Labs",
+      "category": "provider_api",
+      "country": "IL",
+      "flag": "🇮🇱",
+      "url": "https://www.aionlabs.ai/app/api-keys/",
+      "baseUrl": "https://api.aionlabs.ai/v1",
+      "description": "Permanent free tier. API access requires verifying a payment card, which is never charged. 15 RPM, 20K tokens/day. Specialized for roleplay and storytelling.",
+      "footnoteRef": null,
+      "models": [
+        {
+          "id": "aion-labs/aion-2.0",
+          "name": "aion-labs/aion-2.0",
+          "context": "128K",
+          "maxOutput": "32K",
+          "modality": "Text (reasoning)",
+          "rateLimit": "15 RPM, 20K TPD"
+        },
+        {
+          "id": "aion-labs/aion-rp-llama-3.1-8b",
+          "name": "aion-labs/aion-rp-llama-3.1-8b",
+          "context": "32K",
+          "maxOutput": "32K",
+          "modality": "Text",
+          "rateLimit": "15 RPM, 20K TPD"
+        },
+        {
+          "id": "aion-labs/aion-3.0",
+          "name": "aion-labs/aion-3.0",
+          "context": "128K",
+          "maxOutput": "32K",
+          "modality": "Text (reasoning)",
+          "rateLimit": "15 RPM, 20K TPD"
+        },
+        {
+          "id": "aion-labs/aion-3.0-mini",
+          "name": "aion-labs/aion-3.0-mini",
+          "context": "128K",
+          "maxOutput": "32K",
+          "modality": "Text (reasoning)",
+          "rateLimit": "15 RPM, 20K TPD"
+        }
+      ]
+    },
+    {
+      "name": "Cohere",
+      "category": "provider_api",
+      "country": "CA",
+      "flag": "🇨🇦",
+      "url": "https://dashboard.cohere.com/api-keys",
+      "baseUrl": "https://api.cohere.com/v2",
+      "description": "Free \"Trial\" API key, no credit card. 1,000 API calls/month. Non-commercial use only.",
+      "footnoteRef": null,
+      "models": [
+        {
+          "id": "command-a-plus-05-2026",
+          "name": "Command A+ (218B)",
+          "context": "128K",
+          "maxOutput": "64K",
+          "modality": "Text + Image",
+          "rateLimit": "20 RPM"
+        },
+        {
+          "id": "command-a-03-2025",
+          "name": "Command A (111B)",
+          "context": "256K",
+          "maxOutput": "8K",
+          "modality": "Text",
+          "rateLimit": "20 RPM"
+        },
+        {
+          "id": "command-r-plus-08-2024",
+          "name": "Command R+",
+          "context": "128K",
+          "maxOutput": "4K",
+          "modality": "Text",
+          "rateLimit": "20 RPM"
+        },
+        {
+          "id": "command-r-08-2024",
+          "name": "Command R",
+          "context": "128K",
+          "maxOutput": "4K",
+          "modality": "Text",
+          "rateLimit": "20 RPM"
+        },
+        {
+          "id": "command-r7b-12-2024",
+          "name": "Command R7B",
+          "context": "128K",
+          "maxOutput": "4K",
+          "modality": "Text",
+          "rateLimit": "20 RPM"
+        },
+        {
+          "id": "command-a-reasoning-08-2025",
+          "name": "Command A Reasoning",
+          "context": "256K",
+          "maxOutput": "32K",
+          "modality": "Text (reasoning)",
+          "rateLimit": "20 RPM"
+        },
+        {
+          "id": "command-a-translate-08-2025",
+          "name": "Command A Translate",
+          "context": "8K",
+          "maxOutput": "8K",
+          "modality": "Text",
+          "rateLimit": "20 RPM"
+        },
+        {
+          "id": "command-a-vision-07-2025",
+          "name": "Command A Vision",
+          "context": "128K",
+          "maxOutput": "8K",
+          "modality": "Text + Image",
+          "rateLimit": "20 RPM"
+        },
+        {
+          "id": "command-r7b-arabic-02-2025",
+          "name": "Command R7B Arabic",
+          "context": "128K",
+          "maxOutput": "~4K",
+          "modality": "Text",
+          "rateLimit": "20 RPM"
+        },
+        {
+          "id": "c4ai-aya-expanse-32b",
+          "name": "Aya Expanse 32B",
+          "context": "128K",
+          "maxOutput": "4K",
+          "modality": "Text",
+          "rateLimit": "20 RPM"
+        },
+        {
+          "id": "c4ai-aya-vision-32b",
+          "name": "Aya Vision 32B",
+          "context": "16K",
+          "maxOutput": "4K",
+          "modality": "Text + Image",
+          "rateLimit": "20 RPM"
+        }
+      ]
+    },
+    {
+      "name": "Google Gemini",
+      "category": "provider_api",
+      "country": "US",
+      "flag": "🇺🇸",
+      "url": "https://aistudio.google.com/app/apikey",
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
+      "description": "Free tier, no credit card. Free-tier prompts may be used by Google to improve products.",
+      "footnoteRef": 1,
+      "models": [
+        {
+          "id": "gemini-3.8-flash",
+          "name": "Gemini 3.8 Flash",
+          "context": "1M",
+          "maxOutput": "65K",
+          "modality": "Text + Image + Audio + Video",
+          "rateLimit": "—"
+        },
+        {
+          "id": "gemini-3.6-flash",
+          "name": "Gemini 3.6 Flash",
+          "context": "1M",
+          "maxOutput": "65K",
+          "modality": "Text + Image + Audio + Video",
+          "rateLimit": "—"
+        },
+        {
+          "id": "gemini-3.5-flash-lite",
+          "name": "Gemini 3.5 Flash-Lite",
+          "context": "1M",
+          "maxOutput": "65K",
+          "modality": "Text + Image + Audio + Video",
+          "rateLimit": "—"
+        },
+        {
+          "id": "gemini-3.1-flash-lite",
+          "name": "Gemini 3.1 Flash-Lite",
+          "context": "1M",
+          "maxOutput": "65K",
+          "modality": "Text + Image + Audio + Video",
+          "rateLimit": "—"
+        },
+        {
+          "id": "gemini-2.5-flash-lite",
+          "name": "Gemini 2.5 Flash-Lite",
+          "context": "1M",
+          "maxOutput": "65K",
+          "modality": "Text + Image + Audio + Video",
+          "rateLimit": "—"
+        },
+        {
+          "id": "gemma-4-31b-it",
+          "name": "Gemma 4 31B",
+          "context": "256K",
+          "maxOutput": "32K",
+          "modality": "Text + Image",
+          "rateLimit": "—"
+        },
+        {
+          "id": "gemma-4-26b-a4b-it",
+          "name": "Gemma 4 26B A4B",
+          "context": "256K",
+          "maxOutput": "32K",
+          "modality": "Text + Image",
+          "rateLimit": "—"
+        }
+      ]
+    },
+    {
+      "name": "Z AI (Zhipu AI)",
+      "category": "provider_api",
+      "country": "CN",
+      "flag": "🇨🇳",
+      "url": "https://open.bigmodel.cn/usercenter/apikeys",
+      "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
+      "description": "Permanent free models, no credit card required.",
+      "footnoteRef": 12,
+      "models": [
+        {
+          "id": "glm-4.7-flash",
+          "name": "GLM-4.7-Flash",
+          "context": "200K",
+          "maxOutput": "128K",
+          "modality": "Text (reasoning)",
+          "rateLimit": "1 concurrent request"
+        },
+        {
+          "id": "glm-4.5-flash",
+          "name": "GLM-4.5-Flash (retirement announced)",
+          "context": "128K",
+          "maxOutput": "96K",
+          "modality": "Text (reasoning)",
+          "rateLimit": "1 concurrent request"
+        },
+        {
+          "id": "glm-4.6v-flash",
+          "name": "GLM-4.6V-Flash",
+          "context": "128K",
+          "maxOutput": "32K",
+          "modality": "Multimodal",
+          "rateLimit": "1 concurrent request"
+        }
+      ]
+    },
+    {
+      "name": "AxForge",
+      "category": "inference_provider",
+      "country": "IE",
+      "flag": "🇮🇪",
+      "url": "https://console.axforge.ai/",
+      "baseUrl": "https://api.axforge.ai/v1",
+      "description": "Permanent free tier: 3M tokens every 30 days, shared across models, after a card check (nothing charged). Open models hosted in the EU (Stockholm, Sweden). OpenAI SDK-compatible.",
+      "footnoteRef": 16,
+      "models": [
+        {
+          "id": "qwen3.8-27b",
+          "name": "qwen3.8-27b",
+          "context": "262K",
+          "maxOutput": "64K",
+          "modality": "Text + Vision",
+          "rateLimit": "3M tokens/30 days (shared)"
+        },
+        {
+          "id": "qwen3.8-flash-next",
+          "name": "qwen3.8-flash-next",
+          "context": "500K",
+          "maxOutput": "64K",
+          "modality": "Text + Vision",
+          "rateLimit": "3M tokens/30 days (shared)"
+        },
+        {
+          "id": "glm-5.3-flash",
+          "name": "glm-5.3-flash",
+          "context": "500K",
+          "maxOutput": "64K",
+          "modality": "Text + Vision",
+          "rateLimit": "3M tokens/30 days (shared)"
+        },
+        {
+          "id": "mimo-v2.6-flash",
+          "name": "mimo-v2.6-flash",
+          "context": "262K",
+          "maxOutput": "64K",
+          "modality": "Text + Vision",
+          "rateLimit": "3M tokens/30 days (shared)"
+        }
+      ]
+    },
+    {
+      "name": "Cloudflare Workers AI",
+      "category": "inference_provider",
+      "country": "US",
+      "flag": "🇺🇸",
+      "url": "https://dash.cloudflare.com/profile/api-tokens",
+      "baseUrl": "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run",
+      "description": "10,000 Neurons/day free, no credit card required. 60+ models available on the free tier.",
+      "footnoteRef": 11,
+      "models": [
+        {
+          "id": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+          "name": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+          "context": "24K",
+          "maxOutput": "Shared w/ context",
+          "modality": "Text",
+          "rateLimit": "10K neurons/day (shared)"
+        },
+        {
+          "id": "@cf/meta/llama-4-scout-17b-16e-instruct",
+          "name": "@cf/meta/llama-4-scout-17b-16e-instruct",
+          "context": "131K",
+          "maxOutput": "Shared w/ context",
+          "modality": "Multimodal",
+          "rateLimit": "10K neurons/day (shared)"
+        },
+        {
+          "id": "@cf/openai/gpt-oss-120b",
+          "name": "@cf/openai/gpt-oss-120b",
+          "context": "128K",
+          "maxOutput": "Shared w/ context",
+          "modality": "Text",
+          "rateLimit": "10K neurons/day (shared)"
+        },
+        {
+          "id": "@cf/google/gemma-4-26b-a4b-it",
+          "name": "@cf/google/gemma-4-26b-a4b-it",
+          "context": "256K",
+          "maxOutput": "Shared w/ context",
+          "modality": "Text + Vision",
+          "rateLimit": "10K neurons/day (shared)"
+        },
+        {
+          "id": "@cf/zai-org/glm-4.7-flash",
+          "name": "@cf/zai-org/glm-4.7-flash",
+          "context": "131K",
+          "maxOutput": "Shared w/ context",
+          "modality": "Text",
+          "rateLimit": "10K neurons/day (shared)"
+        },
+        {
+          "id": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+          "name": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+          "context": "128K",
+          "maxOutput": "Shared w/ context",
+          "modality": "Text + Vision",
+          "rateLimit": "10K neurons/day (shared)"
+        },
+        {
+          "id": null,
+          "name": "+ 55 more models",
+          "context": "Varies",
+          "maxOutput": "Varies",
+          "modality": "Text, Image, Audio, Embeddings",
+          "rateLimit": "10K neurons/day (shared)"
+        }
+      ]
+    },
+    {
+      "name": "Gonka Broker",
+      "category": "inference_provider",
+      "country": "US",
+      "flag": "🇺🇸",
+      "url": "https://app.gonkabroker.com/signup",
+      "baseUrl": "https://proxy.gonkabroker.com/v1",
+      "description": "Permanent free tier, no credit card required; phone verification required. ~1M tokens/month (shared, varies by model), resets monthly. Model lineup rotates with network governance — live list at /v1/models.",
+      "footnoteRef": 14,
+      "models": [
+        {
+          "id": "MiniMaxAI/MiniMax-M2.7",
+          "name": "MiniMaxAI/MiniMax-M2.7",
+          "context": "200K",
+          "maxOutput": "16K",
+          "modality": "Text (reasoning)",
+          "rateLimit": "~1M tokens/month (shared, varies by model)"
+        },
+        {
+          "id": "deepseek-ai/DeepSeek-V4-Flash-0731",
+          "name": "deepseek-ai/DeepSeek-V4-Flash-0731",
+          "context": "400K",
+          "maxOutput": "16K",
+          "modality": "Text (reasoning)",
+          "rateLimit": "~1M tokens/month (shared, varies by model)"
+        },
+        {
+          "id": "zai-org/GLM-5.3-Flash",
+          "name": "zai-org/GLM-5.3-Flash",
+          "context": "400K",
+          "maxOutput": "16K",
+          "modality": "Text (reasoning)",
+          "rateLimit": "~1M tokens/month (shared, varies by model)"
+        },
+        {
+          "id": "BAAI/bge-m3",
+          "name": "BAAI/bge-m3",
+          "context": "8K",
+          "maxOutput": "—",
+          "modality": "Embeddings",
+          "rateLimit": "~1M tokens/month (shared, varies by model)"
+        }
+      ]
+    },
+    {
+      "name": "Groq",
+      "category": "inference_provider",
+      "country": "US",
+      "flag": "🇺🇸",
+      "url": "https://console.groq.com/keys",
+      "baseUrl": "https://api.groq.com/openai/v1",
+      "description": "Free tier, no credit card. Ultra-fast LPU inference.",
+      "footnoteRef": 2,
+      "models": [
+        {
+          "id": "openai/gpt-oss-120b",
+          "name": "openai/gpt-oss-120b",
+          "context": "131K",
+          "maxOutput": "65K",
+          "modality": "Text",
+          "rateLimit": "30 RPM, 1,000 RPD, 8,000 TPM, 200,000 TPD"
+        },
+        {
+          "id": "openai/gpt-oss-20b",
+          "name": "openai/gpt-oss-20b",
+          "context": "131K",
+          "maxOutput": "65K",
+          "modality": "Text",
+          "rateLimit": "30 RPM, 1,000 RPD, 8,000 TPM, 200,000 TPD"
+        },
+        {
+          "id": "qwen/qwen3.8-27b",
+          "name": "qwen/qwen3.8-27b",
+          "context": "131K",
+          "maxOutput": "16K",
+          "modality": "Text + Image",
+          "rateLimit": "30 RPM, 1,000 RPD, 8,000 TPM, 200,000 TPD"
+        }
+      ]
+    },
+    {
+      "name": "Inpherio",
+      "category": "inference_provider",
+      "country": "GB",
+      "flag": "🇬🇧",
+      "url": "https://inpherio.co.uk/register",
+      "baseUrl": "https://inpherio.co.uk/v1",
+      "description": "Permanent free tier, no credit card: any account with a verified email can call the models marked Free*, up to 100 free calls a day across them. A UK marketplace where independent hosts serve open models on their own GPUs and Macs. OpenAI SDK-compatible.",
+      "footnoteRef": 18,
+      "models": [
+        {
+          "id": "qwen3.5:2b",
+          "name": "qwen3.5:2b",
+          "context": "262K",
+          "maxOutput": "1K",
+          "modality": "Text + Vision",
+          "rateLimit": "30 requests/hour, 100 RPD (shared)"
+        },
+        {
+          "id": "qwen3.5:0.8b",
+          "name": "qwen3.5:0.8b",
+          "context": "262K",
+          "maxOutput": "1K",
+          "modality": "Text + Vision",
+          "rateLimit": "30 requests/hour, 100 RPD (shared)"
+        },
+        {
+          "id": "granite3.3:2b",
+          "name": "granite3.3:2b",
+          "context": "131K",
+          "maxOutput": "300",
+          "modality": "Text",
+          "rateLimit": "15 requests/hour, 100 RPD (shared)"
+        }
+      ]
+    },
+    {
+      "name": "Kilo Code",
+      "category": "inference_provider",
+      "country": "US",
+      "flag": "🇺🇸",
+      "url": "https://app.kilo.ai/profile",
+      "baseUrl": "https://api.kilo.ai/api/gateway",
+      "description": "Free models with no credit card and no API key required. `kilo-auto/free` auto-router dynamically routes to models in the free pool.",
+      "footnoteRef": 5,
+      "models": [
+        {
+          "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "name": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "context": "1M",
+          "maxOutput": "65K",
+          "modality": "Text",
+          "rateLimit": "200 req/hr"
+        },
+        {
+          "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "name": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "context": "256K",
+          "maxOutput": "65K",
+          "modality": "Multimodal",
+          "rateLimit": "200 req/hr"
+        },
+        {
+          "id": "openrouter/free",
+          "name": "openrouter/free",
+          "context": "Varies",
+          "maxOutput": "Varies",
+          "modality": "Text",
+          "rateLimit": "200 req/hr"
+        },
+        {
+          "id": "nvidia/nemotron-3.5-lightning:free",
+          "name": "nvidia/nemotron-3.5-lightning:free",
+          "context": "1M",
+          "maxOutput": "65K",
+          "modality": "Text",
+          "rateLimit": "200 req/hr"
+        },
+        {
+          "id": "kilo-auto/free",
+          "name": "kilo-auto/free",
+          "context": "256K",
+          "maxOutput": "32K",
+          "modality": "Text",
+          "rateLimit": "200 req/hr"
+        },
+        {
+          "id": "nvidia/nemotron-3.5-super-vl:free",
+          "name": "nvidia/nemotron-3.5-super-vl:free",
+          "context": "1M",
+          "maxOutput": "131K",
+          "modality": "Multimodal",
+          "rateLimit": "200 req/hr"
+        },
+        {
+          "id": "stealth/glyph-cluster",
+          "name": "stealth/glyph-cluster",
+          "context": "256K",
+          "maxOutput": "256K",
+          "modality": "Text (code)",
+          "rateLimit": "200 req/hr"
+        }
+      ]
+    },
+    {
+      "name": "LLM7.io",
+      "category": "inference_provider",
+      "country": "GB",
+      "flag": "🇬🇧",
+      "url": "https://token.llm7.io",
+      "baseUrl": "https://api.llm7.io/v1",
+      "description": "API gateway whose `turbo` models answer with no key and no account. LLM7 no longer documents this free access or its limits, so it can end without notice.",
+      "footnoteRef": 10,
+      "models": [
+        {
+          "id": "gpt-oss:20b",
+          "name": "gpt-oss:20b",
+          "context": "128K",
+          "maxOutput": "—",
+          "modality": "Text",
+          "rateLimit": "Not published"
+        }
+      ]
+    },
+    {
+      "name": "ModelScope",
+      "category": "inference_provider",
+      "country": "CN",
+      "flag": "🇨🇳",
+      "url": "https://modelscope.cn/my/myaccesstoken",
+      "baseUrl": "https://api-inference.modelscope.cn/v1",
+      "description": "Free API-Inference for registered users. Requires Alibaba Cloud account binding + real-name verification.",
+      "footnoteRef": 6,
+      "models": [
+        {
+          "id": "Qwen/Qwen3.5-35B-A3B",
+          "name": "Qwen/Qwen3.5-35B-A3B",
+          "context": "256K",
+          "maxOutput": "—",
+          "modality": "Text",
+          "rateLimit": "2,000 RPD total; <=500 RPD/model (dynamic)"
+        },
+        {
+          "id": "Qwen/Qwen3.5-27B",
+          "name": "Qwen/Qwen3.5-27B",
+          "context": "256K",
+          "maxOutput": "—",
+          "modality": "Text",
+          "rateLimit": "2,000 RPD total; <=500 RPD/model (dynamic)"
+        },
+        {
+          "id": null,
+          "name": "+ API-Inference-enabled models",
+          "context": "Varies",
+          "maxOutput": "Varies",
+          "modality": "LLM, MLLM",
+          "rateLimit": "Dynamic quotas + dynamic concurrency"
+        }
+      ]
+    },
+    {
+      "name": "NVIDIA NIM",
+      "category": "inference_provider",
+      "country": "US",
+      "flag": "🇺🇸",
+      "url": "https://build.nvidia.com/explore/discover",
+      "baseUrl": "https://integrate.api.nvidia.com/v1",
+      "description": "Free with NVIDIA Developer Program membership. 100+ models. Rate-limited per model.",
+      "footnoteRef": 15,
+      "models": [
+        {
+          "id": "nvidia/nemotron-3-ultra-550b-a55b",
+          "name": "nvidia/nemotron-3-ultra-550b-a55b",
+          "context": "1M",
+          "maxOutput": "262K",
+          "modality": "Text",
+          "rateLimit": "—"
+        },
+        {
+          "id": null,
+          "name": "+ 92 more models",
+          "context": "Varies",
+          "maxOutput": "Varies",
+          "modality": "Text, Image, Video, Speech, Embeddings",
+          "rateLimit": "—"
+        }
+      ]
+    },
+    {
+      "name": "OpenRouter",
+      "category": "inference_provider",
+      "country": "US",
+      "flag": "🇺🇸",
+      "url": "https://openrouter.ai/keys",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "description": "17 free models (marked with `:free` suffix). OpenAI SDK-compatible.",
+      "footnoteRef": 4,
+      "models": [
+        {
+          "id": "google/gemma-4-26b-a4b-it:free",
+          "name": "google/gemma-4-26b-a4b-it:free",
+          "context": "262K",
+          "maxOutput": "32K",
+          "modality": "Text + Image + Video",
+          "rateLimit": "20 RPM, 50 RPD"
+        },
+        {
+          "id": "google/gemma-4-31b-it:free",
+          "name": "google/gemma-4-31b-it:free",
+          "context": "262K",
+          "maxOutput": "32K",
+          "modality": "Text + Image + Video",
+          "rateLimit": "20 RPM, 50 RPD"
+        },
+        {
+          "id": "nvidia/nemotron-3.5-lightning:free",
+          "name": "nvidia/nemotron-3.5-lightning:free",
+          "context": "1M",
+          "maxOutput": "65K",
+          "modality": "Text",
+          "rateLimit": "20 RPM, 50 RPD"
+        },
+        {
+          "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "name": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "context": "1M",
+          "maxOutput": "65K",
+          "modality": "Text",
+          "rateLimit": "20 RPM, 50 RPD"
+        },
+        {
+          "id": "nvidia/nemotron-3.5-super-vl:free",
+          "name": "nvidia/nemotron-3.5-super-vl:free",
+          "context": "1M",
+          "maxOutput": "131K",
+          "modality": "Text + Image + Video",
+          "rateLimit": "20 RPM, 50 RPD"
+        },
+        {
+          "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "name": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+          "context": "256K",
+          "maxOutput": "65K",
+          "modality": "Text + Image + Audio + Video",
+          "rateLimit": "20 RPM, 50 RPD"
+        }
+      ]
+    },
+    {
+      "name": "OVHcloud AI Endpoints",
+      "category": "inference_provider",
+      "country": "FR",
+      "flag": "🇫🇷",
+      "url": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/",
+      "baseUrl": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+      "description": "Free anonymous tier (no API key, no signup): 2 RPM per IP per model. 20+ open-weight models hosted in EU. OpenAI SDK-compatible.",
+      "footnoteRef": 7,
+      "models": [
+        {
+          "id": "Qwen3.5-397B-A17B",
+          "name": "Qwen3.5-397B-A17B",
+          "context": "262K",
+          "maxOutput": "~32K",
+          "modality": "Text + Vision",
+          "rateLimit": "2 RPM (anonymous)"
+        },
+        {
+          "id": "gpt-oss-120b",
+          "name": "gpt-oss-120b",
+          "context": "131K",
+          "maxOutput": "~32K",
+          "modality": "Text",
+          "rateLimit": "2 RPM (anonymous)"
+        },
+        {
+          "id": "gpt-oss-20b",
+          "name": "gpt-oss-20b",
+          "context": "131K",
+          "maxOutput": "~8K",
+          "modality": "Text",
+          "rateLimit": "2 RPM (anonymous)"
+        },
+        {
+          "id": "Meta-Llama-3_3-70B-Instruct",
+          "name": "Meta-Llama-3_3-70B-Instruct",
+          "context": "131K",
+          "maxOutput": "~4K",
+          "modality": "Text",
+          "rateLimit": "2 RPM (anonymous)"
+        },
+        {
+          "id": "Qwen3.8-27B",
+          "name": "Qwen3.8-27B",
+          "context": "262K",
+          "maxOutput": "—",
+          "modality": "Text + Vision",
+          "rateLimit": "2 RPM (anonymous)"
+        },
+        {
+          "id": "Qwen3.6-27B",
+          "name": "Qwen3.6-27B",
+          "context": "262K",
+          "maxOutput": "~32K",
+          "modality": "Text + Vision",
+          "rateLimit": "2 RPM (anonymous)"
+        },
+        {
+          "id": "Qwen3.5-9B",
+          "name": "Qwen3.5-9B",
+          "context": "262K",
+          "maxOutput": "~8K",
+          "modality": "Text + Vision",
+          "rateLimit": "2 RPM (anonymous)"
+        },
+        {
+          "id": "Qwen2.5-VL-72B-Instruct",
+          "name": "Qwen2.5-VL-72B-Instruct",
+          "context": "32K",
+          "maxOutput": "~8K",
+          "modality": "Text + Vision",
+          "rateLimit": "2 RPM (anonymous)"
+        },
+        {
+          "id": "Mistral-Small-3.2-24B-Instruct-2506",
+          "name": "Mistral-Small-3.2-24B-Instruct",
+          "context": "128K",
+          "maxOutput": "~4K",
+          "modality": "Text + Vision",
+          "rateLimit": "2 RPM (anonymous)"
+        }
+      ]
+    },
+    {
+      "name": "Runcrate",
+      "category": "inference_provider",
+      "country": "US",
+      "flag": "🇺🇸",
+      "url": "https://www.runcrate.ai/dashboard/api-keys",
+      "baseUrl": "https://api.runcrate.ai/v1",
+      "description": "Free usage on five open models with a GitHub sign-in, no credit card required (the no-card free usage applies to GitHub sign-ins only; a Google sign-up needs a card on file). One allowance per GitHub account at least 30 days old, limited per week (resets every Monday).",
+      "footnoteRef": 17,
+      "models": [
+        {
+          "id": "deepseek-ai/DeepSeek-V4.1-Flash",
+          "name": "deepseek-ai/DeepSeek-V4.1-Flash",
+          "context": "1M",
+          "maxOutput": "1M",
+          "modality": "Text + Image",
+          "rateLimit": "Weekly allowance (shared)"
+        },
+        {
+          "id": "zai-org/GLM-5.3-Flash",
+          "name": "zai-org/GLM-5.3-Flash",
+          "context": "1M",
+          "maxOutput": "1M",
+          "modality": "Text + Image",
+          "rateLimit": "Weekly allowance (shared)"
+        },
+        {
+          "id": "zai-org/GLM-5.3",
+          "name": "zai-org/GLM-5.3",
+          "context": "1M",
+          "maxOutput": "1M",
+          "modality": "Text (reasoning)",
+          "rateLimit": "Weekly allowance (shared)"
+        },
+        {
+          "id": "Qwen/Qwen3.8-Flash",
+          "name": "Qwen/Qwen3.8-Flash",
+          "context": "1M",
+          "maxOutput": "1M",
+          "modality": "Text (reasoning)",
+          "rateLimit": "Weekly allowance (shared)"
+        },
+        {
+          "id": "openai/gpt-oss-120b",
+          "name": "openai/gpt-oss-120b",
+          "context": "131K",
+          "maxOutput": "~118K",
+          "modality": "Text (reasoning)",
+          "rateLimit": "Weekly allowance (shared)"
+        }
+      ]
+    },
+    {
+      "name": "SiliconFlow",
+      "category": "inference_provider",
+      "country": "CN",
+      "flag": "🇨🇳",
+      "url": "https://cloud.siliconflow.cn/account/ak",
+      "baseUrl": "https://api.siliconflow.cn/v1",
+      "description": "Permanently free models, no credit card required. Identity verification required. 100+ models in the catalog, most of them paid.",
+      "footnoteRef": 9,
+      "models": [
+        {
+          "id": "tencent/Hunyuan-MT-7B",
+          "name": "tencent/Hunyuan-MT-7B",
+          "context": "—",
+          "maxOutput": "—",
+          "modality": "Text",
+          "rateLimit": "—"
+        }
+      ]
+    },
+    {
+      "name": "Vaaya",
+      "category": "inference_provider",
+      "country": "US",
+      "flag": "🇺🇸",
+      "url": "https://vaaya.ai/free-llm-api/key",
+      "baseUrl": "https://vaaya.ai/api/llm/v1",
+      "description": "Permanent free tier, no credit card. 200,000 tokens/day and 30 RPM per account on open-weight models. Sign-up needs a GitHub account at least 90 days old.",
+      "footnoteRef": 19,
+      "models": [
+        {
+          "id": "openai/gpt-oss-120b:free",
+          "name": "openai/gpt-oss-120b:free",
+          "context": "131K",
+          "maxOutput": "8K",
+          "modality": "Text (reasoning)",
+          "rateLimit": "30 RPM, 200,000 TPD"
+        },
+        {
+          "id": "deepseek/deepseek-v4-flash:free",
+          "name": "deepseek/deepseek-v4-flash:free",
+          "context": "1M",
+          "maxOutput": "8K",
+          "modality": "Text (reasoning)",
+          "rateLimit": "30 RPM, 200,000 TPD"
+        },
+        {
+          "id": "google/gemma-4-26b-a4b-it:free",
+          "name": "google/gemma-4-26b-a4b-it:free",
+          "context": "262K",
+          "maxOutput": "8K",
+          "modality": "Text + Image",
+          "rateLimit": "30 RPM, 200,000 TPD"
+        },
+        {
+          "id": "openai/gpt-oss-20b:free",
+          "name": "openai/gpt-oss-20b:free",
+          "context": "131K",
+          "maxOutput": "8K",
+          "modality": "Text (reasoning)",
+          "rateLimit": "30 RPM, 200,000 TPD"
+        }
+      ]
+    }
+  ],
+  "footnotes": [
+    {
+      "id": 1,
+      "text": "The Gemini API free tier is available to developers in the EU, UK, and Switzerland; the [available regions](https://ai.google.dev/gemini-api/docs/available-regions) page lists these regions. The [terms](https://ai.google.dev/gemini-api/terms) still require you to use only Paid Services when you make an API Client available to users in the European Economic Area, Switzerland, or the UK. Google no longer publishes per-model free-tier rate limits; check your quotas in [AI Studio](https://aistudio.google.com/). Free-tier prompts may be used by Google to improve products, except for users in the EEA, Switzerland and the UK, where the paid-services data terms also govern the unpaid quota, so those prompts are not used to improve Google products. `gemini-3.1-flash-lite` is on the [deprecation schedule](https://ai.google.dev/gemini-api/docs/deprecations), with a shutdown date of May 7, 2027 and `gemini-3.5-flash-lite` as its replacement; the row stays because the model is live and free today."
+    },
+    {
+      "id": 2,
+      "text": "Groq shut down qwen/qwen3.6-27b on September 14, 2026 (replaced by qwen/qwen3.8-27b) and groq/compound and groq/compound-mini on September 21, 2026 ([deprecations](https://console.groq.com/docs/deprecations)). Free-plan limits vary by model; the chat models listed get 30 RPM, 1,000 RPD, 8,000 TPM, and 200,000 TPD on the official [Free Plan Limits](https://console.groq.com/docs/rate-limits) table. Exact organization limits are on the account limits page."
+    },
+    {
+      "id": 4,
+      "text": "Free models allow 20 requests per minute and 50 requests per day, counted across all free models. Accounts that bought at least 10 credits get 1,000 requests per day ([limits](https://openrouter.ai/docs/api-reference/limits)). OpenRouter also offers a [Free Models Router](https://openrouter.ai/docs/guides/routing/routers/free-router) (`openrouter/free`) and [model fallbacks](https://openrouter.ai/docs/guides/routing/model-fallbacks) for chaining models in priority order. Free providers may log prompts for training."
+    },
+    {
+      "id": 5,
+      "text": "Kilo Code's free pool changes frequently, and the /api/gateway/models catalog can lag what is actually served: probe results have confirmed models absent from the catalog still answering. Rows through liquid/lfm-2.5-2.6b:free answered a live request between 2026-08-19 and 2026-08-21; the rows after it were added on 2026-10-05, 2026-10-23 and 2026-10-25 from the catalog, where they are priced at $0, and have not been probed. Free models are reachable with no API key, at 200 requests per hour per IP ([authentication](https://kilo.ai/docs/gateway/authentication)). The kilo-auto/free router picks a model from the free pool, and Kilo's docs warn it \"may route your requests to providers that log prompts and outputs\". The NVIDIA free endpoints carry NVIDIA's own condition, quoted on Kilo's [models page](https://kilo.ai/docs/gateway/models-and-providers): \"Trial use only - do not submit personal or confidential data. Your use is logged for security purposes and to improve NVIDIA products and services.\""
+    },
+    {
+      "id": 6,
+      "text": "API-Inference is free for registered users. Current published limits are 2,000 requests/day per user (total across models), with per-model daily quotas dynamically adjusted and capped at 500; concurrency is also dynamically rate-limited. Requires Alibaba Cloud account binding and real-name verification ([limits](https://modelscope.cn/docs/model-service/API-Inference/limits), [intro](https://modelscope.cn/docs/model-service/API-Inference/intro)). This entry is based on ModelScope's documentation. It cannot be tested from outside mainland China."
+    },
+    {
+      "id": 7,
+      "text": "OVHcloud AI Endpoints offers a permanent free anonymous tier (2 requests per minute per IP, per model) with no signup or API key required. Higher rate limits (400 RPM per Public Cloud project per model) require an API key and are billed pay-as-you-go per token; new Public Cloud accounts get up to $200 in free trial credits. Models are hosted in EU data centers. The catalog lists an end of life on November 4, 2026 for Mistral-Small-3.2-24B-Instruct-2506 and Mistral-Nemo-Instruct-2407."
+    },
+    {
+      "id": 9,
+      "text": "SiliconFlow requires real-name identity verification to use free models (effective May 15, 2026, per the [release notes](https://api-docs.siliconflow.cn/docs/release-notes/overview)). Verification supports mainland-Chinese documents; international users must contact support. This entry is based on SiliconFlow's [pricing page](https://siliconflow.cn/pricing), which marks these models free. It cannot be tested from outside mainland China."
+    },
+    {
+      "id": 10,
+      "text": "LLM7.io rotates its catalog frequently, so the model list changes between checks. Its docs no longer describe a free tier or publish rate limits, and the [model catalog](https://api.llm7.io/v1/models) lists per-token prices for `turbo` models, which apply to keys from dash.llm7.io. Requests with no key still answer on the `turbo` models: confirmed by live request on 2026-11-19 and checked daily since."
+    },
+    {
+      "id": 11,
+      "text": "The 10,000 free Neurons are shared across all Workers AI usage, not per model, and all limits reset daily at 00:00 UTC. Going over does not bill you, the request fails. Seven models are excluded from Workers Free billing and need the Workers Paid plan or prepaid AI Gateway credits: `@cf/moonshotai/kimi-k2.6`, `@cf/moonshotai/kimi-k2.7-code`, `@cf/zai-org/glm-5.2`, `@cf/zai-org/glm-5.3`, `@cf/zai-org/glm-5.3-flash`, `@cf/deepseek-ai/deepseek-v4-flash-0731`, `@cf/deepseek-ai/deepseek-v4-pro-0813` ([pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/))."
+    },
+    {
+      "id": 12,
+      "text": "Registration accepts overseas phone numbers ([registration FAQ](https://docs.bigmodel.cn/cn/faq/registration-login.md)) and the chat API does not require real-name verification: 目前调用 API 并不强制要求实名认证 ([authentication FAQ](https://docs.bigmodel.cn/cn/faq/authentication-issues.md)). The Batch API does require it ([batch FAQ](https://docs.bigmodel.cn/cn/faq/batch-api-issues.md)). The same free models are served from the international platform at `https://api.z.ai/api/paas/v4` ([endpoint](https://docs.z.ai/guides/develop/http/introduction)), where GLM-4.7-Flash, GLM-4.5-Flash and GLM-4.6V-Flash are all priced Free ([pricing](https://docs.z.ai/guides/overview/pricing.md)). Z AI has announced that GLM-4.5-Flash will be retired and its requests auto-routed to GLM-4.7-Flash ([model page](https://docs.bigmodel.cn/cn/guide/models/free/glm-4.5-flash.md)); the announced date has already passed while the model is still catalogued and still priced Free, so treat that row as living on borrowed time."
+    },
+    {
+      "id": 14,
+      "text": "The free grant is issued only after SMS verification with a real (non-VoIP) phone number, one grant per number ([billing docs](https://docs.gonkabroker.com/guides/billing-and-deposits/)). Unused free tokens do not carry over to the next month. The grant is sized as at least 1M tokens of the most expensive model; cheaper models stretch further (e.g. ~6M tokens for BGE-M3) ([free tier page](https://gonkabroker.com/free-llm-api/)). While running on free-tier funds only, requests are capped at a lower rate; the current cap is returned as `maxRpm` by `/test-auth` ([limits](https://docs.gonkabroker.com/reference/limits-and-quotas/))."
+    },
+    {
+      "id": 15,
+      "text": "NVIDIA does not publish a public RPM/RPD table for hosted NIM endpoints. The official FAQ says the rate of requests varies per model and may vary with the number of concurrent users, and that you should check your account at build.nvidia.com ([NIM FAQ](https://forums.developer.nvidia.com/t/nvidia-nim-faq/300317)). Hosted endpoints are for prototyping, research, development, and testing; production use requires an NVIDIA AI Enterprise license."
+    },
+    {
+      "id": 16,
+      "text": "AxForge's free tier: every new account gets 3M tokens every 30 days, counted across all its serverless models, after a card check: a card is required but nothing is charged ([pricing](https://axforge.ai/pricing/)). After that, calls are paid from a prepaid balance. `qwen3.8-27b` serves up to 16 concurrent sequences, then requests queue. Hosted on AxForge's own hardware in Stockholm, Sweden; prompts and completions are not stored, not logged and never used for training."
+    },
+    {
+      "id": 17,
+      "text": "Runcrate's free usage is the workspace's: every key and member of the workspace shares it. It is counted by the week, which resets every Monday, and free requests stop until it resets when it runs out. The API keys page shows how much is used and when it resets. The no-card free usage applies to GitHub sign-ins only; with a Google sign-up a card on file is needed to use free models. Past the free usage, requests stop unless the workspace has added credit. Details on the [free inference page](https://www.runcrate.ai/inference/free)."
+    },
+    {
+      "id": 18,
+      "text": "Inpherio's free use: an account needs a verified email address; no card or credit. Each free model has its own hourly limit, and there are up to 100 free calls a day across all free models plus a daily token allowance, one free request at a time; free calls also cap the reply and prompt length. The per-model limits are listed on the [free models page](https://inpherio.co.uk/free-models) ([terms](https://inpherio.co.uk/free-terms)). Past a limit a call is billed at the model's listed price if the account has credit, and refused otherwise. Every free request is screened by a safety classifier first. Requests run on independent hosts' machines, so free models can be busy or briefly unavailable, and which models are free can change."
+    },
+    {
+      "id": 19,
+      "text": "The token allowance is counted per account across all free models and resets at midnight IST (18:30 UTC). `vaaya/free` points to `openai/gpt-oss-120b:free` and falls back to `deepseek/deepseek-v4-flash:free` when it is busy. Paid models on the same key (Claude, GPT, Gemini) need prepaid credit. Prompts are not used to train models ([free LLM API page](https://vaaya.ai/free-llm-api))."
+    }
+  ],
+  "glossary": [
+    {
+      "abbreviation": "RPM",
+      "meaning": "Requests per minute"
+    },
+    {
+      "abbreviation": "RPD",
+      "meaning": "Requests per day"
+    },
+    {
+      "abbreviation": "TPM",
+      "meaning": "Tokens per minute"
+    },
+    {
+      "abbreviation": "TPD",
+      "meaning": "Tokens per day"
+    },
+    {
+      "abbreviation": "RPS",
+      "meaning": "Requests per second"
+    }
+  ]
+}
