@@ -155,7 +155,7 @@ test('the copied defaults match the reusable commit policy at the pinned commit'
   assert.equal(inputDefault(text, 'maintainer-patterns'), REUSABLE_MAINTAINER_PATTERNS, copy);
 });
 
-test('commit-policy.yml: Leon\'s pairs, maintainer patterns and the description job', () => {
+test('commit-policy.yml: Leon\'s pairs, maintainer patterns and only the commit-policy job', () => {
   const text = wf('commit-policy.yml');
   assert.match(text, /^on:\n {2}pull_request:\n(?: {4}#.*\n)* {4}types: \[opened, edited, synchronize, reopened\]$/m, 'edited reruns it on a corrected title');
   assert.match(text, /^permissions: \{\}$/m);
@@ -175,12 +175,80 @@ test('commit-policy.yml: Leon\'s pairs, maintainer patterns and the description 
   const re = new RegExp(patterns, 'i');
   for (const alias of ['LeonMAG', 'leonmag@users.noreply.github.com', '1+LeonMAG@users.noreply.github.com', 'agent:x', 'a@hq.local']) assert.match(alias, re);
   for (const other of ['Leon', 'notleonmag', 'someone@users.noreply.github.com']) assert.doesNotMatch(other, re);
-  const description = text.split(/\n {2}description:\n/)[1];
-  assert.ok(description, 'a separate description job');
-  assert.match(description, /^ {4}if: github\.event\.pull_request\.user\.login == 'pacocartones'$/m);
-  assert.match(description, /^ {4}permissions:\n(?: {6}#.*\n)* {6}pull-requests: write$/m);
-  assert.match(description, /- name: Check the description of a maintainer pull request\n/);
-  assert.match(description, /gh api -X PATCH "repos\/\$REPO\/pulls\/\$PR" -F "body=@\$RUNNER_TEMP\/clean\.md"/, 'the footer is removed');
+  const jobs = [...text.split(/^jobs:$/m)[1].matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]);
+  assert.deepEqual(jobs, ['commit-policy'], 'the description check lives in pr-description.yml now');
+  assert.doesNotMatch(text, /pull-requests: write/);
+});
+
+/** The top-level `on:` block of a workflow, up to the next top-level key. */
+const onBlock = (text) => text.match(/^on:\n((?:(?: .*)?\n)*?)(?=\S)/m)?.[1] ?? '';
+
+/** Checks a thin caller of a shared reusable workflow: triggers, permissions, pin and inputs. */
+function checkSharedCaller(text, { reusable, triggers: expected, job, permissions, with: inputs }) {
+  const on = onBlock(text);
+  assert.deepEqual(triggers(text.split('\n')), expected.map(([event]) => event), 'no other trigger');
+  const found = [...on.matchAll(/^ {2}([a-z_]+):\n(?: {4}#.*\n)* {4}types: \[([^\]]*)\]$/gm)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(found, expected.map(([event, types]) => [event, types.join(', ')]), 'triggers and their types');
+  assert.match(text, /^permissions: \{\}$/m, 'nothing granted at the top');
+  const jobs = [...text.split(/^jobs:$/m)[1].matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]);
+  assert.deepEqual(jobs, [job], 'one job');
+  const body = text.split(new RegExp(`\\n {2}${job}:\\n`))[1];
+  const perms = body.match(/^ {4}permissions:\n((?: {6}.*\n)+)/m);
+  assert.ok(perms, 'job permissions');
+  assert.deepEqual(perms[1].trimEnd().split('\n').map((l) => l.trim()), permissions, 'the job\'s permissions and nothing else');
+  const pin = text.match(SHARED);
+  assert.ok(pin, 'pinned by full sha with a # vX.Y.Z comment');
+  assert.equal(pin[1], reusable);
+  const policy = wf('commit-policy.yml').match(SHARED);
+  assert.equal(pin[0].slice(pin[0].indexOf('@')), policy[0].slice(policy[0].indexOf('@')), 'same sha and tag as commit-policy.yml');
+  const given = [...body.split(/^ {4}with:\n/m)[1].matchAll(/^ {6}([\w-]+): (.*)$/gm)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(given, inputs, 'the inputs it passes');
+  assert.doesNotMatch(text, /secrets:|runner:/, 'no secrets, no runner input');
+}
+
+test('ai-footer.yml calls the shared AI footer strip', () => {
+  assert.ok(!WORKFLOWS.some((w) => w.name === 'ai-footer-strip.yml'), 'the local copy is gone');
+  checkSharedCaller(wf('ai-footer.yml'), {
+    reusable: 'ai-footer-strip.yml',
+    triggers: [['pull_request', ['opened', 'edited']], ['issues', ['opened', 'edited']], ['issue_comment', ['created', 'edited']],
+      ['pull_request_review_comment', ['created', 'edited']], ['pull_request_review', ['submitted', 'edited']]],
+    job: 'strip',
+    permissions: ['issues: write', 'pull-requests: write'],
+    with: [['extra-ids', "'261010486'"]],
+  });
+});
+
+test('pr-description.yml calls the shared PR description check', () => {
+  checkSharedCaller(wf('pr-description.yml'), {
+    reusable: 'pr-description.yml',
+    triggers: [['pull_request', ['opened', 'edited', 'synchronize', 'reopened']]],
+    job: 'pr-description',
+    permissions: ['pull-requests: read'],
+    with: [['extra-logins', 'LeonMAG']],
+  });
+});
+
+test('the shared caller check fails on a wrong caller', () => {
+  const good = wf('pr-description.yml');
+  const spec = { reusable: 'pr-description.yml', triggers: [['pull_request', ['opened', 'edited', 'synchronize', 'reopened']]],
+    job: 'pr-description', permissions: ['pull-requests: read'], with: [['extra-logins', 'LeonMAG']] };
+  assert.doesNotThrow(() => checkSharedCaller(good, spec));
+  const sha = good.match(SHARED)[2];
+  const wrong = {
+    'a missing trigger type': good.replace('opened, edited, synchronize, reopened', 'opened, edited, reopened'),
+    'a wider top-level scope': good.replace('permissions: {}', 'permissions: read-all'),
+    'a wider job scope': good.replace('      pull-requests: read', '      pull-requests: write'),
+    'an extra job permission': good.replace('      pull-requests: read', '      pull-requests: read\n      contents: read'),
+    'a short sha': good.replace(sha, sha.slice(0, 12)),
+    'no tag comment': good.replace(/ # v\d+\.\d+\.\d+$/m, ''),
+    'another sha': good.replace(sha, 'f'.repeat(40)),
+    'another reusable': good.replace('workflows/pr-description.yml@', 'workflows/not-blocked.yml@'),
+    'a runner input': good.replace('      extra-logins: LeonMAG', '      extra-logins: LeonMAG\n      runner: \'"x"\''),
+  };
+  for (const [what, text] of Object.entries(wrong)) {
+    assert.notEqual(text, good, `${what}: the mutation changed nothing`);
+    assert.throws(() => checkSharedCaller(text, spec), assert.AssertionError, what);
+  }
 });
 
 test('not-blocked.yml: runs on every label change, no paths filter, job id not-blocked', () => {

@@ -1,7 +1,8 @@
 // No workflow hands people's text to a step through `env:` (or `with:`) or pastes it into a `run:` script. GitHub prints
 // every env entry of a step, value included, in the job's log, and the log of a public repository is public: a body passed
 // that way stays readable there after its author edits or deletes it. A step that needs the text reads it itself, from the
-// event file ($GITHUB_EVENT_PATH) or the API, into a file, and never prints it (issue-assign.yml, ai-footer-strip.yml).
+// event file ($GITHUB_EVENT_PATH) or the API, into a file, and never prints it (issue-assign.yml; the shared
+// ai-footer-strip and pr-description workflows of pacocartones/.github, which ai-footer.yml and pr-description.yml call).
 // An `if:` condition may test the text (contains(github.event.comment.body, '/take')): it is evaluated, not printed.
 //
 // Text here means an event body or title (github.event.*.body, github.event.*.title, github.event.*.display_title), a commit

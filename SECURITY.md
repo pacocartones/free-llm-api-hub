@@ -30,7 +30,8 @@ Two workflows write to `main`, both with a one-hour token of the regeneration Gi
 | Workflow | Trigger | Token permissions |
 |---|---|---|
 | `verify.yml` | pull request, relevant `data/**` or `scripts/**` push to `main`, manual | workflow default `contents: read`; the report job (runs on `main` only, never on a pull request) has only `issues: write` — opens, updates or closes one issue when Verify fails on `main`; checks out nothing |
-| `commit-policy.yml` | pull request (opened, edited, synchronize, reopened) | workflow default none; the `commits` job grants `contents: read` to the reusable workflow of `pacocartones/.github`; the `description` job, only on a pull request opened by the maintainer account, has `pull-requests: write` — removes an AI footer from that pull request's description; checks out nothing |
+| `commit-policy.yml` | pull request (opened, edited, synchronize, reopened) | workflow default none; its one job, `commit-policy`, grants `contents: read` to the reusable workflow of `pacocartones/.github` — checks the new commits, the branch name and a maintainer pull request's title; cannot write anything |
+| `pr-description.yml` | pull request (opened, edited, synchronize, reopened) | workflow default none; the calling job grants `pull-requests: read` to the reusable workflow of `pacocartones/.github` — fails while a maintainer pull request's description has an AI footer; reads the description through the API, checks out nothing, cannot write anything |
 | `not-blocked.yml` | pull request (opened, synchronize, reopened, labeled, unlabeled) | workflow default none, and the calling job grants nothing to the reusable workflow of `pacocartones/.github` — fails while the pull request carries `blocked`; cannot write anything |
 | `release-reason.yml` | pull request (opened, edited, synchronize, reopened, milestoned, demilestoned) | workflow default none; the calling job grants `contents: read`, `issues: read`, `pull-requests: read` to the reusable workflow of `pacocartones/.github` — checks a release pull request's milestone and Release reason line; cannot write anything |
 | `mcp-ci.yml` | pull request and push to `main` when the MCP package, its workflows or its scripts change | `contents: read` — cannot write anything |
@@ -53,7 +54,7 @@ Two workflows write to `main`, both with a one-hour token of the regeneration Gi
 | `mirror-dataset.yml` | release published, manual | job-scoped `contents: read` — copies the release snapshot to Hugging Face and Kaggle with their own secrets, when those are set |
 | `web-deploy-trigger.yml` | `workflow_run` of Regenerate derived files on `main`, schedule every two hours and daily, manual | `contents: read` (workflow and both jobs); the trigger job, in the `web-deploy` environment (deployments only from `main`), posts the website's deploy hook when the live build is behind `main` — checks out nothing (anonymous tree-only fetch of `main`); writes nothing to the repository |
 | `web-watch.yml` | schedule every 6 hours, manual (watch or parity) | workflow default `contents: read`; the watch and parity jobs (`contents: read`) check out the run's ref (on a manual run from another branch, that branch), never pull-request code; the report job has only `issues: write`, checks out nothing and runs only when the run's ref is `main` — opens or updates one issue when the watch fails; the watch may submit changed URLs to IndexNow |
-| `ai-footer-strip.yml` | issue opened or edited, issue comment and pull-request review comment created or edited | job-scoped `issues: write`, `pull-requests: write` — removes an AI footer from the maintainer account's issues and comments; checks out nothing |
+| `ai-footer.yml` | pull request and issue opened or edited, issue comment and pull-request review comment created or edited, pull-request review submitted or edited | workflow default none; the calling job grants `issues: write`, `pull-requests: write` to the reusable workflow of `pacocartones/.github` — removes an AI footer line from the issues, pull-request descriptions, comments and reviews of the maintainer accounts (matched by numeric account id); checks out nothing |
 
 No workflow that checks out or executes fork pull-request code has repository-content write permissions
 or repository secrets. CodeQL requests `security-events: write` only for code-scanning results;
@@ -65,7 +66,7 @@ commits them to `main` after a merge ([regeneration bot](docs/regeneration-bot.m
 manager merges approved pull requests with the same App
 ([merge train](docs/maintenance/merge-train.md)); that App is the only bypass actor of the `main`
 ruleset. Other write-capable automation is limited to package publication, the dataset mirrors, the website's deploy hook, security-result
-upload, release tagging and draft releases, issue reports and metadata or pull-request comments/assignment, dispatching the merge manager, and removing AI footers from the maintainer account's issues, comments and pull-request descriptions. The comment and assignment workflows never check
+upload, release tagging and draft releases, issue reports and metadata or pull-request comments/assignment, dispatching the merge manager, and removing AI footers from the maintainer accounts' issues, pull-request descriptions, comments and reviews. The comment and assignment workflows never check
 out or execute pull-request code.
 All checkouts disable persisted credentials. Release tagging supplies the token only to
 its explicit tag push; no credential is stored in the workspace Git configuration.
