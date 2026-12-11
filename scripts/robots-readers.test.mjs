@@ -20,6 +20,9 @@ import { judge as judgeWatch, buildReport as buildWatchReport, renderIssue, pars
 import { readPage } from './lib/read-page.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+// The children whose output is compared as text run without colour: with FORCE_COLOR set in the shell, their console
+// output would carry ANSI codes and the comparisons would fail.
+const PLAIN_ENV = { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1' };
 const TOKEN = 'free-llm-api-hub-quote-reader';
 const MODES = [RFC9309, STRICT];
 
@@ -296,7 +299,7 @@ test('the mode: strict without the option, rfc9309 only with --robots=rfc9309, a
 
 test('neither CI nor GITHUB_ACTIONS selects a mode: the readers are strict without the option', () => {
   const code = "import('./scripts/lib/robots-gate.mjs').then((m) => console.log(m.robotsModeFromArgs([]), m.robotsModeFromArgs(['--robots=rfc9309'])))";
-  const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, CI: 'true', GITHUB_ACTIONS: 'true' } });
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: ROOT, encoding: 'utf8', env: { ...PLAIN_ENV, CI: 'true', GITHUB_ACTIONS: 'true' } });
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout.trim(), 'strict rfc9309');
   for (const file of ['scripts/lib/robots.mjs', 'scripts/lib/robots-gate.mjs', 'scripts/verify-quotes.mjs', 'scripts/check-sources.mjs', 'scripts/lib/check-sources.mjs']) {
@@ -312,7 +315,7 @@ test('neither CI nor GITHUB_ACTIONS selects a mode: the readers are strict witho
 });
 
 test('the commands: an unknown value is refused before any page is read; quotes:add and reverify do not take the option', () => {
-  const run = (script, args) => spawnSync(process.execPath, [script, ...args], { cwd: ROOT, encoding: 'utf8', timeout: 20000 });
+  const run = (script, args) => spawnSync(process.execPath, [script, ...args], { cwd: ROOT, encoding: 'utf8', timeout: 20000, env: PLAIN_ENV });
   for (const script of ['scripts/verify-quotes.mjs', 'scripts/check-sources.mjs']) {
     for (const bad of ['--robots=strict', '--robots']) {
       const r = run(script, [bad]);
@@ -381,7 +384,7 @@ const HOSTILE_LIMIT_MS = 30000;
 const ROBOTS_URL = pathToFileURL(join(ROOT, 'scripts/lib/robots.mjs')).href;
 function bounded(body) {
   const code = `import(${JSON.stringify(ROBOTS_URL)}).then((m) => { ${body} })`;
-  const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', timeout: HOSTILE_LIMIT_MS, killSignal: 'SIGKILL', maxBuffer: 1024 * 1024 });
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', env: PLAIN_ENV, timeout: HOSTILE_LIMIT_MS, killSignal: 'SIGKILL', maxBuffer: 1024 * 1024 });
   assert.equal(r.signal, null, `the child was killed after ${HOSTILE_LIMIT_MS} ms: the work grows faster than the input`);
   assert.equal(r.status, 0, r.stderr);
   return r.stdout.trim();

@@ -63,7 +63,7 @@ export function parseCommand(body) {
 
 export const messages = {
   data: (author) => `@${author} no need to claim this one: open a pull request when it's ready. The first correct, sourced PR is merged.`,
-  taken: (author, holder) => `@${author} this issue is already assigned to @${holder}. Any other issue labelled \`good first issue\` without an assignee is free.`,
+  taken: (author, holder) => `@${author} this issue is already assigned to @${holder}. Any other open issue without an assignee is free.`,
   limit: (author, open, max) => `@${author} you already have ${open} open issues assigned, and the limit is ${max} per person. Finish or /release one of them first.`,
   assigned: (author, rules) => `@${author} assigned to you. If you can't continue, comment \`/release\`. An assigned issue with no activity may be offered to someone else after a ping: two weeks, or 7 days during a program such as Social Winter of Code (${rules}).`,
   tracker: (author) => `@${author} trackers aren't claimed: comment here with what you found, or take one of the tasks it links to.`,
@@ -74,9 +74,13 @@ export const messages = {
 
 const names = (list) => (Array.isArray(list) ? list : []).map((x) => (typeof x === 'string' ? x : x?.name ?? x?.login)).filter(Boolean);
 
-/** Whether an issue (as the REST API returns it) is a `good first issue` of type Data: nobody claims those. */
-export function isDataGoodFirstIssue(issue) {
-  return issue?.type?.name === 'Data' && names(issue.labels).includes('good first issue');
+/**
+ * Whether an issue (as the REST API returns it) is of type Data and labelled `good first issue` or `help wanted`: each
+ * asks for one provider at a time, so nobody claims it (CONTRIBUTING.md, Claiming an issue).
+ */
+export function isUnclaimedData(issue) {
+  const labels = names(issue?.labels);
+  return issue?.type?.name === 'Data' && (labels.includes('good first issue') || labels.includes('help wanted'));
 }
 
 /** Whether the bot acts on this issue at all: open, and not a pull request. */
@@ -86,14 +90,15 @@ export function actionable(issue) {
 
 /**
  * What /take does before assigning, from the live issue and the author's open assigned issues (`open`, a count).
- * Every case but `assign` is a reply, so the author always hears back: a Data good first issue, a tracker, an issue
+ * Every case but `assign` is a reply, so the author always hears back: a tracker, an unclaimed Data issue, an issue
  * the author already holds, one someone else holds, or an author at the limit.
  * Returns { action: 'reply', body } | { action: 'assign' }.
  */
 export function decideTake({ author, issue, open, max }) {
-  if (isDataGoodFirstIssue(issue)) return { action: 'reply', body: messages.data(author) };
   // A tracker is commented on, not claimed (CONTRIBUTING.md); a holder assigned by hand can still /release it.
+  // It comes first: the monthly trackers are of type Data and labelled `help wanted`.
   if (names(issue.labels).includes('tracker')) return { action: 'reply', body: messages.tracker(author) };
+  if (isUnclaimedData(issue)) return { action: 'reply', body: messages.data(author) };
   const assignees = names(issue.assignees);
   if (assignees.includes(author)) return { action: 'reply', body: messages.alreadyYours(author) };
   if (assignees.length > 0) return { action: 'reply', body: messages.taken(author, assignees[0]) };
