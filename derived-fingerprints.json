@@ -32,7 +32,7 @@
   "dist/dataset/api/v1/perpetual.json": "ceed73cc4abe480b8ebb457b84db0d38e6c8c2b1636a7fd1a7a38f5d33338c32",
   "dist/dataset/api/v1/programs.json": "e547e23468a9dc56166149a702f46ad39d0b55b1eb4bb5bfb960015a32746f92",
   "dist/dataset/api/v1/providers.json": "1501b2ebd3a81b4d6d22aeb21324fa0311018d6f43909a5e532ee0ccba322a0d",
-  "dist/dataset/api/v1/schema.json": "aab5f2d306267b95409913d33f9dc7541af4486f844806c6dc677cfc29894ec9",
+  "dist/dataset/api/v1/schema.json": "ddb8bdb84823206ccf8e33bb9ec310de58e4d406a04f0b179bd49735d9c1e98a",
   "dist/dataset/api/v1/score.json": "81532a8b835efe7195da821a4ec4b47f6894ce266377e574677534fe6345e9bc",
   "dist/dataset/api/v1/score.schema.json": "6557b4e6e7e113b1dc5a57bf8498d51486c3179f42dd8e2e2cd632172d8c49e2",
   "dist/dataset/api/v1/status.schema.json": "cbf5cb7885cedb9169045dce201e98fa649210071e92e1663ceede3e6151ce21",
