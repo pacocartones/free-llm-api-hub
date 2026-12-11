@@ -29,6 +29,7 @@ import { publicHttpsUrlError } from './lib/public-fetch.mjs';
 import { fieldCheckErrors, unsourcedFlagErrors, unsourcedAllowlistErrors, TERMS_FLAG_FIELDS } from './lib/field-checks.mjs';
 import { publishedSpeedErrors } from './lib/published-speed.mjs';
 import { perModelLimitErrors } from './lib/free-limits.mjs';
+import { readCatalogSnapshots, externalIdErrors, CATALOG_DIR } from './lib/external-ids.mjs';
 import { notFreeErrors } from './lib/not-free-data.mjs';
 import { staleClaimErrors } from './lib/stale-claims-data.mjs';
 import { redirectErrors } from './lib/redirects.mjs';
@@ -182,6 +183,9 @@ if (!Array.isArray(data.providers) || data.providers.length === 0)
   errors.push('top-level: providers must be a non-empty array');
 // A provider key may only be sent to the host pinned for it in code (ADVISORY-007): the client configs hand that base URL to users.
 errors.push(...keyHostErrors(data.providers));
+// external_ids: the newest snapshot of each router catalog, read once (a malformed snapshot is an error of its own).
+const externalCatalogs = readCatalogSnapshots(join(ROOT, CATALOG_DIR));
+errors.push(...externalCatalogs.errors);
 
 for (const p of data.providers ?? []) {
   const id = p.slug || p.name || '(unknown)';
@@ -331,6 +335,9 @@ for (const p of data.providers ?? []) {
   errors.push(...fieldCheckErrors(p, { today: todayUtc }));
   // The receipts rule: a flag with a value carries the provider's own sentence (a stated check with its quote).
   errors.push(...unsourcedFlagErrors(p, { today: allowlistToday }));
+
+  // external_ids: every value is an id of the newest snapshot of its catalog; an omitted key is never an error.
+  errors.push(...externalIdErrors(p, externalCatalogs.snapshots));
 
   // published_speed: the provider's own speed figure for a model of its free sample, quoted from its own page (issue #606; see docs/comparison-dimensions.md).
   errors.push(...publishedSpeedErrors(p, { today: todayUtc }));

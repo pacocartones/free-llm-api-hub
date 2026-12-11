@@ -156,6 +156,26 @@
           "pattern": "^https://",
           "description": "The provider's own docs page that names or links keys_url. Present if and only if keys_url is."
         },
+        "external_ids": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "description": "This provider's id in the catalogs API routers and gateways use, so they can join this dataset with them. Each key is optional and written only when it matches the same provider (same company and API base URL, or the provider's own docs naming the integration); omitted means not matched, never null or a guess. scripts/validate.mjs checks every value against the newest snapshot of its catalog in data/external-catalogs/.",
+          "properties": {
+            "models_dev": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]*$",
+              "maxLength": 64,
+              "description": "The provider id used as a top-level key of https://models.dev/api.json."
+            },
+            "litellm": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]*$",
+              "maxLength": 64,
+              "description": "The litellm_provider value LiteLLM uses for this provider in model_prices_and_context_window.json (for example gemini or groq)."
+            }
+          }
+        },
         "phone_required": { "$ref": "#/$defs/tristate" },
         "card_required": { "$ref": "#/$defs/tristate" },
         "commercial_ok": { "$ref": "#/$defs/commercial_ok_value" },

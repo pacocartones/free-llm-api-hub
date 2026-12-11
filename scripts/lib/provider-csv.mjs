@@ -45,6 +45,7 @@ export const PROVIDER_CSV_OMITTED = [
   'playground_url',
   'keys_url',
   'keys_url_source',
+  'external_ids',
   'field_checks',
   'published_speed',
 ];
