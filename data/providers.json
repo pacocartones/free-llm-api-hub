@@ -2296,7 +2296,7 @@
       "notes": "EU provider (E3M d.o.o., Slovenia) running open models on its own GPUs in Slovenia. The card-setup credit must be claimed within 7 days of email verification and expires 14 days after it is granted unless you make a paid top-up; it is not available in every country or to every account, and only one account per person or organization is allowed. The terms say prompts and outputs are processed in memory and not stored, except a KV cache kept up to 7 days, and are not used for training. The terms let customers use output for lawful purposes but do not name commercial use. Landing page, LLM inference page, model list, pricing and terms (last updated 25 November 2026) read 2026-12-01; data-privacy page and privacy policy read 2026-11-25.",
       "best_for": "EU-hosted open models (GLM, DeepSeek, Qwen, Gemma, gpt-oss) with no training on prompts, tried with a $10 credit",
       "modalities": ["text", "vision", "embeddings"],
-      "models_free": null,
+      "models_free": ["zai-org/GLM-5.3", "deepseek-ai/DeepSeek-V4.1-Flash-1017", "zai-org/GLM-5.3-Flash", "google/gemma-4-31B-it", "openai/gpt-oss-120b"],
       "models_url": "https://entrim.ai/ai-models/",
       "expires": "14 days",
       "docs_url": "https://entrim.ai/llm-inference",
