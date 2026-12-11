@@ -78,10 +78,13 @@ export function apiModels(inputs) {
 }
 export const apiModelsSchema = ({ root }) => copy(root, 'data/models.schema.json');
 
+// env_key is operational (which secret to use): a pick carries the provider as providers.json serves it, without it.
+const publicProvider = ({ env_key, ...rest }) => rest;
+
 /** api/v1/best.json: the top 10 by the score, in rank order, each pick with its full verified profile. */
 export function apiBest(inputs) {
   const { site, asOf, topList } = inputs;
-  return json({ ...apiBase(inputs), description: 'The top 10 free LLM APIs by the FLLMAPIHUB score, in rank order, with the score and its parts. Never padded to ten. Every pick carries its full verified profile. Method: ' + site + '/best/methodology/', schema: site + '/api/v1/best.schema.json', updated: asOf, count: topList.length, picks: topList.map((e) => ({ rank: e.rank, podium: e.podium, score: Math.round(e.total * 10) / 10, math: Math.round(e.math * 10) / 10, editorial: Math.round(e.editorial * 10) / 10, confirmed: e.confirmed, of: e.of, parts: Object.fromEntries(Object.entries(e.parts).map(([k, v]) => [k, Math.round(v * 10) / 10])), tier_near_threshold: e.boundary, ...toApiV1Provider(e.p) })) });
+  return json({ ...apiBase(inputs), description: 'The top 10 free LLM APIs by the FLLMAPIHUB score, in rank order, with the score and its parts. Never padded to ten. Every pick carries its full verified profile. Method: ' + site + '/best/methodology/', schema: site + '/api/v1/best.schema.json', updated: asOf, count: topList.length, picks: topList.map((e) => ({ rank: e.rank, podium: e.podium, score: Math.round(e.total * 10) / 10, math: Math.round(e.math * 10) / 10, editorial: Math.round(e.editorial * 10) / 10, confirmed: e.confirmed, of: e.of, parts: Object.fromEntries(Object.entries(e.parts).map(([k, v]) => [k, Math.round(v * 10) / 10])), tier_near_threshold: e.boundary, ...toApiV1Provider(publicProvider(e.p)) })) });
 }
 export const apiBestSchema = ({ root }) => copy(root, 'data/best.schema.json');
 
