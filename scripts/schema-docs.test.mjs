@@ -50,6 +50,28 @@ test('field rows distinguish omission from null and expose referenced unions and
   assert.match(doc, /## <code>speeds\[\]<\/code>/);
 });
 
+test('a property under allOf gets the merged type, constraints and nested rows of its branches', () => {
+  const schema = fixture();
+  schema.$defs.check = { type: 'object', additionalProperties: false, required: ['status'], properties: {
+    status: { enum: ['stated', 'silent', 'disagree'], description: 'Shared status.' },
+    quote: { type: ['string', 'null'], maxLength: 400 },
+  } };
+  schema.$defs.provider.properties.checks = { type: 'object', properties: {
+    plain: { $ref: '#/$defs/check' },
+    policy: { type: 'object', description: 'Narrowed check.', allOf: [
+      { $ref: '#/$defs/check' },
+      { properties: { status: { enum: ['silent', 'disagree'] }, quote: { type: 'null' } } },
+    ] },
+  } };
+  const doc = schemaDocs(schema);
+  assert.equal(row(doc, 'checks.policy'), '| `checks.policy` | object | No | No | No additional properties | Narrowed check. |');
+  assert.equal(row(doc, 'checks.policy.status'), '| `checks.policy.status` | string | No | Yes | Allowed: <code>"silent"</code>, <code>"disagree"</code> | Shared status. |');
+  assert.match(row(doc, 'checks.policy.quote'), /\| null only \| Yes \| No \|/);
+  assert.match(row(doc, 'checks.plain.status'), /Allowed: <code>"stated"<\/code>, <code>"silent"<\/code>, <code>"disagree"<\/code>/);
+  assert.match(doc, /## <code>checks\.policy<\/code>/);
+  assert.match(row(schemaDocs(SCHEMA), 'field_checks.data_policy.status'), /\| string \| No \| Yes \| Allowed: <code>"source_silent"<\/code>, <code>"needs_account"<\/code>, <code>"sources_disagree"<\/code> \|/);
+});
+
 test('every current provider and nested property gets exactly one row, in schema order', () => {
   const doc = schemaDocs(SCHEMA);
   const names = doc.split('\n').filter((line) => line.startsWith('| `')).map((line) => line.split('`')[1]);
@@ -59,7 +81,12 @@ test('every current provider and nested property gets exactly one row, in schema
       expected.push(prefix + name);
       // a nested property that is a $ref to a shared object (field_checks entries) is expanded like an inline object
       const target = value.$ref ? SCHEMA.$defs[value.$ref.split('/').pop()] : value;
-      if (target && target.properties) collect(target.properties, `${prefix}${name}.`);
+      // a property under allOf (field_checks.data_policy) gets the keys of every branch, first appearance first
+      if (target && target.allOf) {
+        const branches = target.allOf.map((branch) => branch.$ref ? SCHEMA.$defs[branch.$ref.split('/').pop()] : branch);
+        collect(Object.fromEntries(branches.flatMap((branch) => Object.keys(branch.properties ?? {}))
+          .map((key) => [key, {}])), `${prefix}${name}.`);
+      } else if (target && target.properties) collect(target.properties, `${prefix}${name}.`);
       // an array of objects (published_speed entries) is expanded as `<name>[].<key>`
       else if (target && target.items) {
         const item = target.items.$ref ? SCHEMA.$defs[target.items.$ref.split('/').pop()] : target.items;
