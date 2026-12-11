@@ -98,6 +98,7 @@ Descriptions are copied from each property itself. â€œNo description in schema.â
 | `free_limits.per_model[].requests_per_minute` | integer | No | No | Minimum: 1 | No description in schema. |
 | `free_limits.per_model[].requests_per_day` | integer | No | No | Minimum: 1 | No description in schema. |
 | `free_limits.per_model[].requests_per_month` | integer | No | No | Minimum: 1 | No description in schema. |
+| `free_limits.per_model[].tokens_per_minute` | integer | No | No | Minimum: 1 | No description in schema. |
 | `free_limits.per_model[].tokens_per_day` | integer | No | No | Minimum: 1 | No description in schema. |
 | `free_limits.per_model[].tokens_per_month` | integer | No | No | Minimum: 1 | No description in schema. |
 | `free_limits.per_model[].scope` | string | No | No | Min length: 1 | The plan or condition these numbers apply to, when the page narrows them further. |
