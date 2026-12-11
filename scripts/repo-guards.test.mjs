@@ -10,11 +10,12 @@ import { trackedFilesOnDisk } from './lib/tracked-files.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-// The one allowed historical address is the one the commit policy already names (leon_email in
-// scripts/check-commit-policy.sh), read from there so that no other file has to carry it.
+// The one allowed historical address is the one the commit policy already names (Leon's personal-address pair in the
+// extra-identities of .github/workflows/commit-policy.yml), read from there so that no other file has to carry it.
 const policyAddress = () => {
-  const m = readFileSync(join(ROOT, 'scripts/check-commit-policy.sh'), 'utf8').match(/^leon_email='([^']+)'$/m);
-  assert.ok(m, 'scripts/check-commit-policy.sh names the historical address (leon_email)');
+  const m = readFileSync(join(ROOT, '.github/workflows/commit-policy.yml'), 'utf8')
+    .match(/^\s+Leon Marcos <([^>\s@]+@(?!users\.noreply\.github\.com>)[^>\s]+)>$/m);
+  assert.ok(m, '.github/workflows/commit-policy.yml names the historical address (Leon Marcos in extra-identities)');
   return m[1];
 };
 
@@ -24,7 +25,7 @@ test('tracked files reject personal mailboxes except the verified maintainer pol
   const historicalEmail = policyAddress();
   const policyFiles = new Set([
     'CONTRIBUTING.md', '.github/workflows/commit-policy.yml',
-    'scripts/repo-guards.test.mjs', 'scripts/check-commit-policy.sh', 'scripts/check-commit-policy.test.mjs',
+    'scripts/repo-guards.test.mjs',
   ]);
   const personal = /[\w.+-]+@(?:gmail|googlemail|hotmail|outlook|live|yahoo|icloud|proton(?:mail)?|pm)\.[a-z.]+/gi;
   const unexpected = (rel, text) => [...text.matchAll(personal)].some(([email]) =>

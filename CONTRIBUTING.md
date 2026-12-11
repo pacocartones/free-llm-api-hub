@@ -357,8 +357,7 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
   The bare `LeonMAG@users.noreply.github.com` address is not admitted without evidence.
   The repository mailbox guard allows Leon's exact historical address only in the commit-policy
   workflow (`.github/workflows/commit-policy.yml`, which passes both pairs to the shared reusable
-  workflow of [pacocartones/.github](https://github.com/pacocartones/.github)), the old policy
-  script `scripts/check-commit-policy.sh` and its test, which stay for now, the mailbox test
+  workflow of [pacocartones/.github](https://github.com/pacocartones/.github)), the mailbox test
   and this document/generated page; contributor records remain login-only.
   These are name/email **pairs**: mixing one maintainer's name with the other's address fails.
   Both author and committer are checked. Recognized account aliases, tool names and internal
