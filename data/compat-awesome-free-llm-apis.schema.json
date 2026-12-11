@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://freellmapihub.com/api/v1/compat/awesome-free-llm-apis.schema.json",
+  "title": "Free LLM API Hub, compatibility export in the shape of awesome-free-llm-apis (/api/v1/compat/awesome-free-llm-apis.json)",
+  "description": "The text LLM providers of the client configs (verified, OpenAI-compatible, with an API-key variable pinned to the host of their base URL, the same providers as openai-clients.json) in the shape of the data.json of mnfst/awesome-free-llm-apis (CC0-1.0): top-level lastUpdated and providers, the same key names and value types per provider and per model. Every value comes from data/providers.json. A lossy projection: the full record is /api/v1/models.json and /api/v1/providers.json. Readers of the reference shape ignore the extra fields (slug, source, last_verified, freshness, free_now, multi_account_forbidden, limit_circumvention_forbidden, free_limits and the envelope). Contract v1: fields are only added within v1, so consumers must ignore fields they do not know; a field named here is never renamed, removed or retyped in v1.",
+  "type": "object",
+  "required": ["dataset", "version", "generated", "license", "homepage", "schema", "attribution", "lastUpdated", "providers"],
+  "$defs": {
+    "date": { "type": "string", "format": "date" },
+    "limit": { "type": "integer", "minimum": 1 },
+    "provider": {
+      "type": "object",
+      "required": ["name", "category", "country", "flag", "url", "baseUrl", "description", "footnoteRef", "models", "slug", "source", "last_verified", "freshness", "free_now", "multi_account_forbidden", "limit_circumvention_forbidden"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "description": "The provider's name." },
+        "category": { "type": "string", "minLength": 1, "description": "The dataset's category (ongoing or trial); the reference file uses its own category names." },
+        "country": { "type": ["string", "null"], "description": "The provider's country when the dataset records one, else null. The dataset records none today." },
+        "flag": { "type": ["string", "null"], "description": "The flag emoji of country when country is a two-letter ISO code, else null." },
+        "url": { "type": "string", "format": "uri", "description": "Where to get an API key (keys_url), else the provider's docs (docs_url)." },
+        "baseUrl": { "type": "string", "pattern": "^https://", "description": "The OpenAI-compatible base URL (openai_base_url). It may contain a {placeholder} you must replace (for example an account ID)." },
+        "description": { "type": "string", "description": "What you get for free (free_tier)." },
+        "footnoteRef": { "type": ["integer", "null"], "description": "Always null: this file has no footnotes." },
+        "models": { "type": "array", "items": { "$ref": "#/$defs/model" }, "description": "One row per (model, provider) pair of /api/v1/models.json, in the order of the provider's models_free. A sample, not a full catalogue." },
+        "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "The provider's slug in the dataset." },
+        "source": { "type": "string", "format": "uri", "description": "The provider's page on the site." },
+        "last_verified": { "anyOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }], "description": "The day the entry was last verified against the provider's own docs." },
+        "freshness": { "enum": ["fresh", "due", "stale", "unverified"], "description": "As in /api/v1/status.json, graded at generated." },
+        "free_now": { "type": ["boolean", "null"], "description": "As in /api/v1/status.json." },
+        "multi_account_forbidden": { "type": ["boolean", "null", "string"], "enum": [true, false, null, "conditional"], "description": "As in the dataset: true, false, null (not stated) or conditional." },
+        "limit_circumvention_forbidden": { "type": ["boolean", "null"], "description": "As in the dataset: null means not stated." }
+      }
+    },
+    "model": {
+      "type": "object",
+      "required": ["id", "name", "context", "maxOutput", "modality", "rateLimit", "free_limits"],
+      "properties": {
+        "id": { "type": ["string", "null"], "description": "The model ID exactly as the provider lists it. Never null in this file." },
+        "name": { "type": "string", "minLength": 1, "description": "The model's name, as on its model page." },
+        "context": { "type": "string", "description": "Not recorded in the dataset: always the reference file's marker \u2014." },
+        "maxOutput": { "type": "string", "description": "Not recorded in the dataset: always the reference file's marker \u2014." },
+        "modality": { "type": "string", "description": "The provider's free modalities, joined with \" + \" (for example Text + Vision)." },
+        "rateLimit": { "type": "string", "description": "A short text built from the numeric free_limits (for this model when published, else provider-wide), else the dataset's rate_limits text, else \u2014." },
+        "free_limits": {
+          "description": "The numbers behind rateLimit, when there are any, with their scope, source and the day they were read; null otherwise.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["applies_to", "scope", "source", "checked"],
+              "properties": {
+                "requests_per_second": { "$ref": "#/$defs/limit" },
+                "requests_per_minute": { "$ref": "#/$defs/limit" },
+                "requests_per_day": { "$ref": "#/$defs/limit" },
+                "requests_per_month": { "$ref": "#/$defs/limit" },
+                "tokens_per_day": { "$ref": "#/$defs/limit" },
+                "tokens_per_month": { "$ref": "#/$defs/limit" },
+                "applies_to": { "enum": ["model", "provider"], "description": "model: published for this exact ID; provider: the provider-wide numbers." },
+                "scope": { "type": ["string", "null"] },
+                "source": { "type": ["string", "null"], "format": "uri" },
+                "checked": { "anyOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }] }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "properties": {
+    "dataset": { "const": "free-llm-api-hub" },
+    "version": { "type": "string", "description": "The dataset release version (SemVer), the same as in every other file of /api/v1/." },
+    "generated": { "$ref": "#/$defs/date", "description": "The date of the last dataset change, the same as in every other file of /api/v1/." },
+    "license": { "type": "string" },
+    "homepage": { "type": "string", "format": "uri" },
+    "docs": { "type": "string", "format": "uri" },
+    "description": { "type": "string" },
+    "schema": { "type": "string", "format": "uri", "description": "The URL of this schema." },
+    "attribution": { "type": "string", "description": "The credit line the project asks for (a request, not a licence condition)." },
+    "lastUpdated": { "$ref": "#/$defs/date", "description": "The reference shape's date field: the same value as generated." },
+    "providers": { "type": "array", "items": { "$ref": "#/$defs/provider" } }
+  }
+}

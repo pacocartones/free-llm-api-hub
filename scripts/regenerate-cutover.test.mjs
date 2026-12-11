@@ -75,10 +75,10 @@ test('the inputs that start the bot are exactly the paths filter of regenerate.y
   const paths = wf.split('\n    paths:\n')[1].split('\n  schedule:')[0]
     .split('\n').map((l) => l.match(/^ {6}- '([^']+)'/)?.[1]).filter(Boolean);
   assert.deepEqual(paths, [...REGENERATE_INPUTS]);
-  for (const p of ['data/providers.json', 'data/programs.json', 'scripts/dataset.mjs', 'scripts/lib/dataset-outputs.mjs', '.github/workflows/regenerate.yml']) {
+  for (const p of ['data/providers.json', 'data/programs.json', 'content/state/2026-11.md', 'scripts/dataset.mjs', 'scripts/lib/dataset-outputs.mjs', '.github/workflows/regenerate.yml']) {
     assert.equal(startsRegeneration(p), true, p);
   }
-  for (const p of ['data/probe-report.json', 'CONTRIBUTING.md', 'docs/methodology.md', 'README.md', 'docs/schema.md', 'derived-fingerprints.json', '.github/workflows/verify.yml', 'database/x', 'scriptsx/y']) {
+  for (const p of ['data/probe-report.json', 'CONTRIBUTING.md', 'docs/methodology.md', 'README.md', 'content/README.md', 'content/statex/y.md', 'docs/schema.md', 'derived-fingerprints.json', '.github/workflows/verify.yml', 'database/x', 'scriptsx/y']) {
     assert.equal(startsRegeneration(p), false, p);
   }
 });

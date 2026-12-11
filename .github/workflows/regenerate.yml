@@ -27,6 +27,7 @@ on:
     paths:
       - 'data/**'
       - '!data/probe-report.json' # a generated target: the bot writes it
+      - 'content/state/**' # the monthly report text, read by the dataset build
       - 'scripts/**'
       - '.github/workflows/regenerate.yml'
   schedule:
