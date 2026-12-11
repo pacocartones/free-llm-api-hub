@@ -152,13 +152,16 @@ test('/take refuses at the limit with the limit message, and a person already ov
   assert.ok(!writes(gh).some((c) => c.method === 'DELETE'));
 });
 
-test('/take never assigns a good first issue of type Data, nor an issue someone else has', async () => {
-  const data = new GitHub({ issues: { 7: { labels: ['good first issue'], type: 'Data' } } });
-  await take(data, 7, '/take');
-  assert.deepEqual(data.assigned('newcomer'), []);
-  assert.match(data.comments[0].body, /first correct, sourced PR is merged/);
-  assert.ok(!data.calls.some((c) => /assignee=/.test(c.path)), 'no list is read for it');
-  for (const issue of [{ labels: ['good first issue', 'data'] }, { labels: ['help wanted'], type: 'Data' }]) {
+test('/take never assigns an issue of type Data labelled good first issue or help wanted, nor an issue someone else has', async () => {
+  for (const labels of [['good first issue'], ['help wanted'], ['good first issue', 'help wanted']]) {
+    const data = new GitHub({ issues: { 7: { labels, type: 'Data' } } });
+    await take(data, 7, '/take');
+    assert.deepEqual(data.assigned('newcomer'), [], labels.join());
+    assert.deepEqual(data.comments.map((c) => c.body),
+      ["@newcomer no need to claim this one: open a pull request when it's ready. The first correct, sourced PR is merged."], labels.join());
+    assert.ok(!data.calls.some((c) => /assignee=/.test(c.path)), 'no list is read for it');
+  }
+  for (const issue of [{ labels: ['good first issue', 'data'] }, { labels: ['help wanted'], type: 'Task' }, { labels: [], type: 'Data' }]) {
     const gh = new GitHub({ issues: { 7: issue } });
     await take(gh, 7, '/take');
     assert.deepEqual(gh.assigned('newcomer'), [7], JSON.stringify(issue));
@@ -166,13 +169,21 @@ test('/take never assigns a good first issue of type Data, nor an issue someone 
   const taken = new GitHub({ issues: { 7: { assignees: ['someone'] } } });
   await take(taken, 7, '/take');
   assert.deepEqual(taken.assigned('newcomer'), []);
-  assert.match(taken.comments[0].body, /already assigned to @someone/);
+  assert.deepEqual(taken.comments.map((c) => c.body),
+    ['@newcomer this issue is already assigned to @someone. Any other open issue without an assignee is free.'], 'the reply reads no labels');
   const own = new GitHub({ issues: { 7: { assignees: ['newcomer'] } } });
   await take(own, 7, '/take');
   assert.deepEqual(own.comments.map((c) => c.body),
     ["@newcomer this issue is already assigned to you. If you can't continue, comment `/release`."], 'taking your own issue again is answered');
   assert.deepEqual(writes(own).filter((c) => !c.path.endsWith('/comments')), [], 'no assignee is written');
   assert.ok(!own.calls.some((c) => /assignee=/.test(c.path)), 'no list is read for it');
+});
+
+test('/release still frees an unclaimed Data issue assigned by hand (decideRelease reads no labels)', async () => {
+  const gh = new GitHub({ issues: { 7: { labels: ['help wanted'], type: 'Data', assignees: ['newcomer'] } } });
+  await take(gh, 7, '/release');
+  assert.deepEqual(gh.assigned('newcomer'), []);
+  assert.match(gh.comments.at(-1).body, /^@newcomer released/);
 });
 
 test('/take never assigns a tracker and reads no list for it; its holder can still /release it', async () => {

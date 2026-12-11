@@ -10,7 +10,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { privateTree } from './lib/private-tree.mjs';
 import { makeTmpDir } from './lib/tmp.mjs';
-import { testGitEnv } from './lib/test-tools.mjs';
+import { isShallowClone, testGitEnv } from './lib/test-tools.mjs';
 import { repoDocFiles } from './lib/repo-docs-outputs.mjs';
 import { coreInputs } from './lib/dataset-inputs.mjs';
 import { ORDER, roundTripError, serialize } from './_serialize.mjs';
@@ -23,7 +23,7 @@ import addFormats from 'ajv-formats';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = privateTree(REPO);
-const SHALLOW = (() => { try { return execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: REPO, encoding: 'utf8' }).trim() === 'true'; } catch { return false; } })();
+const SHALLOW = isShallowClone();
 const run = (args, cwd = ROOT) => execFileSync(process.execPath, args, { cwd, stdio: 'pipe', env: testGitEnv() });
 // A shallow CI checkout can still check parity: both sides read the same (short) history.
 const DATASET_ARGS = ['scripts/dataset.mjs', ...(SHALLOW ? ['--allow-shallow'] : [])];

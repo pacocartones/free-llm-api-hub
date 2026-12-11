@@ -130,7 +130,7 @@ export function reportCoverage(report, registry) {
   return { notRead: [...inRegister].filter((id) => !inReport.has(id)), stale: [...inReport].filter((id) => !inRegister.has(id)) };
 }
 
-/** How old the report is, in whole days, and the level the page gives it: none (no report), ok, amber (8 days), red (15 days). */
+/** How old the report is, in whole days, and the level this returns for that age: none (no report or no valid ran_at), ok, amber (from AMBER_DAYS), red (from RED_DAYS). */
 export function reportAge(report, nowMs) {
   if (!report || !STAMP_RE.test(report.ran_at || '')) return { days: null, level: 'none' };
   const days = Math.max(0, Math.floor((nowMs - Date.parse(report.ran_at)) / 86400000));

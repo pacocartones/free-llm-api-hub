@@ -4,7 +4,7 @@ This file lists the third-party material in this repository.
 
 | File | Source and revision | Licence | Change |
 |---|---|---|---|
-| `.github/ISSUE_TEMPLATE/bug_report.yml` | GitHub Docs issue-form examples, `github/docs` @ `df6faa2`; [vitejs/vite](https://github.com/vitejs/vite/tree/main/.github/ISSUE_TEMPLATE) `bug_report.yml`, `feature_request.yml`, `docs.yml` @ `e205e30` | CC BY 4.0; MIT (notice below) | `type:` set to the account type, no labels; names, descriptions and some fields reworded; Vite-specific fields, links and the reproduction fields removed; `data.yml` reuses the docs form's structure. Copied from pacocartones/.github @ `844953b1789a8544e30111ae9f2d32f80495091d`. |
+| `.github/ISSUE_TEMPLATE/bug_report.yml` | GitHub Docs issue-form examples, `github/docs` @ `df6faa2`; [vitejs/vite](https://github.com/vitejs/vite/tree/main/.github/ISSUE_TEMPLATE) `bug_report.yml`, `feature_request.yml`, `docs.yml` @ `e205e30` | CC BY 4.0; MIT (notice below) | `type:` set to the account type, no labels; names, descriptions and some fields reworded; Vite-specific fields, links and the reproduction fields removed; this account's own links added (security policy, code of conduct, support); `data.yml` reuses the docs form's structure. Copied from pacocartones/.github @ `844953b1789a8544e30111ae9f2d32f80495091d`. |
 
 ### vitejs/vite
 

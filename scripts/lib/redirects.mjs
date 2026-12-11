@@ -12,7 +12,7 @@ const SLUG = '[a-z0-9][a-z0-9-]*';
 const PROVIDER_SOURCE = new RegExp(`^/p/(${SLUG})$`);
 const PAIR_SOURCE = new RegExp(`^/compare/(${SLUG}-vs-${SLUG})/$`);
 
-/** The redirects as [from, to] pairs, sorted for a stable build. */
+/** The redirects as [from, to] pairs, sorted for a stable output. */
 export const redirectEntries = (doc) => Object.entries(doc?.redirects || {}).sort(([a], [b]) => a.localeCompare(b, 'en'));
 
 /**
@@ -37,7 +37,7 @@ export function redirectErrors(doc, { providerSlugs, comparePaths, notFree }) {
   for (const [from, to] of redirectEntries(doc)) {
     let m;
     if ((m = from.match(PROVIDER_SOURCE))) {
-      if (slugs.has(m[1])) errs.push(`${from}: ${m[1]} is in data/providers.json again, so its page is built; remove the redirect`);
+      if (slugs.has(m[1])) errs.push(`${from}: ${m[1]} is in data/providers.json again, so the website builds its page; remove the redirect`);
     } else if ((m = from.match(PAIR_SOURCE))) {
       if (pairs.has(m[1])) errs.push(`${from}: this pair has a static compare page again; remove the redirect`);
     } else {

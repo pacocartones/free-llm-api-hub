@@ -1,7 +1,6 @@
 // model-groups.mjs — the rules over the model groups of lib/model-keys.mjs that are not page markup: the sample caveat
-// every model record repeats, which model pages may be indexed, and the order of a group's providers. The model pages
-// (lib/model-pages.mjs) and the free-model matrix of the API (lib/models-api.mjs) both read them from here, so the API
-// does not depend on a page renderer.
+// every model record repeats, which model pages may be indexed, and the order of a group's providers. The free-model
+// matrix of the API (lib/models-api.mjs) reads them from here.
 
 import { comparator } from './sort.mjs';
 
