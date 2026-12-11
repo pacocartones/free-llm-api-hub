@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { quoteErrors } from './lib/quotes.mjs';
 import { READ_HEADERS } from './lib/page-text.mjs';
-import { verifyEntries, buildReport, buildJsonReport, humanReportLines, reportErrors } from './lib/quotes-report.mjs';
+import { verifyEntries, buildReport, buildJsonReport, humanReportLines, reportErrors } from './lib/quotes-report-data.mjs';
 import { fetchPublicUrl } from './lib/public-fetch.mjs';
 import { createRobotsGate, robotsModeFromArgs } from './lib/robots-gate.mjs';
 import { readPage } from './lib/read-page.mjs';

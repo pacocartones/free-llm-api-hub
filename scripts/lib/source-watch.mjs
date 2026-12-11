@@ -20,7 +20,7 @@
 //                apart (state.person_only), so it is not counted as a fetch error of this run.
 //
 // The run-to-run memory (how many runs in a row each URL has failed) lives in a hidden comment of the tracking issue, never in the repo.
-import { verifyEntries } from './quotes-report.mjs';
+import { verifyEntries } from './quotes-report-data.mjs';
 import { openIssue } from './open-issue.mjs';
 
 export const ISSUE_TITLE = 'Source watch: quotes to re-check';
@@ -78,7 +78,7 @@ export function fetchReason(reading, result) {
 }
 
 /**
- * Judges every entry against the pages read (verifyEntries from quotes-report.mjs) and maps the result to a source-watch status.
+ * Judges every entry against the pages read (verifyEntries from quotes-report-data.mjs) and maps the result to a source-watch status.
  * @returns {Promise<Array<{id, slug, kind, source_url, read_on, status, http?: number, reason?: string}>>}
  */
 export async function judge(entries, pages) {
