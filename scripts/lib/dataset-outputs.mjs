@@ -57,13 +57,15 @@ export function apiProviders(inputs) {
 }
 
 /** api/v1/programs.json: the credit programs of data/programs.json. */
-export const apiPrograms = (inputs) => json({ ...apiBase(inputs), startups: inputs.programs.startups, research: inputs.programs.research });
+export const apiPrograms = (inputs) => json({ ...apiBase(inputs), schema: inputs.site + '/api/v1/programs.schema.json', startups: inputs.programs.startups, research: inputs.programs.research });
+export const apiProgramsSchema = ({ root }) => copy(root, 'data/programs.schema.json');
 
 /** api/v1/history.json: the git-mined events in their published shape (date, kind, fields, text); before/after values are in changes.json. */
 export function apiHistory(inputs) {
   const historyPublic = Object.fromEntries(Object.entries(inputs.historyBySlug).map(([slug, events]) => [slug, events.map(({ changes, commit, ...e }) => e)]));
-  return json({ ...apiBase(inputs), description: 'Per-provider change history mined from the git log of providers.json.', history: historyPublic });
+  return json({ ...apiBase(inputs), description: 'Per-provider change history mined from the git log of providers.json.', schema: inputs.site + '/api/v1/history.schema.json', history: historyPublic });
 }
+export const apiHistorySchema = ({ root }) => copy(root, 'data/history.schema.json');
 
 /** api/v1/changes.json: the same weeks as changes.xml, with every field change in full (contract v1, changes.schema.json). */
 export const apiChanges = (inputs) => json({ ...apiBase(inputs), description: `Field-level provider changes (from/to), grouped by ISO week, newest first: the last ${CHANGES_WINDOW_WEEKS} weeks ending at the newest change. Mined from the git log of providers.json. Each week matches the item of the same guid in changes.xml.`, ...changesApiBody(inputs.apiV1ChangeWeeks, { site: inputs.site }) });
@@ -76,11 +78,15 @@ export function apiModels(inputs) {
 }
 export const apiModelsSchema = ({ root }) => copy(root, 'data/models.schema.json');
 
+// env_key is operational (which secret to use): a pick carries the provider as providers.json serves it, without it.
+const publicProvider = ({ env_key, ...rest }) => rest;
+
 /** api/v1/best.json: the top 10 by the score, in rank order, each pick with its full verified profile. */
 export function apiBest(inputs) {
   const { site, asOf, topList } = inputs;
-  return json({ ...apiBase(inputs), description: 'The top 10 free LLM APIs by the FLLMAPIHUB score, in rank order, with the score and its parts. Never padded to ten. Every pick carries its full verified profile. Method: ' + site + '/best/methodology/', updated: asOf, count: topList.length, picks: topList.map((e) => ({ rank: e.rank, podium: e.podium, score: Math.round(e.total * 10) / 10, math: Math.round(e.math * 10) / 10, editorial: Math.round(e.editorial * 10) / 10, confirmed: e.confirmed, of: e.of, parts: Object.fromEntries(Object.entries(e.parts).map(([k, v]) => [k, Math.round(v * 10) / 10])), tier_near_threshold: e.boundary, ...toApiV1Provider(e.p) })) });
+  return json({ ...apiBase(inputs), description: 'The top 10 free LLM APIs by the FLLMAPIHUB score, in rank order, with the score and its parts. Never padded to ten. Every pick carries its full verified profile. Method: ' + site + '/best/methodology/', schema: site + '/api/v1/best.schema.json', updated: asOf, count: topList.length, picks: topList.map((e) => ({ rank: e.rank, podium: e.podium, score: Math.round(e.total * 10) / 10, math: Math.round(e.math * 10) / 10, editorial: Math.round(e.editorial * 10) / 10, confirmed: e.confirmed, of: e.of, parts: Object.fromEntries(Object.entries(e.parts).map(([k, v]) => [k, Math.round(v * 10) / 10])), tier_near_threshold: e.boundary, ...toApiV1Provider(publicProvider(e.p)) })) });
 }
+export const apiBestSchema = ({ root }) => copy(root, 'data/best.schema.json');
 
 /** api/v1/score.json: the whole score, not only the top 10. Same numbers as best.json (one rounding rule, one source). */
 export function apiScore(inputs) {
@@ -217,7 +223,9 @@ export function apiIndex(inputs) {
   const apiEndpoints = {
     providers: 'v1/providers.json',
     programs: 'v1/programs.json',
+    'programs-schema': 'v1/programs.schema.json',
     history: 'v1/history.json',
+    'history-schema': 'v1/history.schema.json',
     changes: 'v1/changes.json',
     'changes-schema': 'v1/changes.schema.json',
     models: 'v1/models.json',
@@ -225,6 +233,7 @@ export function apiIndex(inputs) {
     status: 'v1/status.json',
     'status-schema': 'v1/status.schema.json',
     best: 'v1/best.json',
+    'best-schema': 'v1/best.schema.json',
     score: 'v1/score.json',
     'score-schema': 'v1/score.schema.json',
     'free-gpu': 'v1/free-gpu.json',
@@ -267,12 +276,15 @@ export function datasetFiles(inputs) {
     [ATOM_PATH.slice(1), changesAtomFile(inputs)],
     ['api/v1/providers.json', apiProviders(inputs)],
     ['api/v1/programs.json', apiPrograms(inputs)],
+    ['api/v1/programs.schema.json', apiProgramsSchema(inputs)],
     ['api/v1/history.json', apiHistory(inputs)],
+    ['api/v1/history.schema.json', apiHistorySchema(inputs)],
     ['api/v1/changes.json', apiChanges(inputs)],
     ['api/v1/changes.schema.json', apiChangesSchema(inputs)],
     ['api/v1/models.json', apiModels(inputs)],
     ['api/v1/models.schema.json', apiModelsSchema(inputs)],
     ['api/v1/best.json', apiBest(inputs)],
+    ['api/v1/best.schema.json', apiBestSchema(inputs)],
     ['api/v1/score.json', apiScore(inputs)],
     ['api/v1/score.schema.json', apiScoreSchema(inputs)],
     ['api/v1/free-gpu.json', apiFreeGpu(inputs)],

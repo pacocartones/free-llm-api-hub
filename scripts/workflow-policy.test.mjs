@@ -95,7 +95,7 @@ const SHARED = /^ {4}uses: pacocartones\/\.github\/\.github\/workflows\/([\w-]+\
 const wf = (name) => WORKFLOWS.find((w) => w.name === name)?.lines.join('\n') ?? '';
 // The reusable commit policy's default maintainer-patterns at the pinned commit; "the copied defaults match the reusable
 // commit policy at the pinned commit" checks it in CI.
-const REUSABLE_MAINTAINER_PATTERNS = '^(maintainer|agent:.*)$|@hq\\.local$';
+const REUSABLE_MAINTAINER_PATTERNS = '^(maintainer|agent:.*)$|@hq\\.local$|^leonmag$|(^|\\+)leonmag@users\\.noreply\\.github\\.com$';
 
 test('commit-policy.yml, not-blocked.yml, release-reason.yml and codeql.yml call the shared reusable workflows at the same full sha', () => {
   const policy = wf('commit-policy.yml').match(SHARED);
@@ -170,9 +170,9 @@ test('commit-policy.yml: Leon\'s pairs, maintainer patterns and only the commit-
   assert.equal(leonEmails.length, 2);
   assert.deepEqual(extra, leonEmails.map((e) => `${leonName} <${e}>`));
   assert.ok(extra.some((p) => p.endsWith(' <261010486+LeonMAG@users.noreply.github.com>')) && extra.some((p) => /@gmail\.com>$/.test(p)));
-  const patterns = commits.match(/^ {6}maintainer-patterns: '([^']+)'$/m)[1];
-  assert.ok(patterns.startsWith(`${REUSABLE_MAINTAINER_PATTERNS}|`), 'extends the reusable default');
-  const re = new RegExp(patterns, 'i');
+  // Since pacocartones/.github v3.0.0 the reusable's default maintainer-patterns already covers Leon's aliases.
+  assert.doesNotMatch(commits, /maintainer-patterns:/, 'the reusable default applies');
+  const re = new RegExp(REUSABLE_MAINTAINER_PATTERNS, 'i');
   for (const alias of ['LeonMAG', 'leonmag@users.noreply.github.com', '1+LeonMAG@users.noreply.github.com', 'agent:x', 'a@hq.local']) assert.match(alias, re);
   for (const other of ['Leon', 'notleonmag', 'someone@users.noreply.github.com']) assert.doesNotMatch(other, re);
   const jobs = [...text.split(/^jobs:$/m)[1].matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]);
@@ -201,7 +201,7 @@ function checkSharedCaller(text, { reusable, triggers: expected, job, permission
   assert.equal(pin[1], reusable);
   const policy = wf('commit-policy.yml').match(SHARED);
   assert.equal(pin[0].slice(pin[0].indexOf('@')), policy[0].slice(policy[0].indexOf('@')), 'same sha and tag as commit-policy.yml');
-  const given = [...body.split(/^ {4}with:\n/m)[1].matchAll(/^ {6}([\w-]+): (.*)$/gm)].map((m) => [m[1], m[2]]);
+  const given = [...(body.split(/^ {4}with:\n/m)[1] ?? '').matchAll(/^ {6}([\w-]+): (.*)$/gm)].map((m) => [m[1], m[2]]);
   assert.deepEqual(given, inputs, 'the inputs it passes');
   assert.doesNotMatch(text, /secrets:|runner:/, 'no secrets, no runner input');
 }
@@ -214,7 +214,7 @@ test('ai-footer.yml calls the shared AI footer strip', () => {
       ['pull_request_review_comment', ['created', 'edited']], ['pull_request_review', ['submitted', 'edited']]],
     job: 'strip',
     permissions: ['issues: write', 'pull-requests: write'],
-    with: [['extra-ids', "'261010486'"]],
+    with: [],
   });
 });
 
@@ -224,14 +224,14 @@ test('pr-description.yml calls the shared PR description check', () => {
     triggers: [['pull_request', ['opened', 'edited', 'synchronize', 'reopened']]],
     job: 'pr-description',
     permissions: ['pull-requests: read'],
-    with: [['extra-logins', 'LeonMAG']],
+    with: [],
   });
 });
 
 test('the shared caller check fails on a wrong caller', () => {
   const good = wf('pr-description.yml');
   const spec = { reusable: 'pr-description.yml', triggers: [['pull_request', ['opened', 'edited', 'synchronize', 'reopened']]],
-    job: 'pr-description', permissions: ['pull-requests: read'], with: [['extra-logins', 'LeonMAG']] };
+    job: 'pr-description', permissions: ['pull-requests: read'], with: [] };
   assert.doesNotThrow(() => checkSharedCaller(good, spec));
   const sha = good.match(SHARED)[2];
   const wrong = {
@@ -243,7 +243,7 @@ test('the shared caller check fails on a wrong caller', () => {
     'no tag comment': good.replace(/ # v\d+\.\d+\.\d+$/m, ''),
     'another sha': good.replace(sha, 'f'.repeat(40)),
     'another reusable': good.replace('workflows/pr-description.yml@', 'workflows/not-blocked.yml@'),
-    'a runner input': good.replace('      extra-logins: LeonMAG', '      extra-logins: LeonMAG\n      runner: \'"x"\''),
+    'a runner input': good.replace(/^( {4}uses: .*)$/m, '$1\n    with:\n      runner: \'"x"\''),
   };
   for (const [what, text] of Object.entries(wrong)) {
     assert.notEqual(text, good, `${what}: the mutation changed nothing`);
@@ -373,8 +373,8 @@ test('web-watch.yml: only a run on main reports, and the report job checks out n
   assert.deepEqual(triggers(lines), ['schedule', 'workflow_dispatch'], 'the triggers stay the same');
   const jobs = jobsOf(lines);
   const report = jobs.report.map(code).join('\n');
-  assert.match(report, /^ {4}if: \$\{\{ always\(\) && needs\.watch\.result == 'failure' && github\.repository == 'pacocartones\/free-llm-api-hub' && github\.ref == 'refs\/heads\/main' \}\}$/m,
-    'a manual run from another branch runs that branch\'s checks and must not open the issue');
+  assert.match(report, /^ {4}if: \$\{\{ always\(\) && \(needs\.watch\.result == 'failure' \|\| \(needs\.watch\.result == 'cancelled' && github\.event_name == 'schedule'\)\) && github\.repository == 'pacocartones\/free-llm-api-hub' && github\.ref == 'refs\/heads\/main' \}\}$/m,
+    'a manual run from another branch must not open the issue; a scheduled watch that times out or is cancelled reports like a failure');
   assert.deepEqual(jobPermissions(jobs.report), { issues: 'write' });
   assert.doesNotMatch(report, /actions\/checkout|node scripts\//, 'the report job runs no repository code');
   for (const id of ['watch', 'parity']) assert.deepEqual(jobPermissions(jobs[id]), { contents: 'read' }, `${id}: read only`);
@@ -453,8 +453,8 @@ test('tag-release.yml: no manual run, nothing at the top, write only in tag and 
   assert.doesNotMatch(draft, /--prerelease|draft=false|make_latest|git (?:tag|push)/, 'never publishes and never tags');
 });
 
-test('issue-assign.yml and take-reminder.yml: main\'s code only, the narrowest permissions, concurrency per job', () => {
-  for (const name of ['issue-assign.yml', 'take-reminder.yml']) {
+test('issue-assign.yml, take-reminder.yml and thank-past-contributors.yml: main\'s code only, the narrowest permissions, concurrency per job', () => {
+  for (const name of ['issue-assign.yml', 'take-reminder.yml', 'thank-past-contributors.yml', 'community-health.yml']) {
     const lines = WORKFLOWS.find((w) => w.name === name).lines;
     const text = lines.map(code).join('\n');
     assert.equal(lines.find((l) => /^permissions:/.test(l)), 'permissions: {}', `${name}: nothing at the top`);
@@ -462,7 +462,11 @@ test('issue-assign.yml and take-reminder.yml: main\'s code only, the narrowest p
     const jobs = jobsOf(lines);
     assert.deepEqual(Object.keys(jobs).length, 1, `${name}: one job`);
     const [job] = Object.values(jobs);
-    assert.deepEqual(jobPermissions(job), { contents: 'read', issues: 'write' }, `${name}: contents: read for the checkout, issues: write`);
+    const want = {
+      'thank-past-contributors.yml': { contents: 'read', issues: 'read', 'pull-requests': 'write' },
+      'community-health.yml': { contents: 'read', issues: 'write', 'pull-requests': 'read' }, // listing pull requests needs it
+    }[name] ?? { contents: 'read', issues: 'write' };
+    assert.deepEqual(jobPermissions(job), want, `${name}: contents: read for the checkout, and only the write it comments with (a pull request comment needs pull-requests: write)`);
     assert.ok(job.includes('    concurrency:'), `${name}: concurrency at job level`);
     const checkouts = [...text.matchAll(/uses: actions\/checkout@[0-9a-f]{40}\n {8}with:\n((?: {10}.*\n?)+)/g)].map((m) => m[1]);
     assert.equal(checkouts.length, 1, `${name}: one checkout`);
@@ -481,6 +485,16 @@ test('issue-assign.yml and take-reminder.yml: main\'s code only, the narrowest p
   assert.match(remind, /vars\.TAKE_REMINDER_MODE == 'on' \|\| vars\.TAKE_REMINDER_MODE == 'shadow'/);
   assert.match(remind, /github\.ref == 'refs\/heads\/main'/);
   assert.match(remind, /^ {8}run: node scripts\/take-reminder\.mjs$/m);
+  const thank = wf('thank-past-contributors.yml');
+  assert.deepEqual(triggers(WORKFLOWS.find((w) => w.name === 'thank-past-contributors.yml').lines), ['workflow_dispatch'], 'started by hand only');
+  assert.match(thank, /default: shadow/, 'a run lists only unless asked to post');
+  assert.match(thank, /options: \[shadow, 'on'\]/, "'on' is quoted: bare, YAML reads it as the boolean true and the run can never post");
+  assert.match(thank, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(thank, /^ {8}run: node scripts\/thank-past-contributors\.mjs$/m);
+  const health = wf('community-health.yml');
+  assert.deepEqual(triggers(WORKFLOWS.find((w) => w.name === 'community-health.yml').lines), ['schedule', 'workflow_dispatch']);
+  assert.match(health, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(health, /^ {8}run: node scripts\/community-health\.mjs$/m);
 });
 
 // Moved from scripts/build.test.mjs when the website left this repository (#1280).

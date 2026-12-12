@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://freellmapihub.com/api/v1/history.schema.json",
+  "title": "Free LLM API Hub, per-provider change history (/api/v1/history.json)",
+  "description": "Per-provider change history mined from the git history of data/providers.json: when each provider was added and the days its tracked fields changed. The values before and after each change are in /api/v1/changes.json. Contract v1: fields are only added within v1, so consumers must ignore fields they do not know; a field named here is never renamed, removed or retyped in v1.",
+  "type": "object",
+  "required": ["dataset", "version", "generated", "license", "homepage", "docs", "description", "history"],
+  "properties": {
+    "dataset": { "const": "free-llm-api-hub" },
+    "version": { "type": "string", "description": "The dataset release version (SemVer), the same as in every other file of /api/v1/." },
+    "generated": { "type": "string", "format": "date", "description": "The date of the last dataset change, the same as in every other file of /api/v1/." },
+    "license": { "type": "string" },
+    "homepage": { "type": "string", "format": "uri" },
+    "docs": { "type": "string", "format": "uri" },
+    "description": { "type": "string" },
+    "schema": { "type": "string", "format": "uri", "description": "The URL of this schema." },
+    "history": {
+      "type": "object",
+      "description": "The events of every provider that was ever in data/providers.json, keyed by its slug, a provider that has left the dataset included. Empty when the build had no git history to read.",
+      "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]*$" },
+      "additionalProperties": {
+        "type": "array",
+        "description": "The provider's events, oldest first; the first is its added event.",
+        "minItems": 1,
+        "items": { "$ref": "#/$defs/event" }
+      }
+    }
+  },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "required": ["date", "kind", "text"],
+      "properties": {
+        "date": { "type": "string", "format": "date", "description": "The day of the commit that made the change, on the first-parent line of the default branch." },
+        "kind": { "enum": ["added", "changed"], "description": "added: the provider entered data/providers.json. changed: one or more tracked fields changed that day (several commits of one day are one event)." },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 },
+          "description": "Only on a changed event: the tracked fields that changed that day, in the order of the tracked-field list (free_tier, rate_limits, notes, free_type, commercial_ok, commercial_ok_condition, card_required, phone_required, openai_compatible)."
+        },
+        "text": { "type": "string", "minLength": 1, "description": "A short English sentence for the event, as the provider page shows it." }
+      },
+      "if": { "properties": { "kind": { "const": "changed" } } },
+      "then": { "properties": { "fields": true }, "required": ["fields"] }
+    }
+  }
+}

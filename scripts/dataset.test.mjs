@@ -56,8 +56,9 @@ test('dist/dataset/ holds the dataset files, and derived-fingerprints.json pins 
   for (const [path, hash] of Object.entries(pins)) assert.equal(hash, sha256(readFileSync(join(ROOT, path))), `${path} matches its pin`);
   // The committed pins are what the build writes: the drift gate compares them.
   assert.equal(readFileSync(join(ROOT, 'derived-fingerprints.json'), 'utf8'), readFileSync(join(REPO, 'derived-fingerprints.json'), 'utf8'));
-  // Nothing is written outside dist/dataset/: a run on a clean tree leaves git status as it was.
-  assert.equal(execFileSync('git', ['status', '--porcelain', '--', 'dist'], { cwd: ROOT, encoding: 'utf8' }), '', 'dist/ is ignored by git');
+  // Nothing is written outside dist/dataset/: a run on a clean tree leaves git status as it was. ROOT shares the
+  // original's git directory in a worktree (lib/private-tree.mjs), so git status must not refresh its index.
+  assert.equal(execFileSync('git', ['status', '--porcelain', '--', 'dist'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' } }), '', 'dist/ is ignored by git');
 });
 
 test('manifest.json is deterministic and describes every file of dist/dataset/', () => {

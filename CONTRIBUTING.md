@@ -159,7 +159,7 @@ A `data_policy` row also needs its entries in `data/quotes.json` (the sentence, 
 
 - **Something's outdated or wrong:** the [structured issue form](../../issues/new?template=inaccuracy.yml) takes under a minute.
 - **A new provider to add:** the [new-provider form](../../issues/new?template=new-provider.yml), or open the pull request yourself with the [first-provider tutorial](docs/tutorial-first-provider.md).
-- **A failure seen by a router, gateway or tool that reads the dataset:** the [integration report form](../../issues/new?template=integration-report.yml); a maintainer re-checks the provider's pages before any change.
+- **A failure seen by a router, gateway or tool that reads the dataset:** the [integration report form](../../issues/new?template=integration-report.yml); a report is a lead: the entry changes only when the provider's own pages confirm it, under the written rules.
 - The PR link check (`check-links.mjs`) validates repository-local targets only. If the on-demand external check (`npm run check-sources`) or a manual visit finds a broken provider source, feel free to comment on the PR or open an [inaccuracy issue](../../issues/new?template=inaccuracy.yml).
 
 ## Style

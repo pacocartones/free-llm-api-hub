@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   NO_BREAKING, PRECONDITIONS, buildNotes, changelogSection, checkOk, checkSummary, checkTitle, checksGreen, compareVersions,
-  contributorsStep, creditSentences, daysBetween, editSection, fillPlaceholders, findReleasePr, hasBreaking, insertSummary,
+  contributorsStep, creditSentences, creditsWithStar, STAR_LINE, daysBetween, editSection, fillPlaceholders, findReleasePr, hasBreaking, insertSummary,
   latestNonBotCommit, notesProblems, parseArgs, parsePrBody, prBody, queueState, releaseBranch, releasePrTitle,
   removeAgentAssisted, repoFromUrl, rule9, runPreconditions, sectionProblems, splitVerify, summaryWithCredits,
   thankedHandles, verifySection,
@@ -227,6 +227,12 @@ test('first-time is decided by pull requests, not dates: a first pull request me
     'First-time contributors: @Daron (#1359). Returning contributors: @early (#1360).');
 });
 
+test('the release notes add the star line after the credits, and only when someone is credited', () => {
+  assert.equal(STAR_LINE, 'Thank you all. If the project is useful to you, a ⭐ on the repository helps other people find it.');
+  assert.equal(creditsWithStar('Returning contributors: @Bea (#128).'), `Returning contributors: @Bea (#128). ${STAR_LINE}`);
+  assert.equal(creditsWithStar(''), '', 'nobody credited: the notes ask for nothing');
+});
+
 test('no credit sentence when nobody is credited, and "No breaking changes." exactly once at the end of the summary', () => {
   const none = creditSentences({ contributors: CONTRIBUTORS, cyclePrs: new Set([999]), body: '### Fixed\n\n- C (#999). Thanks @pacocartones.' });
   assert.equal(none, '');
@@ -254,6 +260,15 @@ test('the checklist line of npm run contributors never carries gh\'s error, whic
   assert.match(body, /^- OK npm run contributors: without --gh \(GitHub data unavailable\); 12 people$/m);
   const ok = contributorsStep({ gh: { status: 0, out: 'contributors: wrote data/contributors.json and CONTRIBUTORS.md: 12 people' } });
   assert.deepEqual([ok.ok, ok.detail, ok.log], [true, 'with --gh; 12 people', '']);
+  // Without --gh it can fail too; its output may carry local paths or git messages, so it goes to the terminal only.
+  const local = 'fatal: not a git repository: /home/publisher/src/hub/.git';
+  const failed = contributorsStep({ gh: { status: 1, out: `${error}\n` }, plain: { status: 1, out: `> contributors\n${local}\nError: exit 128\n` } });
+  assert.deepEqual([failed.ok, failed.detail], [false, 'failed; see the terminal']);
+  assert.ok(failed.log.includes(local) && failed.log.includes(error), 'both outputs are printed for whoever runs it');
+  const failedBody = prBody({ version: '2.15.1', reason: 'a', ok: 'OK (a)', title: 'v2.15.1 — A fix', notes: `S.\n\n${verifySection('2.15.1')}\n`,
+    checklist: [{ label: 'npm run contributors', ok: failed.ok, detail: failed.detail }] });
+  assert.doesNotMatch(failedBody, /publisher|not a git repository|exit 128|401/);
+  assert.match(failedBody, /npm run contributors: failed; see the terminal$/m);
 });
 
 test('placeholders are filled once each, with valid values, and nothing else may remain', () => {
