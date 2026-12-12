@@ -4126,6 +4126,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "a55ce6f244889ab6e1e8c2ce457906f5416118078b5604bd817affb9afd4e087"
-  }
- ]
+  },
+    {
+      "id": "opencsg.openai_compatible.sentence",
+      "slug": "opencsg",
+      "kind": "field_sentence",
+      "field": "openai_compatible",
+      "text": "If your AI app supports a custom OpenAI-compatible provider, enter these three settings.",
+      "source_url": "https://opencsg.com/docs/en/inferencefinetune/model_api_quickstart",
+      "read_on": "2026-12-12",
+      "lang": "en",
+      "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+      "page_sha256": null
+    }
+  ]
 }
