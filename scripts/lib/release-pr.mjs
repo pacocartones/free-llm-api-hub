@@ -9,7 +9,7 @@
 // The rules themselves are in RELEASING.md (rules 2, 5, 6, 9 and "What a release looks like"); the steps are P1–P8 of
 // docs/releases/v2.15.0-checklist.md.
 import { BREAKING_PREFIX, SECTIONS, fragmentErrors, issueOnlyEntries, uncitedEntries } from './changelog-fragments.mjs';
-import { DEFAULT_EXCLUDE, isBotLogin, newThisCycle } from './contributors.mjs';
+import { DEFAULT_EXCLUDE, isBotLogin, knownPrAuthors, newThisCycle } from './contributors.mjs';
 
 export const REASONS = ['a', 'b', 'c'];
 export const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -437,6 +437,32 @@ export const STAR_LINE = 'Thank you all. If the project is useful to you, a ⭐ 
 
 /** The credits followed by STAR_LINE, or '' when nobody is credited (then the notes ask for nothing). */
 export const creditsWithStar = (credits) => (credits ? `${credits} ${STAR_LINE}` : '');
+
+/**
+ * The fragment entries that cite a pull request by an outside contributor and do not thank its author (RELEASING.md
+ * rule 5), as "<file>: <first words>… (#N by @author)", one per pull request. The authors come from
+ * data/contributors.json's list (maintainers and bots are already left out there; `exclude` and the bot check are kept
+ * for a list that has them), through knownPrAuthors: a pull request listed for two people has no known author.
+ * A warning for the release pull request, never a STOP.
+ */
+export function missingThanks(fragments, contributors, { exclude = DEFAULT_EXCLUDE } = {}) {
+  const key = (login) => String(login).toLowerCase();
+  const excluded = new Set(exclude.map(key));
+  const authors = knownPrAuthors({ contributors });
+  return fragments.flatMap(({ name, text }) => lf(text).split(/\n(?=- )/).filter((e) => e.startsWith('- ')).flatMap((entry) => {
+    const thanked = new Set(thankedHandles(entry).map(key));
+    const cited = [...new Set([...entry.matchAll(/#(\d+)/g)].map((m) => Number(m[1])))];
+    return cited.filter((n) => {
+      const author = authors.get(n);
+      return author && !isBotLogin(author) && !excluded.has(key(author)) && !thanked.has(key(author));
+    }).map((n) => `${name}: ${entry.slice(2).trim().split(/\s+/).slice(0, 8).join(' ')}… (#${n} by @${authors.get(n)})`);
+  }));
+}
+
+/** The warning release:pr prints for missingThanks, in the format of release:prepare's warnings; '' when none. */
+export const missingThanksWarning = (list) => (list.length
+  ? `release:pr: warning: ${list.length} changelog entr${list.length > 1 ? 'ies cite pull requests' : 'y cites a pull request'} by an outside contributor without "Thanks @<author>" (RELEASING.md rule 5); add it in a normal pull request:\n${list.map((e) => `  - ${e}`).join('\n')}`
+  : '');
 
 /**
  * The checklist step of `npm run contributors` from its runs ({ status, out }): `gh`, the run with --gh, and `plain`,

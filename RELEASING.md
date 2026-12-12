@@ -42,6 +42,8 @@ publication process (rule 4).
    A breaking change is an entry of `### Changed` that starts with `**BREAKING:** `. An entry for an outside contributor ends with
    `Thanks @user`; the contributor is the author of the merged pull request, not the committer
    (the merge queue's merge commits are authored by the regeneration App and committed by GitHub).
+   `npm run release:pr` warns, without stopping, about each fragment entry that cites a pull request of an outside
+   contributor in `data/contributors.json` and does not thank that author.
    In a fragment, text under a `### ` heading that is neither an entry (`- `) nor an indented continuation of one, and
    (at `npm run release:prepare`) an entry with no `#NNN`, are errors; an entry without `#NNN` in `npm run validate`,
    and one whose numbers are none of the pull requests merged in the first-parent history (likely an issue number) in
