@@ -95,8 +95,9 @@ jobs:
           node-version-file: .nvmrc
       - name: Install the locked development tools (no lifecycle scripts)
         run: npm ci --ignore-scripts --no-audit --no-fund
+      # One stream, so validate.mjs warnings (stdout) cannot land inside its error list (stderr) in the log; see verify.yml.
       - name: Validate the data as merged
-        run: node scripts/validate.mjs
+        run: node scripts/validate.mjs 2>&1
       - name: Build the dataset and the repository docs
         run: |
           node scripts/dataset.mjs
