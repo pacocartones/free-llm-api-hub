@@ -526,14 +526,14 @@
       "name": "OpenCSG",
       "category": "trial",
       "free_type": "trial-credit",
-      "free_tier": "One-time signup/trial credits: CNY 30 token voucher plus 1 month of CSGLite (list price CNY 39) after registration and real-name verification",
-      "rate_limits": "Not published; token vouchers are valid for 3 months",
-      "notes": "One-time signup/trial credits, not a permanent free tier. Unconfirmed on the cited official pages: the CNY 30 voucher and CSGLite month, and whether a card is required. Official pages: https://opencsg.com and https://opencsg.com/model_services",
+      "free_tier": "⚠️ Unconfirmed: one-time signup/trial credits: CNY 30 token voucher plus 1 month of CSGLite (list price CNY 39) after registration and real-name verification",
+      "rate_limits": "Not published; ⚠️ unconfirmed: token vouchers are valid for 3 months",
+      "notes": "One-time signup/trial credits, not a permanent free tier. ⚠️ Unconfirmed: the CNY 30 voucher, 1 month of CSGLite and the 3-month voucher validity are not stated on the cited official pages, and neither is whether a card is required. No official page checked says the model in models_free is free or covered by the credits; the API quickstart only uses deepseek-v4.1-flash-1017 as its example model, and the model-services page lists models with token pricing. Official pages: https://opencsg.com and https://opencsg.com/model_services",
       "best_for": "Trying hosted models including deepseek-v4.1-flash-1017 with signup credits",
       "modalities": ["text"],
       "models_free": ["deepseek-v4.1-flash-1017"],
       "models_url": "https://opencsg.com/model_services",
-      "expires": "Token vouchers valid for 3 months",
+      "expires": "⚠️ Unconfirmed: token vouchers valid for 3 months",
       "docs_url": "https://opencsg.com/docs/en/inferencefinetune/model_api_quickstart",
       "phone_required": null,
       "card_required": null,
@@ -548,7 +548,7 @@
       "field_checks": {"card_required":{"status":"source_silent","checked":"2026-12-11","sources":["https://opencsg.com","https://opencsg.com/model_services"]}},
       "verified": false,
       "last_verified": null,
-      "data_policy": {"trains_on_prompts":null,"retention":null,"source":"https://opencsg.com"}
+      "data_policy": {"trains_on_prompts":null,"retention":null,"source":"https://opencsg.com","checked":"2026-12-12","note":"The homepage does not state whether prompts are used for training or how long they are retained."}
     },
     {
       "slug": "modal",
