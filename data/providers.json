@@ -545,10 +545,9 @@
       "env_key": "OPENCSG_API_KEY",
       "is_text_llm": true,
       "model_tier": null,
-      "field_checks": {"card_required":{"status":"source_silent","checked":"2026-12-11","sources":["https://opencsg.com","https://opencsg.com/model_services"]}},
+      "field_checks": {"card_required":{"status":"source_silent","checked":"2026-12-11","sources":["https://opencsg.com","https://opencsg.com/model_services"]},"multi_account_forbidden":{"status":"source_silent","checked":"2026-12-12","sources":["https://opencsg.com","https://opencsg.com/model_services"]},"limit_circumvention_forbidden":{"status":"source_silent","checked":"2026-12-12","sources":["https://opencsg.com","https://opencsg.com/model_services"]},"openai_compatible":{"status":"stated","checked":"2026-12-12","sources":["https://opencsg.com/docs/en/inferencefinetune/model_api_quickstart"],"quote":"If your AI app supports a custom OpenAI-compatible provider, enter these three settings."}},
       "verified": false,
-      "last_verified": null,
-      "data_policy": {"trains_on_prompts":null,"retention":null,"source":"https://opencsg.com","checked":"2026-12-12","note":"The homepage does not state whether prompts are used for training or how long they are retained."}
+      "last_verified": null
     },
     {
       "slug": "modal",
