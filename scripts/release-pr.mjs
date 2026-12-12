@@ -23,13 +23,13 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { mergedPullRequests, prNumbersFromSubjects } from './lib/changelog-fragments.mjs';
+import { FRAGMENT_DIR, mergedPullRequests, prNumbersFromSubjects } from './lib/changelog-fragments.mjs';
 import { utcToday } from './lib/release-stamp.mjs';
 import { tmpFile } from './lib/tmp.mjs';
 import {
   ORIGIN_MAIN, ORIGIN_TAGS, buildNotes, changelogSection, contributorsStep, creditSentences, creditsWithStar, editSection, hasBreaking,
-  insertSummary, notesProblems, parseArgs, parsePrBody, prBody, releaseBranch, releasePrTitle, removeAgentAssisted,
-  repoFromUrl, runPreconditions, sectionProblems, splitVerify, summaryWithCredits, PLACEHOLDERS,
+  insertSummary, missingThanks, missingThanksWarning, notesProblems, parseArgs, parsePrBody, prBody, releaseBranch, releasePrTitle,
+  removeAgentAssisted, repoFromUrl, runPreconditions, sectionProblems, splitVerify, summaryWithCredits, PLACEHOLDERS,
 } from './lib/release-pr.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -93,6 +93,15 @@ export function run(argv, { git = realGit, gh = realGh, print = console.log } = 
     const contrib = contributorsStep({ gh: withGh, plain: withGh.status === 0 ? null : sh('npm', ['run', 'contributors']) });
     if (contrib.log) print(contrib.log);
     step('npm run contributors', contrib.ok, contrib.detail);
+    const contributors = JSON.parse(read(join(ROOT, 'data/contributors.json'))).contributors;
+
+    // Rule 5: an outside contributor's entry thanks its author. A warning, never a STOP. release:prepare removed the
+    // fragments from the tree, so they are read from origin/main, where it collected them; the authors are the
+    // data/contributors.json just written.
+    let fragmentNames = [];
+    try { fragmentNames = git(['ls-tree', '--name-only', `${ORIGIN_MAIN}:${FRAGMENT_DIR}`]).split('\n').filter((n) => n.endsWith('.md') && n !== 'README.md'); } catch { /* no fragment directory */ }
+    const thanks = missingThanksWarning(missingThanks(fragmentNames.map((name) => ({ name, text: git(['show', `${ORIGIN_MAIN}:${FRAGMENT_DIR}/${name}`]) })), contributors));
+    if (thanks) print(thanks.split('\n').map((l) => `       ${l}`).join('\n'));
 
     // P3.1: the summary paragraph with the credits of the cycle, then the retired marker, then the checks of the new
     // section only.
@@ -100,10 +109,7 @@ export function run(argv, { git = realGit, gh = realGh, print = console.log } = 
     const prepared = read(clPath);
     const newBody = changelogSection(prepared, opts.version).body;
     const cyclePrs = prNumbersFromSubjects(git(['log', '--first-parent', '--format=%s', `${ORIGIN_TAGS}v${ctx.from}..${ORIGIN_MAIN}`]));
-    const credits = creditsWithStar(creditSentences({
-      contributors: JSON.parse(read(join(ROOT, 'data/contributors.json'))).contributors,
-      cyclePrs, body: newBody,
-    }));
+    const credits = creditsWithStar(creditSentences({ contributors, cyclePrs, body: newBody }));
     const summary = summaryWithCredits({ summary: ctx.summaryText, credits, breaking: hasBreaking(newBody) });
     let changelog = insertSummary(prepared, opts.version, summary);
     let removed = 0;
