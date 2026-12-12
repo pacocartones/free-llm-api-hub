@@ -5,4 +5,4 @@
   processed for you"), which applies only after opting out of training
   use, and opting out may void the free credits. By default no retention
   period is stated, so `retention` stays empty (#1334, #1063). Checked
-  2026-12-02.
+  2026-12-02. Thanks @BloosomNet.
