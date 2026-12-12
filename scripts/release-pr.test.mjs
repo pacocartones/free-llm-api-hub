@@ -7,7 +7,7 @@ import {
   NO_BREAKING, PRECONDITIONS, buildNotes, changelogSection, checkOk, checkSummary, checkTitle, checksGreen, compareVersions,
   contributorsStep, creditSentences, creditsWithStar, STAR_LINE, daysBetween, editSection, fillPlaceholders, findReleasePr, hasBreaking, insertSummary,
   latestNonBotCommit, missingThanks, missingThanksWarning, notesProblems, parseArgs, parsePrBody, prBody, queueState, releaseBranch, releasePrTitle,
-  removeAgentAssisted, repoFromUrl, rule9, runPreconditions, sectionProblems, splitVerify, summaryWithCredits,
+  removeAgentAssisted, repoFromUrl, rule9, runPreconditions, sectionProblems, splitSection, splitVerify, summaryWithCredits,
   thankedHandles, verifySection,
 } from './lib/release-pr.mjs';
 import { prNumbersFromSubjects } from './lib/changelog-fragments.mjs';
@@ -430,4 +430,29 @@ test('each precondition stops on its own condition', () => {
 test('the CHANGELOG heading is matched only for a real version, escaped', () => {
   assert.throws(() => changelogSection(CHANGELOG, '2.15.1|.*'), /not a version/);
   assert.throws(() => changelogSection('## [2x15x1] — 2026-12-05\n', '2.15.1'), /no "## \[2\.15\.1\]/, 'dots are literal');
+});
+
+test('splitSection splits summary and ### sections', () => {
+  assert.deepEqual(
+    splitSection('Intro line.\n\n### Added\n\n- one\n\n### Fixed\n- two\n'),
+    {
+      summary: 'Intro line.',
+      sections: [
+        { heading: 'Added', body: '- one' },
+        { heading: 'Fixed', body: '- two' },
+      ],
+    },
+  );
+  assert.deepEqual(splitSection('### Added\n- one'), {
+    summary: '',
+    sections: [{ heading: 'Added', body: '- one' }],
+  });
+  assert.deepEqual(splitSection('Just text'), {
+    summary: 'Just text',
+    sections: [],
+  });
+  assert.deepEqual(splitSection('### Empty'), {
+    summary: '',
+    sections: [{ heading: 'Empty', body: '' }],
+  });
 });
