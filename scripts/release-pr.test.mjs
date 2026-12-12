@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {
   NO_BREAKING, PRECONDITIONS, buildNotes, changelogSection, checkOk, checkSummary, checkTitle, checksGreen, compareVersions,
   contributorsStep, creditSentences, creditsWithStar, STAR_LINE, daysBetween, editSection, fillPlaceholders, findReleasePr, hasBreaking, insertSummary,
-  latestNonBotCommit, notesProblems, parseArgs, parsePrBody, prBody, queueState, releaseBranch, releasePrTitle,
+  latestNonBotCommit, missingThanks, missingThanksWarning, notesProblems, parseArgs, parsePrBody, prBody, queueState, releaseBranch, releasePrTitle,
   removeAgentAssisted, repoFromUrl, rule9, runPreconditions, sectionProblems, splitVerify, summaryWithCredits,
   thankedHandles, verifySection,
 } from './lib/release-pr.mjs';
@@ -247,6 +247,24 @@ test('no credit sentence when nobody is credited, and "No breaking changes." exa
     summaryWithCredits({ summary: 'S. No breaking changes.', credits: 'Returning contributors: @Bea (#128).' }));
   const notes = buildNotes({ version: '2.16.0', from: '2.15.0', body: changelogSection(body, '2.16.0').body }).notes;
   assert.equal(notes.split(NO_BREAKING).length, 2, notes);
+});
+
+test('rule 5: an outside contributor\'s entry without "Thanks @<author>" gets one warning naming the file and the pull request', () => {
+  const contributors = [...CONTRIBUTORS, { login: 'LeonMAG', prs: [900] }, { login: 'dependabot[bot]', prs: [901] }];
+  const fragments = [
+    { name: 'thanked.md', text: '### Added\n\n- A (#125). Thanks @zed.\n' },
+    { name: 'thanked-other-case.md', text: '### Added\n\n- B (#128). Thanks @bea.\r\n' },
+    { name: 'unthanked.md', text: '### Fixed\n\n- C, a fix to the limits (#133).\n- E (#131). Thanks @zed.\n' },
+    { name: 'maintainer.md', text: '### Changed\n\n- D (#900).\n- F (#901).\n- G (#999), by nobody listed.\n' },
+  ];
+  const list = missingThanks(fragments, contributors);
+  assert.deepEqual(list, ['unthanked.md: C, a fix to the limits (#133).… (#133 by @amy)']);
+  assert.equal(missingThanksWarning(list),
+    'release:pr: warning: 1 changelog entry cites a pull request by an outside contributor without "Thanks @<author>" (RELEASING.md rule 5); add it in a normal pull request:\n  - unthanked.md: C, a fix to the limits (#133).… (#133 by @amy)');
+  assert.deepEqual(missingThanks(fragments.slice(0, 2), contributors), [], 'thanked, also in another letter case');
+  assert.deepEqual(missingThanks([fragments[3]], contributors), [], 'a maintainer\'s, a bot\'s and an unknown author\'s entry');
+  assert.equal(missingThanks([{ name: 'thanks-someone-else.md', text: '- H (#133). Thanks @zed.' }], contributors).length, 1, 'thanking someone else is not thanking the author');
+  assert.equal(missingThanksWarning([]), '');
 });
 
 test('the checklist line of npm run contributors never carries gh\'s error, which goes to the terminal', () => {
