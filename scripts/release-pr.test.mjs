@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {
   NO_BREAKING, PRECONDITIONS, buildNotes, changelogSection, checkOk, checkSummary, checkTitle, checksGreen, compareVersions,
   contributorsStep, creditSentences, creditsWithStar, STAR_LINE, daysBetween, editSection, fillPlaceholders, findReleasePr, hasBreaking, insertSummary,
-  latestNonBotCommit, missingThanks, missingThanksWarning, notesProblems, parseArgs, parsePrBody, prBody, queueState, releaseBranch, releasePrTitle,
+  latestNonBotCommit, missingThanks, missingThanksWarning, notesProblems, parseArgs, parsePrBody, prBody,proseOnly, queueState, releaseBranch, releasePrTitle,
   removeAgentAssisted, repoFromUrl, rule9, runPreconditions, sectionProblems, splitVerify, summaryWithCredits,
   thankedHandles, verifySection,
 } from './lib/release-pr.mjs';
@@ -430,4 +430,16 @@ test('each precondition stops on its own condition', () => {
 test('the CHANGELOG heading is matched only for a real version, escaped', () => {
   assert.throws(() => changelogSection(CHANGELOG, '2.15.1|.*'), /not a version/);
   assert.throws(() => changelogSection('## [2x15x1] — 2026-12-05\n', '2.15.1'), /no "## \[2\.15\.1\]/, 'dots are literal');
+});
+
+
+test('proseOnly strips fenced blocks, empties inline code, and normalizes CRLF', () => {
+  assert.equal(proseOnly('a `b` d'), 'a `` d');
+
+  const fenced = proseOnly('x\n```\n<!-- y -->\n```\nz');
+  assert.ok(!fenced.includes('<!-- y -->'));
+  assert.ok(fenced.includes('x'));
+  assert.ok(fenced.includes('z'));
+
+  assert.equal(proseOnly('e\r\n'), 'e\n');
 });
