@@ -77,8 +77,11 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: node scripts/regenerate-guard.mjs mode
 
+      # validate.mjs prints its advisory warnings on stdout and its errors on stderr. The runner reads the two
+      # streams apart, so a warning line could show up inside the "validation failed" list and be read as an error.
+      # One stream keeps the log in the order the script wrote it; the exit code is unchanged.
       - name: Validate dataset against integrity rules
-        run: node scripts/validate.mjs
+        run: node scripts/validate.mjs 2>&1
 
       # In push mode the PR does not ship its derived files, so every check below
       # must see what main will hold once the bot has run: regenerate first. The
