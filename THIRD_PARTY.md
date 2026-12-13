@@ -2,7 +2,7 @@
 
 This file lists the third-party material in this repository.
 
-The images in `assets/` (`banner-light.png`, `banner-dark.png`, `demo.svg`) are this project's own, not third-party material: they are produced with the website, outside this repository.
+The images in `assets/` (`banner-light.png`, `banner-dark.png`, `demo.svg`, and the square brand icon `icon.svg` and `icon-512.png`, the same as the website's favicon) are this project's own, not third-party material: they are produced with the website, outside this repository.
 
 | File | Source and revision | Licence | Change |
 |---|---|---|---|
