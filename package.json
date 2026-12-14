@@ -39,7 +39,7 @@
   "devDependencies": {
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
-    "unpdf": "2.2.3"
+    "unpdf": "3.0.0"
   },
   "comment": "devDependencies support JSON Schema validation and reading PDF sources in the quote register (unpdf). CI installs the locked development dependencies with scripts disabled. `build` writes the dataset to dist/dataset/ (`npm run dataset`, ignored by git) and the committed files generated from the data (`npm run repo-docs`); derived-fingerprints.json pins the files of dist/dataset/ that are neither date-relative nor mined from the git log, so the drift gate sees a change to any of them. badge-freshness.json is not committed (it is date-relative: the oldest age in days moves daily). badge-verified.json IS a target (deterministic per dataset). `check` follows the regeneration mode (scripts/check-generated.mjs): in push mode it runs CI's push-mode gate, `regenerate-guard.mjs drift-gate`; in any other mode, or with `--strict`, the strict gate that verify.yml runs outside push mode. Both take the list of generated files from scripts/generated-targets.mjs (docs/regeneration-bot.md).",
   "license": "MIT",
