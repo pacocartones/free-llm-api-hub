@@ -2992,6 +2992,36 @@
       "last_probed": null,
       "probe_status": null,
       "data_policy": null
+    },
+    {
+      "slug": "yisama-api",
+      "name": "YisamaAPI",
+      "category": "ongoing",
+      "free_type": "renewing-quota",
+      "free_tier": "每日共享 (daily shared) group listed in /api/pricing (unconfirmed in issue #1455 as 10M tokens/day shared across users while pool lasts; gpt-6-luna shown with model_ratio/model_price/completion_ratio 0)",
+      "rate_limits": "Shared pool / rate limits not published in /api/pricing JSON; issue #1455 reports a 10M tokens/day shared pool on a first-come, first-served basis (unconfirmed from /api/pricing)",
+      "notes": "Submitted via issue #1455 (operator submission). /api/pricing lists 每日共享 alongside groups such as 稳定gpt_plus, 不降智plus, Gemini, Grok, video, and 各种国模, with gpt-6-luna showing zero ratio/price fields. Issue #1455 also claims a 10M tokens/day shared pool, QQ signup required, and a separate non-expiring US$1 credit, none of which are directly stated in the /api/pricing JSON response checked on 2026-12-15.",
+      "best_for": "Testing models listed under the 每日共享 group on YisamaAPI (subject to unconfirmed shared-pool availability)",
+      "modalities": ["text"],
+      "models_free": ["gpt-6-luna"],
+      "expires": null,
+      "docs_url": "https://api.yisama.asia/api/pricing",
+      "phone_required": null,
+      "card_required": null,
+      "commercial_ok": null,
+      "openai_compatible": null,
+      "openai_base_url": null,
+      "is_text_llm": true,
+      "model_tier": null,
+      "model_tier_source": null,
+      "free_limits": null,
+      "no_expiry": null,
+      "verified": false,
+      "last_verified": null,
+      "added": "2026-12-15",
+      "last_probed": null,
+      "probe_status": null,
+      "data_policy": null
     }
   ]
 }
