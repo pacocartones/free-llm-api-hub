@@ -2992,6 +2992,37 @@
       "last_probed": null,
       "probe_status": null,
       "data_policy": null
+    },
+    {
+      "slug": "isaacus",
+      "name": "Isaacus",
+      "category": "trial",
+      "free_type": "trial-credit",
+      "free_tier": "$100 in free API credits for new users (valid for 2 months) across legal-domain embedding, reranking, and extraction models",
+      "rate_limits": "Not published",
+      "notes": "Pricing page (read 2026-12-12): \"All new users to the Isaacus API receive $100 in free credits immediately upon adding a payment method to their Isaacus Platform account to be redeemed within two months.\" Requires adding a payment method, credits expire after two months, and models are specialised for legal text. API docs at https://docs.isaacus.com/ remain unverified here.",
+      "best_for": "Legal-domain embedding, reranking, and extraction models",
+      "modalities": ["embeddings", "rerank"],
+      "models_free": null,
+      "expires": "2 months",
+      "docs_url": "https://isaacus.com/pricing",
+      "phone_required": null,
+      "card_required": true,
+      "commercial_ok": null,
+      "openai_compatible": null,
+      "openai_base_url": null,
+      "is_text_llm": false,
+      "model_tier": null,
+      "model_tier_source": null,
+      "free_limits": null,
+      "no_expiry": null,
+      "field_checks": {"card_required":{"status":"stated","checked":"2026-12-12","sources":["https://isaacus.com/pricing"],"quote":"All new users to the Isaacus API receive $100 in free credits immediately upon adding a payment method to their Isaacus Platform account to be redeemed within two months.","note":"Pricing page states credits are received upon adding a payment method to the Isaacus Platform account."}},
+      "verified": false,
+      "last_verified": null,
+      "added": "2026-12-15",
+      "last_probed": null,
+      "probe_status": null,
+      "data_policy": null
     }
   ]
 }

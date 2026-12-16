@@ -4126,6 +4126,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "a55ce6f244889ab6e1e8c2ce457906f5416118078b5604bd817affb9afd4e087"
+  },
+  {
+   "id": "isaacus.card_required.sentence",
+   "slug": "isaacus",
+   "kind": "field_sentence",
+   "field": "card_required",
+   "text": "All new users to the Isaacus API receive $100 in free credits immediately upon adding a payment method to their Isaacus Platform account to be redeemed within two months.",
+   "source_url": "https://isaacus.com/pricing",
+   "read_on": "2026-12-15",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "6d09917738f6c9d2d5cbd805c48be3013b13ed1be2e7d5c9e21c447e46f392e5"
   }
  ]
 }
