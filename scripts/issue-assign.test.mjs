@@ -4,7 +4,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RETRIES, run } from './issue-assign.mjs';
-import { keptIssues, missingEvents, parseCommand, isUnclaimedData, actionable } from './lib/issue-assign.mjs';
+import {
+  actionable,
+  compareEvents,
+  isUnclaimedData,
+  keptIssues,
+  latestAssigned,
+  missingEvents,
+  parseCommand,
+} from './lib/issue-assign.mjs';
 
 const workflow = readFileSync(new URL('../.github/workflows/issue-assign.yml', import.meta.url), 'utf8');
 const contributing = readFileSync(new URL('../CONTRIBUTING.md', import.meta.url), 'utf8');
@@ -467,4 +475,36 @@ test('isUnclaimedData()', () => {
   assert.equal(isUnclaimedData({ type: { name: 'Data' }}), false);
   assert.equal(isUnclaimedData({ type: { name: 'Task' }, labels: [{ name: 'help wanted' }] }), false);
   assert.equal(isUnclaimedData(null), false);
+});
+
+const ev = (id, t, who = 'a', kind = 'assigned') => ({
+  id,
+  event: kind,
+  created_at: t,
+  assignee: { login: who },
+});
+
+test('compareEvents() orders by timestamp first and numeric id on ties', () => {
+  const earlier = ev(20, '2026-12-05T10:00:00Z');
+  const later = ev(10, '2026-12-05T10:00:01Z');
+  assert.ok(compareEvents(earlier, later) < 0);
+  assert.ok(compareEvents(later, earlier) > 0);
+
+  const sameTimeLow = ev(5, '2026-12-05T10:00:00Z');
+  const sameTimeHigh = ev(12, '2026-12-05T10:00:00Z');
+  assert.ok(compareEvents(sameTimeLow, sameTimeHigh) < 0);
+  assert.equal(compareEvents(sameTimeLow, ev(5, '2026-12-05T10:00:00Z')), 0);
+});
+
+test('latestAssigned() returns the latest valid assigned event for the given login', () => {
+  const events = [
+    ev(1, '2026-12-05T10:00:00Z', 'a', 'unassigned'),
+    ev(2, '2026-12-05T10:01:00Z', 'b'),
+    ev(3, '2026-12-05T10:00:30Z', 'a'),
+    ev(4, '2026-12-05T10:00:30Z', 'a'),
+    { id: 5, event: 'assigned', assignee: { login: 'a' } },
+  ];
+  assert.equal(latestAssigned(events, 'a')?.id, 4);
+  assert.equal(latestAssigned(events, 'c'), null);
+  assert.equal(latestAssigned(null, 'a'), null);
 });
