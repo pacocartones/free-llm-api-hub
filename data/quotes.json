@@ -4126,6 +4126,42 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "a55ce6f244889ab6e1e8c2ce457906f5416118078b5604bd817affb9afd4e087"
+  },
+  {
+   "id": "vitrie.card_required.sentence",
+   "slug": "vitrie",
+   "kind": "field_sentence",
+   "field": "card_required",
+   "text": "You do not need a card to start with free models.",
+   "source_url": "https://vitrie.com.tr/free-ai-api",
+   "read_on": "2026-12-17",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "f1a44efcff4b123a871ca653f59c0a8e1dfe3f5ef69837fee2dc25f84f346805"
+  },
+  {
+   "id": "vitrie.limit_circumvention_forbidden.sentence",
+   "slug": "vitrie",
+   "kind": "field_sentence",
+   "field": "limit_circumvention_forbidden",
+   "text": "Automated flooding or stress testing to exceed rate limits, reverse engineering, and generating unlawful content are prohibited.",
+   "source_url": "https://vitrie.com.tr/terms",
+   "read_on": "2026-12-17",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "db49d58f7f60597502ec7a717135ceef4cf642364cd5a704a26711583e31edb5"
+  },
+  {
+   "id": "vitrie.openai_compatible.sentence",
+   "slug": "vitrie",
+   "kind": "field_sentence",
+   "field": "openai_compatible",
+   "text": "Free and paid models use the same OpenAI-compatible endpoint, so you can start free and upgrade without changing code.",
+   "source_url": "https://vitrie.com.tr/free-ai-api",
+   "read_on": "2026-12-17",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "f1a44efcff4b123a871ca653f59c0a8e1dfe3f5ef69837fee2dc25f84f346805"
   }
  ]
 }
