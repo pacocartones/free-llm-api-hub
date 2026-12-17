@@ -14,7 +14,7 @@
 // that starts with "**BREAKING:** ". An entry is at most MAX_ENTRY characters; the section a release writes, at most
 // MAX_SECTION. Sections already published in CHANGELOG.md are never checked or rewritten.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const FRAGMENT_DIR = 'changes/unreleased';
@@ -122,13 +122,18 @@ export function mergedPullRequests(root) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1024 * 1024 * 64 });
   try {
     if (git('rev-parse', '--is-shallow-repository').trim() !== 'false') return null;
-    const prs = new Set();
-    for (const subject of git('log', '--first-parent', '--format=%s', 'HEAD').split('\n')) {
-      const m = /^Merge pull request #(\d+)\b/.exec(subject) || /\(#(\d+)\)\s*$/.exec(subject);
-      if (m) prs.add(Number(m[1]));
-    }
-    return prs;
+    return prNumbersFromSubjects(git('log', '--first-parent', '--format=%s', 'HEAD'));
   } catch { return null; }
+}
+
+/** The pull request numbers of first-parent subjects: "Merge pull request #N …" or a squash merge "… (#N)". */
+export function prNumbersFromSubjects(log) {
+  const prs = new Set();
+  for (const subject of normalise(log).split('\n')) {
+    const m = /^Merge pull request #(\d+)\b/.exec(subject) || /\(#(\d+)\)\s*$/.exec(subject);
+    if (m) prs.add(Number(m[1]));
+  }
+  return prs;
 }
 
 /**
@@ -220,7 +225,15 @@ export function readFragments(root) {
   const dir = join(root, FRAGMENT_DIR);
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((n) => !NOT_FRAGMENT.has(n)).sort()
-    .map((name) => ({ name, text: readFileSync(join(dir, name), 'utf8') }));
+    .map((name) => {
+      // statSync follows a symbolic link, so a link to a file still reads as a fragment.
+      const stat = statSync(join(dir, name));
+      if (!stat.isFile()) {
+        const what = stat.isDirectory() ? 'is a directory' : 'is not a file';
+        throw new Error(`${FRAGMENT_DIR}/${name} ${what}; fragments are files directly under ${FRAGMENT_DIR}/`);
+      }
+      return { name, text: readFileSync(join(dir, name), 'utf8') };
+    });
 }
 
 /**

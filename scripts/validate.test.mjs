@@ -33,7 +33,7 @@ const VALIDATE = join(ROOT, 'scripts/validate.mjs');
 //   SCHEMA_GATED_CASES row proves the schema gate names the field; that is not
 //   evidence for the hand-written line itself.
 // - "redundant": the same input always also fails another line, so it cannot be isolated.
-// 104 sites total: 81 direct cases; 22 schema-gated; 1 redundant;
+// 106 sites total: 83 direct cases; 22 schema-gated; 1 redundant;
 // 0 without a dedicated direct case.
 // | validate.mjs line | Diagnostic or delegated protection | Evidence |
 // | --- | --- | --- |
@@ -94,6 +94,8 @@ const VALIDATE = join(ROOT, 'scripts/validate.mjs');
 // | 220 | ${id}: data_policy.plan_named must be true, false or null | schema-gated |
 // | 224 | fieldCheckErrors: field_checks pair with their flag (its rules: field-checks.test.mjs) | direct case |
 // | 227 | publishedSpeedErrors: provider-published speed figures (its rules: published-speed.test.mjs) | direct case |
+// | (added after 1ec1562, before the provider loop) | readCatalogSnapshots: a misnamed or malformed snapshot in data/external-catalogs/ (its rules: external-ids.test.mjs) | direct case |
+// | (added after 1ec1562, after unsourcedFlagErrors) | externalIdErrors: an external_ids value not in the newest snapshot of its catalog (its rules: external-ids.test.mjs) | direct case |
 // | 231 | ${id}: no_expiry applies only to a one-time trial credit | direct case |
 // | 232 | ${id}: no_expiry and a non-null expires contradict each other | direct case |
 // | 233 | ${id}: no_expiry.checked must be a date not after today in UTC | direct case |
@@ -173,6 +175,7 @@ const RULE_CASES = [
   ['data_policy quote goes with a stated part', 'a quote that does not say what it supports', (d) => { const p = provider(d); p.data_policy.quote = 'A policy sentence.'; p.data_policy.trains_on_prompts = null; p.data_policy.retention = null; }, 'a data_policy sentence goes with a stated part'],
   ['no_expiry applies only to trial credit', 'a no-expiry statement on an ongoing tier', (d) => { provider(d).no_expiry = { source: 'https://example.com/terms', checked: '2026-10-01', quote: 'Credits do not expire.' }; }, 'no_expiry applies only to a one-time trial credit'],
   ['no_expiry and expires do not contradict', 'a no-expiry statement beside an expiry date', (d) => { const p = trialProvider(d); p.expires = '2027-01-01'; p.no_expiry = { source: 'https://example.com/terms', checked: '2026-10-01', quote: 'Credits do not expire.' }; }, 'no_expiry and a non-null expires contradict each other'],
+  ['external_ids values are ids of the newest catalog snapshot', 'a router id the catalog does not have', (d) => { provider(d).external_ids = { litellm: 'not-a-litellm-provider' }; }, 'external_ids.litellm "not-a-litellm-provider" is not in data/external-catalogs/'],
   ['no_expiry.checked is not after today', 'a no-expiry source checked after the dataset date', (d) => { trialProvider(d).no_expiry = { source: 'https://example.com/terms', checked: '2999-01-01', quote: 'Credits do not expire.' }; }, 'no_expiry.checked must be a date not after today in UTC'],
   ['verified entries have last_verified', 'a verified claim with no verification date', (d) => { provider(d).verified = true; provider(d).last_verified = null; }, 'last_verified must be string'],
   ['unverified entries have no last_verified', 'a stale verification date on an unverified row', (d) => { const p = provider(d); p.verified = false; p.last_verified = '2026-10-01'; }, 'unverified entry must have last_verified: null'],
@@ -711,6 +714,12 @@ function runRepositoryCopy(edit = () => {}, env = {}) {
 test('the repository copy validates unchanged (control for the whole-repository cases)', () => {
   const result = runRepositoryCopy();
   assert.equal(result.status, 0, result.output);
+});
+
+test('validate repository: a malformed external catalog snapshot fails on its own line', () => {
+  const result = runRepositoryCopy(({ writeData }) => writeData('external-catalogs/litellm-2999-01-01.json', '{'));
+  assert.equal(result.status, 1, result.output);
+  assert.ok(outputLines(result.output).some((line) => line.startsWith('- data/external-catalogs/litellm-2999-01-01.json: ')), result.output);
 });
 
 test('validate repository: a quotes.json entry on another domain is a citation warning, not a failure', () => {

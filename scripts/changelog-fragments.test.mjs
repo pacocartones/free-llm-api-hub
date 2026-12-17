@@ -1,7 +1,7 @@
 // Changelog fragments (changes/unreleased/*.md) and the release preparation that collects them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +16,17 @@ const frag = (name, text) => ({ name, text });
 test('every committed fragment is valid', () => {
   const errors = readFragments(ROOT).flatMap((f) => fragmentErrors(f.name, f.text));
   assert.deepEqual(errors, []);
+});
+
+test('a directory in changes/unreleased is an error that names it, not EISDIR (#1315)', () => {
+  const root = makeTmpDir('fragments-dir-');
+  const dir = join(root, FRAGMENT_DIR);
+  mkdirSync(join(dir, 'x.md'), { recursive: true });
+  writeFileSync(join(dir, 'ok.md'), '### Added\n\n- A (#1).\n');
+  writeFileSync(join(dir, 'x.md', 'x.md'), '### Added\n\n- B (#2).\n');
+  assert.throws(() => readFragments(root), /changes\/unreleased\/x\.md is a directory/);
+  rmSync(join(dir, 'x.md'), { recursive: true });
+  assert.deepEqual(readFragments(root), [{ name: 'ok.md', text: '### Added\n\n- A (#1).\n' }]);
 });
 
 test('fragment rules: a known ### section with "- " entries, and a plain file name', () => {

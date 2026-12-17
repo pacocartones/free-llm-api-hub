@@ -10,7 +10,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
 import {
-  FIXED_PATHS, GOOGLE_VERIFICATION, allowedBy, crawl, diffSitemaps, fetchChain, htmlFacts, loadAllow, makeLimiter,
+  FIXED_PATHS, GOOGLE_VERIFICATION, allowedBy, crawl, dataPaths, diffSitemaps, fetchChain, htmlFacts, loadAllow, makeLimiter,
   mapHost, origin, parseArgs, parseSitemap, pathSet, renderMarkdown, stripStamps,
 } from './parity-crawl.mjs';
 
@@ -54,6 +54,19 @@ async function withSites(optsA, optsB, fn) {
 }
 
 const REDIRECTS = { '/old-page': '/p/groq' };
+
+test('the crawl requests the OG image of a provider chosen from data/providers.json', async () => {
+  const providers = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8')).providers;
+  const [og] = dataPaths(providers);
+  assert.match(og, /^\/og\/p\/[a-z0-9][a-z0-9-]*\.png$/);
+  assert.ok(providers.some((p) => `/og/p/${p.slug}.png` === og), `${og} is the image of a listed provider`);
+  await withSites({}, { noindex: true }, async (a, b) => {
+    const report = await crawl({ a, b, hostMap: true, providers, limiter: noLimit });
+    const paths = report.urls.map((u) => u.path);
+    for (const p of ['/og/manifest.json', og]) assert.ok(paths.includes(p), p);
+    assert.equal(report.ok, true);
+  });
+});
 
 test('identical origins pass, with every fixed path, the sitemap URLs and the redirect sources compared', async () => {
   await withSites({}, { noindex: true }, async (a, b) => {
@@ -165,7 +178,8 @@ test('the committed allow file is valid and every entry has a reason', () => {
 });
 
 test('arguments, origins, parsing and helpers', async () => {
-  assert.deepEqual(Object.keys(parseArgs(['--a', 'https://x.test/', '--b', 'https://y.test', '--out', 'o'])).sort(), ['a', 'allow', 'b', 'hostMap', 'out', 'redirects']);
+  assert.deepEqual(Object.keys(parseArgs(['--a', 'https://x.test/', '--b', 'https://y.test', '--out', 'o'])).sort(), ['a', 'allow', 'b', 'hostMap', 'out', 'providers', 'redirects']);
+  assert.match(parseArgs(['--a', 'https://x.test/', '--b', 'https://y.test', '--out', 'o']).providers, /data[\\/]providers\.json$/, 'the OG path is chosen from data/providers.json by default');
   assert.throws(() => parseArgs(['--a', 'https://x.test']), /--b is required/);
   assert.throws(() => parseArgs(['--a', 'https://x.test', '--b', 'https://y.test', '--out', 'o', '--bogus']), /unknown argument/);
   assert.equal(origin('https://x.test/'), 'https://x.test');
@@ -196,6 +210,14 @@ test('arguments, origins, parsing and helpers', async () => {
   const paths = pathSet({ sitemapEntries: [{ loc: 'https://freellmapihub.com/' }, { loc: 'https://freellmapihub.com/p/groq' }], redirects: { '/old': '/new' }, random: '/no-such-page-1' });
   assert.equal(paths[0], '/'); assert.equal(paths[1], '/p/groq'); assert.equal(paths[2], '/old');
   assert.equal(new Set(paths).size, paths.length, 'no duplicates');
+
+  // The OG image path comes from the data, not from FIXED_PATHS: the first valid slug in sorted order.
+  assert.deepEqual(dataPaths([{ slug: 'groq' }, { slug: 'cerebras' }, { slug: '../x' }, {}]), ['/og/p/cerebras.png']);
+  assert.deepEqual(dataPaths([]), []);
+  assert.ok(FIXED_PATHS.includes('/og/manifest.json'), 'the OG manifest is a fixed path');
+  assert.ok(!FIXED_PATHS.some((p) => p.startsWith('/og/p/')), 'no provider OG image is hard-coded');
+  const withData = pathSet({ redirects: {}, data: ['/og/p/cerebras.png'], random: '/no-such-page-1' });
+  assert.deepEqual(withData.slice(-2), ['/og/p/cerebras.png', '/no-such-page-1'], 'the data paths come after FIXED_PATHS, before the random path');
 
   // A redirect loop ends after MAX_HOPS instead of hanging, and a network error is recorded, not thrown.
   const loop = await fetchChain('https://x.test/a', { fetchFn: async (u) => new Response(null, { status: 301, headers: { location: u } }), maxHops: 3 });

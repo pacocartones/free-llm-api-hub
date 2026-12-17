@@ -38,18 +38,6 @@
    "page_sha256": null
   },
   {
-   "id": "google-gemini.openai_compatible.sentence",
-   "slug": "google-gemini",
-   "kind": "field_sentence",
-   "field": "openai_compatible",
-   "text": "Gemini models are accessible using the OpenAI libraries (Python and TypeScript / Javascript) along with the REST API, by updating three lines of code and using your Gemini API key.",
-   "source_url": "https://aistudio.google.com/docs/openai",
-   "read_on": "2026-12-05",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
-  },
-  {
    "id": "google-gemini.limit_circumvention_forbidden.sentence",
    "slug": "google-gemini",
    "kind": "field_sentence",
@@ -60,6 +48,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "739d327a3fb7b8463e5263ef522ab55a6dfd50cd51664e7fa89d3c7877bb5737"
+  },
+  {
+   "id": "google-gemini.openai_compatible.sentence",
+   "slug": "google-gemini",
+   "kind": "field_sentence",
+   "field": "openai_compatible",
+   "text": "Gemini models are accessible using the OpenAI libraries (Python and TypeScript / Javascript) along with the REST API, by updating three lines of code and using your Gemini API key.",
+   "source_url": "https://aistudio.google.com/docs/openai",
+   "read_on": "2026-12-05",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
   },
   {
    "id": "groq.sentence",
@@ -3630,18 +3630,6 @@
    "page_sha256": "d7697c158a1c69a43ecf9aaf3fec6bcb4309c37a2a0333c1db4d29fb0e74df3c"
   },
   {
-   "id": "requesty.openai_compatible.sentence",
-   "slug": "requesty",
-   "kind": "field_sentence",
-   "field": "openai_compatible",
-   "text": "One API. 600+ models. OpenAI-compatible.",
-   "source_url": "https://docs.requesty.ai/quickstart",
-   "read_on": "2026-12-01",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "d7697c158a1c69a43ecf9aaf3fec6bcb4309c37a2a0333c1db4d29fb0e74df3c"
-  },
-  {
    "id": "requesty.limit_circumvention_forbidden.sentence",
    "slug": "requesty",
    "kind": "field_sentence",
@@ -3664,6 +3652,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "20cd31efe459617421cccb6907eef59a3f4f5fd3172651f3afa6ae4511261ff8"
+  },
+  {
+   "id": "requesty.openai_compatible.sentence",
+   "slug": "requesty",
+   "kind": "field_sentence",
+   "field": "openai_compatible",
+   "text": "One API. 600+ models. OpenAI-compatible.",
+   "source_url": "https://docs.requesty.ai/quickstart",
+   "read_on": "2026-12-01",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "d7697c158a1c69a43ecf9aaf3fec6bcb4309c37a2a0333c1db4d29fb0e74df3c"
   },
   {
    "id": "kilo-gateway.sentence",
@@ -3689,18 +3689,6 @@
    "page_sha256": "97b816c63e10bab90b1298a8498cc54d706a44c969b29d9caa2e6ae50f159ac8"
   },
   {
-   "id": "kilo-gateway.openai_compatible.sentence",
-   "slug": "kilo-gateway",
-   "kind": "field_sentence",
-   "field": "openai_compatible",
-   "text": "The Kilo AI Gateway is fully OpenAI-compatible, so you can use the OpenAI SDK by pointing it to the Kilo base URL.",
-   "source_url": "https://kilo.ai/docs/gateway/quickstart",
-   "read_on": "2026-12-01",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "732784b2637f78d9ed76040a0ac3ca2d8fd2e012987a91cc6e6669e0b8cc15d8"
-  },
-  {
    "id": "kilo-gateway.multi_account_forbidden.sentence",
    "slug": "kilo-gateway",
    "kind": "field_sentence",
@@ -3711,6 +3699,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "41662b8b0c3cb564b45531e7179b81e5b5f7ea38ca69d6c80b82527f5e1c0eeb"
+  },
+  {
+   "id": "kilo-gateway.openai_compatible.sentence",
+   "slug": "kilo-gateway",
+   "kind": "field_sentence",
+   "field": "openai_compatible",
+   "text": "The Kilo AI Gateway is fully OpenAI-compatible, so you can use the OpenAI SDK by pointing it to the Kilo base URL.",
+   "source_url": "https://kilo.ai/docs/gateway/quickstart",
+   "read_on": "2026-12-01",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "732784b2637f78d9ed76040a0ac3ca2d8fd2e012987a91cc6e6669e0b8cc15d8"
   },
   {
    "id": "experiential-labs.sentence",
@@ -3748,18 +3748,6 @@
    "page_sha256": "92f6530adb3c09606324141c928095944b66ca0621bc2a4468f462a8b6021bd9"
   },
   {
-   "id": "experiential-labs.openai_compatible.sentence",
-   "slug": "experiential-labs",
-   "kind": "field_sentence",
-   "field": "openai_compatible",
-   "text": "OpenAI-compatible with streaming",
-   "source_url": "https://www.experientiallabs.ai/pricing",
-   "read_on": "2026-12-01",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "cb27e2978c43f20a9da017827065497eec27a417336e836765121813a92aefaa"
-  },
-  {
    "id": "experiential-labs.limit_circumvention_forbidden.sentence",
    "slug": "experiential-labs",
    "kind": "field_sentence",
@@ -3782,6 +3770,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "92f6530adb3c09606324141c928095944b66ca0621bc2a4468f462a8b6021bd9"
+  },
+  {
+   "id": "experiential-labs.openai_compatible.sentence",
+   "slug": "experiential-labs",
+   "kind": "field_sentence",
+   "field": "openai_compatible",
+   "text": "OpenAI-compatible with streaming",
+   "source_url": "https://www.experientiallabs.ai/pricing",
+   "read_on": "2026-12-01",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "cb27e2978c43f20a9da017827065497eec27a417336e836765121813a92aefaa"
   },
   {
    "id": "google-cloud-tts.card_required.sentence",

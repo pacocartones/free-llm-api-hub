@@ -23,7 +23,7 @@ If a relevant check could not run, include the error and why it is blocked. -->
 
 ## Follow-ups noticed
 
-<!-- Optional; delete it if there is nothing. Things you noticed outside this PR's scope and did not fix here (a bug, a stale doc, a missing test, a risk): one bullet each with what it is, where (file:line or URL) and the smallest follow-up you propose. Report security problems privately as SECURITY.md says, not here. -->
+<!-- Optional; delete it if there is nothing. Things you noticed outside this PR's scope and did not fix here (a bug, a stale doc, a missing test, a risk): one bullet each with what it is, where (file:line or URL), why it matters and the smallest follow-up you propose. Report security problems privately as SECURITY.md says, not here. -->
 
 ## Checklist
 

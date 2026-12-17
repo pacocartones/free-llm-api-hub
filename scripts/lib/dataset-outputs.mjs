@@ -18,6 +18,7 @@ import { SCORE_WEIGHTS, EDITORIAL_WEIGHT, EDITORIAL_DEFAULT, MIN_CONFIRMED, TOP_
 import { opencodeFiles } from './opencode-config.mjs';
 import { groupModels } from './model-keys.mjs';
 import { modelsApiBody } from './models-api.mjs';
+import { compatBody } from './compat-awesome.mjs';
 import { API_SLICES, API_MODS } from './dataset-inputs.mjs';
 
 // Every JSON file of the dataset is written the same way: two-space indent and a final newline.
@@ -56,13 +57,15 @@ export function apiProviders(inputs) {
 }
 
 /** api/v1/programs.json: the credit programs of data/programs.json. */
-export const apiPrograms = (inputs) => json({ ...apiBase(inputs), startups: inputs.programs.startups, research: inputs.programs.research });
+export const apiPrograms = (inputs) => json({ ...apiBase(inputs), schema: inputs.site + '/api/v1/programs.schema.json', startups: inputs.programs.startups, research: inputs.programs.research });
+export const apiProgramsSchema = ({ root }) => copy(root, 'data/programs.schema.json');
 
 /** api/v1/history.json: the git-mined events in their published shape (date, kind, fields, text); before/after values are in changes.json. */
 export function apiHistory(inputs) {
   const historyPublic = Object.fromEntries(Object.entries(inputs.historyBySlug).map(([slug, events]) => [slug, events.map(({ changes, commit, ...e }) => e)]));
-  return json({ ...apiBase(inputs), description: 'Per-provider change history mined from the git log of providers.json.', history: historyPublic });
+  return json({ ...apiBase(inputs), description: 'Per-provider change history mined from the git log of providers.json.', schema: inputs.site + '/api/v1/history.schema.json', history: historyPublic });
 }
+export const apiHistorySchema = ({ root }) => copy(root, 'data/history.schema.json');
 
 /** api/v1/changes.json: the same weeks as changes.xml, with every field change in full (contract v1, changes.schema.json). */
 export const apiChanges = (inputs) => json({ ...apiBase(inputs), description: `Field-level provider changes (from/to), grouped by ISO week, newest first: the last ${CHANGES_WINDOW_WEEKS} weeks ending at the newest change. Mined from the git log of providers.json. Each week matches the item of the same guid in changes.xml.`, ...changesApiBody(inputs.apiV1ChangeWeeks, { site: inputs.site }) });
@@ -75,11 +78,15 @@ export function apiModels(inputs) {
 }
 export const apiModelsSchema = ({ root }) => copy(root, 'data/models.schema.json');
 
+// env_key is operational (which secret to use): a pick carries the provider as providers.json serves it, without it.
+const publicProvider = ({ env_key, ...rest }) => rest;
+
 /** api/v1/best.json: the top 10 by the score, in rank order, each pick with its full verified profile. */
 export function apiBest(inputs) {
   const { site, asOf, topList } = inputs;
-  return json({ ...apiBase(inputs), description: 'The top 10 free LLM APIs by the FLLMAPIHUB score, in rank order, with the score and its parts. Never padded to ten. Every pick carries its full verified profile. Method: ' + site + '/best/methodology/', updated: asOf, count: topList.length, picks: topList.map((e) => ({ rank: e.rank, podium: e.podium, score: Math.round(e.total * 10) / 10, math: Math.round(e.math * 10) / 10, editorial: Math.round(e.editorial * 10) / 10, confirmed: e.confirmed, of: e.of, parts: Object.fromEntries(Object.entries(e.parts).map(([k, v]) => [k, Math.round(v * 10) / 10])), tier_near_threshold: e.boundary, ...toApiV1Provider(e.p) })) });
+  return json({ ...apiBase(inputs), description: 'The top 10 free LLM APIs by the FLLMAPIHUB score, in rank order, with the score and its parts. Never padded to ten. Every pick carries its full verified profile. Method: ' + site + '/best/methodology/', schema: site + '/api/v1/best.schema.json', updated: asOf, count: topList.length, picks: topList.map((e) => ({ rank: e.rank, podium: e.podium, score: Math.round(e.total * 10) / 10, math: Math.round(e.math * 10) / 10, editorial: Math.round(e.editorial * 10) / 10, confirmed: e.confirmed, of: e.of, parts: Object.fromEntries(Object.entries(e.parts).map(([k, v]) => [k, Math.round(v * 10) / 10])), tier_near_threshold: e.boundary, ...toApiV1Provider(publicProvider(e.p)) })) });
 }
+export const apiBestSchema = ({ root }) => copy(root, 'data/best.schema.json');
 
 /** api/v1/score.json: the whole score, not only the top 10. Same numbers as best.json (one rounding rule, one source). */
 export function apiScore(inputs) {
@@ -187,7 +194,8 @@ export function apiModality(inputs, m) {
 // that publish env_key: the NAME of the variable holding the user's own key, never a value (lib/client-config.mjs). They come
 // from inputs.clientConfigs, which datasetInputs() builds behind the ADVISORY-007 guard (publishableClientConfigs).
 /** api/v1/openai-clients.json. */
-export const apiOpenaiClients = (inputs) => json({ ...apiBase(inputs), description: 'Base URL, API-key env var name and sampled free models for every verified OpenAI-compatible provider. Plug into any OpenAI SDK; confirm free-tier terms in docs_url first.', count: inputs.clientConfigs.clients.length, clients: inputs.clientConfigs.clients });
+export const apiOpenaiClients = (inputs) => json({ ...apiBase(inputs), description: 'Base URL, API-key env var name and sampled free models for every verified OpenAI-compatible provider. Plug into any OpenAI SDK; confirm free-tier terms in docs_url first.', schema: inputs.site + '/api/v1/openai-clients.schema.json', count: inputs.clientConfigs.clients.length, clients: inputs.clientConfigs.clients });
+export const apiOpenaiClientsSchema = ({ root }) => copy(root, 'data/openai-clients.schema.json');
 /** api/v1/litellm.yaml. */
 export const apiLitellm = ({ clientConfigs }) => clientConfigs.yaml;
 // OpenCode fragment for the same providers (published only once publishableClientConfigs accepted their hosts).
@@ -196,6 +204,15 @@ const opencode = ({ data, asOf, providers }) => opencodeFiles({ version: data.ve
 export const apiOpencode = (inputs) => opencode(inputs).config;
 /** api/v1/opencode.meta.json. */
 export const apiOpencodeMeta = (inputs) => opencode(inputs).meta;
+
+/**
+ * api/v1/compat/awesome-free-llm-apis.json: the text LLM providers of the client configs in the shape of the data.json of
+ * mnfst/awesome-free-llm-apis, for tools that read that file (lib/compat-awesome.mjs). Its readers send the user's key to
+ * baseUrl, so its list comes from inputs.clientConfigs, built behind the ADVISORY-007 guard like openai-clients.json.
+ * A lossy projection; models.json is the full record.
+ */
+export const apiCompatAwesome = (inputs) => json({ ...apiBase(inputs), ...compatBody({ providers: inputs.publicProviders, clientProviders: inputs.clientConfigs?.providers, asOf: inputs.asOf, site: inputs.site }) });
+export const apiCompatAwesomeSchema = ({ root }) => copy(root, 'data/compat-awesome-free-llm-apis.schema.json');
 
 /** api/v1/schema.json: the v1 provider schema, projected from data/schema.json. */
 export const apiSchema = ({ root }) => json(apiV1ProviderSchema(readJson(root, 'data/schema.json')));
@@ -206,7 +223,9 @@ export function apiIndex(inputs) {
   const apiEndpoints = {
     providers: 'v1/providers.json',
     programs: 'v1/programs.json',
+    'programs-schema': 'v1/programs.schema.json',
     history: 'v1/history.json',
+    'history-schema': 'v1/history.schema.json',
     changes: 'v1/changes.json',
     'changes-schema': 'v1/changes.schema.json',
     models: 'v1/models.json',
@@ -214,6 +233,7 @@ export function apiIndex(inputs) {
     status: 'v1/status.json',
     'status-schema': 'v1/status.schema.json',
     best: 'v1/best.json',
+    'best-schema': 'v1/best.schema.json',
     score: 'v1/score.json',
     'score-schema': 'v1/score.schema.json',
     'free-gpu': 'v1/free-gpu.json',
@@ -224,11 +244,16 @@ export function apiIndex(inputs) {
     'coding-tools-own-key-schema': 'v1/coding-tools-own-key.schema.json',
     schema: 'v1/schema.json',
     'openai-clients': 'v1/openai-clients.json',
+    'openai-clients-schema': 'v1/openai-clients.schema.json',
     litellm: 'v1/litellm.yaml',
     opencode: 'v1/opencode.json',
     'opencode-meta': 'v1/opencode.meta.json',
     slices: Object.fromEntries(Object.keys(API_SLICES).map((s) => [s, `v1/${s}.json`])),
     modality: Object.fromEntries(API_MODS.map((m) => [m, `v1/modality/${m}.json`])),
+    compat: {
+      'awesome-free-llm-apis': 'v1/compat/awesome-free-llm-apis.json',
+      'awesome-free-llm-apis-schema': 'v1/compat/awesome-free-llm-apis.schema.json',
+    },
   };
   const ongoing = publicProviders.filter((p) => p.category === 'ongoing').length;
   const trial = publicProviders.filter((p) => p.category === 'trial').length;
@@ -251,12 +276,15 @@ export function datasetFiles(inputs) {
     [ATOM_PATH.slice(1), changesAtomFile(inputs)],
     ['api/v1/providers.json', apiProviders(inputs)],
     ['api/v1/programs.json', apiPrograms(inputs)],
+    ['api/v1/programs.schema.json', apiProgramsSchema(inputs)],
     ['api/v1/history.json', apiHistory(inputs)],
+    ['api/v1/history.schema.json', apiHistorySchema(inputs)],
     ['api/v1/changes.json', apiChanges(inputs)],
     ['api/v1/changes.schema.json', apiChangesSchema(inputs)],
     ['api/v1/models.json', apiModels(inputs)],
     ['api/v1/models.schema.json', apiModelsSchema(inputs)],
     ['api/v1/best.json', apiBest(inputs)],
+    ['api/v1/best.schema.json', apiBestSchema(inputs)],
     ['api/v1/score.json', apiScore(inputs)],
     ['api/v1/score.schema.json', apiScoreSchema(inputs)],
     ['api/v1/free-gpu.json', apiFreeGpu(inputs)],
@@ -270,9 +298,12 @@ export function datasetFiles(inputs) {
     ...Object.keys(API_SLICES).map((name) => [`api/v1/${name}.json`, apiSlice(inputs, name)]),
     ...API_MODS.map((m) => [`api/v1/modality/${m}.json`, apiModality(inputs, m)]),
     ['api/v1/openai-clients.json', apiOpenaiClients(inputs)],
+    ['api/v1/openai-clients.schema.json', apiOpenaiClientsSchema(inputs)],
     ['api/v1/litellm.yaml', apiLitellm(inputs)],
     ['api/v1/opencode.json', apiOpencode(inputs)],
     ['api/v1/opencode.meta.json', apiOpencodeMeta(inputs)],
+    ['api/v1/compat/awesome-free-llm-apis.json', apiCompatAwesome(inputs)],
+    ['api/v1/compat/awesome-free-llm-apis.schema.json', apiCompatAwesomeSchema(inputs)],
     ['api/v1/schema.json', apiSchema(inputs)],
     ['api/v1/index.json', apiIndex(inputs)],
   ];

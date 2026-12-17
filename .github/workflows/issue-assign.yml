@@ -4,7 +4,8 @@ name: Issue assignment
 # comment's first line or, below other text, a line of its own (outside code blocks, HTML comments and quotes).
 # Nobody holds more than MAX_OPEN open assigned issues at a time (the limit CONTRIBUTING.md states, also during
 # programs such as Social Winter of Code): checked before assigning and counted again after, since runs for different
-# issues are parallel. A "good first issue" of type Data is not assigned: the first correct pull request wins.
+# issues are parallel. A "good first issue" of type Data, or any issue of type Data labelled "help wanted", is not
+# assigned: the first correct pull request wins.
 # Runs on comments only. It checks out main's code only, never a pull request's, installs nothing, and runs
 # scripts/issue-assign.mjs, which reads the comment from the event file and never prints it.
 on:

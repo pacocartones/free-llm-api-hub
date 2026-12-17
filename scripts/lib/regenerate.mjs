@@ -115,7 +115,7 @@ export const driftGate = ({ mode, release = false, touched = [], drift = [] }) =
 
 // The inputs that start regenerate.yml on a push to main (its `paths` filter, which a test keeps equal to this).
 export const REGENERATE_INPUTS = Object.freeze([
-  'data/**', '!data/probe-report.json', 'scripts/**', '.github/workflows/regenerate.yml',
+  'data/**', '!data/probe-report.json', 'content/state/**', 'scripts/**', '.github/workflows/regenerate.yml',
 ]);
 // The same list, read as GitHub reads a paths filter of this shape: `dir/**` matches everything under dir/, a plain
 // entry one file, and a `!` entry excludes that file.

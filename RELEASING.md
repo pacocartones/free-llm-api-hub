@@ -9,6 +9,14 @@ publication process (rule 4).
 1. **Versioning:** SemVer on the dataset. A change to the shape of a published file (the
    JSON Schema, the API under `/api/v1/`) that breaks a consumer is a major version; new fields,
    providers or pages are minor; re-verifications and corrections are patch.
+
+   The public API, for this rule, is:
+   - the paths, fields, types and meanings of the files under `/api/v1/`, as [`docs/api.md`](docs/api.md#what-apiv1-guarantees) guarantees them, and the JSON Schemas published with them;
+   - `data/providers.json` at a tag, and its schema `data/schema.json`;
+   - the columns of `providers.csv`;
+   - the names and formats of the files attached to a dataset release.
+
+   Not part of it: the values of the data, the order of providers, the text and layout of the website, and the scripts of this repository. `packages/mcp` has its own version and its own public API (rules 4 and 11).
 2. **Tags:** `vX.Y.Z`, never moved. The tag is created by the `Tag release` workflow, from the
    bump of `version` in `data/providers.json`; nobody tags by hand. A release in GitHub is
    written on an existing tag. The same bump sets the private root `package.json` and
@@ -23,18 +31,19 @@ publication process (rule 4).
    MCP server) may be published to npm and listed in the MCP registry, only after the owner's explicit
    OK for that release, from CI with provenance (`.github/workflows/release-mcp.yml`: tag
    `mcp-vX.Y.Z`, environment `release-mcp` with a required reviewer, npm trusted publishing, no token).
-   The first version only, because npm trusted publishing needs a package that already exists, goes
-   out from `.github/workflows/publish-mcp.yml`: run by hand from `main`, same environment and
-   provenance, with a short-lived `NPM_TOKEN` secret that is revoked once trusted publishing is set up
+   The first version, which npm trusted publishing could not publish because the package did not
+   exist yet, was published once by a hand-run bootstrap workflow, since removed
    ([MCP release setup](docs/mcp-release.md#first-publication-bootstrap)).
    The package has its own SemVer, independent of the dataset's; `server.json` carries the same
    version. The package metadata permits public publication; CI publication remains
    disabled unless the owner enables NPM_PUBLISH_ENABLED=true, and still
    requires the release approval and protected-environment checks above.
-5. **Notes:** the section of `CHANGELOG.md` for that version, as it is (see *What a release looks like*), in English. Every pull request merged between the previous tag and this one that changes something for users is cited there by number; related ones may share a line.
+5. **Notes:** the section of `CHANGELOG.md` for that version, as it is, followed by the `### Verify` section (see *What a release looks like*), in English. Every pull request merged between the previous tag and this one that changes something for users is cited there by number; related ones may share a line.
    A breaking change is an entry of `### Changed` that starts with `**BREAKING:** `. An entry for an outside contributor ends with
    `Thanks @user`; the contributor is the author of the merged pull request, not the committer
    (the merge queue's merge commits are authored by the regeneration App and committed by GitHub).
+   `npm run release:pr` warns, without stopping, about each fragment entry that cites a pull request of an outside
+   contributor in `data/contributors.json` and does not thank that author.
    In a fragment, text under a `### ` heading that is neither an entry (`- `) nor an indented continuation of one, and
    (at `npm run release:prepare`) an entry with no `#NNN`, are errors; an entry without `#NNN` in `npm run validate`,
    and one whose numbers are none of the pull requests merged in the first-parent history (likely an issue number) in
@@ -73,7 +82,7 @@ publication process (rule 4).
 
 **Title:** `vX.Y.Z — <one-line summary>`
 
-**Notes:** the text under the `## [X.Y.Z] — <date>` heading of `CHANGELOG.md` at the tag, without that heading and with no other change: a summary paragraph, then the groups of Keep a Changelog that apply. The summary says what changes for people who use the data and whether they need to do anything, and ends with "No breaking changes." when there are none; a thank-you that does not fit an entry goes in it.
+**Notes:** the text under the `## [X.Y.Z] — <date>` heading of `CHANGELOG.md` at the tag, without that heading and with no other change, followed by a `### Verify` section that the `draft` job of `Tag release` fills at the tag (*Release with the scripts*, step 3). That CHANGELOG text is a summary paragraph, then the groups of Keep a Changelog that apply. The summary says what changes for people who use the data and whether they need to do anything, and ends with "No breaking changes." when there are none; a thank-you that does not fit an entry goes in it. `npm run release:pr` appends the credits of the cycle to the summary from data/contributors.json and the entries' `Thanks @user` ("First-time contributors: @a (#1, #2). Returning contributors: @c (#4).", every outside author of a pull request merged since the previous release; first-time when all their pull requests are in it), then one optional star line ("Thank you all. If the project is useful to you, a ⭐ on the repository helps other people find it.") when anyone is credited. The credits go before "No breaking changes.", which ends the summary: it is moved there if the summary file has it elsewhere, and added when no entry is breaking.
 
 An entry is at most 600 characters, with its pull request number and its `Thanks @user`; the rest belongs in the pull request. `npm run release:prepare` refuses a longer entry, and a section over 120,000 characters (GitHub accepts about 125,000 in a release): then related entries are joined or shortened.
 
@@ -90,7 +99,7 @@ fallback, step for step.
 
 | Step | Who and where | What happens |
 |---|---|---|
-| 1. `npm run release:pr -- X.Y.Z --reason <a\|b\|c> --ok-file <file> --title-file <file> --summary-file <file> [--date YYYY-MM-DD]` | the maintainer or an agent, in a full clone where npm may run (Node 24) | Preconditions, then steps P2–P4 of the [v2.15.0 checklist](docs/releases/v2.15.0-checklist.md) on `chore/release-x-y-z` from `refs/remotes/origin/main`; it pushes the branch and opens the pull request `vX.Y.Z`, ready for review, with the OK quoted, the checklist and the notes. `--dry-run` does the same locally and prints the body; `--dry-run --keep-going` also carries on past a STOP to show the whole body. It never merges, labels, enables auto-merge or comments. |
+| 1. `npm run release:pr -- X.Y.Z --reason <a\|b\|c> --ok-file <file> --title-file <file> --summary-file <file> [--date YYYY-MM-DD]` | the maintainer or an agent, in a full clone where npm may run (Node 24) | Preconditions, then steps P2–P4 of the [v2.15.0 checklist](docs/releases/v2.15.0-checklist.md) on `chore/release-x-y-z` from `refs/remotes/origin/main`; it pushes the branch and opens the pull request `chore(release): vX.Y.Z` (the subject of the release commit), ready for review, with the OK quoted, the checklist and the notes. `--dry-run` does the same locally and prints the body; `--dry-run --keep-going` also carries on past a STOP to show the whole body. It never merges, labels, enables auto-merge or comments. |
 | 2. Merge | the maintainer, with the merge queue held until the tag exists | rule 3; CI on the pull request as for any release |
 | 3. `Tag release` | CI, on the push to `main` | `tag` creates the tag (rule 2); in the same run, only for a new tag, `snapshot` checks out the tagged commit, runs `npm run check -- --strict`, the tests and `release-snapshot`, and `draft` creates a **draft** release on the tag (`--verify-tag`, not a pre-release) with the title and notes of the pull request, `### Verify` filled and the six assets. A draft is not public. |
 | 4. `scripts/release-publish.sh vX.Y.Z check`, then `publish`, then `reread` | the maintainer: bash with `gh`, `git`, `sha256sum` and `curl`, no npm (Git Bash works) | `check` compares the draft with the pull request, the tag and its blobs and ends in `GO` or `NO-GO`, writing nothing; `publish` runs the same check and, on `GO`, makes one change: published, not a pre-release, latest. `reread` reads the published release, downloads its assets and lists the last *Mirror dataset* runs. |

@@ -1,6 +1,6 @@
 // contributors.mjs — who contributed, from the git history of main. Pure functions: scripts/contributors.mjs reads git
-// and writes data/contributors.json and CONTRIBUTORS.md; the build renders /contributors/ from the committed JSON only,
-// so the site builds without git history or network.
+// and writes data/contributors.json and CONTRIBUTORS.md; the website build reads only the committed JSON, so it needs
+// no git history or network.
 //
 // A contribution is one merged pull request (or one commit pushed to main outside a pull request). A person is credited
 // for a pull request when they authored or co-authored (Co-authored-by trailer) one of its commits, or opened it. This
@@ -221,9 +221,12 @@ export function latestRelease(changelog) {
   return null;
 }
 
-/** Contributors whose first contribution landed after the release date (the current cycle). */
-export const newThisCycle = (contributors, release) =>
-  release ? contributors.filter((c) => c.first > release.date) : [];
+/**
+ * Contributors new in the current cycle: every pull request of theirs is in `cyclePrs`, those merged since the previous
+ * release's tag. Not a date: a pull request merged on the release's day after its tag is still in the new cycle.
+ */
+export const newThisCycle = (contributors, cyclePrs) =>
+  cyclePrs ? contributors.filter((c) => (c.prs || []).length > 0 && c.prs.every((n) => cyclePrs.has(n))) : [];
 
 /** CONTRIBUTORS.md, from the same data as the page. */
 export function contributorsMarkdown(data, { repo, site }) {

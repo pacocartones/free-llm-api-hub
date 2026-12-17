@@ -36,6 +36,9 @@ export function privateTree(root) {
   if (existsSync(join(root, 'node_modules'))) linkDir(join(root, 'node_modules'), join(dir, 'node_modules'));
   // A linked worktree has a .git FILE, not a directory: "gitdir: <path>". The path can be relative to the worktree, and
   // copied as it is it would point elsewhere from the copy, so the build would mine an empty history. Write it absolute.
+  // The copy then shares the original's git directory (index, HEAD, refs): inside a copy, never run a git command
+  // that writes (add, commit, checkout, reset, stash, rm, mv, update-index, tag, branch), or it changes the checkout of
+  // whoever runs the tests.
   const dotGit = join(root, '.git');
   if (existsSync(dotGit) && statSync(dotGit).isFile()) {
     const m = /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync(dotGit, 'utf8'));

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://freellmapihub.com/api/v1/openai-clients.schema.json",
+  "title": "Free LLM API Hub, OpenAI client configs (/api/v1/openai-clients.json)",
+  "description": "Base URL, the name of the API-key environment variable and sampled free models for every provider that is verified, OpenAI-compatible and has both a base URL and a key variable name. env_key is the NAME of the variable for your own key, never a key value. Contract v1: fields are only added within v1, so consumers must ignore fields they do not know; a field named here is never renamed, removed or retyped in v1.",
+  "type": "object",
+  "required": ["dataset", "version", "generated", "license", "homepage", "docs", "description", "count", "clients"],
+  "properties": {
+    "dataset": { "const": "free-llm-api-hub" },
+    "version": { "type": "string", "description": "The dataset release version (SemVer), the same as in every other file of /api/v1/." },
+    "generated": { "type": "string", "format": "date", "description": "The date of the last dataset change, the same as in every other file of /api/v1/." },
+    "license": { "type": "string" },
+    "homepage": { "type": "string", "format": "uri" },
+    "docs": { "type": "string", "format": "uri" },
+    "description": { "type": "string" },
+    "schema": { "type": "string", "format": "uri", "description": "The URL of this schema." },
+    "count": { "type": "integer", "minimum": 0, "description": "The number of clients." },
+    "clients": {
+      "type": "array",
+      "description": "One entry per eligible provider, in dataset order.",
+      "items": {
+        "type": "object",
+        "required": ["slug", "name", "base_url", "env_key", "models_free", "docs_url", "last_verified"],
+        "properties": {
+          "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+          "name": { "type": "string", "minLength": 1 },
+          "base_url": { "type": "string", "minLength": 1, "description": "The OpenAI-compatible base URL to pass as base_url. It may contain a {placeholder} you must replace (for example an account ID)." },
+          "env_key": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "description": "The name of the environment variable for your own API key, never a key value." },
+          "models_free": { "type": ["array", "null"], "items": { "type": "string" }, "description": "The dataset's sample of free model IDs, or null when it has none." },
+          "docs_url": { "type": "string", "format": "uri", "description": "The provider's docs: confirm the free-tier terms there first." },
+          "last_verified": { "type": "string", "format": "date", "description": "The day the entry was last verified." }
+        }
+      }
+    }
+  }
+}
