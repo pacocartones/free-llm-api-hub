@@ -1,13 +1,13 @@
 // The entries of data/quotes.json for ONE provider, made by reading its source page: what a contributor runs after writing a data_policy row
 // (`npm run quotes:add -- <slug>`), so that nobody types a hash or a date by hand.
 import { methodFor, readHeaders, READ_HEADERS, htmlToText, collapse, sha256, absenceHits, declaredLanguage, sameLanguage, ABSENCE_TERMS } from './page-text.mjs';
-import { noteSpans, claimsPageAbsence, totalHits } from './quotes.mjs';
+import { noteSpans, claimsPageAbsence, totalHits, noExpiryQuoteId } from './quotes.mjs';
 import { fetchPublicUrl } from './public-fetch.mjs';
 import { isPdf, pdfToText, responseBytes } from './pdf-text.mjs';
 import { PDF_METHOD } from './page-text.mjs';
 import { sharedGate, isRobotsBlocked, STRICT } from './robots-gate.mjs';
 
-const KIND_ORDER = { sentence: 0, note_passage: 1, absence_check: 2, field_sentence: 3, speed_quote: 4 };
+const KIND_ORDER = { sentence: 0, note_passage: 1, absence_check: 2, field_sentence: 3, speed_quote: 4, no_expiry_sentence: 5 };
 import { speedQuoteId } from './published-speed.mjs';
 
 const GATES = new WeakMap();
@@ -85,11 +85,14 @@ export async function entriesFor(slug, policy, read, { today, passageUrls = {}, 
 }
 
 /**
- * The field_sentence entry of one stated field check: its quote, read on its first source.
+ * The field_sentence entry of one stated field check: its quote, read on its first source. A check that is not stated (absent, or
+ * source_silent, needs_account or sources_disagree) has no quote, so it has no entry: none is made and no page is read, and
+ * mergeRegistry then removes the old entry. A stated check with no quote is refused.
  * @returns {Promise<{entries: object[], problems: string[]}>}
  */
 export async function fieldEntriesFor(slug, field, check, read, { today, lang = 'en' }) {
-  if (!check || typeof check.quote !== 'string' || !check.quote) return { entries: [], problems: [`${slug}: field_checks.${field} has no quote`] };
+  if (!check || check.status !== 'stated') return { entries: [], problems: [] };
+  if (typeof check.quote !== 'string' || !check.quote) return { entries: [], problems: [`${slug}: field_checks.${field} has no quote`] };
   const url = Array.isArray(check.sources) ? check.sources[0] : undefined;
   const pg = await read(url);
   if (!pg.ok) return { entries: [], problems: [pg.why] };
@@ -116,14 +119,29 @@ export async function speedEntriesFor(slug, list, read, { today, lang = 'en' }) 
 }
 
 /**
- * The register with the entries of `slug` replaced by `fresh`, in the order of the dataset (then sentence, passages, absence check,
- * field sentences, speed quotes). With `field`, only that field's sentence is replaced; with `speed`, the slug's speed quotes are
- * replaced; without either, the data_policy entries of the slug are replaced and its field sentences and speed quotes are kept.
+ * The no_expiry_sentence entry of a provider: the quote of its no_expiry, read on its source.
+ * @returns {Promise<{entries: object[], problems: string[]}>}
  */
-export function mergeRegistry(registry, data, slug, fresh, { field, speed } = {}) {
+export async function noExpiryEntriesFor(slug, ne, read, { today, lang = 'en' }) {
+  if (!ne || typeof ne.quote !== 'string' || !ne.quote) return { entries: [], problems: [`${slug}: no_expiry has no quote`] };
+  const pg = await read(ne.source);
+  if (!pg.ok) return { entries: [], problems: [pg.why] };
+  if (!pg.text.includes(collapse(ne.quote))) return { entries: [], problems: [`the no_expiry quote of ${slug} is not literally on ${ne.source}`] };
+  return { entries: [{ id: noExpiryQuoteId(slug), slug, kind: 'no_expiry_sentence', text: ne.quote, source_url: ne.source, read_on: today, lang, method: pg.method || methodFor(lang), page_sha256: sha256(pg.text) }], problems: [] };
+}
+
+/**
+ * The register with the entries of `slug` replaced by `fresh`, in the order of the dataset (then sentence, passages, absence check,
+ * field sentences, speed quotes, no_expiry sentence). With `field`, only that field's sentence is replaced (or removed, when `fresh` is
+ * empty); with `speed`, the slug's speed quotes are replaced; with `noExpiry`, its no_expiry sentence is replaced; without any, the
+ * data_policy entries of the slug are replaced and its field sentences, speed quotes and no_expiry sentence are kept.
+ * The whole register is sorted, so the committed register stays in this order (scripts/quotes-add.test.mjs checks it).
+ */
+export function mergeRegistry(registry, data, slug, fresh, { field, speed, noExpiry } = {}) {
   const order = new Map(data.providers.map((p, i) => [p.slug, i]));
   const replaced = (e) => e.slug === slug && (speed ? e.kind === 'speed_quote'
-    : field ? e.id === `${slug}.${field}.sentence` : e.kind !== 'field_sentence' && e.kind !== 'speed_quote');
+    : noExpiry ? e.id === noExpiryQuoteId(slug)
+    : field ? e.id === `${slug}.${field}.sentence` : !['field_sentence', 'speed_quote', 'no_expiry_sentence'].includes(e.kind));
   const kept = registry.entries.filter((e) => !replaced(e));
   const all = [...kept, ...fresh];
   all.sort((a, b) => (order.get(a.slug) ?? 1e9) - (order.get(b.slug) ?? 1e9) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.id.localeCompare(b.id, 'en', { numeric: true }));

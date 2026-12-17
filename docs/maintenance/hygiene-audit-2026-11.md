@@ -1,5 +1,7 @@
 # Hygiene audit, November 2026
 
+> **Note:** this audit describes the repository as of its date. The website has since moved out of this repository, so the website modules it names are no longer here (see [docs/architecture.md](../architecture.md)).
+
 A read-and-measure pass over the code, tests, docs and CI after about 70 pull requests landed in two days (v2.14.2, `main` at 5af5ef7, 2026-11-26). It records findings only. Fixes go out as small pull requests that preserve behaviour; this document says which finding each one covers.
 
 **Status: closed (2026-11-26).** Every finding is now fixed (with its pull request number), confirmed as needing no change, or deferred with a reason. [Status of every finding](#status-of-every-finding) at the end is the index. Line numbers in the findings still refer to 5af5ef7.

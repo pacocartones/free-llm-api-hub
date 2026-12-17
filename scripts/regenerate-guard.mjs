@@ -5,8 +5,12 @@
 //       exits 1 and lists every changed path that is not a generated target
 //   REGEN_MODE=… EVENT=… ACTOR=… BOT_LOGIN=… node scripts/regenerate-guard.mjs gate
 //       prints mode=<off|shadow|push> and run=<true|false> (also to $GITHUB_OUTPUT); reads main's tip message from git
-//   REGEN_MODE=… node scripts/regenerate-guard.mjs mode
-//       prints mode=<off|shadow|push> (also to $GITHUB_OUTPUT), so every workflow parses the variable the same way
+//   REGEN_MODE=… EVENT=… BASE_REF=… node scripts/regenerate-guard.mjs mode
+//       prints mode=<off|shadow|push> (also to $GITHUB_OUTPUT), so every workflow parses the variable the same way.
+//       A pull request from a fork gets no repository variables, so REGEN_MODE is empty there: on a pull_request
+//       event the mode then comes from .github/regen-mode on the base branch (fetched from origin), never from the
+//       pull request's own tree, so a pull request cannot relax its own gate. A set REGEN_MODE always wins; a base
+//       branch without the file reads as off, the strict gate. Linux and Windows jobs run this same code.
 //   REGEN_MODE=… BASE=<sha> node scripts/regenerate-guard.mjs drift-gate
 //       the blocking drift gate of verify.yml in push mode (driftGate): after a build, exits 1 only for hand-edited
 //       derived files, a release that is not regenerated, or drift outside the allowlist; prints verdict=, block= and
@@ -93,7 +97,21 @@ if (command === 'allowlist') {
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, out);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Regeneration ${run ? 'runs' : 'skipped'}: ${reason}.\n`);
 } else if (command === 'mode') {
-  output(`mode=${parseMode(process.env.REGEN_MODE)}\n`);
+  let value = process.env.REGEN_MODE ?? '';
+  if (value === '' && process.env.EVENT === 'pull_request') {
+    const baseRef = process.env.BASE_REF ?? '';
+    if (baseRef === '') {
+      console.error('mode: BASE_REF must name the base branch of the pull request');
+      process.exit(2);
+    }
+    // No --depth: the clone is complete and a shallow fetch would truncate the history the build mines from git log.
+    git(['fetch', '--no-tags', 'origin', `refs/heads/${baseRef}`]);
+    try {
+      value = execFileSync('git', ['show', 'FETCH_HEAD:.github/regen-mode'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    } catch { value = ''; /* no file on the base branch: off, the strict gate */ }
+    console.log(`vars.REGEN_MODE is not visible to this run; the mode file on ${baseRef} says: ${value.trim() || '<missing>'}`);
+  }
+  output(`mode=${parseMode(value)}\n`);
 } else if (command === 'drift-gate') {
   const { touched, drift, before, after, release } = collect();
   const { mode, verdict, block, reason, handEdited, outside } = driftGate({ mode: process.env.REGEN_MODE, release, touched, drift });

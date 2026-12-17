@@ -17,7 +17,9 @@ An entry is `verified: true` only when its **core facts** were confirmed against
 
 The dataset validator (`scripts/validate.mjs`, run in CI) **rejects** any `verified: true` entry that is missing a `last_verified` date or a real `docs_url`. The honesty rule is enforced by machine, not by good intentions.
 
-Re-verification is done by a maintainer or, at the owner's request, with AI assistance: official pages are read by isolated read-only fetchers that return verbatim quotes, and a maintainer approves every change. Pull requests say which method was used.
+Changes to the data follow written rules: what qualifies ([inclusion criteria](inclusion-criteria.md)), how a source is read and quoted ([update playbook](update-playbook.md), [quotes](quotes.md)) and what "verified" means (this page). They go through public pull requests, with a review that follows the project's protocols, and must pass the automated checks before they are merged. A weekly job checks the registered quotes against their pages, wherever it can read them. Anyone can challenge a value with a source.
+
+Re-verification is done by a maintainer or, at the owner's request, with AI assistance: official pages have to be read in isolation, read-only, and quoted word for word. A pull request with a re-verification has to say which method was used. [AI_POLICY.md](../AI_POLICY.md) says how people and AI agents take part.
 
 ## What "verified" does *not* mean
 
@@ -65,7 +67,7 @@ _[← Docs index](README.md) · [Main README](../README.md)_
 - **Trial credits are not rated:** a one-time credit is not continuous free access, so those offers carry no tier and no `free_limits`.
 - **Limits:** preference votes are human, subject to the usual sampling biases, and move with each snapshot. `validate.mjs` checks that every `model_tier` equals the tier of its cited rating.
 
-`free_limits` follows the same rule: numbers exactly as the provider publishes them, with the page and the day they were read, `null` when it publishes none.
+`free_limits` follows the same rule: numbers exactly as the provider publishes them, with the page and the day they were read. Absent or `null` = not recorded; `field_checks.free_limits` says why when someone read the pages (from dataset 2.17.0, as for `data_policy`; see [comparison-dimensions.md](comparison-dimensions.md#object-fields-free_limits-and-data_policy)).
 
 `field_checks` follows the same rule for the four tri-state flags and for the two terms flags (`multi_account_forbidden`, `limit_circumvention_forbidden`; see [comparison-dimensions.md](comparison-dimensions.md#terms-flags-multi_account_forbidden-and-limit_circumvention_forbidden)): a check records the provider's pages that were read, the day, and either the provider's sentence (`stated`) or why the flag stays `null`: the pages do not say it (`source_silent`), only an account would tell (`needs_account`), or two official pages disagree (`sources_disagree`). A reason never turns `null` into "no", and the score, filters and collections ignore it. A flag with no recorded check is `not_checked`. See [comparison-dimensions.md](comparison-dimensions.md#why-a-flag-holds-its-value-field_checks).
 
@@ -89,7 +91,7 @@ The score ranks providers from 0 to 100. `scripts/lib/score.mjs` computes it fro
 
 - **Friction counts as confirmed when at least one of its two parts is known.** Needing a card and needing a phone are one requirement with two parts, and a part that is known already tells you something about it; the part that is not known scores neutral. So a provider with only `card_required` or only `phone_required` confirmed has its friction confirmed, with the partial score; with neither known it is not confirmed.
 - **Not stated is not estimated.** Quality, limits and stability score zero when the data does not confirm them. Friction and commercial use are symmetric around "not stated": a confirmed good answer adds, a confirmed bad one subtracts, and a value that is not stated sits in the middle, neither rewarded nor punished. Conditional commercial use is also neutral and unconfirmed: its restriction is useful to readers, but it is not an unconditional permission. Next to every score the engine reports how many of the six mathematical inputs are confirmed ("n of 6").
-- **Limits scale (provisional).** Between a floor and a ceiling on a log scale: 10 to 10,000 requests per day, 10 thousand to 10 million tokens per day; the more generous of the two counts. A monthly figure counts as its daily share (divided by 30). Per-second and per-minute limits are a speed, not an allowance, and are not converted. These two ranges are provisional and may change.
+- **Limits scale (provisional).** Between a floor and a ceiling on a log scale: 10 to 10,000 requests per day, 10 thousand to 10 million tokens per day; the more generous of the two counts. A monthly figure counts as its daily share (divided by 30). Per-second and per-minute limits are a speed, not an allowance, and are not converted. So the limits part reads only `requests_per_day`, `tokens_per_day`, `requests_per_month` and `tokens_per_month`; `requests_per_second`, `requests_per_minute` and `tokens_per_minute` are not counted, because units are never converted into one another. These two ranges are provisional and may change.
 - **Stability is not measured yet.** It needs a series of probes spanning at least 30 days with at least 12 samples per provider, and the repository keeps no probe history, so it is unmeasured (scores zero, counts as unconfirmed) for every provider. A single probe report is never enough. It starts counting when a real series exists.
 - **Eligibility.** Only verified providers inside the 90-day freshness SLA are ranked; the top also needs `is_text_llm`. Ties break by the mathematical score, then by name.
 - **Minimum evidence: 4 of 6.** A provider enters the ranking and the top only when at least four of the six mathematical inputs are confirmed. The top holds up to ten providers and is never padded: today it is shorter than ten because few text-LLM providers have a confirmed model quality (`model_tier`) and stability is not measured yet. `npm run score` prints the current size and who is below the minimum.
@@ -103,7 +105,7 @@ The score ranks providers from 0 to 100. `scripts/lib/score.mjs` computes it fro
 
 ## How to read an aura
 
-Every provider has an *aura*, a fan of 40 radial bars drawn at build time from its own record (`scripts/lib/aura.mjs`);
+Every provider has an *aura*, a fan of 40 radial bars drawn by the website at build time from its own record;
 nobody draws it by hand, so it changes when the data does.
 
 - **Colours: what it serves.** Each colour sector is one modality, always in the same order and colour: text

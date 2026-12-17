@@ -48,7 +48,7 @@ const limits = (extra = {}) => ({ requests_per_minute: 30, requests_per_day: 100
 
 // ---------- free_limits.per_model ----------
 
-test('limitsForModel: an exact per-model entry wins, else provider-wide numbers, else none_published / not_recorded', () => {
+test('limitsForModel: an exact per-model entry wins, else provider-wide numbers, else none_published (source_silent) / not_recorded', () => {
   const p = prov('acme', { free_limits: limits({ per_model: [{ model: 'org/alpha-8b', requests_per_minute: 60, tokens_per_day: 500000, scope: 'on-demand' }] }) });
   assert.deepEqual(limitsForModel(p, 'org/alpha-8b'), {
     applies_to: 'model', limits: { requests_per_minute: 60, tokens_per_day: 500000 }, scope: 'on-demand', source: 'https://acme.test/limits', checked: '2026-11-24',
@@ -57,8 +57,17 @@ test('limitsForModel: an exact per-model entry wins, else provider-wide numbers,
     applies_to: 'provider', limits: { requests_per_minute: 30, requests_per_day: 1000 }, scope: 'free plan', source: 'https://acme.test/limits', checked: '2026-11-24',
   });
   assert.equal(limitsForModel(p, 'alpha-8b').applies_to, 'provider', 'another spelling of the same model never matches an entry');
-  assert.deepEqual(limitsForModel(prov('none', { free_limits: null }), 'beta-70b'), { applies_to: 'none_published' });
+  assert.deepEqual(limitsForModel(prov('null', { free_limits: null }), 'beta-70b'), { applies_to: 'not_recorded' }, 'null alone means not recorded, never none');
   assert.deepEqual(limitsForModel(prov('absent'), 'beta-70b'), { applies_to: 'not_recorded' });
+  const check = (status) => ({ field_checks: { free_limits: { status, checked: '2026-11-24', sources: ['https://acme.test/limits'] } } });
+  assert.deepEqual(limitsForModel(prov('silent', { free_limits: null, ...check('source_silent') }), 'beta-70b'), { applies_to: 'none_published' });
+  assert.deepEqual(limitsForModel(prov('silent-absent', check('source_silent')), 'beta-70b'), { applies_to: 'none_published' });
+  for (const status of ['needs_account', 'sources_disagree']) {
+    assert.deepEqual(limitsForModel(prov(status, { free_limits: null, ...check(status) }), 'beta-70b'), { applies_to: 'not_recorded' }, status);
+  }
+  assert.deepEqual(limitsForModel(prov('tpm', { free_limits: limits({ tokens_per_minute: 6000, per_model: [{ model: 'beta-70b', tokens_per_minute: 9000 }] }) }), 'beta-70b'), {
+    applies_to: 'model', limits: { tokens_per_minute: 9000 }, scope: null, source: 'https://acme.test/limits', checked: '2026-11-24',
+  }, 'a per-model entry can carry tokens_per_minute');
   const onlyPerModel = prov('pm', { free_limits: { source: 'https://pm.test/l', checked: '2026-11-24', per_model: [{ model: 'beta-70b', requests_per_day: 10 }] } });
   assert.equal(limitsForModel(onlyPerModel, 'org/alpha-8b').applies_to, 'not_recorded', 'numbers for one model are never used for another');
   assert.equal(limitsForModel(onlyPerModel, 'beta-70b').applies_to, 'model');
@@ -88,7 +97,11 @@ test('schema: per_model is optional, closed, and keeps free_limits one object (t
   assert.ok(!validate(limits({ per_model: [{ model: 'm', requests_per_minute: 1, source: 'https://x.test' }] })), 'entries share the parent source');
   assert.ok(!validate(limits({ per_model: [{ model: 'm', requests_per_minute: 0 }] })));
   assert.ok(!validate([limits()]), 'free_limits is not an array');
-  assert.deepEqual(LIMIT_KEYS.filter((k) => !CANONICAL.$defs.provider.properties.free_limits.properties.per_model.items.properties[k]), [], 'every unit is allowed per model');
+  const fl = CANONICAL.$defs.provider.properties.free_limits;
+  const schemaUnits = (props) => Object.keys(props).filter((k) => /^(requests|tokens)_per_/.test(k));
+  assert.deepEqual(LIMIT_KEYS, schemaUnits(fl.properties), 'LIMIT_KEYS lists every free_limits unit, in schema order');
+  assert.deepEqual(schemaUnits(fl.properties.per_model.items.properties), LIMIT_KEYS, 'every unit is allowed per model, tokens_per_minute included');
+  assert.deepEqual(schemaUnits(MODELS_SCHEMA.properties.models.items.properties.providers.items.properties.free_limits.properties), LIMIT_KEYS, 'models.json allows every unit');
 });
 
 test('the validator CLI rejects a per-model limit for a model the provider does not list', () => {
@@ -140,7 +153,9 @@ test('models.json rows carry only recorded values, the v1 projection and per-row
   assert.equal(body.pairs, 3);
   assert.deepEqual(body.models.map((m) => m.key), [...body.models.map((m) => m.key)].sort());
   assertValid(compile(MODELS_SCHEMA), { ...envelope, ...body }, 'fixture models.json');
-  assert.equal(modelRow({ id: 'beta-70b', p: prov('n', { free_limits: null }) }).limits_scope, 'none_published');
+  assert.equal(modelRow({ id: 'beta-70b', p: prov('n', { free_limits: null }) }).limits_scope, 'not_recorded', 'a null free_limits is not recorded');
+  const silent = { free_limits: null, field_checks: { free_limits: { status: 'source_silent', checked: '2026-11-24', sources: ['https://n.test/limits'] } } };
+  assert.equal(modelRow({ id: 'beta-70b', p: prov('n', silent) }).limits_scope, 'none_published');
 });
 
 test('models.json from the real dataset validates and matches providers.json pair for pair', () => {

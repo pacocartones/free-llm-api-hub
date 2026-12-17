@@ -90,7 +90,7 @@ async function checkSecurityTxt() {
   }
   const r = checkSecurityTxtExpiry(text);
   if (!r.ok) {
-    console.error(`✗ security.txt: ${r.error}; renew it: move SECURITY_TXT_ISSUED in scripts/lib/security-txt.mjs to today and rebuild`);
+    console.error(`✗ security.txt: ${r.error}; renew it where the website sets SECURITY_TXT_ISSUED (the website repository, outside this one)`);
     return false;
   }
   console.log(`✓ security.txt expires ${r.expires} (${r.daysLeft} days left).`);

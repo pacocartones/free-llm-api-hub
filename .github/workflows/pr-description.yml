@@ -1,0 +1,19 @@
+name: PR description
+
+# Fails a maintainer's pull request while its description carries an AI footer; it only reads
+# (ai-footer.yml removes the footer). The logic, its tests and its limits live in the shared
+# reusable workflow of pacocartones/.github (pr-description.yml); this file only calls it and passes
+# the second maintainer's login. edited: a changed description is checked again. synchronize: a
+# check belongs to the head commit, so a new head needs its own run.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  pr-description:
+    permissions:
+      pull-requests: read
+    uses: pacocartones/.github/.github/workflows/pr-description.yml@369819b816d0ad6f497bb1066cd58f4024238133 # v3.0.0
+    # No inputs: since v3.0.0 the second maintainer's login is the reusable's default extra-logins.

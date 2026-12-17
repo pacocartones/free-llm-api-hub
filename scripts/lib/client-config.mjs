@@ -115,5 +115,7 @@ export function litellmYaml({ version, generated, providers }) {
 export function publishableClientConfigs({ version, generated, providers }) {
   const errors = keyHostErrors(clientConfigProviders(providers));
   if (errors.length) throw new Error('refusing to publish client configs, a key points at a host that is not pinned:\n  ' + errors.join('\n  '));
-  return { clients: openaiClients(providers), yaml: litellmYaml({ version, generated, providers }) };
+  // `providers` are the records behind the configs (env_key included): the compat export (lib/compat-awesome.mjs) lists only
+  // these, so every file that hands a reader a base URL to send a key to goes through this one guard.
+  return { clients: openaiClients(providers), yaml: litellmYaml({ version, generated, providers }), providers: clientConfigProviders(providers) };
 }

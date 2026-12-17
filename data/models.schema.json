@@ -69,7 +69,7 @@
                 },
                 "limits_scope": {
                   "enum": ["model", "provider", "none_published", "not_recorded"],
-                  "description": "Which limits free_limits holds: model = numbers the provider publishes for this exact ID (free_limits.per_model in providers.json); provider = the provider-wide numbers, not specific to this model; none_published = the provider publishes no numeric free limits; not_recorded = nothing is recorded for this model."
+                  "description": "Which limits free_limits holds: model = numbers the provider publishes for this exact ID (free_limits.per_model in providers.json); provider = the provider-wide numbers, not specific to this model; none_published = the provider's official pages were read and give no numeric free limit (field_checks.free_limits is source_silent in providers.json); not_recorded = nothing is recorded for this model, including an absent or null free_limits with no such check."
                 },
                 "free_limits": {
                   "type": ["object", "null"],
@@ -80,6 +80,7 @@
                     "requests_per_minute": { "$ref": "#/$defs/limit" },
                     "requests_per_day": { "$ref": "#/$defs/limit" },
                     "requests_per_month": { "$ref": "#/$defs/limit" },
+                    "tokens_per_minute": { "$ref": "#/$defs/limit" },
                     "tokens_per_day": { "$ref": "#/$defs/limit" },
                     "tokens_per_month": { "$ref": "#/$defs/limit" },
                     "scope": { "type": ["string", "null"], "description": "The models, plan or condition the provider ties the numbers to, in its own terms, or null." },

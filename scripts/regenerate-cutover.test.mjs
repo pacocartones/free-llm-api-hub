@@ -75,10 +75,10 @@ test('the inputs that start the bot are exactly the paths filter of regenerate.y
   const paths = wf.split('\n    paths:\n')[1].split('\n  schedule:')[0]
     .split('\n').map((l) => l.match(/^ {6}- '([^']+)'/)?.[1]).filter(Boolean);
   assert.deepEqual(paths, [...REGENERATE_INPUTS]);
-  for (const p of ['data/providers.json', 'data/programs.json', 'scripts/dataset.mjs', 'scripts/lib/dataset-outputs.mjs', '.github/workflows/regenerate.yml']) {
+  for (const p of ['data/providers.json', 'data/programs.json', 'content/state/2026-11.md', 'scripts/dataset.mjs', 'scripts/lib/dataset-outputs.mjs', '.github/workflows/regenerate.yml']) {
     assert.equal(startsRegeneration(p), true, p);
   }
-  for (const p of ['data/probe-report.json', 'CONTRIBUTING.md', 'docs/methodology.md', 'README.md', 'docs/schema.md', 'derived-fingerprints.json', '.github/workflows/verify.yml', 'database/x', 'scriptsx/y']) {
+  for (const p of ['data/probe-report.json', 'CONTRIBUTING.md', 'docs/methodology.md', 'README.md', 'content/README.md', 'content/statex/y.md', 'docs/schema.md', 'derived-fingerprints.json', '.github/workflows/verify.yml', 'database/x', 'scriptsx/y']) {
     assert.equal(startsRegeneration(p), false, p);
   }
 });
@@ -188,17 +188,13 @@ test('verify.yml: push mode regenerates before the checks and blocks through dri
     const mode = stepOf(body, 'id: regen');
     assert.match(mode, /REGEN_MODE: \$\{\{ vars\.REGEN_MODE \}\}/);
     assert.match(mode, /node scripts\/regenerate-guard\.mjs mode/);
-    // Fork pull requests see no repository variables: the mode then comes from .github/regen-mode on the base branch.
-    assert.match(mode, /\n {8}shell: bash\n/, `${id}: one script for Linux and Windows`);
+    // Fork pull requests see no repository variables: the mode command then reads .github/regen-mode from the base
+    // branch itself (scripts/regenerate.test.mjs runs that fallback), the same Node code on Linux and Windows.
+    assert.match(mode, /\n {8}shell: bash\n/, `${id}: one shell for Linux and Windows`);
     assert.match(mode, /EVENT: \$\{\{ github\.event_name \}\}/);
     assert.match(mode, /BASE_REF: \$\{\{ github\.base_ref \}\}/, 'the base branch arrives through env, not pasted into the script');
-    assert.match(mode, /if \[ -z "\$REGEN_MODE" \] && \[ "\$EVENT" = pull_request \]; then/, 'the variable wins whenever it has a value');
-    assert.match(mode, /git fetch --no-tags origin "refs\/heads\/\$BASE_REF"/);
-    assert.match(mode, /git show FETCH_HEAD:\.github\/regen-mode/, 'read from the fetched base branch');
-    assert.doesNotMatch(noComments(mode), /--depth|--shallow/, 'the clone stays complete: the build mines git log');
-    const reads = noComments(mode).match(/\.github\/regen-mode/g) ?? [];
-    assert.equal(reads.length, 1, `${id}: the pull request's own .github/regen-mode is never read`);
-    assert.ok(mode.indexOf('git show FETCH_HEAD') < mode.indexOf('node scripts/regenerate-guard.mjs mode'), 'resolved before it is parsed');
+    assert.match(mode, /\n {8}run: node scripts\/regenerate-guard\.mjs mode\n/, `${id}: the step only runs the mode command`);
+    assert.doesNotMatch(noComments(mode), /git |regen-mode/, `${id}: no shell fallback left in the step`);
     const regen = stepOf(body, 'name: Regenerate the derived files first (REGEN_MODE=push)');
     assert.match(regen, /if: \$\{\{ steps\.regen\.outputs\.mode == 'push' \}\}/);
     assert.match(regen, /node scripts\/dataset\.mjs\n\s+node scripts\/repo-docs\.mjs/);
