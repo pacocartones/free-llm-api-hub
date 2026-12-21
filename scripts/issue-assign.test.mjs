@@ -4,8 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RETRIES, run } from './issue-assign.mjs';
-import { keptIssues, missingEvents, parseCommand, isUnclaimedData, actionable } from './lib/issue-assign.mjs';
-
+import { keptIssues, missingEvents, latestAssigned, compareEvents, parseCommand, isUnclaimedData, actionable } from './lib/issue-assign.mjs';
 const workflow = readFileSync(new URL('../.github/workflows/issue-assign.yml', import.meta.url), 'utf8');
 const contributing = readFileSync(new URL('../CONTRIBUTING.md', import.meta.url), 'utf8');
 const MAX_OPEN = Number(workflow.match(/^\s+MAX_OPEN: '(\d+)'$/m)?.[1]);
@@ -249,6 +248,64 @@ test('a command after other text works like the first word, and a command that i
   await take(first, 7, '/take\nand if not, I will\n/release');
   assert.deepEqual(first.assigned('newcomer'), [7], 'the first word of the first line wins');
 });
+
+
+
+
+test('latestAssigned() returns the latest assignment for the requested user', () => {
+  const events = [
+    { id: 1, event: 'assigned', assignee: { login: 'prince' }, created_at: '2026-12-01T10:00:00Z' },
+    { id: 2, event: 'assigned', assignee: { login: 'rahul' }, created_at: '2026-12-03T10:00:00Z' },
+    { id: 3, event: 'unassigned', assignee: { login: 'prince' }, created_at: '2026-12-04T10:00:00Z' },
+    { id: 4, event: 'assigned', assignee: { login: 'prince' }, created_at: '2026-12-05T10:00:00Z' },
+  ];
+
+  assert.equal(latestAssigned(events, 'prince'), events[3]);
+});
+
+test('latestAssigned() uses the numeric event id when assignment times are equal', () => {
+  const events = [
+    { id: 10, event: 'assigned', assignee: { login: 'prince' }, created_at: T },
+    { id: 20, event: 'assigned', assignee: { login: 'prince' }, created_at: T },
+  ];
+
+  assert.equal(latestAssigned(events, 'prince'), events[1]);
+});
+
+test('latestAssigned() returns null when no matching assignment exists', () => {
+  const events = [
+    { id: 1, event: 'assigned', assignee: { login: 'rahul' }, created_at: T },
+    { id: 2, event: 'unassigned', assignee: { login: 'prince' }, created_at: T },
+  ];
+
+  assert.equal(latestAssigned(events, 'prince'), null);
+  assert.equal(latestAssigned([], 'prince'), null);
+  assert.equal(latestAssigned(null, 'prince'), null);
+});
+
+test('latestAssigned() ignores events without a string created_at', () => {
+  const invalid = { id: 1, event: 'assigned', assignee: { login: 'prince' }, created_at: null };
+
+  assert.equal(latestAssigned([invalid], 'prince'), null);
+});
+
+test('compareEvents() compares timestamps first and numeric ids when timestamps are equal', () => {
+  const earlier = { id: 100, created_at: '2026-12-05T09:00:00Z' };
+  const later = { id: 1, created_at: '2026-12-05T10:00:00Z' };
+
+  assert.ok(compareEvents(later, earlier) > 0);
+  assert.ok(compareEvents(earlier, later) < 0);
+
+  const sameTimeHigherId = { id: 10, created_at: T };
+  const sameTimeLowerId = { id: 2, created_at: T };
+
+  assert.ok(compareEvents(sameTimeHigherId, sameTimeLowerId) > 0);
+  assert.ok(compareEvents(sameTimeLowerId, sameTimeHigherId) < 0);
+  assert.equal(compareEvents(sameTimeHigherId, sameTimeHigherId), 0);
+});
+
+
+
 
 // --- the recount ------------------------------------------------------------------------------------------------------
 
