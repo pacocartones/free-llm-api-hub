@@ -4126,6 +4126,76 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "a55ce6f244889ab6e1e8c2ce457906f5416118078b5604bd817affb9afd4e087"
+  },
+  {
+   "id": "clod.sentence",
+   "slug": "clod",
+   "kind": "sentence",
+   "text": "We do not use your Inputs or Outputs to train, fine-tune, or improve AI models.",
+   "source_url": "https://clod.io/privacy",
+   "read_on": "2026-12-21",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "53213cb11aad227a30c709e8e299ff5b01b73e404b618d5128def916ea6e6045"
+  },
+  {
+   "id": "clod.note_passage.1",
+   "slug": "clod",
+   "kind": "note_passage",
+   "text": "You choose the retention window, including turning content logging off.",
+   "source_url": "https://clod.io/privacy",
+   "read_on": "2026-12-21",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "53213cb11aad227a30c709e8e299ff5b01b73e404b618d5128def916ea6e6045"
+  },
+  {
+   "id": "clod.card_required.sentence",
+   "slug": "clod",
+   "kind": "field_sentence",
+   "field": "card_required",
+   "text": "No payment or card required",
+   "source_url": "https://clod.io/pricing",
+   "read_on": "2026-12-21",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "ba42ed3d387e1c69254a541591f96c36cee0b854d01dfa20f20615b2d49410bd"
+  },
+  {
+   "id": "clod.limit_circumvention_forbidden.sentence",
+   "slug": "clod",
+   "kind": "field_sentence",
+   "field": "limit_circumvention_forbidden",
+   "text": "Circumventing rate limits, including through multiple accounts, is prohibited.",
+   "source_url": "https://clod.io/terms",
+   "read_on": "2026-12-21",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "26d36cd4ed75bd24902ec7bd9a7cd51d0d4019bbec81b8baf3ba9f5c8e601108"
+  },
+  {
+   "id": "clod.multi_account_forbidden.sentence",
+   "slug": "clod",
+   "kind": "field_sentence",
+   "field": "multi_account_forbidden",
+   "text": "Circumventing rate limits, including through multiple accounts, is prohibited.",
+   "source_url": "https://clod.io/terms",
+   "read_on": "2026-12-21",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "26d36cd4ed75bd24902ec7bd9a7cd51d0d4019bbec81b8baf3ba9f5c8e601108"
+  },
+  {
+   "id": "clod.openai_compatible.sentence",
+   "slug": "clod",
+   "kind": "field_sentence",
+   "field": "openai_compatible",
+   "text": "OpenAI-compatible. Base URL https://api.clod.io/v1, Bearer token auth.",
+   "source_url": "https://clod.io/free-cheap-ai",
+   "read_on": "2026-12-21",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "c5947418ea3b80ccadb9da69170e3153123dc63280fd8a04a483cad0a71a28da"
   }
  ]
 }
