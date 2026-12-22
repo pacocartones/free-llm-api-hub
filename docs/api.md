@@ -276,6 +276,8 @@ These fields are omitted because they are arrays, nested objects, or operational
 
 **One removal, on record.** The schema published at [`/api/v1/schema.json`](https://freellmapihub.com/api/v1/schema.json) declared two optional provider properties, `partner` and `partner_note`, from dataset 2.11.0 (13 October 2026). They are removed from the schema on 2026-10-16. No response of `/api/v1/` ever carried either one (no provider had a value for them), so no value a client could read changes; what changes is that the published schema loses those two property names, and the `intro` text of `/api/v1/best.json` now says that money, not only a partnership, adds nothing to the score. This is a withdrawal from a published schema, not an addition, and it is recorded here and in the [changelog](../CHANGELOG.md) so that the rules above are not read as saying that nothing was ever removed.
 
+**One correction of meaning, on record.** Until dataset 2.16.0 this page said that a `null` or absent `free_limits` means the provider publishes no numeric free limits. That claimed more than had been checked. From dataset 2.17.0 it means "not recorded", and `field_checks.free_limits` says why when someone has read the pages. In `/api/v1/models.json`, 11 providers move from `none_published` to `not_recorded`, a value that was already documented. No field is renamed, removed or given a different type. It is recorded here and in the changelog because rule 2 above would otherwise rule it out.
+
 What is *not* guaranteed: the order of providers in a list, the exact contents of sampled fields such as `models_free`, and the human-facing HTML pages.
 
 ### Fields added within v1
