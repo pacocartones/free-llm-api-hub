@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import { FIELD_CHECK_FIELDS, OBJECT_CHECK_FIELDS, CHECKABLE_FIELDS, TERMS_FLAG_FIELDS, NULL_REASONS, REASON_LABEL, fieldCheckErrors, fieldCheckStatus, fieldCheckCounts, UNSOURCED_ALLOWLIST, hasReceipt, unsourcedFlagErrors, unsourcedAllowlistErrors } from './lib/field-checks.mjs';
+import { FIELD_CHECK_FIELDS, OBJECT_CHECK_FIELDS, CHECKABLE_FIELDS, TERMS_FLAG_FIELDS, NULL_REASONS, REASON_LABEL, fieldCheck, fieldCheckErrors, fieldCheckStatus, fieldCheckCounts, UNSOURCED_ALLOWLIST, hasReceipt, unsourcedFlagErrors, unsourcedAllowlistErrors } from './lib/field-checks.mjs';
 import { quoteErrors } from './lib/quotes.mjs';
 import { mergeRegistry, fieldEntriesFor } from './lib/quotes-add.mjs';
 import { toApiV1Provider, apiV1ProviderSchema } from './lib/api-v1.mjs';
@@ -344,4 +344,12 @@ test('validate (the real script): a reason on an absent free_limits and data_pol
   const bad = runValidate(data);
   assert.notEqual(bad.status, 0, bad.output);
   assert.ok(bad.output.includes(`${p.slug}: field_checks.free_limits is source_silent, so free_limits must be absent or null`), bad.output);
+});
+
+test('fieldCheck() returns the recorded check object or null', () => {
+  assert.deepEqual(fieldCheck({ field_checks: { free_limits: { status: 'x' } } }, 'free_limits'), { status: 'x' });
+  assert.equal(fieldCheck({}, 'free_limits'), null);
+  assert.equal(fieldCheck(null, 'free_limits'), null);
+  assert.equal(fieldCheck({ field_checks: { free_limits: 'x' } }, 'free_limits'), null);
+  assert.equal(fieldCheck({ field_checks: 'x' }, 'free_limits'), null);
 });
