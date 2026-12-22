@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {
   NO_BREAKING, PRECONDITIONS, buildNotes, changelogSection, checkOk, checkSummary, checkTitle, checksGreen, compareVersions,
   contributorsStep, creditSentences, creditsWithStar, STAR_LINE, daysBetween, editSection, fillPlaceholders, findReleasePr, hasBreaking, insertSummary,
-  latestNonBotCommit, missingThanks, missingThanksWarning, notesProblems, parseArgs, parsePrBody, prBody, queueState, releaseBranch, releasePrTitle,
+  latestNonBotCommit, missingThanks, missingThanksWarning, notesProblems, parseArgs, parsePrBody, prBody, proseOnly, queueState, releaseBranch, releasePrTitle,
   removeAgentAssisted, repoFromUrl, rule9, runPreconditions, sectionProblems, splitSection, splitVerify, summaryWithCredits,
   thankedHandles, verifySection,
 } from './lib/release-pr.mjs';
@@ -455,4 +455,15 @@ test('splitSection splits summary and ### sections', () => {
     summary: '',
     sections: [{ heading: 'Empty', body: '' }],
   });
+});
+
+test('proseOnly strips fenced blocks, empties inline code, and normalizes CRLF', () => {
+  assert.equal(proseOnly('a `b <!-- c -->` d'), 'a `` d');
+
+  const fenced = proseOnly('x\n```\n<!-- y -->\n```\nz');
+  assert.ok(!fenced.includes('<!-- y -->'));
+  assert.ok(fenced.includes('x'));
+  assert.ok(fenced.includes('z'));
+
+  assert.equal(proseOnly('e\r\n'), 'e\n');
 });
