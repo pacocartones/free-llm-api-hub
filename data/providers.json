@@ -2417,7 +2417,7 @@
       "notes": "A gateway inside Netlify's platform, not a standalone key: Netlify injects API keys and base URLs (OPENAI_API_KEY / OPENAI_BASE_URL and the Anthropic, Gemini and OpenRouter equivalents) into Netlify Functions and Edge Functions, and the Netlify CLI and Vite plugin support local development. A project must have had at least one production deploy before the gateway activates, and a production deploy itself costs 15 credits. The same 300 monthly credits also pay for deploys, compute, bandwidth and web requests; when they run out, Free projects wait for the next billing cycle. Models from Anthropic, OpenAI, Google Gemini, Meta and TypeSafe are served directly; others come through a partnership with OpenRouter and are routed only to providers with a Zero Data Retention policy. Netlify's pages do not name commercial use, phone or card requirements for the Free plan. AI Gateway overview, credit-plan, pricing and AI Gateway product pages read 2026-12-01.",
       "best_for": "Calling OpenAI, Anthropic, Gemini and OpenRouter models from a Netlify project without managing provider keys",
       "modalities": ["text", "image"],
-      "models_free": null,
+      "models_free": ["claude-sonnet-5-5", "gemini-3.8-flash", "gpt-6.1-sol", "deepseek/deepseek-v4.1-flash", "mistralai/mistral-large-4-0", "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "z-ai/glm-5.3"],
       "models_url": "https://docs.netlify.com/build/ai-gateway/overview/#model-availability",
       "expires": null,
       "docs_url": "https://docs.netlify.com/build/ai-gateway/overview/",
