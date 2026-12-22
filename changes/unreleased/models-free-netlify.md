@@ -1,6 +1,3 @@
 ### Changed
 
-- Netlify AI Gateway: `models_free` now samples eight model IDs from the
-  model-availability table on Netlify's own AI Gateway page, read on
-  2026-12-10. The same page says the gateway is available on the Free plan,
-  so the sample covers the free offering (#1370).
+- Netlify AI Gateway: `models_free` now samples eight model IDs from Netlify's own model list, read on 2026-12-10. They are paid models that the Free plan can call with its 300 monthly credits, not models priced at zero (#1370). Thanks @srikishore5727.
