@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RETRIES, run } from './issue-assign.mjs';
 import { keptIssues, missingEvents, latestAssigned, compareEvents, parseCommand, isUnclaimedData, actionable } from './lib/issue-assign.mjs';
+
 const workflow = readFileSync(new URL('../.github/workflows/issue-assign.yml', import.meta.url), 'utf8');
 const contributing = readFileSync(new URL('../CONTRIBUTING.md', import.meta.url), 'utf8');
 const MAX_OPEN = Number(workflow.match(/^\s+MAX_OPEN: '(\d+)'$/m)?.[1]);
@@ -249,9 +250,6 @@ test('a command after other text works like the first word, and a command that i
   assert.deepEqual(first.assigned('newcomer'), [7], 'the first word of the first line wins');
 });
 
-
-
-
 test('latestAssigned() returns the latest assignment for the requested user', () => {
   const events = [
     { id: 1, event: 'assigned', assignee: { login: 'prince' }, created_at: '2026-12-01T10:00:00Z' },
@@ -303,9 +301,6 @@ test('compareEvents() compares timestamps first and numeric ids when timestamps 
   assert.ok(compareEvents(sameTimeLowerId, sameTimeHigherId) < 0);
   assert.equal(compareEvents(sameTimeHigherId, sameTimeHigherId), 0);
 });
-
-
-
 
 // --- the recount ------------------------------------------------------------------------------------------------------
 
