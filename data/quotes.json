@@ -3578,10 +3578,10 @@
    "kind": "sentence",
    "text": "The AI Gateway does not store your prompts or model outputs.",
    "source_url": "https://docs.netlify.com/build/ai-gateway/overview/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "7e8553e910ff3609ba80b760110a88d2ee8e64d8a68d1d4ba538d3beeed3c418"
+   "page_sha256": "b57c0f58a780ba6f22c8452ff6b8d2ba841f0a00d4cd67ace241953707a37e4b"
   },
   {
    "id": "netlify-ai-gateway.openai_compatible.sentence",
@@ -3590,10 +3590,10 @@
    "field": "openai_compatible",
    "text": "Use the official OpenAI, Anthropic, Google, and OpenRouter SDKs you already know.",
    "source_url": "https://www.netlify.com/platform/ai-gateway/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "ba012e49c6059f0dc69699e5d3e6d9fa2fb18e82b53ddc46ae7d487ff78b59f7"
+   "page_sha256": "4e32210aa035c3685f8844a4969da5898fdb2e5505348f3b460328a704fe29a6"
   },
   {
    "id": "requesty.sentence",
@@ -3671,10 +3671,10 @@
    "kind": "sentence",
    "text": "Auto Free may route your requests to providers that log prompts and outputs and use them to improve their services.",
    "source_url": "https://kilo.ai/docs/gateway/models-and-providers",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "8d8dbcb4e0fed4691af9d4a6cdbee479794323f55583733f50ef69f0f244fe34"
+   "page_sha256": "c62244bbaa01e43b88c565b407802ff79c613cf0bf5836d923c9ca088605887e"
   },
   {
    "id": "kilo-gateway.card_required.sentence",
@@ -3683,10 +3683,10 @@
    "field": "card_required",
    "text": "The gateway allows unauthenticated access for free models only.",
    "source_url": "https://kilo.ai/docs/gateway/authentication",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "97b816c63e10bab90b1298a8498cc54d706a44c969b29d9caa2e6ae50f159ac8"
+   "page_sha256": "f87677ebe98b3d848eaa4b69e4f2995b2df38e24da089c352a8a7e24e760b57f"
   },
   {
    "id": "kilo-gateway.multi_account_forbidden.sentence",
@@ -3695,10 +3695,10 @@
    "field": "multi_account_forbidden",
    "text": "An individual, company, organization or other entity that accesses the Services may not have more than one Account, and we reserve the right to remove or delete any Accounts created in violation of this prohibition.",
    "source_url": "https://kilo.ai/terms",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "41662b8b0c3cb564b45531e7179b81e5b5f7ea38ca69d6c80b82527f5e1c0eeb"
+   "page_sha256": "3a987f9815020f95d370f2ae1cba4dc2b96e5b4c20ced37f8f8a0d9f91248eb8"
   },
   {
    "id": "kilo-gateway.openai_compatible.sentence",
@@ -3707,10 +3707,10 @@
    "field": "openai_compatible",
    "text": "The Kilo AI Gateway is fully OpenAI-compatible, so you can use the OpenAI SDK by pointing it to the Kilo base URL.",
    "source_url": "https://kilo.ai/docs/gateway/quickstart",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "732784b2637f78d9ed76040a0ac3ca2d8fd2e012987a91cc6e6669e0b8cc15d8"
+   "page_sha256": "31dbdd47b2e7c6c7a6a6169e7592e5dc74ee2ec5bb7f521e8316782ca858e956"
   },
   {
    "id": "experiential-labs.sentence",
