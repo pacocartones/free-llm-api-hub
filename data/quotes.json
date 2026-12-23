@@ -467,12 +467,23 @@
    "id": "siliconflow.sentence",
    "slug": "siliconflow",
    "kind": "sentence",
-   "text": "不会将您的业务数据用于任何大模型的预训练、微调或其他商业用途",
+   "text": "无论您是否开启增强诊断，我们均不会将您的业务数据用于任何大模型的预训练、微调或其他模型训练用途。",
    "source_url": "https://docs.siliconflow.cn/docs/legals/privacy-policy",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "cn",
    "method": "html-text-v1: page requested with Accept-Language cn, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "2b1f6094bc6b9be389829567109f290c41ed0f0504bbc3a385e4ff9e908486e1"
+   "page_sha256": "29746207b11f2ae8f00ccf0fe0dd8b5c7bbbb918d8846e08c88fe0c81f9467fd"
+  },
+  {
+   "id": "siliconflow.note_passage.1",
+   "slug": "siliconflow",
+   "kind": "note_passage",
+   "text": "推理计算完成后，相关业务数据将从计算节点中销毁或不可恢复",
+   "source_url": "https://docs.siliconflow.cn/docs/legals/privacy-policy",
+   "read_on": "2026-12-23",
+   "lang": "cn",
+   "method": "html-text-v1: page requested with Accept-Language cn, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "29746207b11f2ae8f00ccf0fe0dd8b5c7bbbb918d8846e08c88fe0c81f9467fd"
   },
   {
    "id": "siliconflow.limit_circumvention_forbidden.sentence",
@@ -526,24 +537,35 @@
    "id": "zai-glm.sentence",
    "slug": "zai-glm",
    "kind": "sentence",
-   "text": "For enterprises and developers using API Services, we will not use your User Content for developing or improving Services unless you explicitly agree to such use.",
+   "text": "We will not train models on such User Content, except as necessary to prevent abuse, maintain the safety and security of the Services, improve our safety mechanisms, or address feedback and troubleshooting requests you submit.",
    "source_url": "https://docs.z.ai/legal-agreement/terms-of-use",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "f5d2dd21f39c0eb00e91089dca2c2d3a5b1f6cb8635a8189bfbb3e422fe8327a"
+   "page_sha256": "2c531a9104052e21364295f1a27e84646e6d967cd9b34a5e61c634e6b64ebb3e"
+  },
+  {
+   "id": "zai-glm.note_passage.1",
+   "slug": "zai-glm",
+   "kind": "note_passage",
+   "text": "The Company retains Business User Data in API inputs and outputs only to the extent necessary to provide the API Services",
+   "source_url": "https://docs.z.ai/legal-agreement/privacy-policy",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "08f23b9cc71d12feffbf3c7ce6582b553eb76d4751ced0b4c44cea8e7f011904"
   },
   {
    "id": "zai-glm.commercial_ok.sentence",
    "slug": "zai-glm",
    "kind": "field_sentence",
    "field": "commercial_ok",
-   "text": "These terms of use (“Terms”) form an agreement between JINGSHENG HENGXING TECHNOLOGY PTE.LTD (“we”, “our”, or “us”) and you (“you”) as a user of the Z.ai accessible via z.ai/model-api (“Services”), governing your access and use of Z.ai for services or tools for your own purposes, internal organizational use, or for the benefit of end users.",
+   "text": "They govern your access to and use of Z.ai’s products and services, including the Z.ai chat interface and API services (collectively, the “Services”), for your own purposes, internal organizational use, or for the benefit of end users.",
    "source_url": "https://docs.z.ai/legal-agreement/terms-of-use",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "f5d2dd21f39c0eb00e91089dca2c2d3a5b1f6cb8635a8189bfbb3e422fe8327a"
+   "page_sha256": "2c531a9104052e21364295f1a27e84646e6d967cd9b34a5e61c634e6b64ebb3e"
   },
   {
    "id": "zai-glm.openai_compatible.sentence",
@@ -1035,12 +1057,12 @@
    "id": "sambanova.sentence",
    "slug": "sambanova",
    "kind": "sentence",
-   "text": "Subject to the terms of this Agreement, you hereby grant to SambaNova and its Affiliates a non-exclusive, worldwide, royalty-free right to access, store and/or process the Customer Content during the Term solely to the extent necessary to provide the Service to you or as may be required by law, and for no other purposes.",
+   "text": "Subject to the terms of this Agreement, you hereby grant to sambanova and its Affiliates a non-exclusive, worldwide, royalty-free right to access, store and/or process the Customer Content during the Term solely to the extent necessary to provide the Service to you or as may be required by law, and for no other purposes.",
    "source_url": "https://sambanova.ai/cloud-end-user-license-agreement",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "36871dd2544bcb509129cc7416492e879549f7785f31516430bf50bbc6d02897"
+   "page_sha256": "07fa6403daabfa379431f5b4f684f0aef8a33eaed97e6e9feaceb872bd7fe9ab"
   },
   {
    "id": "sambanova.note_passage.1",
@@ -1048,10 +1070,10 @@
    "kind": "note_passage",
    "text": "but not Customer Content",
    "source_url": "https://sambanova.ai/cloud-end-user-license-agreement",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "36871dd2544bcb509129cc7416492e879549f7785f31516430bf50bbc6d02897"
+   "page_sha256": "07fa6403daabfa379431f5b4f684f0aef8a33eaed97e6e9feaceb872bd7fe9ab"
   },
   {
    "id": "sambanova.note_passage.2",
@@ -1059,10 +1081,10 @@
    "kind": "note_passage",
    "text": "develop, improve, support, and operate",
    "source_url": "https://sambanova.ai/cloud-end-user-license-agreement",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "36871dd2544bcb509129cc7416492e879549f7785f31516430bf50bbc6d02897"
+   "page_sha256": "07fa6403daabfa379431f5b4f684f0aef8a33eaed97e6e9feaceb872bd7fe9ab"
   },
   {
    "id": "sambanova.commercial_ok.sentence",
@@ -1094,12 +1116,12 @@
    "kind": "speed_quote",
    "model": "gpt-oss-120b",
    "metric": "output_tokens_per_second",
-   "text": "SambaCloud is running the model at the full 131K context length and at speeds over 700 tokens/seconds/user powered by the SambaNova RDU.",
+   "text": "SambaCloud is running the model at the full 131K context length and at speeds over 700 tokens/seconds/user powered by the sambanova RDU.",
    "source_url": "https://sambanova.ai/blog/start-building-with-lightning-fast-gpt-oss-120b-on-sambacloud",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "7c937debf47c0be8766266fba294564792ebcb44bb7b8f1926ac00d3f49d8ec2"
+   "page_sha256": "84f2e402f8455630a4f225aa94483391771f33da4bdea36320c4777cb67d3fe2"
   },
   {
    "id": "scaleway.sentence",
@@ -1492,12 +1514,23 @@
    "id": "mixedbread.sentence",
    "slug": "mixedbread",
    "kind": "sentence",
-   "text": "Data collected under the Free Tier is retained indefinitely.",
+   "text": "Customer content and Usage Data are never used for model training on any plan.",
    "source_url": "https://www.mixedbread.com/pages/privacy",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "f3208efd912fef615ceee1886d289d9c82dcbd1078cf55814ec7fa4104438dac"
+   "page_sha256": "26c34f29709b987b2bee28015b5f2d5a780f99b50b4679a6ae34a993eaefbcf2"
+  },
+  {
+   "id": "mixedbread.note_passage.1",
+   "slug": "mixedbread",
+   "kind": "note_passage",
+   "text": "We retain customer content, account information, and operational logs only for as long as necessary to provide the Services",
+   "source_url": "https://www.mixedbread.com/pages/privacy",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "26c34f29709b987b2bee28015b5f2d5a780f99b50b4679a6ae34a993eaefbcf2"
   },
   {
    "id": "mixedbread.card_required.sentence",
@@ -1646,12 +1679,12 @@
    "slug": "pollinations",
    "kind": "field_sentence",
    "field": "card_required",
-   "text": "Add to your balance by contributing, without a credit card",
-   "source_url": "https://raw.githubusercontent.com/pollinations/pollinations/main/README.md",
-   "read_on": "2026-11-27",
+   "text": "You can start without a credit card.",
+   "source_url": "https://enter.pollinations.ai/help",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "ca8175c99de855875520885dbbeff08c0a38d83a9a35b1bad6b44aaf0b44e4f0"
+   "page_sha256": null
   },
   {
    "id": "pollinations.commercial_ok.sentence",
@@ -1682,12 +1715,12 @@
    "slug": "pollinations",
    "kind": "field_sentence",
    "field": "openai_compatible",
-   "text": "then call it through the same OpenAI-compatible API as any other model.",
-   "source_url": "https://raw.githubusercontent.com/pollinations/pollinations/main/README.md",
-   "read_on": "2026-11-27",
+   "text": "Generate text using OpenAI-compatible Chat Completions and stateless Responses APIs.",
+   "source_url": "https://gen.pollinations.ai/llms-full.txt",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "ca8175c99de855875520885dbbeff08c0a38d83a9a35b1bad6b44aaf0b44e4f0"
+   "page_sha256": "395e5ba9a4ea5f3b6ba4f0f84837f0fbd0848d561f398265306bf57c2e1d9794"
   },
   {
    "id": "runware.sentence",
@@ -1797,23 +1830,23 @@
    "id": "ocr-space.sentence",
    "slug": "ocr-space",
    "kind": "sentence",
-   "text": "All uploaded documents are deleted after processing.",
+   "text": "And of course, we never use your data to train AI models. Engine 3 runs on external cloud AI infrastructure operated by our cloud partners. Under their terms, your data is never used to train AI models.",
    "source_url": "https://ocr.space/privacypolicy",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "c6e8fbf36196841c2d201ceab6adcc1f6fc35f7c75aea750fc20944b5aefac1b"
+   "page_sha256": "cc48f452c33a5c193bbbe5299ad2a0fd238e2d4064c9461d4f63cb06771fe25c"
   },
   {
    "id": "ocr-space.note_passage.1",
    "slug": "ocr-space",
    "kind": "note_passage",
-   "text": "will be available on our servers for 60 minutes to allow the download, and then deleted as well",
+   "text": "It is not stored beyond short-term technical caching of up to 24 hours, except that submissions flagged by automated abuse-prevention systems may be kept for up to 90 days.",
    "source_url": "https://ocr.space/privacypolicy",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "c6e8fbf36196841c2d201ceab6adcc1f6fc35f7c75aea750fc20944b5aefac1b"
+   "page_sha256": "cc48f452c33a5c193bbbe5299ad2a0fd238e2d4064c9461d4f63cb06771fe25c"
   },
   {
    "id": "ocr-space.card_required.sentence",
@@ -2507,15 +2540,27 @@
    "page_sha256": "2e134aef791e5fc7dc3d428eb0cf860cb866cdfb25685932ee4a5f307390e487"
   },
   {
+   "id": "rev-ai.card_required.sentence",
+   "slug": "rev-ai",
+   "kind": "field_sentence",
+   "field": "card_required",
+   "text": "No credit card required",
+   "source_url": "https://www.rev.ai/auth/signup",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "728d76a508b6f6c8f48c82ff3988723290309a1f367c7a840cd6f5d76584f0c7"
+  },
+  {
    "id": "unstructured.sentence",
    "slug": "unstructured",
    "kind": "sentence",
-   "text": "Customer grants Unstructured a worldwide, perpetual, irrevocable, royalty-free, sublicensable, transferable license to use, reproduce, modify, create derivative works of, and otherwise process Customer Data for purposes of developing, training, improving, testing, and operating Unstructured's machine learning models, artificial intelligence systems, products, and services.",
+   "text": "Customer grants Unstructured a worldwide, perpetual, irrevocable, royalty-free license to use, reproduce, modify, create derivative works of, and otherwise process Customer Data for purposes of developing, training, improving, testing, and operating Unstructured's machine learning models, artificial intelligence systems, products, and services.",
    "source_url": "https://unstructured.io/platform-terms-of-service",
-   "read_on": "2026-11-30",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "3c23a69bc64c438ba82d5528c88e6f70ef897b26968047fe9ef1d9ff065c362a"
+   "page_sha256": "3fd1bcd4e90867b1447ab0a4076484e86cc61e0df537fa080073356f73d0b250"
   },
   {
    "id": "unstructured.note_passage.1",
@@ -2523,10 +2568,10 @@
    "kind": "note_passage",
    "text": "survives termination or expiration of this Agreement",
    "source_url": "https://unstructured.io/platform-terms-of-service",
-   "read_on": "2026-11-30",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "3c23a69bc64c438ba82d5528c88e6f70ef897b26968047fe9ef1d9ff065c362a"
+   "page_sha256": "3fd1bcd4e90867b1447ab0a4076484e86cc61e0df537fa080073356f73d0b250"
   },
   {
    "id": "unstructured.card_required.sentence",
@@ -3022,12 +3067,12 @@
    "slug": "google-agent-platform-express",
    "kind": "field_sentence",
    "field": "card_required",
-   "text": "You don't need to provide billing information to sign up in the free tier.",
+   "text": "You can sign up without providing billing information and upgrade anytime by adding a Cloud Billing account.",
    "source_url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/start/express-mode/overview",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "aa908a0b7c927a6c430149226d9a973e731ea1b824b6141c566658e4ffb54afa"
+   "page_sha256": "04b6a7d3904b9ece533dae7dfd1bf878756bfc445e2071960a2824e1e64545a9"
   },
   {
    "id": "google-agent-platform-express.limit_circumvention_forbidden.sentence",
@@ -3656,12 +3701,12 @@
    "slug": "requesty",
    "kind": "field_sentence",
    "field": "card_required",
-   "text": "You can start for free: free models need no credit card.",
+   "text": "Free models need no credit card and work with a zero balance, within a daily request limit, with the same routing, logs, and analytics as paid models.",
    "source_url": "https://docs.requesty.ai/quickstart",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "d7697c158a1c69a43ecf9aaf3fec6bcb4309c37a2a0333c1db4d29fb0e74df3c"
+   "page_sha256": "e60639c66a0393290b6000ddfa8bceeaca137204e96d0055fff590f7139d86ff"
   },
   {
    "id": "requesty.limit_circumvention_forbidden.sentence",
