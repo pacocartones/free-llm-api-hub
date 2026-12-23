@@ -9,7 +9,8 @@
 //   changed      the quoted text is still on the page, but the page text changed (the hash differs): low priority, nothing to fix;
 //   missing      a page came, in the recorded language, and the quoted text is no longer in it: a person re-checks the quote;
 //   browser_read the quoted text was not found, but the quote was read in a browser (page_sha256: null) because the page renders it only
-//                with scripts: a plain fetch can never find it, so this job cannot check it. Counted apart, never "missing".
+//                with scripts: a plain fetch can never find it, so this job cannot check it. Counted apart, never "missing". Not for a
+//                PDF quote (pdf-text-v1): its text needs no scripts, so when it is not found it is missing, with or without a hash.
 //   fetch_error  no usable page came (HTTP error, timeout, a page that needs scripts, another language, or robots.txt did not answer or
 //                answered 5xx, so the page was not requested: scripts/lib/robots-gate.mjs). From a GitHub runner many CDNs
 //                answer 403, so a fetch error is a lead, not a verdict: it is only flagged after FLAG_AFTER_RUNS runs in a row
@@ -20,6 +21,7 @@
 //                apart (state.person_only), so it is not counted as a fetch error of this run.
 //
 // The run-to-run memory (how many runs in a row each URL has failed) lives in a hidden comment of the tracking issue, never in the repo.
+import { PDF_METHOD } from './page-text.mjs';
 import { verifyEntries } from './quotes-report-data.mjs';
 import { openIssue } from './open-issue.mjs';
 
@@ -93,7 +95,8 @@ export async function judge(entries, pages) {
     if (r.result === 'person_only') return { ...row, status: 'person_only', reason: r.detail };
     if (r.result === 'ok') return { ...row, status: r.page_changed && !VOLATILE_PAGES.has(e.source_url) ? 'changed' : 'present' };
     // A quote read in a browser has no page hash (page_sha256: null): its text is not in the fetched page, which says nothing about drift.
-    if (r.result === 'expired') return { ...row, status: e.page_sha256 === null ? 'browser_read' : 'missing' };
+    // A PDF has its whole text in the file, so there the same result is drift.
+    if (r.result === 'expired') return { ...row, status: e.page_sha256 === null && e.method !== PDF_METHOD ? 'browser_read' : 'missing' };
     const reading = pages.get(`${e.lang}\0${e.source_url}`);
     return { ...row, status: 'fetch_error', ...(Number.isInteger(reading?.status) ? { http: reading.status } : {}), reason: fetchReason(reading, r.result) };
   });
