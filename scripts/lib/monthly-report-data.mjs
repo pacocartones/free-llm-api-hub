@@ -67,12 +67,6 @@ export function releasesInMonth(changelog, month) {
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.version < b.version ? -1 : 1));
 }
 
-/** The not-free.json entry that explains why a removed provider left, matched by slug, id or name. */
-export function removalReason(p, notFree) {
-  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  return ((notFree && notFree.entries) || []).find((e) => e.slug === p.slug || e.id === p.slug || p.slug.startsWith(`${e.id}-`) || norm(e.name) === norm(p.name)) || null;
-}
-
 /**
  * Everything the report computes for `month`.
  * before / after: month-end snapshots { date, providers, hash?, revisions? } (after is the month's own);

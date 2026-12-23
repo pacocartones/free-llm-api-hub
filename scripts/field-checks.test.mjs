@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import { FIELD_CHECK_FIELDS, OBJECT_CHECK_FIELDS, CHECKABLE_FIELDS, TERMS_FLAG_FIELDS, NULL_REASONS, fieldCheck, fieldCheckErrors, fieldCheckStatus, fieldCheckCounts, UNSOURCED_ALLOWLIST, hasReceipt, unsourcedFlagErrors, unsourcedAllowlistErrors } from './lib/field-checks.mjs';
+import { FIELD_CHECK_FIELDS, OBJECT_CHECK_FIELDS, CHECKABLE_FIELDS, TERMS_FLAG_FIELDS, NULL_REASONS, fieldCheck, fieldCheckErrors, fieldCheckStatus, DERIVED_STATUSES, UNSOURCED_ALLOWLIST, hasReceipt, unsourcedFlagErrors, unsourcedAllowlistErrors } from './lib/field-checks.mjs';
 import { quoteErrors } from './lib/quotes.mjs';
 import { mergeRegistry, fieldEntriesFor } from './lib/quotes-add.mjs';
 import { toApiV1Provider, apiV1ProviderSchema } from './lib/api-v1.mjs';
@@ -105,7 +105,7 @@ test('fieldCheckErrors is quiet on a provider without field_checks, and the deri
   assert.equal(fieldCheckStatus({ card_required: null, field_checks: { card_required: silent } }, 'card_required'), 'source_silent');
 });
 
-test('fieldCheckCounts splits nulls by reason and counts known values without a stated check as unsourced', () => {
+test('fieldCheckStatus reads the recorded reason of a null and tells a stated value from one without a check', () => {
   const ps = [
     { card_required: null },
     { card_required: null, field_checks: { card_required: silent } },
@@ -113,14 +113,13 @@ test('fieldCheckCounts splits nulls by reason and counts known values without a 
     { card_required: false },
     { card_required: true, field_checks: { card_required: { ...silent, status: 'stated' } } },
   ];
-  assert.deepEqual(fieldCheckCounts(ps, 'card_required'), { stated: 1, source_silent: 1, needs_account: 1, sources_disagree: 0, not_checked: 1, unsourced: 1 });
+  assert.deepEqual(ps.map((p) => fieldCheckStatus(p, 'card_required')), ['not_checked', 'source_silent', 'needs_account', 'not_checked', 'stated']);
 });
 
-test('the dataset: every recorded check pairs with its flag value and the counts add up', () => {
+test('the dataset: every recorded check pairs with its flag value and gives a known status', () => {
   for (const p of DATA.providers) assert.deepEqual(fieldCheckErrors(p, { today: '2099-01-01' }), [], p.slug);
   for (const field of FIELD_CHECK_FIELDS) {
-    const c = fieldCheckCounts(DATA.providers, field);
-    assert.equal(Object.values(c).reduce((a, b) => a + b, 0), DATA.providers.length, field);
+    for (const p of DATA.providers) assert.ok(DERIVED_STATUSES.includes(fieldCheckStatus(p, field)), `${p.slug}: ${field}`);
   }
 });
 
@@ -324,8 +323,6 @@ test('objects: fieldCheckStatus derives stated for data_policy from its quote, a
   assert.equal(fieldCheckStatus({ free_limits: LIMITS, field_checks: { free_limits: limitsStated } }, 'free_limits'), 'stated');
   assert.equal(hasReceipt({ free_limits: LIMITS, field_checks: { free_limits: limitsStated } }, 'free_limits'), true);
   assert.equal(hasReceipt({ free_limits: LIMITS }, 'free_limits'), false);
-  const counts = fieldCheckCounts([{ data_policy: POLICY }, { data_policy: { ...POLICY, quote: null } }, { field_checks: { data_policy: objSilent } }, {}], 'data_policy');
-  assert.deepEqual(counts, { stated: 1, source_silent: 1, needs_account: 0, sources_disagree: 0, not_checked: 1, unsourced: 1 });
 });
 
 test('objects: the receipts rule and its allowlist stay on flags', () => {

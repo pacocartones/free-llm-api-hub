@@ -155,22 +155,3 @@ export function unsourcedAllowlistErrors(providers, { allowlist = UNSOURCED_ALLO
   }
   return errors;
 }
-
-/**
- * Counts by status of one flag over a population: { stated, source_silent, needs_account, sources_disagree,
- * not_checked, unsourced } where unsourced = a non-null value with no stated check.
- */
-export function fieldCheckCounts(providers, field) {
-  const out = Object.fromEntries(DERIVED_STATUSES.map((s) => [s, 0]));
-  out.unsourced = 0;
-  for (const p of providers) {
-    const status = fieldCheckStatus(p, field);
-    if (p[field] === null || p[field] === undefined) {
-      out[status === 'stated' ? 'not_checked' : status] += 1;
-    } else {
-      out.stated += status === 'stated' ? 1 : 0;
-      out.unsourced += status === 'stated' ? 0 : 1;
-    }
-  }
-  return out;
-}

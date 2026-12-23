@@ -203,24 +203,6 @@ export function knownPrAuthors(previous) {
   return new Map([...seen].filter(([, v]) => v));
 }
 
-/** Two-letter initials for a handle: the first letters of its first two words, else its first two characters. */
-export function initials(login) {
-  const words = String(login || '').replace(/\[bot\]$/i, '').split(/[-_.\d]+/).filter(Boolean);
-  const s = words.length > 1 ? words[0][0] + words[1][0] : (words[0] || String(login || '?')).slice(0, 2);
-  return s.toUpperCase();
-}
-
-/** The latest released version in CHANGELOG.md: { version, date } or null. The current cycle starts the day after. */
-export function latestRelease(changelog) {
-  for (const line of String(changelog || '').split('\n')) {
-    const head = /^## \[(\d+\.\d+\.\d+)\]/.exec(line);
-    if (!head) continue;
-    const date = /\d{4}-\d{2}-\d{2}/.exec(line.slice(head[0].length));
-    if (date) return { version: head[1], date: date[0] };
-  }
-  return null;
-}
-
 /**
  * Contributors new in the current cycle: every pull request of theirs is in `cyclePrs`, those merged since the previous
  * release's tag. Not a date: a pull request merged on the release's day after its tag is still in the new cycle.

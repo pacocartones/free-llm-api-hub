@@ -7,12 +7,12 @@
 // context. Pure: takes the parsed section and the provider slugs, returns the list of errors.
 
 import { hasHiddenChars } from './hidden-chars.mjs';
+import { SLUG_RE } from './slug.mjs';
 
 export const CLAIM_FIELDS = ['free_access', 'limits', 'card_required', 'commercial_use', 'expires', 'trains_on_code'];
 export const KINDS = ['ide-extension', 'editor', 'cli'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const URL_RE = /^https?:\/\/.+/;
-const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 function quoteErrors(where, q) {
   const errs = [];

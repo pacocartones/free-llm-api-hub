@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { intentRank, recommendedCmp, recScore, freeTypeRank } from './lib/rules.mjs';
-import { comparator } from './lib/sort.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
 const providers = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8')).providers;
@@ -38,7 +37,6 @@ test('recommendedCmp: the intent group outranks a higher flag score, then score,
   // total and deterministic: equal rows fall back to the name, and a row equals itself
   assert.ok(recommendedCmp({ ...base, name: 'A' }, { ...base, name: 'B' }) < 0);
   assert.equal(recommendedCmp(llm, llm), 0);
-  assert.equal(comparator('recommended', -1, llm, ocr), recommendedCmp(llm, ocr), 'the column comparator delegates and ignores the direction');
 });
 
 test('on the dataset: the intent group opens the list and the general-purpose LLMs reach the top 10', () => {
@@ -65,85 +63,11 @@ test('an unconfirmed flag ranks between a confirmed yes and a confirmed no', () 
   assert.equal(recScore({ ...base, commercial_ok: 'conditional' }), recScore({ ...base, commercial_ok: null }), 'conditional is neutral in recommended ordering');
 });
 
-test('comparator: verified branch sorts by date and keeps missing dates last', () => {
-  const rows = [
-    { name: 'A', last_verified: '2026-11-01' },
-    { name: 'B', last_verified: '2026-12-01' },
-    { name: 'C', last_verified: null }
-  ];
-
-  const asc = [...rows].sort((x, y) => comparator('verified', 1, x, y));
-  const desc = [...rows].sort((x, y) => comparator('verified', -1, x, y));
-
-  assert.deepEqual(asc.map(x => x.name), ['A', 'B', 'C']);
-  assert.deepEqual(desc.map(x => x.name), ['B', 'A', 'C']);
-});
-
-test('comparator: free_tier branch sorts by free type rank', () => {
-  const rows = [
-    { name: 'A', free_type: 'trial-credit' },
-    { name: 'B', free_type: 'perpetual' },
-    { name: 'C', free_type: 'unknown' }
-  ];
-
-  const asc = [...rows].sort((x, y) => comparator('free_tier', 1, x, y));
-  const desc = [...rows].sort((x, y) => comparator('free_tier', -1, x, y));
-
-  assert.deepEqual(asc.map(x => x.name), ['B', 'A', 'C']);
-  assert.deepEqual(desc.map(x => x.name), ['C', 'A', 'B']);
-
+test('freeTypeRank: permanent tiers first, one-time credits and unknown values last', () => {
   assert.equal(freeTypeRank({ free_type: 'perpetual' }), 0);
   assert.equal(freeTypeRank({ free_type: 'renewing-quota' }), 1);
   assert.equal(freeTypeRank({ free_type: 'recurring-credit' }), 2);
   assert.equal(freeTypeRank({ free_type: 'trial-credit' }), 3);
   assert.equal(freeTypeRank({ free_type: 'unknown' }), 4);
   assert.equal(freeTypeRank({}), 4);
-});
-
-test('comparator: notes branch sorts by requirements and unknown flags', () => {
-  const rows = [
-    {
-      name: 'A',
-      card_required: false,
-      phone_required: false,
-      commercial_ok: true,
-      data_policy: { trains_on_prompts: false }
-    },
-    { name: 'B' },
-    {
-      name: 'C',
-      card_required: true,
-      phone_required: false,
-      commercial_ok: true,
-      data_policy: { trains_on_prompts: false }
-    }
-  ];
-
-  const asc = [...rows].sort((x, y) => comparator('notes', 1, x, y));
-  const desc = [...rows].sort((x, y) => comparator('notes', -1, x, y));
-
-  assert.deepEqual(asc.map(x => x.name), ['A', 'B', 'C']);
-  assert.deepEqual(desc.map(x => x.name), ['C', 'B', 'A']);
-});
-
-test('comparator: raw-value branch sorts booleans and missing values', () => {
-  const rows = [
-    { name: 'False', openai_compatible: false },
-    { name: 'Missing' },
-    { name: 'True', openai_compatible: true }
-  ];
-
-  const asc = [...rows].sort((x, y) => comparator('openai_compatible', 1, x, y));
-
-  assert.deepEqual(asc.map(x => x.name), ['False', 'Missing', 'True']);
-
-  assert.equal(
-    comparator(
-      'openai_compatible',
-      1,
-      { name: 'Same', openai_compatible: false },
-      { name: 'Same', openai_compatible: false }
-    ),
-    0
-  );
 });

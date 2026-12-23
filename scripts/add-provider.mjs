@@ -18,12 +18,12 @@ import {
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ORDER, serialize } from './_serialize.mjs';
+import { SLUG_RE } from './lib/slug.mjs';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const FILE = process.env.ADD_PROVIDER_DATA_FILE || join(ROOT, 'data/providers.json');
 export const DRAFT_DIR = process.env.ADD_PROVIDER_DRAFT_DIR || join(ROOT, '.freebuff/provider-drafts');
 export const FRAGMENT_DIR = process.env.ADD_PROVIDER_FRAGMENT_DIR || join(ROOT, 'changes/unreleased');
-const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const LOCK_STALE_MS = 5 * 60 * 1000;
 

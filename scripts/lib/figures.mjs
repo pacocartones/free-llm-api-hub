@@ -3,17 +3,13 @@
 // "69 verified providers" was typed by hand into README.md and data/best.json and
 // outlived the dataset it described (68 providers, 67 verified). Prose that quotes a
 // count now holds a token ({verified}, {providers}) or an inline README marker, and
-// the build fills it from the data. figureErrors() is the guard: it finds any literal
-// count in a text and reports it when it disagrees with the data. validate.mjs runs
-// it over the sources; repo-docs.mjs and the tests run it over the generated output.
+// the number is filled from the data: the website fills the tokens, the build here the
+// markers. figureErrors() is the guard: it finds any literal count in a text and
+// reports it when it disagrees with the data. validate.mjs runs it over the sources;
+// repo-docs.mjs and the tests run it over the generated output.
 
 export function providerFigures(providers) {
   return { providers: providers.length, verified: providers.filter((p) => p.verified).length };
-}
-
-/** Fill {providers} / {verified} tokens in a string. */
-export function expandFigures(text, figs) {
-  return String(text).replace(/\{(providers|verified)\}/g, (_m, k) => String(figs[k]));
 }
 
 /** Fill the numbers between <!-- FIG:name -->…<!-- /FIG --> markers (README prose). */
