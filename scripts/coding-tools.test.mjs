@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
+import { compileSchema, schemaFields } from './lib/test-schemas.mjs';
 import { privateTree } from './lib/private-tree.mjs';
 import { codingToolsErrors, CLAIM_FIELDS, KINDS } from './lib/coding-tools.mjs';
 import { hasHiddenChars } from './lib/hidden-chars.mjs';
@@ -66,9 +67,7 @@ test('coding-tools.json carries the data file as it is and validates against its
   assert.deepEqual(file.entries, s.entries);
   assert.deepEqual(file.notes, s.notes || []);
   assert.equal(file.count, s.entries.length);
-  const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, validateFormats: true });
-  addFormats(ajv, ['date', 'uri']);
-  const validate = ajv.compile(apiSchema());
+  const validate = compileSchema(apiSchema());
   assert.equal(validate(file), true, JSON.stringify(validate.errors));
   const broken = (mutate) => { const c = structuredClone(file); mutate(c); return validate(c); };
   assert.equal(broken((c) => { delete c.entries; }), false, 'a file without entries fails');
@@ -100,15 +99,7 @@ test('coding-tools.json enters no count of providers, and its schema is publishe
 });
 
 test('every field of the coding-tools schema is mentioned in docs/api.md', () => {
-  const names = new Set();
-  const walk = (o) => {
-    if (Array.isArray(o)) return o.forEach(walk);
-    if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) {
-      if (k === 'properties' && v && typeof v === 'object') Object.keys(v).forEach((n) => names.add(n));
-      walk(v);
-    }
-  };
-  walk(apiSchema());
+  const names = schemaFields(apiSchema());
   const docs = readFileSync(join(ROOT, 'docs/api.md'), 'utf8');
   const section = docs.slice(docs.indexOf('### Free AI coding tools'), docs.indexOf('### Generated client configs'));
   for (const n of names) assert.ok(section.includes('`' + n + '`') || ['dataset', 'version', 'generated', 'license', 'homepage', 'docs', 'description'].includes(n), `${n} is not documented`);
@@ -139,9 +130,7 @@ test('own-key endpoint: carries the data file as it is, validates against its ow
   assert.equal(file.count, o.entries.length);
   assert.equal(file.schema, ownKeyApiSchema().$id);
   assert.equal(file.schema, 'https://freellmapihub.com/api/v1/coding-tools-own-key.schema.json');
-  const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, validateFormats: true });
-  addFormats(ajv, ['date', 'uri']);
-  const validate = ajv.compile(ownKeyApiSchema());
+  const validate = compileSchema(ownKeyApiSchema());
   assert.equal(validate(file), true, JSON.stringify(validate.errors));
   assert.equal(validate({ ...structuredClone(file), entries: [{ ...file.entries[0], kind: 'plugin' }] }), false, 'a kind outside the three fails');
   const main = apiFile();
