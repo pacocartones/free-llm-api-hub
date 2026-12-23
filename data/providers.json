@@ -408,7 +408,7 @@
       "notes": "Baseten's billing docs (read 2026-12-01): \"New workspaces receive credits for testing and deployment\" and \"Baseten doesn't offer a separate free tier or perpetual free plan\"; neither page gives an amount or expiration, and the current pricing page no longer mentions the credits. Without a payment method, models are deactivated when the credits run out. Model APIs are priced per token; dedicated deployments are priced by compute time.",
       "best_for": "Free starter credits for evaluating hosted custom and open models",
       "modalities": ["text"],
-      "models_free": ["deepseek-ai/DeepSeek-V4.1-Flash", "moonshotai/Kimi-K3", "openai/gpt-oss-120b", "zai-org/GLM-5.3"],
+      "models_free": ["deepseek-ai/DeepSeek-V4.1-Flash-1017", "moonshotai/Kimi-K3", "openai/gpt-oss-120b", "zai-org/GLM-5.3"],
       "models_url": "https://docs.baseten.co/inference/model-apis/overview",
       "expires": null,
       "docs_url": "https://www.baseten.co/pricing/",
