@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { verifyEntries, buildReport, buildJsonReport, humanReportLines, reportErrors, reportCoverage, reportAge, AMBER_DAYS, RED_DAYS, PERSISTENT_RUNS, RESULTS } from './lib/quotes-report-data.mjs';

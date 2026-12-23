@@ -30,15 +30,6 @@ const entry = (over = {}) => ({
   slug: 'example-tool', name: 'Example', url: 'https://example.com/', kind: 'cli',
   claims: Object.fromEntries(CLAIM_FIELDS.map((f) => [f, claim('not_stated')])), ...over,
 });
-// Our own words only: the title, the description, the hero and the main text, without a tool's quoted sentences, which are shown as written.
-const BANNED = /\b(safe|secure|private|guarantee[sd]?|best|worst|better|worse|recommended|featured|winner|top)\b/i;
-const ourWords = (html) => {
-  const title = (html.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
-  const desc = (html.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
-  const hero = (html.match(/<section class="page-hero[\s\S]*?<\/section>/) || [''])[0];
-  const main = html.slice(html.indexOf('<main id="main"'), html.indexOf('</main>'));
-  return [title, desc, hero, main].join(' ').replace(/<blockquote[\s\S]*?<\/blockquote>/g, ' ').replace(/<[^>]*>/g, ' ');
-};
 
 test('the section exists, passes its own rules and its JSON Schema', () => {
   assert.ok(existsSync(join(ROOT, 'data/coding-tools.json')), 'data/coding-tools.json is missing');
@@ -217,6 +208,3 @@ test('hidden characters: the two validators use the shared file and neither defi
     assert.doesNotMatch(src, /HIDDEN_CHARS_RE\s*=/, `${name} defines its own pattern`);
   }
 });
-
-// ---- one page per tool (/coding-tools/<slug>/) ----
-const ownKeySection = () => JSON.parse(readFileSync(join(ROOT, 'data/coding-tools-own-key.json'), 'utf8'));

@@ -170,18 +170,6 @@ test('contributors: CONTRIBUTORS.md lists every person with links to their pull 
   assert.match(md, /\[example\.org\/contributors\/\]\(https:\/\/example\.org\/contributors\/\)/);
 });
 
-// ---------- the page ----------
-
-const DATA = {
-  generated: '2026-11-27',
-  contributors: [
-    { login: 'alice', contributions: 3, prs: [1, 2, 3], first: '2026-10-01', last: '2026-11-01', kinds: ['data', 'tests'] },
-    { login: 'newbie', contributions: 1, prs: [9], first: '2026-11-25', last: '2026-11-25', kinds: ['docs'] },
-    { login: '<script>', contributions: 1, prs: [], first: '2026-11-25', last: '2026-11-25', kinds: [] },
-  ],
-};
-const RELEASE = { version: '2.14.2', date: '2026-11-20' };
-
 // ---------- the committed data ----------
 
 test('contributors: data/contributors.json holds handles only, in order, without the maintainers or bots', () => {
