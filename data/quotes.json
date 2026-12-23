@@ -3956,10 +3956,10 @@
    "field": "card_required",
    "text": "Start free. No credit card. Instant on-demand GPUs.",
    "source_url": "https://lightning.ai/pricing",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "a5259f23ee5e9d918d9296a5d578c3bf2faba249f1495e83f27859d34a7d424d"
+   "page_sha256": "0073f69a20760cdeb44004fa7be56f94c24a8ade0fe685268f9a2159b5cc8c3d"
   },
   {
    "id": "lightning-ai.openai_compatible.sentence",
@@ -3972,6 +3972,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "5115f8f5f288b4114c5cf88bca71a727b7a76368e5930dd10c03a4f4082071da"
+  },
+  {
+   "id": "lightning-ai.phone_required.sentence",
+   "slug": "lightning-ai",
+   "kind": "field_sentence",
+   "field": "phone_required",
+   "text": "Why do you need my phone number? To prevent abuse of the platform.",
+   "source_url": "https://lightning.ai/pricing",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "0073f69a20760cdeb44004fa7be56f94c24a8ade0fe685268f9a2159b5cc8c3d"
   },
   {
    "id": "azure-document-intelligence.card_required.sentence",
