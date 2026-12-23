@@ -1,6 +1,6 @@
 // The one page reader shared by scripts/source-watch.mjs and scripts/verify-quotes.mjs: the pages data/quotes.json quotes,
 // read the same way by both (same headers, PDF through unpdf). Never throws.
-import { readHeaders, readingText, MIN_TEXT } from './page-text.mjs';
+import { readHeaders, readingText, declaredLanguage, MIN_TEXT } from './page-text.mjs';
 import { isPdf, pdfToText, responseBytes } from './pdf-text.mjs';
 import { isRobotsBlocked } from './robots-gate.mjs';
 
@@ -31,10 +31,10 @@ async function readMarkdown(robots, url, lang) {
 /** One page, read as source-watch and verify-quotes read it: same headers, 30-second timeout, PDF through unpdf.
  * A non-2xx response gives `{ status }` with no `html` (a page that did not answer is unreachable either way, see
  * `judgeReading` in page-text.mjs). An HTML page with almost no text is asked for once more, as Markdown: `markdown` replaces
- * `html` when the server has it. `{ person_only }` when robots.txt blocks the page, `{ error }` (80 characters
- * at most) otherwise. Never throws.
+ * `html` when the server has it, with `htmlLanguage` when it names no language itself. `{ person_only }` when robots.txt
+ * blocks the page, `{ error }` (80 characters at most) otherwise. Never throws.
  * @param {{fetch: function}} robots the robots gate (createRobotsGate)
- * @returns {Promise<{status?: number, html?: string, markdown?: string, contentLanguage?: string, pdfText?: string, person_only?: string, error?: string}>} */
+ * @returns {Promise<{status?: number, html?: string, markdown?: string, contentLanguage?: string, htmlLanguage?: string|null, pdfText?: string, person_only?: string, error?: string}>} */
 export async function readPage(robots, url, lang = 'en', { wait = pause } = {}) {
   try {
     const res = await robots.fetch(url, { headers: readHeaders(lang), timeoutMs: 30000 });
@@ -43,7 +43,9 @@ export async function readPage(robots, url, lang = 'en', { wait = pause } = {}) 
     const reading = { status: res.status, html: await res.text(), contentLanguage: res.headers.get('content-language') || '' };
     if (readingText(reading).length >= MIN_TEXT) return reading;
     await wait();
-    return (await readMarkdown(robots, url, lang)) || reading;
+    const md = await readMarkdown(robots, url, lang);
+    if (!md) return reading;
+    return md.contentLanguage ? md : { ...md, htmlLanguage: declaredLanguage(reading.html, reading.contentLanguage) };
   } catch (e) {
     if (isRobotsBlocked(e)) return { person_only: e.detail };
     return { error: String((e && e.message) || e).slice(0, 80) };
