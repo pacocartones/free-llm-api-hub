@@ -1,4 +1,4 @@
-# Free LLM API list: 95 providers, checked 22 Dec 2026
+# Free LLM API list: 96 providers, checked 22 Dec 2026
 
 <div align="center">
 
@@ -90,7 +90,7 @@ Our top 10 by score — computed from the [<!-- FIG:verified -->93<!-- /FIG --> 
 | 7 | **[Aion Labs](https://www.aionlabs.ai/docs/rate-limits/)**<br><sub>💳 card required · 🏢 commercial OK · 🔌 OpenAI-compat</sub> | 32.4<br><sub>4 of 6 inputs</sub> | Free tier with a daily allowance usable on the API: 20,000 tokens a day; API keys activate after verifying a payment card that is never charged | EU provider (Deep Forge sp. z o.o., Warsaw). Free-tier API keys return 403 until a payment card is verified through Stripe on the Billing page; the card is never charged and one card can activate one free account. [More ↗](https://freellmapihub.com/p/aion-labs) | ✅ 1 Dec 2026 |
 <!-- AUTOGEN:best:end -->
 
-That's the shortlist. The full dataset — all <!-- FIG:providers -->95<!-- /FIG --> providers, every ongoing tier and one-time credit, filterable and machine-readable — lives in [**data/providers.json**](data/providers.json) and the [interactive explorer ↗](https://freellmapihub.com/).
+That's the shortlist. The full dataset — all <!-- FIG:providers -->96<!-- /FIG --> providers, every ongoing tier and one-time credit, filterable and machine-readable — lives in [**data/providers.json**](data/providers.json) and the [interactive explorer ↗](https://freellmapihub.com/).
 
 ## Browse by need
 
@@ -122,11 +122,11 @@ Primarily **free LLM (text) APIs** — plus the adjacent model APIs a builder re
 |---|---|---|
 | **Text / LLM** | 65 | Google Gemini API, Groq, OpenRouter |
 | **Speech (STT / TTS)** | 33 | Google Gemini API, Groq, Cloudflare Workers AI |
-| **Embeddings** | 18 | Google Gemini API, Cloudflare Workers AI, Cohere |
+| **Embeddings** | 19 | Google Gemini API, Cloudflare Workers AI, Cohere |
 | **Image generation** | 16 | Cloudflare Workers AI, HuggingFace, OVHcloud AI Endpoints |
 | **Vision** | 14 | Google Gemini API, OpenRouter, Z.ai |
 | **OCR / documents** | 11 | OCR.space, LlamaParse, Nanonets |
-| **Rerank** | 8 | Cohere, Jina AI, Mixedbread |
+| **Rerank** | 9 | Cohere, Jina AI, Mixedbread |
 <!-- AUTOGEN:coverage:end -->
 
 Filter any category live in the [interactive explorer](https://freellmapihub.com/).
