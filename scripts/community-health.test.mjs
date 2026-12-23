@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { run } from './community-health.mjs';
 import {
-  LOW_MARKER, MARKER, communityTotals, freeGoodFirst, issueBody, lowComment, lowSupply, wasLow,
+  LOW_MARKER, MARKER, mergesByPerson, communityTotals, freeGoodFirst, issueBody, lowComment, lowSupply, wasLow,
 } from './lib/community-health.mjs';
 
 const REPO = 'test/repo';
@@ -15,6 +15,21 @@ const day = (d) => new Date(NOW - d * 86_400_000).toISOString();
 const pull = (login, merged, type = 'User') => ({ user: { login, type }, merged_at: merged });
 const gfi = (number, extra = {}) => ({ number, state: 'open', labels: [{ name: 'good first issue' }], assignees: [], type: { name: 'Task' }, ...extra });
 const star = (login, d) => ({ user: { login }, starred_at: day(d) });
+
+test('mergesByPerson sorts merge dates and excludes non-contributors', () => {
+  const merges = mergesByPerson([pull('Ana', day(10)), pull('ana', day(30)), pull('bo', day(5))], []);
+  assert.deepEqual([...merges.keys()], ['ana', 'bo']);
+  assert.deepEqual(merges.get('ana'), [Date.parse(day(30)), Date.parse(day(10))]);
+  for (const excluded of [
+    pull('x[bot]', day(1), 'Bot'),
+    pull('ana', null),
+    { user: null, merged_at: day(1) },
+  ]) {
+    assert.equal(mergesByPerson([excluded], []).size, 0);
+  }
+  assert.equal(mergesByPerson([pull('LeonMAG', day(1))], ['leonmag']).size, 0);
+  assert.equal(mergesByPerson(null, []).size, 0);
+});
 
 test('freeGoodFirst counts the free ones, Task and Data apart', () => {
   const got = freeGoodFirst([gfi(1), gfi(2, { type: { name: 'Data' } }), gfi(3, { assignees: [{ login: 'x' }] }),
