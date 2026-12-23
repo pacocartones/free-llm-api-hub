@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { RETRIES, run } from './issue-assign.mjs';
+import { RETRIES, readEvent, run } from './issue-assign.mjs';
 import { keptIssues, missingEvents, latestAssigned, compareEvents, parseCommand, isUnclaimedData, actionable } from './lib/issue-assign.mjs';
 
 const workflow = readFileSync(new URL('../.github/workflows/issue-assign.yml', import.meta.url), 'utf8');
@@ -476,6 +476,20 @@ test('if the reply to a /release that is not yours fails, nothing is changed and
 });
 
 // --- the event file ---------------------------------------------------------------------------------------------------
+
+test('readEvent parses comments and rejects invalid events', () => {
+  const comment = { body: '/take', user: { login: 'ana', type: 'User' }, created_at: T };
+  const issue = { number: 7 };
+  const cases = [
+    [JSON.stringify({ comment, issue }), { body: '/take', author: 'ana', userType: 'User', createdAt: T, issue: 7 }],
+    [JSON.stringify({ comment: {}, issue }), { body: '', author: '', userType: '', createdAt: '', issue: 7 }],
+    ['not json', null],
+    ['{}', null],
+    ['{"comment":"x"}', null],
+    ['{"comment":{"body":5}}', null],
+  ];
+  for (const [text, expected] of cases) assert.deepEqual(readEvent(text), expected, text);
+});
 
 const MARKER = 'zq-marker-5e1c';
 
