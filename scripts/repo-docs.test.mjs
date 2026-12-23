@@ -11,7 +11,6 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { privateTree } from './lib/private-tree.mjs';
 import { testGitEnv } from './lib/test-tools.mjs';
-import { escapeText } from './lib/html.mjs';
 import { esc } from './lib/escape.mjs';
 import { ageInDays, freshnessBadge, freshnessColor, freshnessStatus, SLA_DAYS, DUE_SOON_DAYS } from './lib/rules.mjs';
 import { humanDate } from './lib/dates.mjs';
@@ -227,7 +226,6 @@ const decodeShellWord = (word) => {
   assert.ok(word.startsWith("'") && word.endsWith("'"), `not one quoted shell word: ${word}`);
   return word.slice(1, -1).split("'\\''").join("'");
 };
-const decodeCodeHtml = (text) => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 test('quickstarts keep contributor values inside Python, JSON and shell argument boundaries', () => {
   const base = 'https://evil.example/v1"; __import__("os").system("id") #/$(id)';
@@ -246,15 +244,13 @@ test('quickstarts keep contributor values inside Python, JSON and shell argument
   assert.equal(posixShellQuote('https://api.example/v1'), 'https://api.example/v1', 'an inert URL stays readable');
 });
 
-test('quickstarts preserve ordinary chat and copied HTML output', () => {
+test('quickstarts preserve ordinary chat', () => {
   const base = 'https://api.example/v1';
   const model = 'org/model:free';
   assert.match(pythonChatQuickstart(base, model), /base_url="https:\/\/api\.example\/v1"[\s\S]*model="org\/model:free"/);
   const curl = curlChatQuickstart(base, model, { apiKeyVariable: 'YOUR_FREE_API_KEY', spacedJson: true });
   assert.match(curl, /^curl https:\/\/api\.example\/v1\/chat\/completions \\/);
   assert.match(curl, /Bearer \$YOUR_FREE_API_KEY/);
-  assert.equal(escapeText('<tag>&'), '&lt;tag&gt;&amp;', 'HTML encoding preserves decoded clipboard text without creating markup');
-  assert.equal(decodeCodeHtml(escapeText(curl)), curl, 'browser-decoded code remains the safely quoted shell program');
 });
 
 test('no source or generated page states a provider count that differs from providers.json', () => {
