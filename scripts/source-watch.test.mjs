@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { htmlToText, sha256 } from './lib/page-text.mjs';
+import { htmlToText, sha256, METHOD, PDF_METHOD } from './lib/page-text.mjs';
 import { ISSUE_TITLE, FLAG_AFTER_RUNS, VOLATILE_PAGES, readAll, judge, parseState, buildReport, renderIssue, plan, publishIssue, fetchReason, driftSummary } from './lib/source-watch.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -160,6 +160,15 @@ test('a quote read in a browser (page_sha256: null) is never "missing": it is it
   assert.match(body, /<details><summary>1 quote read in a browser, not checkable by this job<\/summary>[\s\S]*- horde: `horde\.commercial_ok\.sentence`\n/);
   const onlyBrowser = buildReport(rows.slice(0, 2), null, { ranAt: '2026-12-07T06:41:00Z' });
   assert.equal(onlyBrowser.clean, true, 'a browser-read quote alone does not keep the issue open');
+});
+
+test('a PDF quote with no page hash that is no longer found is missing: a PDF needs no browser, an HTML page may', async () => {
+  const url = 'https://p.example/terms';
+  const judged = async (method, text, reading) => (await run([entry('p.sentence', url, text, null, { method, page_sha256: null })], { [url]: reading })).rows[0].status;
+  const pdf = { status: 200, pdfText: `The terms.${FILLER}` };
+  assert.equal(await judged(PDF_METHOD, 'Gone.', pdf), 'missing');
+  assert.equal(await judged(PDF_METHOD, 'The terms.', pdf), 'present');
+  assert.equal(await judged(METHOD, 'Gone.', { status: 200, html: page('The terms.') }), 'browser_read');
 });
 
 test('the "more rows" overflow line has as many cells as its table, for 4 and 5 columns', () => {
