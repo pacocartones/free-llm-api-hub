@@ -4140,6 +4140,39 @@
    "page_sha256": "a55ce6f244889ab6e1e8c2ce457906f5416118078b5604bd817affb9afd4e087"
   },
   {
+   "id": "isaacus.sentence",
+   "slug": "isaacus",
+   "kind": "sentence",
+   "text": "We will not train our models on Inputs and Outputs except where you expressly consent to doing so",
+   "source_url": "https://isaacus.com/privacy",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "9b65603dca7aa6b10c62bd7c8e844de8db44ec6a8c5a3f0f1bd6fc6fdcae3b93"
+  },
+  {
+   "id": "isaacus.note_passage.1",
+   "slug": "isaacus",
+   "kind": "note_passage",
+   "text": "By default, we do not retain Inputs and Outputs under normal operations.",
+   "source_url": "https://isaacus.com/privacy",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "9b65603dca7aa6b10c62bd7c8e844de8db44ec6a8c5a3f0f1bd6fc6fdcae3b93"
+  },
+  {
+   "id": "isaacus.note_passage.2",
+   "slug": "isaacus",
+   "kind": "note_passage",
+   "text": "that are not publicly available",
+   "source_url": "https://isaacus.com/terms",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "a023dce35e083ce12d5f3a7438cb16f85d8f719ffc9c110a656e079d2bc454df"
+  },
+  {
    "id": "isaacus.card_required.sentence",
    "slug": "isaacus",
    "kind": "field_sentence",
