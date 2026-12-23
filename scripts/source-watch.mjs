@@ -19,13 +19,14 @@ import { quoteErrors } from './lib/quotes.mjs';
 import { READ_HEADERS } from './lib/page-text.mjs';
 import { fetchPublicUrl } from './lib/public-fetch.mjs';
 import { createRobotsGate, RFC9309 } from './lib/robots-gate.mjs';
-import { readPage } from './lib/read-page.mjs';
+import { readPage, onlyFromArgs } from './lib/read-page.mjs';
 import { ISSUE_TITLE, DEFAULT_CONCURRENCY, readAll, judge, parseState, buildReport, renderIssue, publishIssue } from './lib/source-watch.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
-const only = opt('--only');
+let only;
+try { only = onlyFromArgs(args); } catch (e) { console.error(e.message); process.exit(2); }
 const jsonOut = opt('--json');
 const publish = args.includes('--publish');
 const concurrency = Number(opt('--concurrency')) || DEFAULT_CONCURRENCY;
