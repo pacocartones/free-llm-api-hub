@@ -2,8 +2,7 @@
 //
 // Two audiences:
 //   - the ranking rules (recScore, recommendedCmp, FLAG_PAIRS): the "Recommended"
-//     order of the README, the collections and the dataset (lib/sort.mjs,
-//     lib/model-groups.mjs).
+//     order of the README, the collections and the dataset (lib/model-groups.mjs).
 //   - the freshness SLA (SLA_DAYS, DUE_SOON_DAYS and the badge derived from them)
 //     is shared between the dataset (the freshness badge) and scripts/staleness.mjs.
 //     They used to keep separate copies of the same numbers; a drift there would

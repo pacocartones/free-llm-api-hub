@@ -10,7 +10,7 @@ import { linkDir } from './lib/private-tree.mjs';
 import { registrableDomain } from './lib/provider-summaries-data.mjs';
 import { tmpFile } from './lib/tmp.mjs';
 import { tierForRating, nearBoundary, MODEL_TIER_THRESHOLDS, MODEL_TIER_MIN_VOTES, MODEL_TIER_BOUNDARY_MARGIN } from './lib/model-tier.mjs';
-import { providerFigures, expandFigures, injectInlineFigures, figureErrors } from './lib/figures.mjs';
+import { providerFigures, injectInlineFigures, figureErrors } from './lib/figures.mjs';
 import { toApiV1Provider } from './lib/api-v1.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -1162,10 +1162,9 @@ test('validate rejects free_limits on a trial credit or without a source', () =>
   assert.equal(validateAfter((d) => { const p = d.providers.find((x) => x.free_limits); p.free_limits.requests_per_day = 1.5; }), false);
 });
 
-test('figures: tokens and FIG markers take the number from the data', () => {
+test('figures: FIG markers take the number from the data', () => {
   const figs = providerFigures([{ verified: true }, { verified: true }, { verified: false }]);
   assert.deepEqual(figs, { providers: 3, verified: 2 });
-  assert.equal(expandFigures('{verified} of {providers}', figs), '2 of 3');
   assert.equal(injectInlineFigures('all <!-- FIG:providers -->99<!-- /FIG --> providers', figs), 'all <!-- FIG:providers -->3<!-- /FIG --> providers');
 });
 

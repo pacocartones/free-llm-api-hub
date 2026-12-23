@@ -37,6 +37,7 @@ import { selectComparePairs } from './lib/compare-pairs.mjs';
 import { publishableClientConfigs } from './lib/client-config.mjs';
 import { pullRequestChangedFiles, pullRequestHints, pullRequestNumber, readFragments, uncitedEntries, warningAnnotation } from './lib/changelog-fragments.mjs';
 import { isGeneratedOutput } from './generated-targets.mjs';
+import { SLUG_RE } from './lib/slug.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FILE = process.argv[2] ? resolve(process.argv[2]) : join(ROOT, 'data/providers.json');
@@ -51,7 +52,6 @@ const CATEGORIES = ['ongoing', 'trial'];
 const FREE_TYPES = ['perpetual', 'renewing-quota', 'recurring-credit', 'trial-credit'];
 const MODALITIES = ['text', 'vision', 'image', 'audio', 'embeddings', 'rerank', 'ocr'];
 const TRISTATE = [true, false, null];
-const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const URL_RE = /^https?:\/\/.+/;
 const NOTE_URL_RE = /https?:\/\/[^\s<>"'`]+/gi;

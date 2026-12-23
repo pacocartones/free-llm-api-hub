@@ -4,8 +4,8 @@
 // It is a data file (data/quotes-report.json) written by a person's run on the server, committed through a normal pull request, and checked by
 // validate.mjs; nothing regenerates it by itself.
 //
-// This module holds the report as data: reading each quoted passage again, the report file, its checks, its coverage
-// and its age. verify-quotes, source-watch and validate.mjs read it from here.
+// This module holds the report as data: reading each quoted passage again, the report file and its checks.
+// verify-quotes, source-watch and validate.mjs read it from here.
 
 import { judgeReading, readingText, absenceHits, sha256 } from './page-text.mjs';
 import { totalHits } from './quotes.mjs';
@@ -13,9 +13,6 @@ import { STRICT } from './robots-gate.mjs';
 
 // person_only: robots.txt does not let this reader request the page (scripts/lib/robots-gate.mjs); a person reads it. Never a missing quote.
 export const RESULTS = ['ok', 'expired', 'unreachable', 'other_language', 'person_only'];
-export const AMBER_DAYS = 8;
-export const RED_DAYS = 15;
-export const PERSISTENT_RUNS = 3;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const STAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
@@ -107,7 +104,7 @@ export function reportErrors(report, registry) {
   if (typeof report.runner !== 'string' || !report.runner) fail('runner must say where the run happened');
   if (!Array.isArray(report.results)) return [...errors, 'quotes-report.json: results must be a list'];
   // A report is a dated photograph of a run: the register may have gained entries since (a new row) or lost some (a row removed). That is not an
-  // error: reportCoverage lists them (notRead, stale); in this repository only scripts/quotes-report.test.mjs calls it. What must hold is that the report agrees with itself.
+  // error. What must hold is that the report agrees with itself.
   const seen = new Set();
   for (const r of report.results) {
     if (seen.has(r.id)) fail(`${r.id}: twice`); seen.add(r.id);
@@ -122,17 +119,4 @@ export function reportErrors(report, registry) {
   for (const k of RESULTS) if ((k === 'person_only' ? s[k] ?? 0 : s[k]) !== report.results.filter((r) => r.result === k).length) fail(`summary.${k} does not match the results`);
   if (s.total !== report.results.length) fail('summary.total does not match the results');
   return errors;
-}
-
-/** What the register has gained or lost since the run of the report: new entries are not read yet, and results of removed ones are stale. */
-export function reportCoverage(report, registry) {
-  const inRegister = new Set((registry.entries || []).map((e) => e.id)); const inReport = new Set(((report && report.results) || []).map((r) => r.id));
-  return { notRead: [...inRegister].filter((id) => !inReport.has(id)), stale: [...inReport].filter((id) => !inRegister.has(id)) };
-}
-
-/** How old the report is, in whole days, and the level this returns for that age: none (no report or no valid ran_at), ok, amber (from AMBER_DAYS), red (from RED_DAYS). */
-export function reportAge(report, nowMs) {
-  if (!report || !STAMP_RE.test(report.ran_at || '')) return { days: null, level: 'none' };
-  const days = Math.max(0, Math.floor((nowMs - Date.parse(report.ran_at)) / 86400000));
-  return { days, level: days >= RED_DAYS ? 'red' : days >= AMBER_DAYS ? 'amber' : 'ok' };
 }

@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
-  BOT_COMMIT_PREFIX, PREVIEW_VERDICTS, SHADOW_BRANCH, datasetVersion, isPullRequestMerge, isRegenerationTarget, loopGuard,
+  BOT_COMMIT_PREFIX, SHADOW_BRANCH, datasetVersion, isPullRequestMerge, isRegenerationTarget, loopGuard,
   outsideAllowlist, parseMode, previewVerdict,
 } from './lib/regenerate.mjs';
 import { makeTmpDir } from './lib/tmp.mjs';
@@ -297,7 +297,6 @@ test('preview verdict: in sync, informative, hand edit and release', () => {
   assert.equal(previewVerdict({ touched: ['README.md'], drift: ['collections/free-chat.md'] }).verdict, 'bot-would-regenerate');
   // A release pull request must be fully regenerated, whatever it touched.
   assert.equal(previewVerdict({ release: true, touched: ['data/providers.json'], drift: ['CITATION.cff'] }).verdict, 'would-block-release');
-  assert.deepEqual([...PREVIEW_VERDICTS].sort(), ['bot-would-regenerate', 'in-sync', 'would-block-hand-edit', 'would-block-release']);
 });
 
 test('preview flags drift outside the allowlist and never counts a touched input as a hand edit', () => {
