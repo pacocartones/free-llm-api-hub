@@ -8,7 +8,7 @@ its page, the day it was read and how the page text was made. It holds these kin
 | `sentence` | the `quote` of a row: the provider's own sentence |
 | `note_passage` | a phrase that a `note` puts between « » |
 | `absence_check` | a note that says something about the **whole** page ("the page has no mention of ..."): a count, on the page as it was read, of the four words `free`, `trial`, `paid`, `plan` |
-| `field_sentence` | the `quote` of a stated `field_checks` entry (id `<slug>.<field>.sentence`, with a `field` key), read on the first of its `sources`. Written with `npm run quotes:add -- <slug> --field <flag>`, which replaces only that entry, or removes it, without reading any page, when the flag is no longer `stated`. A `stated` `field_checks.free_limits` (dataset 2.17.0) has one too, `<slug>.free_limits.sentence`, read on `free_limits.source`; `quotes:add --field` takes flags only, so that entry is written by hand with `page_sha256: null` for now. `data_policy` has no field sentence: its quote stays the `sentence` of the row |
+| `field_sentence` | the `quote` of a stated `field_checks` entry (id `<slug>.<field>.sentence`, with a `field` key), read on the first of its `sources`. Written with `npm run quotes:add -- <slug> --field <field>` (a flag or `free_limits`), which replaces only that entry, or removes it, without reading any page, when the field is no longer `stated`. The one of `free_limits` is read on `free_limits.source`. `data_policy` has no field sentence, so `--field data_policy` is refused: its quote stays the `sentence` of the row |
 | `speed_quote` | the `quote` of a `published_speed` entry (id `<slug>.speed.<model>.<metric>`, with `model` and `metric` keys), read on its `source`. Written with `npm run quotes:add -- <slug> --speed`, which replaces the speed quotes of that provider only |
 | `no_expiry_sentence` | the `quote` of a provider's `no_expiry` (id `<slug>.no_expiry.sentence`), read on its `source`. Written with `npm run quotes:add -- <slug> --no-expiry`, which replaces that entry only |
 
@@ -119,9 +119,9 @@ type them. Then run `npm test`.
   other. A run for one provider keeps the entries of every other provider as they are, `read_on` included, and writes the whole register in
   one order: the dataset order of the providers, then sentence, passages, absence check, field sentences, speed quotes and no_expiry
   sentence, then the id. The committed register is kept in that order, so a run never moves another provider's entries.
-- When a `field_checks` flag is no longer `stated` (it went back to `source_silent`, `needs_account` or `sources_disagree`, or its entry
-  was removed), run `npm run quotes:add -- <slug> --field <flag>`: it reads no page and removes `<slug>.<flag>.sentence`. A `stated`
-  flag with no `quote` is still refused.
+- When a `field_checks` flag or `free_limits` is no longer `stated` (it went back to `source_silent`, `needs_account` or `sources_disagree`, or its entry
+  was removed), run `npm run quotes:add -- <slug> --field <field>`: it reads no page and removes `<slug>.<field>.sentence`. A `stated`
+  field with no `quote` is still refused.
 - For a `no_expiry` statement, run `npm run quotes:add -- <slug> --no-expiry`: it reads the `source` and writes the
   `no_expiry_sentence` entry of that provider only.
 

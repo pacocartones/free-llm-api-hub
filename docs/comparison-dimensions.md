@@ -53,7 +53,7 @@ From dataset 2.17.0, `field_checks` also takes `free_limits` and `data_policy`, 
 
 | `status` | `free_limits` | `data_policy` |
 |---|---|---|
-| `stated` | `free_limits` is set; `quote` is the provider's sentence of its main figure (the first unit set, in the order requests per day, minute, second, month, then tokens per minute, day, month), `sources[0]` is `free_limits.source` and `checked` is `free_limits.checked` (one reading). Other units read on the same page are covered by the same reading. | **Never written.** A set `data_policy` is its own receipt (`data_policy.quote`, `source`, `checked`), so its status is derived: `stated` when it is set with a `quote`. |
+| `stated` | `free_limits` is set; `quote` is the provider's sentence of its main figure (the first unit set, in the order requests per day, minute, second, month, then tokens per minute, day, month), `sources[0]` is `free_limits.source` and `checked` is `free_limits.checked` (one reading). Register the sentence with `npm run quotes:add -- <slug> --field free_limits` (see [quotes.md](quotes.md)). Other units read on the same page are covered by the same reading. | **Never written.** A set `data_policy` is its own receipt (`data_policy.quote`, `source`, `checked`), so its status is derived: `stated` when it is set with a `quote`. |
 | `source_silent` | The pricing, rate-limit or quota pages were read and give no figure in a unit `free_limits` has. | The privacy policy, terms or data-usage docs were read and say nothing about prompts (training or retention). |
 | `needs_account` | The public pages say the limits are shown only in the console or dashboard. | The policy that covers the free access is shown only after sign-up. |
 | `sources_disagree` | Two official pages give different figures for the same unit. | Two official pages contradict each other on training or retention. |
@@ -62,7 +62,7 @@ From dataset 2.17.0, `field_checks` also takes `free_limits` and `data_policy`, 
 - **A figure in a unit `free_limits` does not have** (per hour, concurrency, credits) is `source_silent`, and its `note` names the unit and the figure as the page gives it (for example "the pricing page gives 200 requests per hour"), so nobody reads "not stated" as "no limit". Whoever records the entry writes that note: the validator cannot know what a page says, so this rule is not machine-checked.
 - **A page that cannot be read** (JavaScript shell, HTTP 403, a blocked host) is not a reason: the field stays `not_checked`.
 - **A one-time trial credit** carries no `free_limits`, so it has no `field_checks.free_limits` either.
-- **Not yet:** a receipts rule for the objects (a set `free_limits` without a `stated` check still passes, and so does a set `data_policy` without a `quote`, counted as unsourced), new `free_limits` units, checks per sub-key, and `npm run quotes:add -- <slug> --field free_limits` (until it exists, a `stated` `free_limits` sentence is registered by hand, see [quotes.md](quotes.md)).
+- **Not yet:** a receipts rule for the objects (a set `free_limits` without a `stated` check still passes, and so does a set `data_policy` without a `quote`, counted as unsourced), new `free_limits` units and checks per sub-key.
 
 ### Terms flags: `multi_account_forbidden` and `limit_circumvention_forbidden`
 
