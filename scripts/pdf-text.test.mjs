@@ -4,23 +4,26 @@ import { isPdf, pdfToText } from './lib/pdf-text.mjs';
 import { readText, entriesFor } from './lib/quotes-add.mjs';
 import { judgeReading, readingText, PDF_METHOD, METHOD } from './lib/page-text.mjs';
 
-// A minimal valid PDF: one page, Helvetica, one text line per entry of `lines`.
-function makePdf(lines) {
-  const content = ['BT', '/F1 12 Tf', '72 720 Td', ...lines.flatMap((l, i) => [i ? '0 -16 Td' : '', `(${l.replace(/[()\\]/g, '\\$&')}) Tj`]).filter(Boolean), 'ET'].join('\n');
+// A minimal valid PDF: Helvetica, one page per entry of `pages`, each a list of text operators, one per line. Code 128 is the fi ligature.
+function pdfOf(pages) {
   const objs = [
     '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
-    `<< /Length ${Buffer.byteLength(content)} >>\nstream\n${content}\nendstream`,
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Type /Pages /Kids [${pages.map((_, i) => `${4 + i * 2} 0 R`).join(' ')}] /Count ${pages.length} >>`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [128 /fi] >> >>',
   ];
+  pages.forEach((lines, i) => {
+    const content = `BT\n/F1 12 Tf\n72 720 Td\n${lines.join('\n0 -16 Td\n')}\nET`;
+    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + i * 2} 0 R >>`);
+    objs.push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+  });
   let out = '%PDF-1.4\n'; const offsets = [];
-  objs.forEach((o, i) => { offsets.push(Buffer.byteLength(out)); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
-  const xref = Buffer.byteLength(out);
+  objs.forEach((o, i) => { offsets.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = out.length;
   out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`;
   out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return new Uint8Array(Buffer.from(out, 'latin1'));
 }
+const makePdf = (lines) => pdfOf([lines.map((l) => `(${l.replace(/[()\\]/g, '\\$&')}) Tj`)]);
 
 // Lines stay short: pdf.js drops glyphs that fall outside the page box, as a real wrapped document never has them.
 const LONG_LINES = ['NVIDIA will not store or use User Content or Generated Content', 'at the end of each API Service session. These lines pad the page so', 'it is long enough to count as a readable document for the register.'];
@@ -40,6 +43,16 @@ test('pdfToText extracts the text and collapses a line break inside a sentence i
   assert.ok(text.includes(LONG), text);
   assert.ok(text.includes(SPLIT.join(' ')), 'the two lines read as one sentence');
   assert.doesNotMatch(text, /\s{2}/);
+});
+
+// Exact on purpose: a quote is found with String.includes and a page is compared by the hash of its text, so one changed character matters.
+// If an unpdf update breaks this, re-read every pdf-text-v1 entry of data/quotes.json before changing the expected text.
+test('pdfToText gives exactly this text for kerning, a space made by position, a ligature, curly quotes and a page break', async () => {
+  const pdf = pdfOf([
+    ['[(Y) 80 (ou may only) -300 (use the \\223API Service\\224 for the provider\\222s)] TJ', '(own bene\\200t \\227 and the Client undertakes) Tj'],
+    ['(not to create multiple accounts.) Tj'],
+  ]);
+  assert.equal(await pdfToText(pdf), 'You may only use the “API Service” for the provider’s own benefit — and the Client undertakes not to create multiple accounts.');
 });
 
 test('pdfToText refuses a file that is not a PDF', async () => {

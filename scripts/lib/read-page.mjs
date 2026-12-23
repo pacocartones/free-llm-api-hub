@@ -4,6 +4,16 @@ import { readHeaders } from './page-text.mjs';
 import { isPdf, pdfToText, responseBytes } from './pdf-text.mjs';
 import { isRobotsBlocked } from './robots-gate.mjs';
 
+/** The slug of `--only <slug>`, or null without the option. Throws when the slug is missing (`--only=<slug>` is not accepted), so that
+ * a mistyped command never reads every page. */
+export function onlyFromArgs(args) {
+  const i = args.findIndex((a) => a === '--only' || a.startsWith('--only='));
+  if (i < 0) return null;
+  const slug = args[i] === '--only' ? args[i + 1] : '';
+  if (!slug || slug.startsWith('-')) throw new Error('usage: --only <slug>, for example --only groq');
+  return slug;
+}
+
 /** One page, read as source-watch and verify-quotes read it: same headers, 30-second timeout, PDF through unpdf.
  * A non-2xx response gives `{ status }` with no `html` (a page that did not answer is unreachable either way, see
  * `judgeReading` in page-text.mjs). `{ person_only }` when robots.txt blocks the page, `{ error }` (80 characters

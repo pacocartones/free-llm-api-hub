@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { INDEXNOW_KEY, INDEXNOW_ENDPOINT, URL_CAP, changedUrls, describeStatus, indexNowBody, ownUrl, parseSitemap } from './lib/indexnow.mjs';
+import { INDEXNOW_KEY, INDEXNOW_ENDPOINT, URL_CAP, changedUrls, describeStatus, indexNowBody, parseSitemap } from './lib/indexnow.mjs';
 import { submit } from './indexnow.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
