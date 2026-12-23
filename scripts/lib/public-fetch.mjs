@@ -4,6 +4,8 @@
 import { lookup as dnsLookup } from 'node:dns';
 import { Agent as HttpsAgent, request as httpsRequest } from 'node:https';
 import { isIP } from 'node:net';
+import { pipeline } from 'node:stream';
+import { createGunzip } from 'node:zlib';
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const MAX_REDIRECTS = 5;
@@ -190,8 +192,8 @@ function checkedHeaders(headers) {
     }
     clean[name] = value;
   }
-  // Native fetch decoded compressed bodies; request identity so this small
-  // fetch-like wrapper keeps returning readable text without a codec stack.
+  // Request identity. A server may answer gzip all the same (cloud.tencent.com
+  // does): sendHop decodes that one coding and refuses any other.
   if (!acceptsEncoding) clean['accept-encoding'] = 'identity';
   return clean;
 }
@@ -273,7 +275,8 @@ function sendHop(url, { headers, maxBytes, beforeHop }, redirects, transport, li
         return;
       }
       const encoding = responseHeaders(response.headers).get('content-encoding')?.trim() || '';
-      if (encoding && encoding.toLowerCase() !== 'identity') {
+      const gzip = encoding.toLowerCase() === 'gzip';
+      if (encoding && !gzip && encoding.toLowerCase() !== 'identity') {
         const error = new UnsupportedContentEncodingError(encoding);
         error.status = response.statusCode || 0; // the server answered; callers that only need reachability can use it
         response.destroy();
@@ -288,7 +291,10 @@ function sendHop(url, { headers, maxBytes, beforeHop }, redirects, transport, li
         reject(error);
         return;
       }
-      const bodyResponse = new Response(boundedBody(response, maxBytes, lifecycle));
+      // maxBytes counts decoded bytes, so a small gzip body cannot expand past it. pipeline destroys both streams when either
+      // fails or is destroyed; the reader of the body gets the error.
+      const decoded = gzip ? pipeline(response, createGunzip(), () => {}) : response;
+      const bodyResponse = new Response(boundedBody(decoded, maxBytes, lifecycle));
       resolve({
         status: response.statusCode || 0,
         ok: response.statusCode >= 200 && response.statusCode < 300,

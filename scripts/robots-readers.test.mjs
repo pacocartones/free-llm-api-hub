@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { parseRobots, decide, patternMatches, classifyAnswer, verdict, tokenOf, pathOf, VETO_TOKENS, RFC9309, STRICT } from './lib/robots.mjs';
@@ -238,6 +239,21 @@ function fakeTransport(routes) {
   const fetchImpl = createPublicFetch({ requestImpl, resolver: (_h, _o, cb) => cb(null, [{ address: '93.184.216.34', family: 4 }]), agent: {} });
   return { requested, fetchImpl };
 }
+
+test('a robots.txt sent as gzip is read, and its rules apply; one that cannot be decoded is not read', async () => {
+  const headers = { 'content-type': 'text/plain', 'content-encoding': 'gzip' };
+  const gateFor = (body) => {
+    const t = fakeTransport({ 'https://a.example/robots.txt': { status: 200, headers, body }, 'https://a.example/docs': { status: 200, body: 'page' }, 'https://a.example/private': { status: 200, body: 'secret' } });
+    return { t, gate: createRobotsGate({ userAgent: READ_HEADERS['User-Agent'], mode: RFC9309, fetchImpl: t.fetchImpl }) };
+  };
+  const good = gateFor(gzipSync('User-agent: *\nDisallow: /private\n'));
+  assert.equal((await good.gate.fetch('https://a.example/docs')).status, 200);
+  await assert.rejects(good.gate.fetch('https://a.example/private'), isRobotsBlocked);
+  assert.deepEqual(good.t.requested, ['https://a.example/robots.txt', 'https://a.example/docs']);
+  const broken = gateFor('not gzip');
+  await assert.rejects(broken.gate.fetch('https://a.example/docs'), isRobotsUnreadable);
+  assert.deepEqual(broken.t.requested, ['https://a.example/robots.txt']);
+});
 
 test('a redirect into a disallowed path is not followed', async () => {
   const t = fakeTransport({
@@ -492,7 +508,7 @@ test('the gate: an answer that came and cannot be used stays person_only, unless
   const cases = [
     [{ status: 200, headers: { 'content-length': String(MAX + 1) } }, 'blocked', 'robots.txt answered HTTP 200 with a body that is too large'],
     [{ status: 200, headers: { 'content-type': 'text/plain' }, body: 'x'.repeat(MAX + 1) }, 'blocked', 'robots.txt answered HTTP 200 with a body that is too large'],
-    [{ status: 200, headers: { 'content-encoding': 'gzip' } }, 'blocked', 'robots.txt answered HTTP 200 with a body that has an unsupported Content-Encoding'],
+    [{ status: 200, headers: { 'content-encoding': 'br' } }, 'blocked', 'robots.txt answered HTTP 200 with a body that has an unsupported Content-Encoding'],
     [{ status: 404, headers: { 'content-encoding': 'br' } }, 'blocked', 'robots.txt answered HTTP 404 with a body that has an unsupported Content-Encoding'],
     [{ status: 503, headers: { 'content-encoding': 'gzip' } }, 'unread', 'robots.txt answered HTTP 503'],
     [{ status: 502, headers: { 'content-length': String(MAX + 1) } }, 'unread', 'robots.txt answered HTTP 502'],

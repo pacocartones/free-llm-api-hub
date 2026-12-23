@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
+import { gzipSync } from 'node:zlib';
 import * as publicFetch from './lib/public-fetch.mjs';
 
 const { createPublicLookup, isPublicAddress, publicHttpsUrlError, resolvePublicRedirect } = publicFetch;
@@ -171,10 +172,10 @@ test('an oversized Content-Length is rejected before reading and destroys the bo
   assert.equal(source.destroyed, true);
 });
 
-test('a compressed response is rejected explicitly and destroyed instead of decoded without a cap', async () => {
+test('a compressed response other than gzip is rejected explicitly and destroyed', async () => {
   const calls = [];
   const source = responseStream({
-    headers: { 'content-type': 'text/plain', 'content-encoding': 'gzip' },
+    headers: { 'content-type': 'text/plain', 'content-encoding': 'br' },
     end: false,
   });
   const fetchImpl = publicFetch.createPublicFetch({
@@ -183,9 +184,37 @@ test('a compressed response is rejected explicitly and destroyed instead of deco
     agent: {},
   });
 
-  await assert.rejects(fetchImpl('https://docs.example.com/readme'), (error) => /unsupported Content-Encoding: gzip/.test(error.message) && error.status === 200);
+  await assert.rejects(fetchImpl('https://docs.example.com/readme'), (error) => /unsupported Content-Encoding: br/.test(error.message) && error.status === 200);
   assert.equal(source.destroyed, true);
   assert.equal(calls[0].options.headers['accept-encoding'], 'identity');
+});
+
+const fetchOf = (source) => publicFetch.createPublicFetch({
+  requestImpl: queuedRequest([source], []),
+  resolver: (_hostname, _options, callback) => callback(null, [{ address: '93.184.216.34', family: 4 }]),
+  agent: {},
+});
+const GZIP = { 'content-type': 'text/html; charset=utf-8', 'content-encoding': 'gzip' };
+
+test('a server that sends gzip although identity was asked for (cloud.tencent.com) is decoded', async () => {
+  const body = gzipSync('<p>可直接使用 OpenAI SDK 快速接入</p>');
+  const response = await fetchOf(responseStream({ headers: GZIP, chunks: [body.subarray(0, 15), body.subarray(15)] }))('https://docs.example.com/zh');
+  assert.equal(await response.text(), '<p>可直接使用 OpenAI SDK 快速接入</p>');
+});
+
+test('gzip: the cap counts decoded bytes, a broken body is an error, and the deadline and cancel reach the source', { timeout: 2000 }, async () => {
+  const bomb = responseStream({ headers: GZIP, chunks: [gzipSync(Buffer.alloc(1024 * 1024))], end: false });
+  const big = await fetchOf(bomb)('https://docs.example.com/bomb', { maxBytes: 4096 });
+  await assert.rejects(big.text(), publicFetch.ResponseTooLargeError);
+  const broken = await fetchOf(responseStream({ headers: GZIP, chunks: [Buffer.from('not gzip')] }))('https://docs.example.com/broken');
+  await assert.rejects(broken.text(), /incorrect header check/);
+  const stalled = responseStream({ headers: GZIP, chunks: [gzipSync('partial').subarray(0, 12)], end: false });
+  const slow = await fetchOf(stalled)('https://docs.example.com/slow', { timeoutMs: 20 });
+  await assert.rejects(slow.text(), (error) => error?.name === 'TimeoutError');
+  const unread = responseStream({ headers: GZIP, end: false });
+  await (await fetchOf(unread)('https://docs.example.com/unread')).body.cancel();
+  await new Promise((resolve) => setImmediate(resolve));
+  for (const source of [bomb, stalled, unread]) assert.equal(source.destroyed, true);
 });
 
 test('callers cannot opt the bounded transport into compressed representations', async () => {
