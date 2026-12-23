@@ -1352,12 +1352,12 @@
    "slug": "jina-ai",
    "kind": "field_sentence",
    "field": "commercial_ok",
-   "text": "Commercial use is covered by the service terms: sign up and pay through this site or the cloud marketplace.",
+   "text": "10 million tokens Free Non-commercial use only (CC-BY-NC).",
    "source_url": "https://jina.ai/embeddings/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "67212db1af451ce105cce2a95d7c3fc3b1562ad96c21b9debcee6d53e085ff22"
+   "page_sha256": "220b39ff578875ee24b07f890a57c16454517e3f11cdf2ea61696d23583680f6"
   },
   {
    "id": "jina-ai.openai_compatible.sentence",
