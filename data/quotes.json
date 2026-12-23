@@ -4296,6 +4296,65 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "53298787442991265e0dc70e7853bc16c343b7df3c02e9e50ea302bc8d221603"
+  },
+  {
+   "id": "vaaya.sentence",
+   "slug": "vaaya",
+   "kind": "sentence",
+   "text": "No card, and your prompts are never used for training.",
+   "source_url": "https://vaaya.ai/free-llm-api",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "f34faa27cd3ee1362d75d9db4dafac704e390ad0a2714a2d91a4e8cb2e7cb3f7"
+  },
+  {
+   "id": "vaaya.card_required.sentence",
+   "slug": "vaaya",
+   "kind": "field_sentence",
+   "field": "card_required",
+   "text": "No card, and your prompts are never used for training.",
+   "source_url": "https://vaaya.ai/free-llm-api",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "f34faa27cd3ee1362d75d9db4dafac704e390ad0a2714a2d91a4e8cb2e7cb3f7"
+  },
+  {
+   "id": "vaaya.limit_circumvention_forbidden.sentence",
+   "slug": "vaaya",
+   "kind": "field_sentence",
+   "field": "limit_circumvention_forbidden",
+   "text": "Using more than one account to get more allowance, reselling or sharing the free allowance, and creating accounts by automated means are not allowed.",
+   "source_url": "https://vaaya.ai/terms",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "dc040b791c182a42e8c8cc463d65264760f63c4b49bcff547159153368e63c93"
+  },
+  {
+   "id": "vaaya.multi_account_forbidden.sentence",
+   "slug": "vaaya",
+   "kind": "field_sentence",
+   "field": "multi_account_forbidden",
+   "text": "Using more than one account to get more allowance, reselling or sharing the free allowance, and creating accounts by automated means are not allowed.",
+   "source_url": "https://vaaya.ai/terms",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "dc040b791c182a42e8c8cc463d65264760f63c4b49bcff547159153368e63c93"
+  },
+  {
+   "id": "vaaya.openai_compatible.sentence",
+   "slug": "vaaya",
+   "kind": "field_sentence",
+   "field": "openai_compatible",
+   "text": "One free AI API key for four open models, through an OpenAI-compatible endpoint.",
+   "source_url": "https://vaaya.ai/free-llm-api",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "f34faa27cd3ee1362d75d9db4dafac704e390ad0a2714a2d91a4e8cb2e7cb3f7"
   }
  ]
 }
