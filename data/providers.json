@@ -3024,7 +3024,7 @@
       "added": "2026-12-15",
       "last_probed": null,
       "probe_status": null,
-      "data_policy": null
+      "data_policy": {"trains_on_prompts":false,"retention":"Not kept by default; may go to Sentry in error reports, or be kept if you opt in or give feedback on them","source":"https://isaacus.com/privacy","checked":"2026-12-23","quote":"We will not train our models on Inputs and Outputs except where you expressly consent to doing so","note":"Updated 16 April 2026. It counts feedback you give on inputs or outputs as consent. Section 7: «By default, we do not retain Inputs and Outputs under normal operations.» Terms, section 9, limit the no-training promise to materials «that are not publicly available». No plan is named.","plan_named":false}
     }
   ]
 }
