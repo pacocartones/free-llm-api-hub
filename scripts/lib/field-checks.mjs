@@ -10,7 +10,6 @@
 // free_limits check backs the object's main figure. data_policy is its own receipt (data_policy.quote), so its
 // stated status is derived from the object and never written.
 import { hasHiddenChars } from './hidden-chars.mjs';
-import { NOT_STATED } from './not-stated.mjs';
 import { publicHttpsUrlError } from './public-fetch.mjs';
 
 /** The four production flags every provider carries (counted on /coverage/ and /quality/). */
@@ -54,25 +53,6 @@ export function fieldCheckStatus(p, field) {
   }
   return c && STATUSES.includes(c.status) ? c.status : 'not_checked';
 }
-
-/**
- * The words for a flag that stays null, by status: always "not stated", with the reason when one is recorded. The one
- * table for every page, the flags (flags.mjs), the compare table, llms-full.txt and the .md mirrors.
- */
-export const REASON_LABEL = Object.freeze({
-  source_silent: `${NOT_STATED} in the provider's docs`,
-  needs_account: `${NOT_STATED}: needs an account to check`,
-  sources_disagree: `${NOT_STATED}: the provider's pages disagree`,
-  not_checked: NOT_STATED,
-});
-
-/** The reason alone, for a cell that already says "not stated" ('' when no reason is recorded). */
-export const REASON_WHY = Object.freeze({
-  source_silent: "the provider's docs do not say",
-  needs_account: 'needs an account to check',
-  sources_disagree: "the provider's pages disagree",
-  not_checked: '',
-});
 
 /** The validator rules of field_checks for one provider. @returns {string[]} */
 export function fieldCheckErrors(p, { today }) {

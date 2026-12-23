@@ -38,7 +38,7 @@ The website is built from this repository's data; the table links each page to t
 | [Update playbook](update-playbook.md) | The weekly routine that keeps the freshness badge green |
 | [Freshness SLA](freshness-sla.md) | The 90-day re-verification system: buckets, badge, worklist, reverify batch, verified column |
 | [Quoted passages](quotes.md) | Evidence register, quote updates and offline versus live checks |
-| [Architecture](architecture.md) | The data-first pipeline: what each script does, the data model, the two-places rule |
+| [Architecture](architecture.md) | The data-first pipeline: what each script does, the data model, the tooling around the website |
 | [Regeneration bot](regeneration-bot.md) | The post-merge rebuild of derived files (off, then shadow mode, then direct push) and its pull-request preview |
 | [Merge manager](maintenance/merge-train.md) | Merge trains in GitHub Actions: approved pull requests are merged after the checks pass on main + all of them |
 | [Provider schema reference](schema.md) | Generated field types, nullability and required keys of `data/schema.json` |

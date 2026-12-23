@@ -5,8 +5,7 @@
 import { test } from 'node:test';
 import { privateTree } from './lib/private-tree.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { tmpFile } from './lib/tmp.mjs';
+import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
