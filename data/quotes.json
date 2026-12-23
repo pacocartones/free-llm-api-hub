@@ -222,10 +222,10 @@
    "kind": "sentence",
    "text": "Cloudflare does not use Customer Content processed by Workers AI to train AI models.",
    "source_url": "https://developers.cloudflare.com/workers-ai/platform/data-usage/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "1ef258dc6230c2a515705ce38437be6286c815bc1ce8a545c2c50f4e408a532a"
+   "page_sha256": "71a812813c6300eae43728cdb6e131477239134ae6a778a710f88d7336e57c19"
   },
   {
    "id": "cloudflare-workers-ai.card_required.sentence",
@@ -234,10 +234,10 @@
    "field": "card_required",
    "text": "Start building for free — no credit card required.",
    "source_url": "https://www.cloudflare.com/plans/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "eed26388f278a23d6764371732c89b5cfd8fa4f31ed8bd266f1d4c081e4b62b6"
+   "page_sha256": "237b53817ba91a9b5a12a0813344ad20824e57c19a083860a6c38ab297db61fc"
   },
   {
    "id": "cloudflare-workers-ai.limit_circumvention_forbidden.sentence",
@@ -246,10 +246,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "(c) access or use the Services in a manner that violates or is intended to circumvent Service-specific usage limits, quotas, or other restrictions set forth in the Agreement;",
    "source_url": "https://www.cloudflare.com/terms/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "20fc58459e720747dd560db100fbc66a5c8764248a331342ba827fa8b3f535de"
   },
   {
    "id": "cloudflare-workers-ai.openai_compatible.sentence",
@@ -258,10 +258,10 @@
    "field": "openai_compatible",
    "text": "Most Workers AI text generation models support the OpenAI Chat Completions API.",
    "source_url": "https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "f54e9b2a824cd299c9b8d78990e6e3cbf2b15e0d7c3e0a8a950c2d0dc504f80f"
+   "page_sha256": "1e884667726a49b359ea0aee3f9f32bc75bf0f7bb9ddfce5fd60e7136a290cbb"
   },
   {
    "id": "cohere.sentence",
@@ -269,10 +269,10 @@
    "kind": "sentence",
    "text": "Section 2.3 (Research and Model Improvement): Analyzing usage patterns and using Trial or Research User Inputs/Outputs to improve the performance and safety of our AI models.",
    "source_url": "https://cohere.com/privacy",
-   "read_on": "2026-11-30",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "47af8c5bcca782273bb3dc875af509d2e078ef2189f2e4bec24fc4120e112848"
+   "page_sha256": "b687dcb19c481798a8e660e5d4441795169c486aa512ab196af0f21495841a69"
   },
   {
    "id": "cohere.note_passage.1",
@@ -280,10 +280,10 @@
    "kind": "note_passage",
    "text": "Retention of inputs and outputs on the Platform is generally 30 days for Enterprise Users",
    "source_url": "https://cohere.com/privacy",
-   "read_on": "2026-11-30",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "47af8c5bcca782273bb3dc875af509d2e078ef2189f2e4bec24fc4120e112848"
+   "page_sha256": "b687dcb19c481798a8e660e5d4441795169c486aa512ab196af0f21495841a69"
   },
   {
    "id": "cohere.card_required.sentence",
@@ -292,10 +292,10 @@
    "field": "card_required",
    "text": "Individuals who create or access a free trial account to test out our Platform under our standard Terms of Use with no payment method on file.",
    "source_url": "https://cohere.com/privacy",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "47af8c5bcca782273bb3dc875af509d2e078ef2189f2e4bec24fc4120e112848"
+   "page_sha256": "b687dcb19c481798a8e660e5d4441795169c486aa512ab196af0f21495841a69"
   },
   {
    "id": "cohere.commercial_ok.sentence",
@@ -304,22 +304,22 @@
    "field": "commercial_ok",
    "text": "API calls made from a Trial API key are free. However, trial keys are rate limited and are not permitted to be used for production or commercial purposes.",
    "source_url": "https://cohere.com/pricing",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "98417e32ba8f8685314a648f28fccae34b294a869eb6fcdd58a00cd11b58ff69"
+   "page_sha256": "8cffc292e9ef85f518d05ff138d06b4490ea5a11f2042013720f994f6da1ce4e"
   },
   {
    "id": "cohere.limit_circumvention_forbidden.sentence",
    "slug": "cohere",
    "kind": "field_sentence",
    "field": "limit_circumvention_forbidden",
-   "text": "(3) otherwise intentionally bypass restrictions of the Cohere Services, including through jailbreaking, prompt injection attacks, or automation to circumvent bans or usage limitations.",
+   "text": "(3) otherwise intentionally bypass restrictions, of the Cohere Services, including through jailbreaking, prompt injection attacks, or automation to circumvent bans or usage limitations.",
    "source_url": "https://docs.cohere.com/docs/usage-policy",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "cb817c103c73e1ecb68e6d20699b698fc695b47a26c131f41a2e6e4e5d0831e2"
   },
   {
    "id": "cohere.multi_account_forbidden.sentence",
@@ -328,10 +328,10 @@
    "field": "multi_account_forbidden",
    "text": "not register for more than one account, register for an account on behalf of an individual other than yourself without such individual’s authorization, or register for an account on behalf of any group or entity;",
    "source_url": "https://cohere.com/terms-of-use",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "877477480c667cf7afa8f0edc878e8bc819583f19390c0ab7e55118a82eeb93f"
   },
   {
    "id": "cohere.openai_compatible.sentence",
@@ -340,10 +340,10 @@
    "field": "openai_compatible",
    "text": "The Compatibility API allows developers to use Cohere’s models through OpenAI’s SDK.",
    "source_url": "https://docs.cohere.com/docs/compatibility-api",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "b462c075164ff16e1486522ce13c2665253219ec84bbf82a68ce23ac9c3fe896"
+   "page_sha256": "425615fc18d3d5b1fef8edc1a04eab56023a82f642ee4820463ac411bae7ab39"
   },
   {
    "id": "cerebras.sentence",
@@ -351,10 +351,10 @@
    "kind": "sentence",
    "text": "For clarity, the foregoing does not grant Cerebras the right to use Service Content for the purpose of training or fine-tuning models.",
    "source_url": "https://www.cerebras.ai/terms-of-service",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "c5769f3f283f888f282073f55e8e53e95b8656bcc048326ffcf81a8f3f594d19"
+   "page_sha256": "13a23a8f40bf03230b86e893b5d382e57be950381d2b7aac37e34c955c060691"
   },
   {
    "id": "cerebras.note_passage.1",
@@ -362,10 +362,10 @@
    "kind": "note_passage",
    "text": "may be provided for free",
    "source_url": "https://www.cerebras.ai/terms-of-service",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "c5769f3f283f888f282073f55e8e53e95b8656bcc048326ffcf81a8f3f594d19"
+   "page_sha256": "13a23a8f40bf03230b86e893b5d382e57be950381d2b7aac37e34c955c060691"
   },
   {
    "id": "cerebras.card_required.sentence",
@@ -374,10 +374,10 @@
    "field": "card_required",
    "text": "New accounts receive $5 in free credits after adding a verified payment method.",
    "source_url": "https://inference-docs.cerebras.ai/support/rate-limits",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "2aba6287e39902eab9da378b3dbe62debf9c3b99c2d728b141f6d54f87ee7ee7"
+   "page_sha256": "38b382f770c9f12a29e30bcf49fb9dd9addefa9e4d6036ca13a4651bda8fd31f"
   },
   {
    "id": "cerebras.commercial_ok.sentence",
@@ -398,10 +398,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "Bypass the measures we may use to prevent or restrict access to the Service, including, without limitation, features that prevent or restrict use or copying of any content or that enforce limitations on use of the Service or any portion thereof;",
    "source_url": "https://www.cerebras.ai/terms-of-service",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "13a23a8f40bf03230b86e893b5d382e57be950381d2b7aac37e34c955c060691"
   },
   {
    "id": "cerebras.openai_compatible.sentence",
@@ -410,10 +410,10 @@
    "field": "openai_compatible",
    "text": "The Cerebras API is compatible with OpenAI client libraries for many common workflows.",
    "source_url": "https://inference-docs.cerebras.ai/resources/openai",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "ed338420bd3ed2b5f9306615eea78b26c0806a5d461a689173439c61b9d7e3c1"
+   "page_sha256": "2a0c787d7813daeab552109b8bca87f57048b17d3ae1f9e015f5ef58fa12a623"
   },
   {
    "id": "cerebras.speed.gpt-oss-120b.output_tokens_per_second",
@@ -423,10 +423,10 @@
    "metric": "output_tokens_per_second",
    "text": "gpt-oss-120b 120 billion 65k / 131k ~3000",
    "source_url": "https://inference-docs.cerebras.ai/models/overview",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "7e6c05b30acac3d6811383043cfa0b3199601d8363f1f963c8b58a36b42644b9"
+   "page_sha256": "63d693bd27d8e487dbea345950c6ad700e1644b14e302d95d6dfa9196720d243"
   },
   {
    "id": "cerebras.speed.qwen-3.8-27b.output_tokens_per_second",
@@ -436,10 +436,10 @@
    "metric": "output_tokens_per_second",
    "text": "qwen-3.8-27b 27 billion 64k / 128k ~1850",
    "source_url": "https://inference-docs.cerebras.ai/models/overview",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "7e6c05b30acac3d6811383043cfa0b3199601d8363f1f963c8b58a36b42644b9"
+   "page_sha256": "63d693bd27d8e487dbea345950c6ad700e1644b14e302d95d6dfa9196720d243"
   },
   {
    "id": "huggingface.sentence",
@@ -599,10 +599,10 @@
    "kind": "sentence",
    "text": "Your data is never used to train our models, and we only keep what is strictly necessary for billing.",
    "source_url": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "49999e4300e58dfb54cb27525609e53154c5cba77fe3c03cdbcdfe74ec087e50"
+   "page_sha256": "7c33c939cdf807db61edfef3ae270cff8445dc23fc1f1ed5a90dd9a638cae681"
   },
   {
    "id": "ovhcloud-ai-endpoints.card_required.sentence",
@@ -611,10 +611,10 @@
    "field": "card_required",
    "text": "Compare and test open-weight models for text, code, voice and vision, no sign-up required.",
    "source_url": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "40082db6cf5bd6443849b98e2409f5c411bd557dcdca51a7f906bb23d5f38db6"
+   "page_sha256": "9543b7d315aa56c7de5a40738ab89cada1c0ff3892bbef9e4cabd304537955f7"
   },
   {
    "id": "ovhcloud-ai-endpoints.limit_circumvention_forbidden.sentence",
@@ -647,10 +647,10 @@
    "field": "phone_required",
    "text": "Compare and test open-weight models for text, code, voice and vision, no sign-up required.",
    "source_url": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "40082db6cf5bd6443849b98e2409f5c411bd557dcdca51a7f906bb23d5f38db6"
+   "page_sha256": "9543b7d315aa56c7de5a40738ab89cada1c0ff3892bbef9e4cabd304537955f7"
   },
   {
    "id": "fireworks-ai.sentence",
@@ -658,10 +658,10 @@
    "kind": "sentence",
    "text": "No AI Training on Your Data: We do not use your prompts, training data, or API inputs to train or improve our AI models without your explicit opt-in.",
    "source_url": "https://fireworks.ai/privacy-policy",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "abe7586d38f3e1474f906d6ba8b3e833f0c8816bb776800f8009747a7d52174a"
+   "page_sha256": "ac774dd30b476de53bc905d97168fd0b6b64745061204d428bd54da866d8085b"
   },
   {
    "id": "fireworks-ai.absence_check",
@@ -680,10 +680,10 @@
     "plan": 0
    },
    "source_url": "https://fireworks.ai/privacy-policy",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "abe7586d38f3e1474f906d6ba8b3e833f0c8816bb776800f8009747a7d52174a"
+   "page_sha256": "ac774dd30b476de53bc905d97168fd0b6b64745061204d428bd54da866d8085b"
   },
   {
    "id": "fireworks-ai.card_required.sentence",
@@ -692,7 +692,7 @@
    "field": "card_required",
    "text": "Adding a payment method is required to continue service after credit depletion",
    "source_url": "https://docs.fireworks.ai/faq-new/billing-pricing/what-happens-when-i-finish-my-1-dollar-credit",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "304d36025e9bd9210f82b0fa2956a045c6ec8001916e0d32afcc1e9c94aeac77"
@@ -716,7 +716,7 @@
    "field": "openai_compatible",
    "text": "Fireworks provides an OpenAI compatible endpoint.",
    "source_url": "https://docs.fireworks.ai/getting-started/quickstart",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "cbfdbf2ddedc594965e6bf41d5c4775c06efce0d6e35cc0176844c226782f889"
@@ -897,12 +897,12 @@
    "id": "alibaba-model-studio.sentence",
    "slug": "alibaba-model-studio",
    "kind": "sentence",
-   "text": "Without your separate consent, we will not use your business data (including inputs, outputs, and files) to train, fine-tune or improve any foundation model.",
+   "text": "Without your authorization, we will not use your business data (including inputs, outputs, and files) to train, fine-tune, or improve any foundation models.",
    "source_url": "https://www.alibabacloud.com/help/en/model-studio/data-retention-policy",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "3ac8f2d9f84dd737d3cf1ea173d485c52be9519c9ea88b2105ee5fd2322be8f0"
+   "page_sha256": "5f87889959a82bcbcd004a2ba0ae0f58a85c413249fef6e97d7d829906874c08"
   },
   {
    "id": "alibaba-model-studio.card_required.sentence",
@@ -911,10 +911,10 @@
    "field": "card_required",
    "text": "After you create an account, you must also complete security authentication and add payment information before you can buy paid cloud services in regions outside the Chinese mainland or activate the free trial of most paid services.",
    "source_url": "https://www.alibabacloud.com/help/en/account/step-1-register-an-alibaba-cloud-account",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "572a96d30bb7ce092abac0eae47a08fbf5fdc8ccc48dffa8eb87362b2a14f301"
+   "page_sha256": "433c070bba306090a7558bce3624b00fc92777d72e2a0f9364ce816e469bd355"
   },
   {
    "id": "alibaba-model-studio.multi_account_forbidden.sentence",
@@ -933,12 +933,12 @@
    "slug": "alibaba-model-studio",
    "kind": "field_sentence",
    "field": "openai_compatible",
-   "text": "The Qwen models on Model Studio support OpenAI compatible interfaces.",
+   "text": "To migrate existing OpenAI code to Model Studio, change the API key, BASE_URL, and model name.",
    "source_url": "https://www.alibabacloud.com/help/en/model-studio/compatibility-of-openai-with-dashscope",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "6db2b2fa6ea15482574037a02f234ab69bd2df359a597e1209bd5a377fb96b15"
+   "page_sha256": "1c774ff8dee859b3599f2f9020ab72442a4ad22cf2ff5c0a65a70d45ed9f4f21"
   },
   {
    "id": "alibaba-model-studio.phone_required.sentence",
@@ -1402,10 +1402,10 @@
    "kind": "sentence",
    "text": "(iii) to train AssemblyAI’s artificial intelligence and machine learning models.",
    "source_url": "https://www.assemblyai.com/legal/terms-of-service",
-   "read_on": "2026-11-29",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "eab8ec47640829ac8d707658a51e5b88f13413ce21003350d61aae7507296a94"
+   "page_sha256": "79cabf1c8347c2049a6a18829091b815e0fd1559e71a5b27055bc08df486913e"
   },
   {
    "id": "assemblyai.note_passage.1",
@@ -1413,10 +1413,10 @@
    "kind": "note_passage",
    "text": "Free users do not have the ability to opt out of the model improvement program.",
    "source_url": "https://www.assemblyai.com/docs/faq/how-to-opt-out-of-data-sharing-for-our-model-improvement-program",
-   "read_on": "2026-11-29",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "3b92cf904bf2e93a25f5ec0b16023f3d88cd1a4edfb7696e49cfc4855e2f238e"
+   "page_sha256": "43e32cfc9fa08127c652737ca130cdcc06b118ab891811f9386e7d7916778df8"
   },
   {
    "id": "assemblyai.card_required.sentence",
@@ -1425,10 +1425,10 @@
    "field": "card_required",
    "text": "You can create an account and start transcribing immediately with no credit card required.",
    "source_url": "https://www.assemblyai.com/pricing",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "d25cbcd31b5425855d11c83f831a95252fa08a538b46a6b76c190e622eaba0c2"
+   "page_sha256": "c42d245d901e77eaf9f917d67d6e7cca2a76416569e308d28a0b077423e8fad8"
   },
   {
    "id": "assemblyai.commercial_ok.sentence",
@@ -1437,10 +1437,10 @@
    "field": "commercial_ok",
    "text": "AssemblyAI grants Customer a non-exclusive, limited, personal, non-sublicensable, non-transferable right and license to access and use the Services during the Term for the internal business purposes of Customer, only as provided herein and only in accordance with the Documentation.",
    "source_url": "https://www.assemblyai.com/legal/terms-of-service",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "eab8ec47640829ac8d707658a51e5b88f13413ce21003350d61aae7507296a94"
+   "page_sha256": "79cabf1c8347c2049a6a18829091b815e0fd1559e71a5b27055bc08df486913e"
   },
   {
    "id": "assemblyai.limit_circumvention_forbidden.sentence",
@@ -1453,6 +1453,29 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": null
+  },
+  {
+   "id": "assemblyai.openai_compatible.sentence",
+   "slug": "assemblyai",
+   "kind": "field_sentence",
+   "field": "openai_compatible",
+   "text": "Streaming TTS answers the request shape of the OpenAI speech API",
+   "source_url": "https://www.assemblyai.com/docs/tts/openai-compatibility",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "6c16ed5f2f4cc3820b400b6f14c3c8ad9e8379c05e598ce677de830112941332"
+  },
+  {
+   "id": "assemblyai.no_expiry.sentence",
+   "slug": "assemblyai",
+   "kind": "no_expiry_sentence",
+   "text": "Credits do not expire, and any unused credits are retained on your account when you upgrade by adding a credit card.",
+   "source_url": "https://www.assemblyai.com/docs/billing-and-pricing",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "90d5684b0518b9ae6d9491f83db10f8cb6e73407425a69af172585eac89d6579"
   },
   {
    "id": "mixedbread.sentence",
@@ -2363,10 +2386,10 @@
    "kind": "sentence",
    "text": "You may request that we not use certain categories of Your Content to train our Models by completing this online form",
    "source_url": "https://www.cartesia.ai/legal/terms",
-   "read_on": "2026-12-04",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "2c9c0e2fca7b00dfb2e723a89073d06783d7b52647906d6efad2f238a5077fa0"
+   "page_sha256": "25c2832f78b2db49085c3af54b6062e6cde0ee9f2e608c4a81e6a7481d278322"
   },
   {
    "id": "cartesia.note_passage.1",
@@ -2374,10 +2397,10 @@
    "kind": "note_passage",
    "text": "Training Opt-Out",
    "source_url": "https://www.cartesia.ai/legal/terms",
-   "read_on": "2026-12-04",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "2c9c0e2fca7b00dfb2e723a89073d06783d7b52647906d6efad2f238a5077fa0"
+   "page_sha256": "25c2832f78b2db49085c3af54b6062e6cde0ee9f2e608c4a81e6a7481d278322"
   },
   {
    "id": "cartesia.commercial_ok.sentence",
@@ -2386,10 +2409,10 @@
    "field": "commercial_ok",
    "text": "Free: for evaluation and personal use, includes 20K credits and access to Sonic, the API, voices, and Instant Voice Cloning.",
    "source_url": "https://www.cartesia.ai/sonic",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "34498884396fb8054828a30bf30c39b5e7ce26214decf3ef1770b4e3095f5c3a"
+   "page_sha256": "bc3cbc3d58947fcfca9a2bfcfc6cb0a3530a834864f36428a44c2a22b429b7f4"
   },
   {
    "id": "fish-audio.sentence",
@@ -3873,10 +3896,10 @@
    "kind": "sentence",
    "text": "No, AWS and the third-party model providers will not use any inputs to or outputs from Amazon Bedrock to train Amazon Nova, Amazon Titan, or any third-party models.",
    "source_url": "https://aws.amazon.com/bedrock/faqs/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "f859c4e5460b38aa55dc1715dfc2d7d18e19af4c482885773babcead381972fc"
+   "page_sha256": "ad18e6cfac208ab96bd66d150fc8fd568602e331fdaa3e528d726a3303a61737"
   },
   {
    "id": "amazon-bedrock.card_required.sentence",
@@ -3885,10 +3908,10 @@
    "field": "card_required",
    "text": "No. A payment method isn't required to sign up for most new customers.",
    "source_url": "https://aws.amazon.com/free/free-tier-faqs/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "39906aee393018d99e66b73f65eeabc465ad01d50137cc54575543dca8d95519"
+   "page_sha256": "07c605c7895d7897c30296b68eb4699b18f28fc3628ce8b3eca4fed9aa7811ff"
   },
   {
    "id": "amazon-bedrock.openai_compatible.sentence",
@@ -3897,10 +3920,10 @@
    "field": "openai_compatible",
    "text": "The OpenAI Chat Completions API generates conversational responses using Amazon Bedrock models.",
    "source_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/inference-chat-completions.html",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "a27d95cb078b3737e2df2795ef0746a83fe4163dc83cec6a501bc616750498f8"
+   "page_sha256": "be05adeeb3b9a2962a43f223e10756c593b2620aefa7adf0aef2b16886b1e2a0"
   },
   {
    "id": "oci-generative-ai.sentence",
@@ -3986,16 +4009,38 @@
    "page_sha256": "0073f69a20760cdeb44004fa7be56f94c24a8ade0fe685268f9a2159b5cc8c3d"
   },
   {
+   "id": "azure-document-intelligence.sentence",
+   "slug": "azure-document-intelligence",
+   "kind": "sentence",
+   "text": "The service stores submitted input data and analyze results for 24 hours after an analysis operation completes.",
+   "source_url": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/document-intelligence/data-privacy-security",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "eba37023b6cc29b92f711a8df7c0fa1f9a6b58832c3b3aee3490698835b5a5a9"
+  },
+  {
+   "id": "azure-document-intelligence.note_passage.1",
+   "slug": "azure-document-intelligence",
+   "kind": "note_passage",
+   "text": "The submitted input data and analyze results are not used for any other purpose.",
+   "source_url": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/document-intelligence/data-privacy-security",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "eba37023b6cc29b92f711a8df7c0fa1f9a6b58832c3b3aee3490698835b5a5a9"
+  },
+  {
    "id": "azure-document-intelligence.card_required.sentence",
    "slug": "azure-document-intelligence",
    "kind": "field_sentence",
    "field": "card_required",
    "text": "All you need is a phone number, a credit card or a debit card (non-prepaid), and a Microsoft account or a GitHub account.",
    "source_url": "https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "18081b994b77116902dea18ed3d9717fa1462c11631e878e033cba0df78e7f59"
+   "page_sha256": "483569950fe113c5704e61e70314ed4d48f6c4e9a52b032c2e1d161e2e3ec749"
   },
   {
    "id": "azure-document-intelligence.phone_required.sentence",
@@ -4004,10 +4049,10 @@
    "field": "phone_required",
    "text": "All you need is a phone number, a credit card or a debit card (non-prepaid), and a Microsoft account or a GitHub account.",
    "source_url": "https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "836accd1dc3dc5888f7da3cd4defc79a4687dfa98990499df7e1accf4d979149"
+   "page_sha256": "483569950fe113c5704e61e70314ed4d48f6c4e9a52b032c2e1d161e2e3ec749"
   },
   {
    "id": "nscale.sentence",
@@ -4134,10 +4179,10 @@
    "field": "openai_compatible",
    "text": "ModelArk model APIs are largely compatible with the OpenAI SDK.",
    "source_url": "https://ai.byteplus.com/ark/region:ap-southeast-1/docs/compatible-with-openai-sdk",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "a55ce6f244889ab6e1e8c2ce457906f5416118078b5604bd817affb9afd4e087"
+   "page_sha256": "3af0753895b80948c7bd5b97490f17360e9e7b1fef899e0b53309d4737869b20"
   },
   {
    "id": "isaacus.sentence",
