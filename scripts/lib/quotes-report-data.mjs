@@ -7,7 +7,7 @@
 // This module holds the report as data: reading each quoted passage again, the report file, its checks, its coverage
 // and its age. verify-quotes, source-watch and validate.mjs read it from here.
 
-import { judgeReading, readingText, absenceHits, sha256, METHOD } from './page-text.mjs';
+import { judgeReading, readingText, absenceHits, sha256 } from './page-text.mjs';
 import { totalHits } from './quotes.mjs';
 import { STRICT } from './robots-gate.mjs';
 

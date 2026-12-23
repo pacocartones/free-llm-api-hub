@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import { changesRss, changesAtom } from './lib/changes.mjs';
 import { monthlyReport, reportMonths, fillMonths } from './lib/state.mjs';
 import { monthEndDate } from './lib/dates.mjs';
-import { monthChanges } from './monthly-issues.mjs';
 import {
   monthlyChangesReport, fillTokens, parseReportFile, releasesInMonth,
   removalReason, reportFeedItem, dayLabel, andList,

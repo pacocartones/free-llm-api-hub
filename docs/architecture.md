@@ -81,7 +81,7 @@ Per-provider fields (grouped for reference; the authoritative serialization orde
 | `env_key` | UPPER_SNAKE | secret NAME for probe/fetch-models. **STRIPPED from all public output** (the published providers.json and /api) except the client configs (`api/v1/openai-clients.json`, `api/v1/litellm.yaml`, `api/v1/opencode.json`), whose purpose is to tell users which variable to put their own key in. Never the value. |
 | `verified` | boolean | true = independently confirmed against own docs on `last_verified` |
 | `last_verified` | YYYY-MM-DD \| null | must be null when `verified:false` |
-| `added` | YYYY-MM-DD (optional) | provenance: when it entered the dataset. Drives the NEW badge (≤45d) in the shared row code — SSR and client alike. Set once; never changes. |
+| `added` | YYYY-MM-DD (optional) | provenance: when it entered the dataset. Drives the NEW badge (≤45d) of the website. Set once; never changes. |
 | `last_probed` | YYYY-MM-DD \| null | live-probe date (probe.mjs) |
 | `probe_status` | `live`/`auth-ok`/`auth-failed`/`tier-ended`/`rate-limited`/`error`/null | `live` → "live-tested" badge; `auth-ok` → credentials checked, no inference |
 

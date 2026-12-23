@@ -61,8 +61,8 @@
     },
     {
       "slug": "sambanova",
-      "why": "A rate-limited free tier across all models with a commercial license and no card — open-model inference without a trial clock counting down.",
-      "tag": "No card, no trial clock"
+      "why": "A rate-limited free tier for two open models, gpt-oss-120b and gemma-4-31B-it, for evaluation only; SambaNova's own pages disagree on whether a payment method is needed.",
+      "tag": "No trial clock"
     },
     {
       "slug": "wandb-inference",

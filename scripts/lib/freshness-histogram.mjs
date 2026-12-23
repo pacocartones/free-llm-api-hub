@@ -4,7 +4,7 @@
 // The dates come from the data alone (last_verified + 61 or + 91 days), so the
 // table is the same whatever the clock; only the first week of the window is
 // chosen by the caller. The worklist anchors it on the day it runs; the
-// /coverage/ page anchors it on the dataset date so the build stays
+// website's /coverage/ page anchors it on the dataset date so its build stays
 // deterministic. Day counts follow freshnessStatus in rules.mjs: an entry
 // whose age is 61 days is `due`, 91 days is `stale`.
 
