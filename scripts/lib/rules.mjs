@@ -1,7 +1,7 @@
 // Single source of truth for the rules that more than one place needs.
 //
 // Two audiences:
-//   - the ranking rules (recScore, recommendedCmp, FLAG_PAIRS): the "Recommended"
+//   - the ranking rules (recScore, recommendedCmp): the "Recommended"
 //     order of the README, the collections and the dataset (lib/model-groups.mjs).
 //   - the freshness SLA (SLA_DAYS, DUE_SOON_DAYS and the badge derived from them)
 //     is shared between the dataset (the freshness badge) and scripts/staleness.mjs.
@@ -60,15 +60,6 @@ export function recommendedCmp(a, b) {
     (freeTypeRank(a) - freeTypeRank(b)) ||
     (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
 }
-
-// [field, value, icon-id, label] — the access-flag pills in the Type column.
-export const FLAG_PAIRS = [
-  ['card_required', false, 'ic-nocard', 'no card'], ['card_required', true, 'ic-card', 'card'],
-  ['phone_required', false, 'ic-nophone', 'no phone'], ['phone_required', true, 'ic-phone', 'phone'],
-  ['commercial_ok', true, 'ic-building', 'commercial'], ['commercial_ok', false, 'ic-flask', 'eval only'],
-  ['commercial_ok', 'conditional', 'ic-building', 'commercial conditional'],
-  ['openai_compatible', true, 'ic-code', 'OpenAI-compat'],
-];
 
 // ---------- the freshness SLA ----------
 export const SLA_DAYS = 90; // an entry older than this has breached the SLA
