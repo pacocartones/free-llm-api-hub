@@ -4009,16 +4009,38 @@
    "page_sha256": "0073f69a20760cdeb44004fa7be56f94c24a8ade0fe685268f9a2159b5cc8c3d"
   },
   {
+   "id": "azure-document-intelligence.sentence",
+   "slug": "azure-document-intelligence",
+   "kind": "sentence",
+   "text": "The service stores submitted input data and analyze results for 24 hours after an analysis operation completes.",
+   "source_url": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/document-intelligence/data-privacy-security",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "eba37023b6cc29b92f711a8df7c0fa1f9a6b58832c3b3aee3490698835b5a5a9"
+  },
+  {
+   "id": "azure-document-intelligence.note_passage.1",
+   "slug": "azure-document-intelligence",
+   "kind": "note_passage",
+   "text": "The submitted input data and analyze results are not used for any other purpose.",
+   "source_url": "https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/document-intelligence/data-privacy-security",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "eba37023b6cc29b92f711a8df7c0fa1f9a6b58832c3b3aee3490698835b5a5a9"
+  },
+  {
    "id": "azure-document-intelligence.card_required.sentence",
    "slug": "azure-document-intelligence",
    "kind": "field_sentence",
    "field": "card_required",
    "text": "All you need is a phone number, a credit card or a debit card (non-prepaid), and a Microsoft account or a GitHub account.",
    "source_url": "https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "18081b994b77116902dea18ed3d9717fa1462c11631e878e033cba0df78e7f59"
+   "page_sha256": "483569950fe113c5704e61e70314ed4d48f6c4e9a52b032c2e1d161e2e3ec749"
   },
   {
    "id": "azure-document-intelligence.phone_required.sentence",
@@ -4027,10 +4049,10 @@
    "field": "phone_required",
    "text": "All you need is a phone number, a credit card or a debit card (non-prepaid), and a Microsoft account or a GitHub account.",
    "source_url": "https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "836accd1dc3dc5888f7da3cd4defc79a4687dfa98990499df7e1accf4d979149"
+   "page_sha256": "483569950fe113c5704e61e70314ed4d48f6c4e9a52b032c2e1d161e2e3ec749"
   },
   {
    "id": "nscale.sentence",
