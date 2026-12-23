@@ -1293,12 +1293,12 @@
    "slug": "vercel-ai-gateway",
    "kind": "field_sentence",
    "field": "card_required",
-   "text": "To use free AI Gateway Credits, add a valid payment method to your team.",
+   "text": "If your team hasn't purchased credits, add a valid payment method to use free credits and replace the model ID with a free-tier text model your team can access.",
    "source_url": "https://vercel.com/docs/ai-gateway/getting-started",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "e0360a9bc57ad575f439d176a04f6bc05c6123a05a581751538690e512fd27f7"
+   "page_sha256": "4408cb335cc218b51e13dd750e35941c21b8127a6d124a04fde9331df36726a7"
   },
   {
    "id": "vercel-ai-gateway.limit_circumvention_forbidden.sentence",
