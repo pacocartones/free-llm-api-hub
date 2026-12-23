@@ -1,8 +1,7 @@
 // api-examples.mjs — the copy-paste examples of the static API, in one place.
 //
-// docs/api.md (between AUTOGEN:api-examples markers, written by `npm run repo-docs`) renders from this list, and so can
-// the /api/ page (apiExamplesHtml), so the two never drift apart. scripts/api-examples.test.mjs runs every JavaScript
-// and Python snippet (and, where curl and jq exist, every curl one) whose file is a file of the dataset against
+// docs/api.md (between AUTOGEN:api-examples markers, written by `npm run repo-docs`) renders from this list.
+// scripts/api-examples.test.mjs runs every JavaScript and Python snippet (and, where curl and jq exist, every curl one) whose file is a file of the dataset against
 // dist/dataset/, with no network, and checks that the languages print the same thing. Edit a snippet here, never in the output.
 //
 // Rules for a snippet: no dependencies (fetch in JavaScript, urllib/json/csv in Python, curl plus jq in a
@@ -175,7 +174,7 @@ for line in text.split("\\n"):
   },
 ];
 
-export const API_EXAMPLE_LANGS = [['curl', 'curl', 'bash'], ['js', 'JavaScript (fetch, no dependencies)', 'js'], ['python', 'Python (standard library only)', 'python']];
+const API_EXAMPLE_LANGS = [['curl', 'curl', 'bash'], ['js', 'JavaScript (fetch, no dependencies)', 'js'], ['python', 'Python (standard library only)', 'python']];
 
 const MCP_COMMANDS = `git clone https://github.com/pacocartones/free-llm-api-hub
 cd free-llm-api-hub/packages/mcp
@@ -183,23 +182,6 @@ npm ci --ignore-scripts
 node src/index.js`;
 
 const MCP_TEXT = 'The same data is available to an MCP client (Claude Desktop, an IDE agent) through the server in `packages/mcp` of the repository: search providers, read one entry, check freshness, ask whether a provider is free, and get an OpenAI-client config. It is not published on npm; run it from a checkout:';
-
-// `code` in prose → <code>, with the rest escaped.
-const inlineHtml = (text, escapeText) => escapeText(text).replace(/`([^`]+)`/g, '<code>$1</code>');
-
-/** The examples section of the /api/ page. `escapeText` is the HTML escaper of the build. */
-export function apiExamplesHtml(escapeText, { repo }) {
-  return `<h2 id="examples">Examples</h2>` +
-    `<p>Short, dependency-free recipes for the four files most clients start from. Each one is run against the built files by the test suite, and every language prints the same lines, one record per line with tab-separated fields. The JavaScript uses top-level <code>await</code>: save it as an ES module and run <code>node example.mjs</code> (Node 18 or later), or paste it into a browser console.</p>` +
-    API_EXAMPLES.map((ex) =>
-      `<h3 id="example-${ex.id}">${escapeText(ex.title)} <small>(<a href="${ex.file === 'providers.json' || ex.file === 'status.json' ? `v1/${ex.file}` : `../${ex.file}`}"><code>${escapeText(ex.file)}</code></a>)</small></h3>` +
-      `<p>${inlineHtml(ex.intro, escapeText)}</p>` +
-      API_EXAMPLE_LANGS.map(([key, label]) => `<p class="muted">${escapeText(label)}</p><pre><code>${escapeText(ex[key])}</code></pre>`).join('')
-    ).join('') +
-    `<h3 id="mcp">MCP server</h3>` +
-    `<p>${inlineHtml(MCP_TEXT, escapeText)}</p><pre><code>${escapeText(MCP_COMMANDS)}</code></pre>` +
-    `<p>Options, the files it reads and client configuration are in <a href="${repo}/tree/main/packages/mcp">packages/mcp</a>.</p>`;
-}
 
 /** The examples section of docs/api.md, between the AUTOGEN:api-examples markers. */
 export function apiExamplesMarkdown() {
