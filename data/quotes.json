@@ -2540,6 +2540,18 @@
    "page_sha256": "2e134aef791e5fc7dc3d428eb0cf860cb866cdfb25685932ee4a5f307390e487"
   },
   {
+   "id": "rev-ai.card_required.sentence",
+   "slug": "rev-ai",
+   "kind": "field_sentence",
+   "field": "card_required",
+   "text": "No credit card required",
+   "source_url": "https://www.rev.ai/auth/signup",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "728d76a508b6f6c8f48c82ff3988723290309a1f367c7a840cd6f5d76584f0c7"
+  },
+  {
    "id": "unstructured.sentence",
    "slug": "unstructured",
    "kind": "sentence",
