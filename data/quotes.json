@@ -4284,6 +4284,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "6d09917738f6c9d2d5cbd805c48be3013b13ed1be2e7d5c9e21c447e46f392e5"
+  },
+  {
+   "id": "mixlayer.openai_compatible.sentence",
+   "slug": "mixlayer",
+   "kind": "field_sentence",
+   "field": "openai_compatible",
+   "text": "Mixlayer is OpenAI-compatible.",
+   "source_url": "https://docs.mixlayer.com/quickstart",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "53298787442991265e0dc70e7853bc16c343b7df3c02e9e50ea302bc8d221603"
   }
  ]
 }
