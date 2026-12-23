@@ -1,3 +1,3 @@
 ### Fixed
 
-- The weekly source watch and `npm run verify-quotes` no longer report a quote as missing when the page, read as Markdown, only has part of it in bold, italics or code, an escaped character, a link with a title, or a `<` before it (#1542).
+- The weekly source watch and `npm run verify-quotes` find a quote on a page read as Markdown when it holds a link with a title or parentheses, or comes after a `<`, and stop a gzip answer that keeps sending bytes without any text (#1542).

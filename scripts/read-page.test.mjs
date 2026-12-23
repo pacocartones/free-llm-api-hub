@@ -59,41 +59,15 @@ test('readPage: a page with text is read once, as before; without a Markdown ans
 
 const markdownReading = (text) => ({ status: 200, markdown: `${text}\n\n${'More text. '.repeat(20)}` });
 
-test('a Markdown page: formatting inside a sentence does not hide a quote that is still there', () => {
-  for (const [markdown, quote] of [
-    ['We do **not** train on your data.', 'We do not train on your data.'],
-    ['We do *not* train on _your_ data.', 'We do not train on your data.'],
-    ['You **can *never*\nresell** it.', 'You can never resell it.'],
-    ['可以使用**免费**额度。', '可以使用免费额度。'],
-    ['Use the `gemini-pro` model.', 'Use the gemini-pro model.'],
-    ['Up to 1\\_000 requests \\*.', 'Up to 1_000 requests *.'],
-    ['See the [terms](https://a.example/x "Terms") and [plans](https://a.example/x_(y)).', 'See the terms and plans.'],
-    ['Limits: < 200k tokens apply. We keep logs for 30 days.\n> Note', 'We keep logs for 30 days.'],
-    ['Use the `gemini-pro` model.', 'Use the `gemini-pro` model.'], // recorded with its marks: found before, found now
-  ]) assert.equal(judgeReading(markdownReading(markdown), quote), 'ok', markdown);
-});
-
-test('a Markdown page: a mark that carries meaning is kept, so a changed sentence is not taken for the quote', () => {
-  for (const [markdown, quote] of [
-    ['We ~~do not~~ train on your data.', 'We do not train on your data.'],
-    ['Free* for all users, Pro* for teams.', 'Free for all users'],
-    ['Free** for all users, Pro** for teams.', 'Free for all users'],
-    ['*Until 31 December.\n\nFree* for all users.', 'Free for all users'],
-    ['Set base_url and api_key.', 'Set baseurl and apikey.'],
-    ['Limit: 2 * 3 * 4 calls.', 'Limit: 2 3 4 calls.'],
-    ['Up to \\*5\\* calls.', 'Up to 5 calls.'],
-    ['We do **not** train on your data.', 'We do train on your data.'],
-    ['<!-- We keep logs for 30 days. -->', 'We keep logs for 30 days.'],
-  ]) assert.equal(judgeReading(markdownReading(markdown), quote), 'expired', markdown);
-});
-
-test('a Markdown page that names no language: the language of its HTML explains a quote that is not there, and never hides one that is', async () => {
-  const read = (type, language = {}) => readPage(negotiating('<html lang="zh"><div id="root"></div></html>', () => new Response(`We keep logs. ${'更多内容。'.repeat(60)}`, { headers: { 'content-type': type, ...language } })), 'https://a.example/p', 'en', noWait);
-  const undeclared = await read('text/markdown');
-  assert.equal(judgeReading(undeclared, 'Gone.'), 'other_language');
-  assert.equal(judgeReading(undeclared, 'We keep logs.'), 'ok');
-  assert.equal(judgeReading(undeclared, '没有了', 'zh'), 'expired');
-  assert.equal(judgeReading(await read('text/markdown', { 'content-language': 'en' }), 'Gone.'), 'expired', 'its own header wins');
+test('a Markdown page: a link gives its text and a lone "<" is text; any other mark is kept, so a condition added to a sentence is seen', () => {
+  for (const [markdown, quote, verdict] of [
+    ['See the [terms](https://a.example/x "Terms") and [plans](https://a.example/x_(y)).', 'See the terms and plans.', 'ok'],
+    ['Limits: < 200k tokens apply. We keep logs for 30 days.\n> Note', 'We keep logs for 30 days.', 'ok'],
+    ['- *Until 31 December\n- Free* for all users.', 'Free for all users', 'expired'],
+    ['| *Until 31 Dec | Free* for all users |', 'Free for all users', 'expired'],
+    ['We ~~do not~~ train on your data.', 'We do not train on your data.', 'expired'],
+    ['<!-- We keep logs for 30 days. -->', 'We keep logs for 30 days.', 'expired'],
+  ]) assert.equal(judgeReading(markdownReading(markdown), quote), verdict, markdown);
 });
 
 test('readPage: a rejection gives { error }, never throws', async () => {

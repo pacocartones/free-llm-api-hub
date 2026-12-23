@@ -21,16 +21,6 @@ export const MIN_TEXT = 200;
 // [text](address "title"); the address may hold one level of parentheses.
 const MD_LINK = /\[([^[\]]*)\]\((?:[^()\s]|\([^()\s]*\))*(?:\s+(?:"[^"]*"|'[^']*'))?\)/g;
 
-/** Markdown without its code, emphasis and escape marks. Only a pair that opens and closes around text in one paragraph goes: the star of
- * "Free*" points to a condition, and ~~struck~~ text no longer holds, so both stay. An escaped character becomes a reference, decoded last. */
-function withoutMarks(markdown) {
-  return markdown
-    .replace(/\\([!-/:-@[-`{-~])/g, (_, c) => `&#${c.charCodeAt(0)};`)
-    .replace(/(?<!`)`((?:[^`\n]|\n(?![ \t\r]*\n))+)`(?!`)/g, '$1')
-    .replace(/(?<![\p{L}\p{N}*_])([*_])(?![\s*_])((?:(?!\1)[^\n]|\n(?![ \t\r]*\n))+)(?<!\s)\1(?![\p{L}\p{N}*_])/gu, '$2')
-    .replace(/(?:(?<![\p{L}\p{N}*])\*\*(?![\s*])|\*\*(?=[\p{L}\p{N}]))((?:[^*\n]|\n(?![ \t\r]*\n))+)(?<!\s)\*\*(?!\*)/gu, '$1');
-}
-
 /** The page text of a reading: the extracted text of a PDF, the text of a Markdown answer (a link gives its text, as it does in HTML,
  * and a "<" that opens no tag is text), or the text of an HTML page. */
 export function readingText(reading) {
@@ -112,16 +102,12 @@ export function sameLanguage(expected, declared) {
  *  - other_language: a page came, and it declares a language other than the one the passage is in;
  *  - expired: a page came, in the right language, and the passage is no longer in it;
  *  - ok: the passage is in the page.
- * @param {{status?: number, error?: string, html?: string, markdown?: string, contentLanguage?: string, htmlLanguage?: string|null}} reading */
+ * @param {{status?: number, error?: string, html?: string, markdown?: string, contentLanguage?: string}} reading */
 export function judgeReading(reading, passage, expectedLang = 'en') {
   if (!reading || reading.error || !(reading.status >= 200 && reading.status < 300)) return 'unreachable';
   const text = readingText(reading);
   if (text.length < MIN_TEXT) return 'unreachable';
   // a PDF declares no language the way a page does; PDF entries are English-only (checked in quotes.mjs)
   if (typeof reading.pdfText !== 'string' && !sameLanguage(expectedLang, declaredLanguage(reading.html, reading.contentLanguage))) return 'other_language';
-  const quote = collapse(passage);
-  if (text.includes(quote)) return 'ok';
-  if (typeof reading.markdown === 'string' && readingText({ markdown: withoutMarks(reading.markdown) }).includes(quote)) return 'ok';
-  // A Markdown answer that names no language: the HTML it stands for may have named one.
-  return sameLanguage(expectedLang, reading.htmlLanguage) ? 'expired' : 'other_language';
+  return text.includes(collapse(passage)) ? 'ok' : 'expired';
 }
