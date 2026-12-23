@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { entriesFor, fieldEntriesFor, noExpiryEntriesFor, mergeRegistry, readText } from './lib/quotes-add.mjs';
 import { quoteErrors } from './lib/quotes.mjs';
 import * as pageText from './lib/page-text.mjs';
+import { makeTmpDir } from './lib/tmp.mjs';
 
 const { sha256, METHOD, methodFor, readHeaders } = pageText;
 
@@ -98,6 +99,72 @@ test('--field on a flag that is no longer stated: no page is read, no problem, a
   const next = mergeRegistry(reg, data, 'acme', [], { field: 'card_required' });
   assert.deepEqual(next.entries, []); assert.deepEqual(quoteErrors(data, next), []);
 });
+const LIMITS = { requests_per_day: 50, source: 'https://acme.example/limits', checked: '2026-10-15' };
+const limitsStated = { status: 'stated', checked: '2026-10-15', sources: [LIMITS.source, 'https://acme.example/faq'], quote: 'Free accounts get 50 requests per day.' };
+const limitsSentence = { id: 'acme.free_limits.sentence', slug: 'acme', kind: 'field_sentence', field: 'free_limits', text: limitsStated.quote, source_url: LIMITS.source, read_on: '2026-10-01', lang: 'en', method: METHOD, page_sha256: null };
+test('--field free_limits: a stated check gives the sentence read on its first source, and the register accepts it; a sentence that is not on the page is refused', async () => {
+  const asked = [];
+  const { entries, problems } = await fieldEntriesFor('acme', 'free_limits', limitsStated, async (u) => { asked.push(u); return pageOf(`Limits. ${limitsStated.quote}`); }, opts);
+  assert.deepEqual(problems, []); assert.deepEqual(asked, [LIMITS.source]);
+  const data = { providers: [{ slug: 'acme', free_limits: LIMITS, field_checks: { free_limits: limitsStated } }] };
+  const next = mergeRegistry({ version: 1, entries: [limitsSentence] }, data, 'acme', entries, { field: 'free_limits' });
+  assert.deepEqual(next.entries, [{ ...limitsSentence, read_on: '2026-10-15', page_sha256: sha256(pageOf(`Limits. ${limitsStated.quote}`).text) }], 'the entry written by hand is replaced');
+  assert.deepEqual(quoteErrors(data, next), []);
+  const missing = await fieldEntriesFor('acme', 'free_limits', limitsStated, async () => pageOf('Free accounts get 20 requests per day.'), opts);
+  assert.deepEqual(missing.entries, []); assert.match(missing.problems.join(), /field_checks\.free_limits is not literally on https:\/\/acme\.example\/limits/);
+});
+/** Runs the real command in a private copy of scripts/ with its own data. No test here reaches the network. */
+function runIn(provider, entries, ...args) {
+  const root = makeTmpDir('quotes-add-');
+  mkdirSync(join(root, 'data'));
+  cpSync(join(ROOT, 'scripts/quotes-add.mjs'), join(root, 'scripts/quotes-add.mjs'));
+  cpSync(join(ROOT, 'scripts/lib'), join(root, 'scripts/lib'), { recursive: true });
+  writeFileSync(join(root, 'data/providers.json'), JSON.stringify({ providers: [provider] }));
+  writeFileSync(join(root, 'data/quotes.json'), JSON.stringify({ version: 1, entries }));
+  const r = spawnSync(process.execPath, [join(root, 'scripts/quotes-add.mjs'), ...args], { encoding: 'utf8' });
+  return { status: r.status, stdout: r.stdout, stderr: r.stderr, entries: JSON.parse(readFileSync(join(root, 'data/quotes.json'), 'utf8')).entries };
+}
+test('the command: --field free_limits with no entry or a reason removes the sentence without reading a page', () => {
+  const silent = { status: 'source_silent', checked: '2026-10-15', sources: [LIMITS.source] };
+  for (const field_checks of [undefined, { free_limits: silent }]) {
+    const r = runIn({ slug: 'acme', free_limits: null, field_checks }, [limitsSentence], 'acme', '--field', 'free_limits');
+    assert.equal(r.status, 0, r.stderr); assert.match(r.stdout, /acme\.free_limits\.sentence removed from data\/quotes\.json \(no page read\)/);
+    assert.deepEqual(r.entries, []);
+  }
+});
+test('the command: --field free_limits with a stated check reads its first source, and writes nothing when it cannot', () => {
+  const source = 'https://127.0.0.1/limits'; // refused before any request: not a public address
+  const r = runIn({ slug: 'acme', free_limits: { ...LIMITS, source }, field_checks: { free_limits: { ...limitsStated, sources: [source] } } }, [limitsSentence], 'acme', '--field', 'free_limits');
+  assert.equal(r.status, 1, r.stderr); assert.match(r.stderr, /https:\/\/127\.0\.0\.1\/limits/); assert.match(r.stderr, /nothing was written/);
+  assert.deepEqual(r.entries, [limitsSentence]);
+});
+test('the command: a data_policy, published_speed or no_expiry that is gone has its entries removed without reading a page, and only those', () => {
+  const entry = (id, kind, more = {}) => ({ id: `acme.${id}`, slug: 'acme', kind, ...more, text: 'Words.', source_url: 'https://acme.example/p', read_on: '2026-10-01', lang: 'en', method: METHOD, page_sha256: null });
+  const mine = {
+    data_policy: [entry('sentence', 'sentence'), entry('note_passage.1', 'note_passage')],
+    published_speed: [entry('speed.m.output_tokens_per_second', 'speed_quote', { model: 'm', metric: 'output_tokens_per_second' })],
+    no_expiry: [entry('no_expiry.sentence', 'no_expiry_sentence')],
+  };
+  const field_checks = { free_limits: limitsStated };
+  for (const [key, ...flags] of [['data_policy'], ['published_speed', '--speed'], ['no_expiry', '--no-expiry']]) {
+    for (const gone of [{}, { [key]: null }]) {
+      const r = runIn({ slug: 'acme', free_limits: LIMITS, field_checks, ...gone }, [...mine[key], limitsSentence], 'acme', ...flags);
+      assert.equal(r.status, 0, r.stderr);
+      for (const e of mine[key]) assert.ok(r.stdout.includes(e.id), r.stdout);
+      assert.match(r.stdout, /removed from data\/quotes\.json \(no page read\)/);
+      assert.deepEqual(r.entries, [limitsSentence], `${key}: the other entries stay`);
+    }
+  }
+  const nothing = runIn({ slug: 'acme' }, [], 'acme');
+  assert.equal(nothing.status, 0, nothing.stderr); assert.match(nothing.stdout, /acme: .*nothing to remove from data\/quotes\.json/);
+  const noQuote = runIn({ slug: 'acme', no_expiry: { source: 'https://acme.example/p', checked: '2026-10-01' } }, mine.no_expiry, 'acme', '--no-expiry');
+  assert.equal(noQuote.status, 1); assert.match(noQuote.stderr, /no_expiry has no quote/); assert.deepEqual(noQuote.entries, mine.no_expiry, 'a no_expiry that is set without its quote is refused, not removed');
+});
+test('the command: --field data_policy is refused and names the command that registers it', () => {
+  const r = runIn({ slug: 'acme' }, [limitsSentence], 'acme', '--field', 'data_policy');
+  assert.equal(r.status, 2); assert.match(r.stderr, /data_policy has no field sentence.*npm run quotes:add -- <slug>/);
+  assert.deepEqual(r.entries, [limitsSentence]);
+});
 test('the committed register is in the order mergeRegistry gives, so a run for one provider moves no other entry', () => {
   const data = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'));
   const registry = JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8'));
@@ -173,7 +240,7 @@ test('the command: usage errors do not touch the register', () => {
   const badLang = run('acme', '--lang', 'x'); assert.equal(badLang.status, 2); assert.match(badLang.stderr, /--lang <code>/);
   const nobody = run('nobody-at-all'); assert.equal(nobody.status, 2); assert.match(nobody.stderr, /no provider with that slug/);
   const both = run('acme', '--speed', '--no-expiry'); assert.equal(both.status, 2); assert.match(both.stderr, /--no-expiry/);
-  const noNe = run('nobody-at-all', '--no-expiry'); assert.equal(noNe.status, 2); assert.match(noNe.stderr, /no_expiry quote/);
+  const noNe = run('nobody-at-all', '--no-expiry'); assert.equal(noNe.status, 2); assert.match(noNe.stderr, /no provider with that slug/);
   const noField = run('nobody-at-all', '--field', 'card_required'); assert.equal(noField.status, 2); assert.match(noField.stderr, /no provider with that slug/);
   assert.equal(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8'), before);
 });

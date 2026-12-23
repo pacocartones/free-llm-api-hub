@@ -168,9 +168,9 @@ test('weekly workflow publishes only trusted main with narrowly scoped permissio
   assert.match(workflow, /if: \$\{\{ github\.repository == 'pacocartones\/free-llm-api-hub' && github\.ref == 'refs\/heads\/main' \}\}/);
   assert.match(workflow, /timeout-minutes: 5/);
   assert.match(workflow, /\n    permissions:\s*\n      contents: read\s*\n      issues: write/);
-  assert.match(workflow, /actions\/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1/);
+  assert.match(workflow, /uses: actions\/checkout@[0-9a-f]{40} #/);
   assert.match(workflow, /with:\s*\n          ref: main\s*\n          persist-credentials: false/);
-  assert.match(workflow, /actions\/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1/);
+  assert.match(workflow, /uses: actions\/setup-node@[0-9a-f]{40} #/);
   assert.match(workflow, /node-version-file: \.nvmrc/);
   const focused = 'run: node --test scripts/refresh-worklist.test.mjs scripts/staleness.test.mjs';
   const publish = 'run: node scripts/refresh-worklist.mjs --write';

@@ -20,14 +20,13 @@ import { READ_HEADERS } from './lib/page-text.mjs';
 import { verifyEntries, buildReport, buildJsonReport, humanReportLines, reportErrors } from './lib/quotes-report-data.mjs';
 import { fetchPublicUrl } from './lib/public-fetch.mjs';
 import { createRobotsGate, robotsModeFromArgs } from './lib/robots-gate.mjs';
-import { readPage } from './lib/read-page.mjs';
+import { readPage, onlyFromArgs } from './lib/read-page.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
-const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : null;
-let robotsMode;
-try { robotsMode = robotsModeFromArgs(args); } catch (e) { console.error(e.message); process.exit(2); }
+let only, robotsMode;
+try { only = onlyFromArgs(args); robotsMode = robotsModeFromArgs(args); } catch (e) { console.error(e.message); process.exit(2); }
 const data = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'));
 const registry = JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8'));
 
