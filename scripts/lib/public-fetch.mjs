@@ -291,8 +291,10 @@ function sendHop(url, { headers, maxBytes, beforeHop }, redirects, transport, li
         reject(error);
         return;
       }
-      // maxBytes counts decoded bytes, so a small gzip body cannot expand past it. pipeline destroys both streams when either
-      // fails or is destroyed; the reader of the body gets the error.
+      // maxBytes counts decoded bytes, so a small gzip body cannot expand past it, and received bytes, so one that decodes to nothing
+      // is cut too. pipeline destroys both streams when either fails or is destroyed; the reader of the body gets the error.
+      let received = 0;
+      if (gzip) response.on('data', (chunk) => { received += chunk.byteLength; if (received > maxBytes) response.destroy(new ResponseTooLargeError(maxBytes)); });
       const decoded = gzip ? pipeline(response, createGunzip(), () => {}) : response;
       const bodyResponse = new Response(boundedBody(decoded, maxBytes, lifecycle));
       resolve({
