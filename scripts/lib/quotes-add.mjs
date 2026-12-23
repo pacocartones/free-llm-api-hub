@@ -119,11 +119,12 @@ export async function speedEntriesFor(slug, list, read, { today, lang = 'en' }) 
 }
 
 /**
- * The no_expiry_sentence entry of a provider: the quote of its no_expiry, read on its source.
+ * The no_expiry_sentence entry of a provider: the quote of its no_expiry, read on its source; none, with no page read, when it has no no_expiry.
  * @returns {Promise<{entries: object[], problems: string[]}>}
  */
 export async function noExpiryEntriesFor(slug, ne, read, { today, lang = 'en' }) {
-  if (!ne || typeof ne.quote !== 'string' || !ne.quote) return { entries: [], problems: [`${slug}: no_expiry has no quote`] };
+  if (!ne) return { entries: [], problems: [] };
+  if (typeof ne.quote !== 'string' || !ne.quote) return { entries: [], problems: [`${slug}: no_expiry has no quote`] };
   const pg = await read(ne.source);
   if (!pg.ok) return { entries: [], problems: [pg.why] };
   if (!pg.text.includes(collapse(ne.quote))) return { entries: [], problems: [`the no_expiry quote of ${slug} is not literally on ${ne.source}`] };

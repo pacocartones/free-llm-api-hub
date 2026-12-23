@@ -11,7 +11,8 @@
 // source; when that field is not stated (no entry, or source_silent, needs_account or sources_disagree), it reads no page and removes its
 // sentence. data_policy is refused: its sentence is the one of the row, written without --field.
 // With --speed, it writes the quote of every published_speed entry of the provider, each read on its source. With --no-expiry, it writes
-// the quote of its no_expiry, read on its source. It writes the day, the hash and the method; you never
+// the quote of its no_expiry, read on its source. When the data_policy, published_speed or no_expiry is gone (absent or null), the same
+// command reads no page and removes its entries. It writes the day, the hash and the method; you never
 // type them. It changes nothing else. If something is not on the page it says what and writes nothing.
 import { utcToday } from './lib/dates.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -51,14 +52,7 @@ const data = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'))
 const registry = JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8'));
 const p = data.providers.find((x) => x.slug === slug);
 if ([speed, field, noExpiry].filter(Boolean).length > 1) { console.error(usage); process.exit(2); }
-if (noExpiry) {
-  if (!p || !p.no_expiry || typeof p.no_expiry.quote !== 'string') { console.error(`${slug}: no provider with that slug has a no_expiry quote in data/providers.json`); process.exit(2); }
-} else if (speed) {
-  if (!p || !Array.isArray(p.published_speed) || !p.published_speed.length) { console.error(`${slug}: no provider with that slug has published_speed in data/providers.json`); process.exit(2); }
-} else if (field) {
-  // A field that is not stated is not refused: it has no quote, so its sentence is removed below.
-  if (!p) { console.error(`${slug}: no provider with that slug in data/providers.json`); process.exit(2); }
-} else if (!p || !p.data_policy) { console.error(`${slug}: no provider with that slug has a data_policy in data/providers.json`); process.exit(2); }
+if (!p) { console.error(`${slug}: no provider with that slug in data/providers.json`); process.exit(2); }
 
 const today = utcToday();
 const read = (u) => readText(u, undefined, lang);
@@ -68,7 +62,7 @@ const { entries, problems } = noExpiry
   ? await speedEntriesFor(slug, p.published_speed, read, { today, lang })
   : field
   ? await fieldEntriesFor(slug, field, (p.field_checks || {})[field], read, { today, lang })
-  : await entriesFor(slug, p.data_policy, read, { today, passageUrls, lang });
+  : await entriesFor(slug, p.data_policy || {}, read, { today, passageUrls, lang });
 if (problems.length) { console.error(problems.map((x) => `- ${x}`).join('\n')); console.error('nothing was written'); process.exit(1); }
 const next = mergeRegistry(registry, data, slug, entries, { field, speed, noExpiry });
 // With --field, only the problems of that sentence stop the write: other field quotes still waiting for their own run (several
@@ -79,9 +73,11 @@ const errors = quoteErrors(data, next).filter((e) => (noExpiry ? e.includes(`${s
   : !field || e.includes(fieldId) || e.includes(`${slug}: the quote of field_checks.${field} `)));
 if (errors.length) { console.error(errors.map((x) => `- ${x}`).join('\n')); console.error('nothing was written'); process.exit(1); }
 writeFileSync(join(ROOT, 'data/quotes.json'), JSON.stringify(next, null, 1) + '\n');
-if (field && !entries.length) {
-  const had = registry.entries.some((e) => e.id === fieldId);
-  console.log(`${slug}: field_checks.${field} is not stated, so it has no quote: ${fieldId} ${had ? 'removed from' : 'was not in'} data/quotes.json (no page read)`);
+if (!entries.length) {
+  // The value has no quote (any more), so what the register still had for it is gone.
+  const name = noExpiry ? 'no_expiry' : speed ? 'published_speed' : field ? `field_checks.${field}` : 'data_policy';
+  const gone = registry.entries.filter((e) => !next.entries.includes(e)).map((e) => e.id);
+  console.log(`${slug}: ${name} has no quote to register: ${gone.length ? `${gone.join(', ')} removed from` : 'nothing to remove from'} data/quotes.json (no page read)`);
   console.log('now run: npm test');
   process.exit(0);
 }

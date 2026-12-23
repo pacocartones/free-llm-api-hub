@@ -138,6 +138,28 @@ test('the command: --field free_limits with a stated check reads its first sourc
   assert.equal(r.status, 1, r.stderr); assert.match(r.stderr, /https:\/\/127\.0\.0\.1\/limits/); assert.match(r.stderr, /nothing was written/);
   assert.deepEqual(r.entries, [limitsSentence]);
 });
+test('the command: a data_policy, published_speed or no_expiry that is gone has its entries removed without reading a page, and only those', () => {
+  const entry = (id, kind, more = {}) => ({ id: `acme.${id}`, slug: 'acme', kind, ...more, text: 'Words.', source_url: 'https://acme.example/p', read_on: '2026-10-01', lang: 'en', method: METHOD, page_sha256: null });
+  const mine = {
+    data_policy: [entry('sentence', 'sentence'), entry('note_passage.1', 'note_passage')],
+    published_speed: [entry('speed.m.output_tokens_per_second', 'speed_quote', { model: 'm', metric: 'output_tokens_per_second' })],
+    no_expiry: [entry('no_expiry.sentence', 'no_expiry_sentence')],
+  };
+  const field_checks = { free_limits: limitsStated };
+  for (const [key, ...flags] of [['data_policy'], ['published_speed', '--speed'], ['no_expiry', '--no-expiry']]) {
+    for (const gone of [{}, { [key]: null }]) {
+      const r = runIn({ slug: 'acme', free_limits: LIMITS, field_checks, ...gone }, [...mine[key], limitsSentence], 'acme', ...flags);
+      assert.equal(r.status, 0, r.stderr);
+      for (const e of mine[key]) assert.ok(r.stdout.includes(e.id), r.stdout);
+      assert.match(r.stdout, /removed from data\/quotes\.json \(no page read\)/);
+      assert.deepEqual(r.entries, [limitsSentence], `${key}: the other entries stay`);
+    }
+  }
+  const nothing = runIn({ slug: 'acme' }, [], 'acme');
+  assert.equal(nothing.status, 0, nothing.stderr); assert.match(nothing.stdout, /acme: .*nothing to remove from data\/quotes\.json/);
+  const noQuote = runIn({ slug: 'acme', no_expiry: { source: 'https://acme.example/p', checked: '2026-10-01' } }, mine.no_expiry, 'acme', '--no-expiry');
+  assert.equal(noQuote.status, 1); assert.match(noQuote.stderr, /no_expiry has no quote/); assert.deepEqual(noQuote.entries, mine.no_expiry, 'a no_expiry that is set without its quote is refused, not removed');
+});
 test('the command: --field data_policy is refused and names the command that registers it', () => {
   const r = runIn({ slug: 'acme' }, [limitsSentence], 'acme', '--field', 'data_policy');
   assert.equal(r.status, 2); assert.match(r.stderr, /data_policy has no field sentence.*npm run quotes:add -- <slug>/);
@@ -218,7 +240,7 @@ test('the command: usage errors do not touch the register', () => {
   const badLang = run('acme', '--lang', 'x'); assert.equal(badLang.status, 2); assert.match(badLang.stderr, /--lang <code>/);
   const nobody = run('nobody-at-all'); assert.equal(nobody.status, 2); assert.match(nobody.stderr, /no provider with that slug/);
   const both = run('acme', '--speed', '--no-expiry'); assert.equal(both.status, 2); assert.match(both.stderr, /--no-expiry/);
-  const noNe = run('nobody-at-all', '--no-expiry'); assert.equal(noNe.status, 2); assert.match(noNe.stderr, /no_expiry quote/);
+  const noNe = run('nobody-at-all', '--no-expiry'); assert.equal(noNe.status, 2); assert.match(noNe.stderr, /no provider with that slug/);
   const noField = run('nobody-at-all', '--field', 'card_required'); assert.equal(noField.status, 2); assert.match(noField.stderr, /no provider with that slug/);
   assert.equal(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8'), before);
 });

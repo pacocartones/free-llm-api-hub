@@ -122,6 +122,8 @@ type them. Then run `npm test`.
 - When a `field_checks` flag or `free_limits` is no longer `stated` (it went back to `source_silent`, `needs_account` or `sources_disagree`, or its entry
   was removed), run `npm run quotes:add -- <slug> --field <field>`: it reads no page and removes `<slug>.<field>.sentence`. A `stated`
   field with no `quote` is still refused.
+- When a provider's `data_policy`, `published_speed` or `no_expiry` is removed or set to `null`, run its command again (`npm run quotes:add -- <slug>`,
+  with `--speed` or with `--no-expiry`): it reads no page and removes the entries of that field only.
 - For a `no_expiry` statement, run `npm run quotes:add -- <slug> --no-expiry`: it reads the `source` and writes the
   `no_expiry_sentence` entry of that provider only.
 
