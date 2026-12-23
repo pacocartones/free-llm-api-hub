@@ -8,10 +8,21 @@
    "kind": "sentence",
    "text": "Google uses the content you submit to the Services and any generated responses to provide, improve, and develop Google products and services and machine learning technologies",
    "source_url": "https://aistudio.google.com/docs/terms",
-   "read_on": "2026-10-15",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "296d96034f56cc95ddbf4be680e92510a4fd38d651d6499dff2fcfc079305cec"
+   "page_sha256": null
+  },
+  {
+   "id": "google-gemini.note_passage.1",
+   "slug": "google-gemini",
+   "kind": "note_passage",
+   "text": "Google retains the following data for fifty-five (55) days",
+   "source_url": "https://aistudio.google.com/docs/usage-policies",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
   },
   {
    "id": "google-gemini.card_required.sentence",
