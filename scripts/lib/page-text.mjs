@@ -15,9 +15,14 @@ export const METHOD = 'html-text-v1: page requested in English, tags removed, ch
 /** The reading method of a PDF source (scripts/lib/pdf-text.mjs). PDFs carry no reliable language, so PDF entries are English-only for now. */
 export const PDF_METHOD = 'pdf-text-v1: PDF parsed with unpdf (pdf.js), text of all pages joined, white space collapsed';
 
-/** The page text of a reading: the extracted text of a PDF, or the text of an HTML page. */
+/** Below this many characters a page gave no usable text: it needs scripts, or it is a scanned PDF. */
+export const MIN_TEXT = 200;
+
+/** The page text of a reading: the extracted text of a PDF, the text of a Markdown answer (a link gives its text, as it does in HTML),
+ * or the text of an HTML page. */
 export function readingText(reading) {
   if (reading && typeof reading.pdfText === 'string') return reading.pdfText;
+  if (reading && typeof reading.markdown === 'string') return htmlToText(reading.markdown.replace(/\[([^[\]]*)\]\([^()\s]*\)/g, '$1'));
   return htmlToText((reading && reading.html) || '');
 }
 
@@ -94,11 +99,11 @@ export function sameLanguage(expected, declared) {
  *  - other_language: a page came, and it declares a language other than the one the passage is in;
  *  - expired: a page came, in the right language, and the passage is no longer in it;
  *  - ok: the passage is in the page.
- * @param {{status?: number, error?: string, html?: string, contentLanguage?: string}} reading */
+ * @param {{status?: number, error?: string, html?: string, markdown?: string, contentLanguage?: string}} reading */
 export function judgeReading(reading, passage, expectedLang = 'en') {
   if (!reading || reading.error || !(reading.status >= 200 && reading.status < 300)) return 'unreachable';
   const text = readingText(reading);
-  if (text.length < 200) return 'unreachable';
+  if (text.length < MIN_TEXT) return 'unreachable';
   // a PDF declares no language the way a page does; PDF entries are English-only (checked in quotes.mjs)
   if (typeof reading.pdfText !== 'string' && !sameLanguage(expectedLang, declaredLanguage(reading.html, reading.contentLanguage))) return 'other_language';
   return text.includes(collapse(passage)) ? 'ok' : 'expired';

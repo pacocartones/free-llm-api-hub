@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readPage, onlyFromArgs } from './lib/read-page.mjs';
+import { judgeReading } from './lib/page-text.mjs';
+import { judge } from './lib/source-watch.mjs';
 
 /** A gate whose fetch answers with the given Response, whatever the URL. */
 const gateAnswering = (response) => ({ fetch: async () => response });
@@ -21,6 +23,38 @@ test('readPage: a 200 HTML page gives status, html and contentLanguage', async (
   assert.equal(reading.status, 200);
   assert.equal(reading.html, '<html lang="en"><body><p>Hello</p></body></html>');
   assert.equal(reading.contentLanguage, 'en');
+});
+
+const noWait = { wait: async () => {} };
+const SHELL = '<!doctype html><html lang="en"><body><div id="root"></div></body></html>';
+const answer = (body, type, status = 200) => new Response(body, { status, headers: { 'content-type': type } });
+/** A site that negotiates like aistudio.google.com: `html` for a browser's Accept, `markdown()` for text/markdown. */
+const negotiating = (html, markdown, asked = []) => ({ fetch: async (url, { headers }) => {
+  asked.push(headers.Accept);
+  return headers.Accept === 'text/markdown' ? markdown() : answer(html, 'text/html');
+} });
+
+test('readPage: a script-only page is asked for once more as Markdown, and a quote across a link is found in it', async () => {
+  const asked = [];
+  const md = `# OpenAI compatibility\n\nUpdate three lines\nof code and use your [Gemini API key](https://a.example/apikey). ${'More text. '.repeat(20)}`;
+  const reading = await readPage(negotiating(SHELL, () => answer(md, 'text/markdown; charset=utf-8'), asked), 'https://a.example/docs', 'en', noWait);
+  assert.equal(asked.length, 2);
+  assert.equal(judgeReading(reading, 'Update three lines of code and use your Gemini API key.'), 'ok');
+  // Read in a browser before (page_sha256: null), but Markdown needs no scripts: a quote that is gone is drift, not "not checkable".
+  const entry = { id: 'a.sentence', slug: 'a', kind: 'sentence', text: 'Gone.', source_url: 'https://a.example/docs', read_on: '2026-12-01', lang: 'en', method: 'html-text-v1', page_sha256: null };
+  assert.equal((await judge([entry], new Map([['en\0https://a.example/docs', reading]])))[0].status, 'missing');
+});
+
+test('readPage: a page with text is read once, as before; without a Markdown answer the script-only page stays as it was', async () => {
+  const asked = [];
+  const full = `<html lang="en"><body><p>${'Plenty of text. '.repeat(20)}</p></body></html>`;
+  assert.equal((await readPage(negotiating(full, () => assert.fail('not asked'), asked), 'https://a.example/p', 'en', noWait)).html, full);
+  assert.equal(asked.length, 1);
+  for (const markdown of [() => answer(SHELL, 'text/html'), () => answer('no', 'text/markdown', 406), () => { throw new Error('boom'); }]) {
+    const reading = await readPage(negotiating(SHELL, markdown), 'https://a.example/p', 'en', noWait);
+    assert.deepEqual(reading, { status: 200, html: SHELL, contentLanguage: '' });
+    assert.equal(judgeReading(reading, 'Anything'), 'unreachable');
+  }
 });
 
 test('readPage: a rejection gives { error }, never throws', async () => {

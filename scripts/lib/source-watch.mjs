@@ -1,7 +1,8 @@
 // The weekly source-watch: read again every page that data/quotes.json cites and say, per quote, whether the quoted text is still there.
 //
-// It reads pages exactly the way `npm run quotes:add` and `npm run verify-quotes` do (same headers, same html-text-v1 / pdf-text-v1
-// normalisation, same judgement in page-text.mjs), so "present" here means what "ok" means there. It only REPORTS: it never edits the
+// It reads pages exactly the way `npm run verify-quotes` does, and the way `npm run quotes:add` does (same headers, same html-text-v1 /
+// pdf-text-v1 normalisation, same judgement in page-text.mjs), so "present" here means what "ok" means there. One difference with
+// quotes:add: a page with almost no text is asked for once more, as Markdown (read-page.mjs). It only REPORTS: it never edits the
 // register or the data, and it never copies page text into its output — only our own ids, URLs, dates and HTTP statuses.
 //
 // Six statuses per quote:
@@ -10,7 +11,7 @@
 //   missing      a page came, in the recorded language, and the quoted text is no longer in it: a person re-checks the quote;
 //   browser_read the quoted text was not found, but the quote was read in a browser (page_sha256: null) because the page renders it only
 //                with scripts: a plain fetch can never find it, so this job cannot check it. Counted apart, never "missing". Not for a
-//                PDF quote (pdf-text-v1): its text needs no scripts, so when it is not found it is missing, with or without a hash.
+//                PDF quote (pdf-text-v1) or a page read as Markdown: that text needs no scripts, so a quote not found is missing.
 //   fetch_error  no usable page came (HTTP error, timeout, a page that needs scripts, another language, or robots.txt did not answer or
 //                answered 5xx, so the page was not requested: scripts/lib/robots-gate.mjs). From a GitHub runner many CDNs
 //                answer 403, so a fetch error is a lead, not a verdict: it is only flagged after FLAG_AFTER_RUNS runs in a row
@@ -95,9 +96,9 @@ export async function judge(entries, pages) {
     if (r.result === 'person_only') return { ...row, status: 'person_only', reason: r.detail };
     if (r.result === 'ok') return { ...row, status: r.page_changed && !VOLATILE_PAGES.has(e.source_url) ? 'changed' : 'present' };
     // A quote read in a browser has no page hash (page_sha256: null): its text is not in the fetched page, which says nothing about drift.
-    // A PDF has its whole text in the file, so there the same result is drift.
-    if (r.result === 'expired') return { ...row, status: e.page_sha256 === null && e.method !== PDF_METHOD ? 'browser_read' : 'missing' };
+    // A PDF has its whole text in the file, and a Markdown answer needs no scripts either, so there the same result is drift.
     const reading = pages.get(`${e.lang}\0${e.source_url}`);
+    if (r.result === 'expired') return { ...row, status: e.page_sha256 === null && e.method !== PDF_METHOD && typeof reading?.markdown !== 'string' ? 'browser_read' : 'missing' };
     return { ...row, status: 'fetch_error', ...(Number.isInteger(reading?.status) ? { http: reading.status } : {}), reason: fetchReason(reading, r.result) };
   });
 }
