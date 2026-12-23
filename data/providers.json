@@ -2801,7 +2801,7 @@
       "added": "2026-11-27",
       "last_probed": null,
       "probe_status": null,
-      "data_policy": {"trains_on_prompts":null,"retention":"Input data and analyze results stored for 24 hours after the analysis, then deleted automatically","source":"https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/document-intelligence/data-privacy-security","checked":"2026-12-23","quote":"The service stores submitted input data and analyze results for 24 hours after an analysis operation completes.","note":"The page also says «The submitted input data and analyze results are not used for any other purpose.» It does not mention model training by name. The quoted sentence names no plan.","plan_named":false}
+      "data_policy": {"trains_on_prompts":null,"retention":"Input data and analyze results stored for 24 hours after the analysis, then deleted automatically","source":"https://learn.microsoft.com/en-us/azure/foundry/responsible-ai/document-intelligence/data-privacy-security","checked":"2026-12-23","quote":"The service stores submitted input data and analyze results for 24 hours after an analysis operation completes.","note":"The page also says «The submitted input data and analyze results are not used for any other purpose.» It does not mention model training by name."}
     },
     {
       "slug": "nscale",
