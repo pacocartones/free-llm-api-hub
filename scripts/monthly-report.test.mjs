@@ -7,7 +7,8 @@ import { monthlyReport, reportMonths, fillMonths } from './lib/state.mjs';
 import { monthEndDate } from './lib/dates.mjs';
 import { monthChanges } from './monthly-issues.mjs';
 import {
-  monthlyChangesReport, fillTokens, parseReportFile, releasesInMonth, removalReason, reportFeedItem, dayLabel,
+  monthlyChangesReport, fillTokens, parseReportFile, releasesInMonth,
+  removalReason, reportFeedItem, dayLabel, andList,
 } from './lib/monthly-report-data.mjs';
 
 const SITE = 'https://freellmapihub.com';
@@ -79,6 +80,16 @@ describe('figures come from the two snapshots', () => {
     assert.equal(removalReason({ slug: 'hume-ai', name: 'Hume AI' }, { entries: [{ id: 'hume', name: 'Hume' }] }).id, 'hume');
     assert.equal(removalReason({ slug: 'x', name: 'X' }, NOT_FREE), null);
     assert.equal(dayLabel('2026-12-01'), '1 Dec 2026');
+
+    assert.equal(andList([]), '');
+    assert.equal(andList(['a']), 'a');
+    assert.equal(andList(['a', 'b']), 'a and b');
+    assert.equal(andList(['a', 'b', 'c']), 'a, b and c');
+
+    assert.equal(dayLabel(''), '');
+    assert.equal(dayLabel(null), '');
+    assert.equal(dayLabel('soon'), 'soon');
+    assert.equal(dayLabel('2026-1-5'), '2026-1-5');
   });
 });
 

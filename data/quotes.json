@@ -3070,12 +3070,12 @@
    "slug": "aion-labs",
    "kind": "field_sentence",
    "field": "card_required",
-   "text": "Free-tier API keys are activated by verifying a payment card on the Billing page of your dashboard.",
+   "text": "Free-tier access is activated by verifying a payment card on the Billing page of your dashboard.",
    "source_url": "https://www.aionlabs.ai/docs/rate-limits/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-17",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "d78161947470449db8e460813ad0045dbb1d872a53bd031280c2d9830538933d"
+   "page_sha256": "4cee4d111e826ccb50fa0e7101e387e06e5ee7a67ef75f31cb9c059c8577d480"
   },
   {
    "id": "aion-labs.commercial_ok.sentence",
@@ -3956,22 +3956,34 @@
    "field": "card_required",
    "text": "Start free. No credit card. Instant on-demand GPUs.",
    "source_url": "https://lightning.ai/pricing",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-23",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "a5259f23ee5e9d918d9296a5d578c3bf2faba249f1495e83f27859d34a7d424d"
+   "page_sha256": "0073f69a20760cdeb44004fa7be56f94c24a8ade0fe685268f9a2159b5cc8c3d"
   },
   {
    "id": "lightning-ai.openai_compatible.sentence",
    "slug": "lightning-ai",
    "kind": "field_sentence",
    "field": "openai_compatible",
-   "text": "First, install litAI (or use the OpenAI Python SDK if you prefer).",
+   "text": "It accepts OpenAI and Anthropic requests, so an existing client works once you change its base URL and key.",
    "source_url": "https://lightning.ai/docs/platform/inference/model-apis",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-17",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "c55a485f5d76617a31bbb2d0ccc4d62b2a1f2acd57facb5089f38d638766b58e"
+   "page_sha256": "5115f8f5f288b4114c5cf88bca71a727b7a76368e5930dd10c03a4f4082071da"
+  },
+  {
+   "id": "lightning-ai.phone_required.sentence",
+   "slug": "lightning-ai",
+   "kind": "field_sentence",
+   "field": "phone_required",
+   "text": "Why do you need my phone number? To prevent abuse of the platform.",
+   "source_url": "https://lightning.ai/pricing",
+   "read_on": "2026-12-23",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "0073f69a20760cdeb44004fa7be56f94c24a8ade0fe685268f9a2159b5cc8c3d"
   },
   {
    "id": "azure-document-intelligence.card_required.sentence",
@@ -4126,6 +4138,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "a55ce6f244889ab6e1e8c2ce457906f5416118078b5604bd817affb9afd4e087"
+  },
+  {
+   "id": "isaacus.card_required.sentence",
+   "slug": "isaacus",
+   "kind": "field_sentence",
+   "field": "card_required",
+   "text": "All new users to the Isaacus API receive $100 in free credits immediately upon adding a payment method to their Isaacus Platform account to be redeemed within two months.",
+   "source_url": "https://isaacus.com/pricing",
+   "read_on": "2026-12-15",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "6d09917738f6c9d2d5cbd805c48be3013b13ed1be2e7d5c9e21c447e46f392e5"
   }
  ]
 }
