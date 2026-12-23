@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // npm run quotes:add -- <slug> [--lang <code>] [--passage-url "<passage>=<page address>"]...
-// npm run quotes:add -- <slug> --field <flag> [--lang <code>]
+// npm run quotes:add -- <slug> --field <flag>|free_limits [--lang <code>]
 // npm run quotes:add -- <slug> --speed [--lang <code>]
 // npm run quotes:add -- <slug> --no-expiry [--lang <code>]
 //
 // After you write the data_policy row of a provider (its quote, source and note), this reads the source page in its language and writes the
 // entries of that provider in data/quotes.json: the sentence, each phrase of the note between « », and the absence check if the note says
 // something about the whole page. With --field, it writes instead the sentence of a stated field_checks entry (phone_required,
-// card_required, commercial_ok, openai_compatible, multi_account_forbidden or limit_circumvention_forbidden), read on its first source; when
-// that flag is not stated (no entry, or source_silent, needs_account or sources_disagree), it reads no page and removes the flag's sentence.
+// card_required, commercial_ok, openai_compatible, multi_account_forbidden, limit_circumvention_forbidden or free_limits), read on its first
+// source; when that field is not stated (no entry, or source_silent, needs_account or sources_disagree), it reads no page and removes its
+// sentence. data_policy is refused: its sentence is the one of the row, written without --field.
 // With --speed, it writes the quote of every published_speed entry of the provider, each read on its source. With --no-expiry, it writes
 // the quote of its no_expiry, read on its source. It writes the day, the hash and the method; you never
 // type them. It changes nothing else. If something is not on the page it says what and writes nothing.
@@ -18,11 +19,11 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { quoteErrors } from './lib/quotes.mjs';
 import { entriesFor, fieldEntriesFor, speedEntriesFor, noExpiryEntriesFor, mergeRegistry, readText } from './lib/quotes-add.mjs';
-import { FIELD_CHECK_FIELDS } from './lib/field-checks.mjs';
+import { CHECKABLE_FIELDS } from './lib/field-checks.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
-const usage = 'usage: npm run quotes:add -- <slug> [--lang <code>] [--passage-url "<passage>=<address>"] | <slug> --field <flag> [--lang <code>] | <slug> --speed [--lang <code>] | <slug> --no-expiry [--lang <code>]';
+const usage = 'usage: npm run quotes:add -- <slug> [--lang <code>] [--passage-url "<passage>=<address>"] | <slug> --field <flag>|free_limits [--lang <code>] | <slug> --speed [--lang <code>] | <slug> --no-expiry [--lang <code>]';
 let slug = null; let lang = 'en'; let field = null; let speed = false; let noExpiry = false;
 const passageUrls = {};
 for (let i = 0; i < args.length; i++) {
@@ -33,7 +34,8 @@ for (let i = 0; i < args.length; i++) {
     passageUrls[v.slice(0, at)] = v.slice(at + 1);
   } else if (a === '--field') {
     field = args[++i] || '';
-    if (!FIELD_CHECK_FIELDS.includes(field)) { console.error(usage); process.exit(2); }
+    if (field === 'data_policy') { console.error('data_policy has no field sentence: its quote goes in data_policy.quote, registered with npm run quotes:add -- <slug>'); process.exit(2); }
+    if (!CHECKABLE_FIELDS.includes(field)) { console.error(usage); process.exit(2); }
   } else if (a === '--speed') {
     speed = true;
   } else if (a === '--no-expiry') {
@@ -54,7 +56,7 @@ if (noExpiry) {
 } else if (speed) {
   if (!p || !Array.isArray(p.published_speed) || !p.published_speed.length) { console.error(`${slug}: no provider with that slug has published_speed in data/providers.json`); process.exit(2); }
 } else if (field) {
-  // A flag that is not stated is not refused: it has no quote, so its sentence is removed below.
+  // A field that is not stated is not refused: it has no quote, so its sentence is removed below.
   if (!p) { console.error(`${slug}: no provider with that slug in data/providers.json`); process.exit(2); }
 } else if (!p || !p.data_policy) { console.error(`${slug}: no provider with that slug has a data_policy in data/providers.json`); process.exit(2); }
 
