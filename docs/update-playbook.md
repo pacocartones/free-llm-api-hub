@@ -120,7 +120,7 @@ The script writes nothing to the repository and is not part of `npm test` or CI,
 
 ### Source watch
 
-[`source-watch.yml`](../.github/workflows/source-watch.yml) runs `scripts/source-watch.mjs` every Monday at 06:41 UTC (and on manual dispatch from `main`). It reads every distinct page cited in `data/quotes.json` once, the way `npm run quotes:add` reads it (same headers and User-Agent naming this repository, same `html-text-v1` / `pdf-text-v1` normalisation), and gives each quote one status:
+[`source-watch.yml`](../.github/workflows/source-watch.yml) runs `scripts/source-watch.mjs` every Monday at 06:41 UTC (and on manual dispatch from `main`). It reads every distinct page cited in `data/quotes.json` once, the way `npm run quotes:add` reads it (same headers and User-Agent naming this repository, same `html-text-v1` / `pdf-text-v1` normalisation), and gives each quote one status. A page that comes with almost no text is asked for once more, as Markdown, because some sites (for example aistudio.google.com) have the text only there for a client without scripts; `quotes:add` does not do this.
 
 | Status | Meaning | What to do |
 | --- | --- | --- |
@@ -131,7 +131,7 @@ The script writes nothing to the repository and is not part of `npm test` or CI,
 | fetch error | HTTP error, timeout, a page that needs scripts, another language, or the site's `robots.txt` did not answer or answered 5xx (the page was then not requested) | only flagged after **2 runs in a row** (404/410 at once), because CDNs often block GitHub runners |
 | person only | the page was not requested: its site's `robots.txt` answered, and the answer or a rule in it does not let this job read the page | a person reads it ([below](#person-only-sources)); it never opens, reopens or closes the issue by itself, and it does not count as a fetch error in issue #4 |
 
-A quote recorded from a browser (`page_sha256: null`, for example `ai-horde.commercial_ok.sentence`, whose FAQ answer renders only with JavaScript) can never be found by a plain fetch. It is therefore counted in its own folded group, "read in a browser, not checkable by this job", with its count. It is never counted as missing and does not keep the issue open. A quote with a recorded page hash that is no longer found is still missing, and so is a PDF quote (method `pdf-text-v1`) with or without a hash, because a PDF needs no browser to show its text.
+A quote recorded from a browser (`page_sha256: null`, for example `ai-horde.commercial_ok.sentence`, whose FAQ answer renders only with JavaScript) can never be found by a plain fetch. It is therefore counted in its own folded group, "read in a browser, not checkable by this job", with its count. It is never counted as missing and does not keep the issue open. A quote with a recorded page hash that is no longer found is still missing, and so is a PDF quote (method `pdf-text-v1`) with or without a hash, because a PDF needs no browser to show its text, and so is a quote of a page that was read as Markdown.
 
 A few pages put a per-request token in their markup, so their hash differs on every read. They are listed in `VOLATILE_PAGES` in `scripts/lib/source-watch.mjs` and never report "changed"; the quote itself is still checked. Add a page there only after two reads a minute apart differ. Digits and dates are deliberately not normalised away, because that would hide the limit changes the watch exists to catch.
 
