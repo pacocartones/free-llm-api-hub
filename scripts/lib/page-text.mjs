@@ -18,11 +18,14 @@ export const PDF_METHOD = 'pdf-text-v1: PDF parsed with unpdf (pdf.js), text of 
 /** Below this many characters a page gave no usable text: it needs scripts, or it is a scanned PDF. */
 export const MIN_TEXT = 200;
 
-/** The page text of a reading: the extracted text of a PDF, the text of a Markdown answer (a link gives its text, as it does in HTML),
- * or the text of an HTML page. */
+// [text](address "title"); the address may hold one level of parentheses.
+const MD_LINK = /\[([^[\]]*)\]\((?:[^()\s]|\([^()\s]*\))*(?:\s+(?:"[^"]*"|'[^']*'))?\)/g;
+
+/** The page text of a reading: the extracted text of a PDF, the text of a Markdown answer (a link gives its text, as it does in HTML,
+ * and a "<" that opens no tag is text), or the text of an HTML page. */
 export function readingText(reading) {
   if (reading && typeof reading.pdfText === 'string') return reading.pdfText;
-  if (reading && typeof reading.markdown === 'string') return htmlToText(reading.markdown.replace(/\[([^[\]]*)\]\([^()\s]*\)/g, '$1'));
+  if (reading && typeof reading.markdown === 'string') return htmlToText(reading.markdown.replace(MD_LINK, '$1').replace(/<(?!\/?[a-z]|!--)/gi, '&lt;'));
   return htmlToText((reading && reading.html) || '');
 }
 

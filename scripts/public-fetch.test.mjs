@@ -217,6 +217,13 @@ test('gzip: the cap counts decoded bytes, a broken body is an error, and the dea
   for (const source of [bomb, stalled, unread]) assert.equal(source.destroyed, true);
 });
 
+test('gzip: the cap also counts the bytes received, so empty members cannot keep the download going', { timeout: 2000 }, async () => {
+  const endless = responseStream({ headers: GZIP, chunks: Array(300).fill(gzipSync('')), end: false });
+  const response = await fetchOf(endless)('https://docs.example.com/endless', { maxBytes: 4096, timeoutMs: 1000 });
+  await assert.rejects(response.text(), publicFetch.ResponseTooLargeError);
+  assert.equal(endless.destroyed, true);
+});
+
 test('callers cannot opt the bounded transport into compressed representations', async () => {
   let requested = false;
   const fetchImpl = publicFetch.createPublicFetch({

@@ -57,6 +57,19 @@ test('readPage: a page with text is read once, as before; without a Markdown ans
   }
 });
 
+const markdownReading = (text) => ({ status: 200, markdown: `${text}\n\n${'More text. '.repeat(20)}` });
+
+test('a Markdown page: a link gives its text and a lone "<" is text; any other mark is kept, so a condition added to a sentence is seen', () => {
+  for (const [markdown, quote, verdict] of [
+    ['See the [terms](https://a.example/x "Terms") and [plans](https://a.example/x_(y)).', 'See the terms and plans.', 'ok'],
+    ['Limits: < 200k tokens apply. We keep logs for 30 days.\n> Note', 'We keep logs for 30 days.', 'ok'],
+    ['- *Until 31 December\n- Free* for all users.', 'Free for all users', 'expired'],
+    ['| *Until 31 Dec | Free* for all users |', 'Free for all users', 'expired'],
+    ['We ~~do not~~ train on your data.', 'We do not train on your data.', 'expired'],
+    ['<!-- We keep logs for 30 days. -->', 'We keep logs for 30 days.', 'expired'],
+  ]) assert.equal(judgeReading(markdownReading(markdown), quote), verdict, markdown);
+});
+
 test('readPage: a rejection gives { error }, never throws', async () => {
   const reading = await readPage({ fetch: async () => { throw new Error('boom'); } }, 'https://a.example/page');
   assert.deepEqual(reading, { error: 'boom' });
