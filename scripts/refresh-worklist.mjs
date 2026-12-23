@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { stalenessWorklist } from './staleness.mjs';
 import { ISSUE_TITLE as SOURCE_WATCH_TITLE, driftSummary } from './lib/source-watch.mjs';
 import { fieldCheckStatus, hasReceipt, NULL_REASONS } from './lib/field-checks.mjs';
+import { plural } from './lib/text.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = 'pacocartones/free-llm-api-hub';
@@ -29,8 +30,6 @@ export const TRACKERS = Object.freeze([
   Object.freeze({ number: 8, kind: 'flag', field: 'commercial_ok' }),
   Object.freeze({ number: 455, kind: 'models_free' }),
 ]);
-
-const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** The "Quote drift" section of issue #4, from driftSummary() (scripts/lib/source-watch.mjs). Pure. */
 export function quoteDriftSection(drift) {

@@ -9,22 +9,10 @@
 import { appendFileSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { githubApi } from './issue-assign.mjs';
+import { all, describe, githubApi } from './issue-assign.mjs';
 import { maintainers, parseMode, reminderText, remindersFor, selectReminders, worthReading } from './lib/take-reminder.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-
-async function all(api, path) {
-  const out = [];
-  for (let page = 1; ; page++) {
-    const items = await api('GET', `${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`);
-    if (!Array.isArray(items)) throw new Error('not a list');
-    out.push(...items);
-    if (items.length < 100) return out;
-  }
-}
-
-const describe = (err) => (err?.status ? `HTTP ${err.status}` : 'no answer');
 
 /**
  * Runs the reminder once. Returns the exit code.

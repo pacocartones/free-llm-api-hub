@@ -6,6 +6,7 @@ import { Agent as HttpsAgent, request as httpsRequest } from 'node:https';
 import { isIP } from 'node:net';
 import { pipeline } from 'node:stream';
 import { createGunzip } from 'node:zlib';
+import { ResponseTooLargeError } from './bounded-read.mjs';
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const MAX_REDIRECTS = 5;
@@ -15,13 +16,6 @@ const SENSITIVE_HEADERS = new Set(['authorization', 'cookie', 'host', 'proxy-aut
 
 export class UnsafeUrlError extends Error {
   constructor(message) { super(message); this.name = 'UnsafeUrlError'; }
-}
-
-export class ResponseTooLargeError extends Error {
-  constructor(maxBytes) {
-    super(`response exceeds ${maxBytes}-byte limit`);
-    this.name = 'ResponseTooLargeError';
-  }
 }
 
 export class UnsupportedContentEncodingError extends Error {
