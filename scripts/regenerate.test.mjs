@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
-  BOT_COMMIT_PREFIX, PREVIEW_VERDICTS, SHADOW_BRANCH, datasetVersion, isRegenerationTarget, loopGuard,
+  BOT_COMMIT_PREFIX, PREVIEW_VERDICTS, SHADOW_BRANCH, datasetVersion, isPullRequestMerge, isRegenerationTarget, loopGuard,
   outsideAllowlist, parseMode, previewVerdict,
 } from './lib/regenerate.mjs';
 import { makeTmpDir } from './lib/tmp.mjs';
@@ -119,6 +119,20 @@ test('REGEN_MODE: only shadow and push enable the workflow', () => {
 
 test('a disabled mode never runs', () => {
   assert.equal(loopGuard({ mode: '', event: 'workflow_dispatch', actor: 'pacocartones' }).run, false);
+});
+
+test('isPullRequestMerge recognises pull request merges and rejects quoted merge messages', () => {
+  const merge = 'Merge pull request #12 from a/b';
+  const revert = `Revert "${merge}"`;
+  assert.equal(isPullRequestMerge(merge), true);
+  assert.equal(isPullRequestMerge(`\n\n${merge}`), true);
+  assert.equal(isPullRequestMerge('Merge branch main'), false);
+  assert.equal(isPullRequestMerge(revert), false);
+  assert.equal(isPullRequestMerge(''), false);
+  assert.equal(isPullRequestMerge(), false);
+  assert.equal(loopGuard({
+    mode: 'push', event: 'push', actor: 'x[bot]', botLogin: 'x[bot]', headMessage: revert,
+  }).run, false);
 });
 
 test('a maintainer merge runs; a push by the bot or with a bot commit at the tip does not', () => {

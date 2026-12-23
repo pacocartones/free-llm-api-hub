@@ -195,8 +195,7 @@ test('collapseSameDay merges same-day changes correctly', () => {
 const REPO = join(import.meta.dirname, '..');
 test('the git-mined history miner is plausible directly (no build needed)', () => {
   // Same invariants as the CI step scripts/check-history.mjs, exercised from
-  // the test suite without waiting for build.mjs to run (and without depending
-  // on the idempotency test above having generated history.json).
+  // the test suite without building the dataset first.
   const history = mineProviderHistory({ cwd: REPO });
   try {
     assertHistoryPlausible(history);

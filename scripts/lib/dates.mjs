@@ -4,8 +4,6 @@
 //   human    "24 Nov 2026" (day, short English month, year), in every page, the README and the docs a person reads.
 //   machine  ISO "2026-11-24", in JSON, the API, CSV, JSON-LD, sitemaps, feeds, llms.txt and the .md mirrors.
 // A month on its own (the monthly state pages) is "November 2026".
-//
-// Keep humanDate self-contained: it may only use DATE_MONTHS.
 
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const DATE_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
