@@ -3273,17 +3273,6 @@
    "page_sha256": "c003603ba40cfc0c68cd0cea9f4659e2d37621ee958a2ef498b21f2bc8163452"
   },
   {
-   "id": "meganova.sentence",
-   "slug": "meganova",
-   "kind": "sentence",
-   "text": "MegaNova does not store user prompts or outputs beyond temporary processing.",
-   "source_url": "https://docs.meganova.ai/faq/security-and-support",
-   "read_on": "2026-12-24",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "bee00dbc2b567b3b044611bd0ec5d471a6e57b9654fcbc593712ca8c8f621966"
-  },
-  {
    "id": "meganova.card_required.sentence",
    "slug": "meganova",
    "kind": "field_sentence",
