@@ -1844,6 +1844,7 @@
       "best_for": "Thai-language LLMs, OCR and speech via an OpenAI-compatible research API",
       "modalities": ["text", "audio"],
       "models_free": ["typhoon-asr-realtime", "typhoon-ocr", "typhoon-v2.1-12b-instruct", "typhoon-v2.5-30b-a3b-instruct"],
+      "models_url": "https://docs.opentyphoon.ai/en/models/",
       "expires": null,
       "docs_url": "https://docs.opentyphoon.ai/en/faq/",
       "phone_required": null,
