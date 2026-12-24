@@ -160,6 +160,8 @@ export function candidatesIssue(month, providers) {
     '3. genuine no-cost access today: a renewing free tier, a permanently free model or a trial credit;',
     "4. the offer is documented on the provider's **own** pricing or rate-limit page.",
     '',
+    "Gateways that resell other companies' models are left out unless a public page shows they are authorised to.",
+    '',
     `Before proposing, check that it is not already on [the site](${SITE}/) and not in the README's [Notably NOT free](${REPO_URL}#notably-not-free) section.`,
     '',
     '## The 35% non-text guardrail',
