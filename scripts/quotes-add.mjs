@@ -65,14 +65,18 @@ const { entries, problems } = noExpiry
   : await entriesFor(slug, p.data_policy || {}, read, { today, passageUrls, lang });
 if (problems.length) { console.error(problems.map((x) => `- ${x}`).join('\n')); console.error('nothing was written'); process.exit(1); }
 const next = mergeRegistry(registry, data, slug, entries, { field, speed, noExpiry });
-// With --field, only the problems of that sentence stop the write: other field quotes still waiting for their own run (several
-// flags recorded in one pull request) are reported by npm test, not here.
+// Only the problems of what this run writes stop it: the whole entry of the provider, or with a flag that part of it. The rest (rows and
+// flags of the same pull request still waiting for their own run) is counted here and listed by npm test. A problem that names no entry
+// ("quotes.json: ...") stops a run without a flag.
 const fieldId = field && `${slug}.${field}.sentence`;
-const errors = quoteErrors(data, next).filter((e) => (noExpiry ? e.includes(`${slug}.no_expiry.`)
+const all = quoteErrors(data, next);
+const errors = all.filter((e) => (noExpiry ? e.includes(`${slug}.no_expiry.`)
   : speed ? e.includes(`${slug}.speed.`) || e.includes(`${slug}: the quote of published_speed`) || e.includes(`${slug}: the speed_quote`)
-  : !field || e.includes(fieldId) || e.includes(`${slug}: the quote of field_checks.${field} `)));
+  : field ? e.includes(fieldId) || e.includes(`${slug}: the quote of field_checks.${field} `)
+  : [`${slug}: `, `quotes.json ${slug}.`, 'quotes.json: '].some((start) => e.startsWith(start))));
 if (errors.length) { console.error(errors.map((x) => `- ${x}`).join('\n')); console.error('nothing was written'); process.exit(1); }
 writeFileSync(join(ROOT, 'data/quotes.json'), serializeRegistry(next));
+if (all.length) console.log(`${all.length} other problem${all.length === 1 ? '' : 's'} in data/quotes.json, for npm test to list`);
 if (!entries.length) {
   // The value has no quote (any more), so what the register still had for it is gone.
   const name = noExpiry ? 'no_expiry' : speed ? 'published_speed' : field ? `field_checks.${field}` : 'data_policy';

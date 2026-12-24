@@ -114,12 +114,12 @@ test('--field free_limits: a stated check gives the sentence read on its first s
   assert.deepEqual(missing.entries, []); assert.match(missing.problems.join(), /field_checks\.free_limits is not literally on https:\/\/acme\.example\/limits/);
 });
 /** Runs the real command in a private copy of scripts/ with its own data. No test here reaches the network. */
-function runIn(provider, entries, ...args) {
+function runIn(providers, entries, ...args) {
   const root = makeTmpDir('quotes-add-');
   mkdirSync(join(root, 'data'));
   cpSync(join(ROOT, 'scripts/quotes-add.mjs'), join(root, 'scripts/quotes-add.mjs'));
   cpSync(join(ROOT, 'scripts/lib'), join(root, 'scripts/lib'), { recursive: true });
-  writeFileSync(join(root, 'data/providers.json'), JSON.stringify({ providers: [provider] }));
+  writeFileSync(join(root, 'data/providers.json'), JSON.stringify({ providers: [providers].flat() }));
   writeFileSync(join(root, 'data/quotes.json'), JSON.stringify({ version: 1, entries }));
   const r = spawnSync(process.execPath, [join(root, 'scripts/quotes-add.mjs'), ...args], { encoding: 'utf8' });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr, entries: JSON.parse(readFileSync(join(root, 'data/quotes.json'), 'utf8')).entries };
@@ -159,6 +159,29 @@ test('the command: a data_policy, published_speed or no_expiry that is gone has 
   assert.equal(nothing.status, 0, nothing.stderr); assert.match(nothing.stdout, /acme: .*nothing to remove from data\/quotes\.json/);
   const noQuote = runIn({ slug: 'acme', no_expiry: { source: 'https://acme.example/p', checked: '2026-10-01' } }, mine.no_expiry, 'acme', '--no-expiry');
   assert.equal(noQuote.status, 1); assert.match(noQuote.stderr, /no_expiry has no quote/); assert.deepEqual(noQuote.entries, mine.no_expiry, 'a no_expiry that is set without its quote is refused, not removed');
+});
+test('the command: errors of other providers do not stop a data_policy run, and it says how many there are; an error of its own does', () => {
+  const sentence = (slug, text) => ({ id: `${slug}.sentence`, slug, kind: 'sentence', text, source_url: 'https://acme.example/p', read_on: '2026-10-01', lang: 'en', method: METHOD, page_sha256: null });
+  const row = (quote) => ({ trains_on_prompts: false, source: 'https://acme.example/p', checked: '2026-10-15', quote });
+  const mine = { slug: 'acme', data_policy: row(null) }; // no quote, so no page is read
+  // Rows changed in the same pull request, still waiting for their own run. Two slugs contain "acme".
+  const others = ['acme-ai', 'my-acme', 'other'].map((slug) => ({ slug, data_policy: row('New words.') }));
+  const waiting = others.map((p) => sentence(p.slug, 'Old words.'));
+  const r = runIn([mine, ...others], [sentence('acme', 'Old words.'), ...waiting], 'acme');
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.entries, waiting, 'its own entry is gone and the others are as they were');
+  assert.match(r.stdout, /3 other problems in data\/quotes\.json, for npm test to list/);
+  assert.doesNotMatch(runIn(mine, [], 'acme').stdout, /other problem/);
+
+  const before = [...waiting, { ...sentence('acme', 'Words.'), id: 'acme.card_required.sentence', kind: 'field_sentence', field: 'card_required' }];
+  const own = runIn([mine, ...others], before, 'acme');
+  assert.equal(own.status, 1); assert.match(own.stderr, /provider "acme" has no field_checks\.card_required quote/); assert.match(own.stderr, /nothing was written/);
+  assert.doesNotMatch(own.stderr, /acme-ai|my-acme|other/, 'only its own errors are listed');
+  assert.deepEqual(own.entries, before);
+  const missing = runIn({ ...mine, field_checks: { free_limits: limitsStated } }, [], 'acme');
+  assert.equal(missing.status, 1); assert.match(missing.stderr, /acme: the quote of field_checks\.free_limits has no field_sentence entry/);
+  const noId = runIn(mine, [{ slug: 'other', kind: 'sentence' }], 'acme');
+  assert.equal(noId.status, 1, 'an error that names no provider still stops it'); assert.match(noId.stderr, /an entry has no id/);
 });
 test('the command: --field data_policy is refused and names the command that registers it', () => {
   const r = runIn({ slug: 'acme' }, [limitsSentence], 'acme', '--field', 'data_policy');
