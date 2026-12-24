@@ -3021,7 +3021,7 @@
    "kind": "sentence",
    "text": "The Applicant hereby perpetually grants, on a royalty-free basis, the Company the right to use such Input and the Intellectual Property Rights relating thereto for the purpose of providing the Services, developing and training the Company's Artificial Intelligence models",
    "source_url": "https://opentyphoon.ai/tac",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "bd294bf5437a25ebb49ff3016ef56cfb12cdf642834476da65a8309f20ff23cd"
@@ -3032,7 +3032,7 @@
    "kind": "note_passage",
    "text": "developing and training the Company's Artificial Intelligence models",
    "source_url": "https://opentyphoon.ai/tac",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "bd294bf5437a25ebb49ff3016ef56cfb12cdf642834476da65a8309f20ff23cd"
@@ -3043,7 +3043,7 @@
    "kind": "note_passage",
    "text": "Yes, we are collecting usage data from the Typhoon API. We use this data to improve the model and the API.",
    "source_url": "https://docs.opentyphoon.ai/en/faq/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "6c6f959b0156ecf8549b8846d173a7d43be68908a894c2cc5df061b541f6be4a"
@@ -3055,7 +3055,7 @@
    "field": "limit_circumvention_forbidden",
    "text": "interfere with or disrupt the Services including circumvent any rate limits or restrictions or bypass any protective measures or safety mitigations the Company puts on the Services;",
    "source_url": "https://opentyphoon.ai/tac",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "bd294bf5437a25ebb49ff3016ef56cfb12cdf642834476da65a8309f20ff23cd"
@@ -3067,7 +3067,7 @@
    "field": "openai_compatible",
    "text": "The API is compatible with OpenAI’s API format, making it easy to integrate if you’re already familiar with OpenAI.",
    "source_url": "https://docs.opentyphoon.ai/en/quickstart/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "9a397ea3530b0ac8a78c49f21a4cedae6a32110c4b80dd7742eba3a354d8f059"
@@ -3207,10 +3207,10 @@
    "kind": "sentence",
    "text": "the prompts you send through the API or browser chat and the responses you receive are processed to generate the response and returned to you. We do not store them.",
    "source_url": "https://www.aionlabs.ai/privacy/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "209753b06b05289bb6bca30bef191fe33c27e5825d019ace8f64478c87ae492f"
+   "page_sha256": "3fa21d8e432ba47e77df3d99ad90eba9fa5c9b755718dfecfe3112664493a931"
   },
   {
    "id": "aion-labs.card_required.sentence",
@@ -3219,10 +3219,10 @@
    "field": "card_required",
    "text": "Free-tier access is activated by verifying a payment card on the Billing page of your dashboard.",
    "source_url": "https://www.aionlabs.ai/docs/rate-limits/",
-   "read_on": "2026-12-17",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "4cee4d111e826ccb50fa0e7101e387e06e5ee7a67ef75f31cb9c059c8577d480"
+   "page_sha256": "b8d11192a10a9dad580a48def0dc734254bb13b7a86b04a6c3c177c3451fd60b"
   },
   {
    "id": "aion-labs.commercial_ok.sentence",
@@ -3231,10 +3231,10 @@
    "field": "commercial_ok",
    "text": "You may use the Service for any lawful purpose, including commercially — building products on the API, serving your own users and reselling access to the models through a product or API of your own, including an API gateway or model marketplace, as long as your customers authenticate with credentials you issue and are billed by you.",
    "source_url": "https://www.aionlabs.ai/terms/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "1947fa93108fe60af1381216110156c93d996ac6516ec21c7e70deedbbe736a0"
+   "page_sha256": "c8116b0c03f50c79ba884779bb833841a3b94a044331f56b8aa6f130ccef8f53"
   },
   {
    "id": "aion-labs.limit_circumvention_forbidden.sentence",
@@ -3243,10 +3243,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "or try to bypass our security, limits or billing",
    "source_url": "https://www.aionlabs.ai/terms/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "1947fa93108fe60af1381216110156c93d996ac6516ec21c7e70deedbbe736a0"
+   "page_sha256": "c8116b0c03f50c79ba884779bb833841a3b94a044331f56b8aa6f130ccef8f53"
   },
   {
    "id": "aion-labs.multi_account_forbidden.sentence",
@@ -3255,10 +3255,10 @@
    "field": "multi_account_forbidden",
    "text": "You may hold one Account; if your organisation needs shared access, contact us.",
    "source_url": "https://www.aionlabs.ai/terms/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "1947fa93108fe60af1381216110156c93d996ac6516ec21c7e70deedbbe736a0"
+   "page_sha256": "c8116b0c03f50c79ba884779bb833841a3b94a044331f56b8aa6f130ccef8f53"
   },
   {
    "id": "aion-labs.openai_compatible.sentence",
@@ -3267,10 +3267,21 @@
    "field": "openai_compatible",
    "text": "Aion Labs provides AI models through an OpenAI-compatible REST API.",
    "source_url": "https://www.aionlabs.ai/docs/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "d83e31e0ce037dfc837fc61d517fc39af8b619a95de4d14f74f9ef49c7e6a4ee"
+   "page_sha256": "c003603ba40cfc0c68cd0cea9f4659e2d37621ee958a2ef498b21f2bc8163452"
+  },
+  {
+   "id": "meganova.sentence",
+   "slug": "meganova",
+   "kind": "sentence",
+   "text": "MegaNova does not store user prompts or outputs beyond temporary processing.",
+   "source_url": "https://docs.meganova.ai/faq/security-and-support",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "bee00dbc2b567b3b044611bd0ec5d471a6e57b9654fcbc593712ca8c8f621966"
   },
   {
    "id": "meganova.card_required.sentence",
@@ -3279,10 +3290,10 @@
    "field": "card_required",
    "text": "Free registration — no credit card required",
    "source_url": "https://docs.meganova.ai/tiers/tier-1",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "dcaedcfcefba36d2dc3e82cabb9c502213b8a0597e3f33bf20cc160a4ccfb820"
+   "page_sha256": "3dcc1a758f30f972d21dfce8b5c6aec5b2c5bbd7a9ade421433af9cc4915fd08"
   },
   {
    "id": "meganova.limit_circumvention_forbidden.sentence",
@@ -3291,10 +3302,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "This includes but is not limited to: abuse of rate limits, creating multiple accounts to circumvent restrictions, or using our services for prohibited activities.",
    "source_url": "https://docs.meganova.ai/faq/getting-started",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "35eb86cf903546d570f3583df8c8e4062b2178372d2028023fd956e1147a4f69"
+   "page_sha256": "0fcea44154ea8da60485c4cb76438b40b1b59dc5ebdf563784d7e471a0ceac00"
   },
   {
    "id": "meganova.multi_account_forbidden.sentence",
@@ -3303,10 +3314,10 @@
    "field": "multi_account_forbidden",
    "text": "This includes but is not limited to: abuse of rate limits, creating multiple accounts to circumvent restrictions, or using our services for prohibited activities.",
    "source_url": "https://docs.meganova.ai/faq/getting-started",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "35eb86cf903546d570f3583df8c8e4062b2178372d2028023fd956e1147a4f69"
+   "page_sha256": "0fcea44154ea8da60485c4cb76438b40b1b59dc5ebdf563784d7e471a0ceac00"
   },
   {
    "id": "meganova.openai_compatible.sentence",
@@ -3315,10 +3326,10 @@
    "field": "openai_compatible",
    "text": "Yes. MegaNova is OpenAI-compatible, so you can use it with Chub AI, Pygmalion WebUI, or any frontend that supports custom API endpoints.",
    "source_url": "https://docs.meganova.ai/faq/api-technical-specifications",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "299ed5589cac99cedd36ebdc5cbc6ee357403c76ec0cee93c1ce811792bc469e"
+   "page_sha256": "1486bef0d5d9650cb8c52893f6b5f760a95c705a906bc21ed7f0b7e4dbef28af"
   },
   {
    "id": "sea-lion.commercial_ok.sentence",
@@ -3327,10 +3338,10 @@
    "field": "commercial_ok",
    "text": "Our free APIs are intended for proof-of-concept (POC) development and are rate-limited (10 requests per minute). They are not designed for production workloads.",
    "source_url": "https://docs.sea-lion.ai/overview/readme/faq",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "27a1baa6a1d1063584ef7a9796c9c3e638369724df1529f4eb340b49fcd48daf"
+   "page_sha256": "88770b404e14fdb026f0affd97e7f2ae0c478f82e8bc770918df5af8f0713703"
   },
   {
    "id": "sea-lion.limit_circumvention_forbidden.sentence",
@@ -3339,10 +3350,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "Only 1 API key is allowed to be created per user.",
    "source_url": "https://docs.sea-lion.ai/guides/inferencing/api",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "c4f80db0899fef175ba70acbe0786941925baf145e9581a63a263baac68639ec"
+   "page_sha256": "6ef33abb73629ff2fd63b0b48264437f751c83361d3004b2c8b5a093b0ec9a73"
   },
   {
    "id": "sea-lion.openai_compatible.sentence",
@@ -3351,10 +3362,10 @@
    "field": "openai_compatible",
    "text": "SEA-LION's API endpoints for chat are compatible with OpenAI's API and libraries.",
    "source_url": "https://raw.githubusercontent.com/aisingapore/sealion/main/guides/inferencing/api.md",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "589fcda4f905b18389f1d9200ed3dc197bab6bbe8c3bd616c69774f434e4bce5"
+   "page_sha256": "2240f1b9fe67fb8dc87e381acae9e84ee5ec8174665013ec2fec509c8a2b64a7"
   },
   {
    "id": "azure-speech.sentence",
@@ -3409,10 +3420,21 @@
    "kind": "sentence",
    "text": "All data is deleted immediately after processing.",
    "source_url": "https://www.lemonfox.ai/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "20d8ef3c44004d6b95c71982b6bb1e3ee6e15dc41d0db38e5f19c8bbdf71dc13"
+  },
+  {
+   "id": "lemonfox.note_passage.1",
+   "slug": "lemonfox",
+   "kind": "note_passage",
+   "text": "unless it is necessary for the operation of the service or required by law",
+   "source_url": "https://www.lemonfox.ai/privacy",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "0ff374214b01fa5f589b0e8608b16e251b567105a107bde903d521a7484b6e5d"
   },
   {
    "id": "lemonfox.openai_compatible.sentence",
@@ -3421,7 +3443,7 @@
    "field": "openai_compatible",
    "text": "Our OpenAI compatible API makes it easy to switch.",
    "source_url": "https://www.lemonfox.ai/apis/speech-to-text",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "40478f541d44f4d95c552d87750c0a781736f7e0b92ee9ba600ae0a75fb16512"
@@ -3433,7 +3455,7 @@
    "field": "openai_compatible",
    "text": "Use OpenAI-compatible endpoints for chat and text completions via OpenAI clients, supporting streaming and custom parameters.",
    "source_url": "https://docs.bytez.com/http-reference/examples/openai-compliant/chatCompletionsExample",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "cfaabcdc6e87325be011decd0b0803780f2ab0abccaf81eb729ca23deb734eb0"
@@ -3442,12 +3464,35 @@
    "id": "liquid-ai.sentence",
    "slug": "liquid-ai",
    "kind": "sentence",
-   "text": "You also grant Liquid AI and its affiliates a worldwide, non-exclusive, royalty-free license to use Your Content to develop and improve Liquid AI’s models, products, and services, including through training, fine-tuning, evaluation, and testing.",
+   "text": "You also grant Liquid AI and its affiliates a worldwide, non-exclusive, royalty-free license to use Your Content (other than Your Content submitted to a ZDR Endpoint) to develop and improve Liquid AI’s models, products, and services, including through training, fine-tuning, evaluation, and testing.",
    "source_url": "https://www.liquid.ai/terms-conditions",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "014c19a7a35d979e41a99390e8d0d0939f434742fd1396fcedfb7295e229aa14"
+   "page_sha256": "1ff745a75803b9992ac8d59aa6fdcc6a191f8da0d1c39ed292882e868058656a"
+  },
+  {
+   "id": "liquid-ai.note_passage.1",
+   "slug": "liquid-ai",
+   "kind": "note_passage",
+   "text": "All of our paid model endpoints are ZDR by default.",
+   "source_url": "https://docs.liquid.ai/api/guides/your-data",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "e63e2a39d17b4fe4ad4d3508d228e0aea5ba968a4b87f05b4b4690c490253a17"
+  },
+  {
+   "id": "liquid-ai.card_required.sentence",
+   "slug": "liquid-ai",
+   "kind": "field_sentence",
+   "field": "card_required",
+   "text": "No card is needed while it lasts.",
+   "source_url": "https://docs.liquid.ai/api/guides/billing",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "66de7ff31d4b9f4b76e9f7e49dcf0984d5df7e567e3924b0f0663c9d96fe574a"
   },
   {
    "id": "liquid-ai.commercial_ok.sentence",
@@ -3456,10 +3501,10 @@
    "field": "commercial_ok",
    "text": "Subject to your compliance with these Terms, you may access and use the Services for your internal business purposes and to develop, evaluate, and operate applications that use the Services.",
    "source_url": "https://www.liquid.ai/terms-conditions",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "014c19a7a35d979e41a99390e8d0d0939f434742fd1396fcedfb7295e229aa14"
+   "page_sha256": "1ff745a75803b9992ac8d59aa6fdcc6a191f8da0d1c39ed292882e868058656a"
   },
   {
    "id": "liquid-ai.limit_circumvention_forbidden.sentence",
@@ -3468,10 +3513,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "circumvent rate limits, quotas, metering, billing, spending controls, or access restrictions;",
    "source_url": "https://www.liquid.ai/terms-conditions",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "014c19a7a35d979e41a99390e8d0d0939f434742fd1396fcedfb7295e229aa14"
+   "page_sha256": "1ff745a75803b9992ac8d59aa6fdcc6a191f8da0d1c39ed292882e868058656a"
   },
   {
    "id": "liquid-ai.openai_compatible.sentence",
@@ -3480,7 +3525,7 @@
    "field": "openai_compatible",
    "text": "The API speaks OpenAI’s protocol, so the official OpenAI SDKs work with a new base URL.",
    "source_url": "https://docs.liquid.ai/api/overview",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "567e264be4616a1ebc34cb01b6f2ef414f2b3daad41119b523c56a5a3d79552f"
@@ -3491,7 +3536,7 @@
    "kind": "sentence",
    "text": "Deleted chats are removed from active systems within 30 days, subject to legal holds (duration of legal proceedings plus 1 year).",
    "source_url": "https://publicai.co/tc",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "382f2ce203424666795e5672e832a9bdc076cb3ea62bf100f79538f4de700902"
@@ -3503,10 +3548,10 @@
    "field": "openai_compatible",
    "text": "The Public AI Gateway provides a unified, OpenAI-compatible API for open-source models from multiple inference partners.",
    "source_url": "https://platform.publicai.co/models",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "72fd38717a340f2de8bb3a4e3cad0fe08cc023dfc77e352584f151d5eea53b1f"
+   "page_sha256": "d0d0f24e24926480c2c6969b7d55c7c7cee78410eadc8cf672cdc87692375b17"
   },
   {
    "id": "stability-ai.sentence",
@@ -3584,10 +3629,10 @@
    "kind": "sentence",
    "text": "Entrim does not use customer prompts or outputs to train machine learning models.",
    "source_url": "https://entrim.ai/terms-of-service/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "508b5ed27b0a2c31afa8db10cc96bd77c0913bdbabf72baaffea211e06c27456"
+   "page_sha256": "d5b94291043077880c18cf5bab4276f5c6e4ec2b9d9ca097145e5ca63b4562b4"
   },
   {
    "id": "entrim.card_required.sentence",
@@ -3596,10 +3641,10 @@
    "field": "card_required",
    "text": "To claim complimentary card-setup credits, Entrim places a temporary $1 authorization hold on your payment card to verify it, then releases the hold.",
    "source_url": "https://entrim.ai/terms-of-service/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "508b5ed27b0a2c31afa8db10cc96bd77c0913bdbabf72baaffea211e06c27456"
+   "page_sha256": "d5b94291043077880c18cf5bab4276f5c6e4ec2b9d9ca097145e5ca63b4562b4"
   },
   {
    "id": "entrim.limit_circumvention_forbidden.sentence",
@@ -3608,10 +3653,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "bypass rate limits or service safeguards",
    "source_url": "https://entrim.ai/terms-of-service/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "508b5ed27b0a2c31afa8db10cc96bd77c0913bdbabf72baaffea211e06c27456"
+   "page_sha256": "d5b94291043077880c18cf5bab4276f5c6e4ec2b9d9ca097145e5ca63b4562b4"
   },
   {
    "id": "entrim.multi_account_forbidden.sentence",
@@ -3620,10 +3665,10 @@
    "field": "multi_account_forbidden",
    "text": "use only one account per person or organization. Creating additional accounts to obtain complimentary credits or other promotional benefits is not permitted. Accounts using this practice will be blocked.",
    "source_url": "https://entrim.ai/terms-of-service/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "508b5ed27b0a2c31afa8db10cc96bd77c0913bdbabf72baaffea211e06c27456"
+   "page_sha256": "d5b94291043077880c18cf5bab4276f5c6e4ec2b9d9ca097145e5ca63b4562b4"
   },
   {
    "id": "entrim.openai_compatible.sentence",
@@ -3632,10 +3677,10 @@
    "field": "openai_compatible",
    "text": "Run open-source models through an OpenAI-compatible API at up to 80% lower cost",
    "source_url": "https://entrim.ai/llm-inference",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "c9275457532cbaa1d9eada7aeda916a1bcffc995ae9e1ce6621008556edcf35c"
+   "page_sha256": "ace35303e27e985f70851c21ad386f3f9fa2a81c542cabaacb35679101e8fe0b"
   },
   {
    "id": "infomaniak.sentence",
@@ -3690,10 +3735,34 @@
    "kind": "sentence",
    "text": "No data retention, no training on your data, and new models within days of release.",
    "source_url": "https://berget.ai/en/serverless-inference",
-   "read_on": "2026-11-29",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "6643c26e59545aa8c028bb8dd878fde043ff4759e4d7b196e97f9bfe5f1433cc"
+  },
+  {
+   "id": "berget-ai.card_required.sentence",
+   "slug": "berget-ai",
+   "kind": "field_sentence",
+   "field": "card_required",
+   "text": "a card is required when you create the account to prevent abuse (nothing is charged on Trial).",
+   "source_url": "https://docs.berget.ai/quotas",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "63e14b0c3dd909f54f8b53ef7a0451f52f59b77d8afe20e963072e065d52ba1d"
+  },
+  {
+   "id": "berget-ai.commercial_ok.sentence",
+   "slug": "berget-ai",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "The Service is intended for purchase and use by entities, organisations and private entrepreneurs for their business and professional purposes.",
+   "source_url": "https://berget.ai/en/terms",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "825abce419d46e210bb18b9d8991c752aaa38939b4667a507b528b97ba53f416"
   },
   {
    "id": "berget-ai.limit_circumvention_forbidden.sentence",
@@ -3702,10 +3771,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "circumvent or try to circumvent any usage control, anti-copy functionalities, geographical restrictions or other similar limitations of the Service;",
    "source_url": "https://berget.ai/en/terms",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "825abce419d46e210bb18b9d8991c752aaa38939b4667a507b528b97ba53f416"
   },
   {
    "id": "berget-ai.openai_compatible.sentence",
@@ -3714,7 +3783,7 @@
    "field": "openai_compatible",
    "text": "OpenAI-compatible API for leading open models.",
    "source_url": "https://berget.ai/en/serverless-inference",
-   "read_on": "2026-11-29",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "6643c26e59545aa8c028bb8dd878fde043ff4759e4d7b196e97f9bfe5f1433cc"
@@ -4356,10 +4425,10 @@
    "kind": "sentence",
    "text": "We do not retain prompt or completion text for API requests, and we do not use it to train anything.",
    "source_url": "https://synap402.com/privacy.html",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "03771f8ad710c8993a1a3378fed67e2113d2e44dba7eeab7774277c7014694ca"
+   "page_sha256": "3d6771be38d28e9d0fca1a455dd1577f8bfa826fa2b228aadc5c56ff58d3b12a"
   },
   {
    "id": "synap.card_required.sentence",
@@ -4368,10 +4437,34 @@
    "field": "card_required",
    "text": "Free tier · no card",
    "source_url": "https://synap402.com/free.html",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "047d7793192c066aae574b837c7f1a613b7be19aa330f89d80c7730f1570ba8b"
+   "page_sha256": "5c8c698c9ab9f1b68d3b195dc2480ae3e57ff265fb6c41d0a308fe719fe28517"
+  },
+  {
+   "id": "synap.limit_circumvention_forbidden.sentence",
+   "slug": "synap",
+   "kind": "field_sentence",
+   "field": "limit_circumvention_forbidden",
+   "text": "Do not attempt to extract other customers' data, overload the network, or circumvent rate limits and quotas.",
+   "source_url": "https://synap402.com/terms.html",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "90d91d1fb4757d03f2a39b20a09a7a93b358907286533687627a3d2ef32df720"
+  },
+  {
+   "id": "synap.multi_account_forbidden.sentence",
+   "slug": "synap",
+   "kind": "field_sentence",
+   "field": "multi_account_forbidden",
+   "text": "One person, one account; do not share your API keys",
+   "source_url": "https://synap402.com/terms.html",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "90d91d1fb4757d03f2a39b20a09a7a93b358907286533687627a3d2ef32df720"
   },
   {
    "id": "synap.openai_compatible.sentence",
@@ -4380,10 +4473,10 @@
    "field": "openai_compatible",
    "text": "Any OpenAI SDK works: change base_url to https://synap402.com/v1",
    "source_url": "https://synap402.com/qwen3-coder-api.html",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "0892dad97c845e1dd89a48358486fb4254fa703bd13797d4389013ac342663bb"
+   "page_sha256": "e0c6a21fbebcd4b0ee3762c64844e12089d91726d9d9f63089c70e42f56f8dbe"
   },
   {
    "id": "byteplus-modelark.openai_compatible.sentence",
