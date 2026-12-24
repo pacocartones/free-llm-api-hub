@@ -1,4 +1,4 @@
-# Free LLM API list: 98 providers, checked 23 Dec 2026
+# Free LLM API list: 98 providers, checked 24 Dec 2026
 
 <div align="center">
 
@@ -104,7 +104,7 @@ Focused, always-current collections — each is generated from the dataset and h
 - **[OpenAI-compatible free LLM APIs](collections/openai-compatible.md)** (58) — drop-in OpenAI SDK swap · [live page ↗](https://freellmapihub.com/collections/openai-compatible)
 - **[Permanently free LLM APIs](collections/always-free.md)** (8) — $0 models, no trial clock · [live page ↗](https://freellmapihub.com/collections/always-free)
 - **[Free multimodal LLM APIs](collections/multimodal.md)** (69) — vision, audio, embeddings · [live page ↗](https://freellmapihub.com/collections/multimodal)
-- **[Free LLM APIs that say they do not train on your prompts](collections/no-training.md)** (39) — says it does not train on your prompts (some only without opt-in) · [live page ↗](https://freellmapihub.com/collections/no-training)
+- **[Free LLM APIs that say they do not train on your prompts](collections/no-training.md)** (40) — says it does not train on your prompts (some only without opt-in) · [live page ↗](https://freellmapihub.com/collections/no-training)
 - **[Free LLM APIs whose free tier renews](collections/renewing-free-tier.md)** (42) — free quotas or credits that reset · [live page ↗](https://freellmapihub.com/collections/renewing-free-tier)
 - **[Free LLM APIs with a free signup credit](collections/free-signup-credit.md)** (45) — one-time signup credits, not renewing allowances · [live page ↗](https://freellmapihub.com/collections/free-signup-credit)
 <!-- AUTOGEN:collections:end -->
