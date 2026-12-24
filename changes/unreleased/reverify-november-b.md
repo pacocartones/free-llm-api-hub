@@ -6,7 +6,7 @@
 - Twelve Labs: its current terms let you opt out of training in the account settings (#1557).
 - Unreal Speech: the 250,000 free characters reset on the 1st of every month (#1557).
 - Unstructured: `multi_account_forbidden` is now `"conditional"` (one free credit per customer), and uploads through MCP are limited to 5 MiB (#1557).
-- Speechmatics: `data_policy` now says pre-recorded data is deleted after 7 days (#1557).
+- Speechmatics: `data_policy` now says pre-recorded data is deleted after 7 days, unless you opt in to the model training discount (#1557).
 - Voicegain: the `data_policy` note now says that its terms let Free Tier data be used to tune its software (#1557).
 - Regolo.ai: `glm5.3` replaces `glm5.2` in the free trial models (#1557).
 - Pollinations: added the limits of the free models (20 requests per minute and 2,000 per day) and the expiry of balances after 12 months of inactivity (#1557).
