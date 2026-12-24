@@ -1807,12 +1807,12 @@
    "id": "twelve-labs.sentence",
    "slug": "twelve-labs",
    "kind": "sentence",
-   "text": "in order to: (i) provide, maintain, enhance, train, and improve the Twelve Labs Services (including the training, re-training, fine-tuning, and improving the Twelve Labs Services)",
-   "source_url": "https://www.twelvelabs.io/legal/terms-of-use-2026.15.05",
-   "read_on": "2026-11-27",
+   "text": "in order to: (i) provide, maintain, enhance, train, and improve the Twelve Labs Services (including the training, re-training, fine-tuning, and improving the Twelve Labs Services unless you opt out of training through your account settings)",
+   "source_url": "https://www.twelvelabs.io/legal/terms-of-use",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "4a3ee7dc52306b08e2a82ccb4756dd3454188bd01478d07a0c84e2fe520d8d43"
+   "page_sha256": "3fb33d41fd8ac4c9cc124e0197a28d302fce4b83fe970641f61f99738f50eb9b"
   },
   {
    "id": "twelve-labs.multi_account_forbidden.sentence",
@@ -1821,10 +1821,10 @@
    "field": "multi_account_forbidden",
    "text": "(c) not register for more than one account, register for an account on behalf of an individual other than yourself without such individual’s authorization, or register for an account on behalf of any group or entity;",
    "source_url": "https://www.twelvelabs.io/legal/terms-of-use",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "3fb33d41fd8ac4c9cc124e0197a28d302fce4b83fe970641f61f99738f50eb9b"
   },
   {
    "id": "ocr-space.sentence",
@@ -1961,7 +1961,7 @@
    "kind": "sentence",
    "text": "M87 Labs will not use Customer Content or Outputs to Train any model or adapter that is made generally available by M87 Labs (including the base Moondream models), or to Train any model or adapter for the benefit of any third party, except where you explicitly opt in under a separate written agreement.",
    "source_url": "https://moondream.ai/terms",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "a7c151d622c571676ef6225174ff69e6e77e071a79c55c9c88dfec0f76f1976a"
@@ -1972,7 +1972,7 @@
    "kind": "note_passage",
    "text": "your internal business or personal purposes",
    "source_url": "https://moondream.ai/terms",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "a7c151d622c571676ef6225174ff69e6e77e071a79c55c9c88dfec0f76f1976a"
@@ -1983,7 +1983,7 @@
    "kind": "note_passage",
    "text": "commercially exploit the Service or any portion of the Service",
    "source_url": "https://moondream.ai/terms",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "a7c151d622c571676ef6225174ff69e6e77e071a79c55c9c88dfec0f76f1976a"
@@ -1995,7 +1995,7 @@
    "field": "card_required",
    "text": "No credit card required.",
    "source_url": "https://moondream.ai/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "f881da5f601fdbf94595fcb3b37cdb89ebe5c96f5abe24d8b8029dcd90ee40b8"
@@ -2007,10 +2007,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "Use the Service in a manner that exceeds rate limits or constitutes excessive or abusive usage;",
    "source_url": "https://moondream.ai/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "a7c151d622c571676ef6225174ff69e6e77e071a79c55c9c88dfec0f76f1976a"
   },
   {
    "id": "moondream.openai_compatible.sentence",
@@ -2019,7 +2019,7 @@
    "field": "openai_compatible",
    "text": "Point any OpenAI client or SDK at Moondream and you get multi-turn conversations, image inputs, streaming, and reasoning — no Moondream-specific client required.",
    "source_url": "https://docs.moondream.ai/openai",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "12d69b18e07044a4c91045f55a4f9454572e18e5d97f0df393b884afbfd8c4d9"
@@ -2030,10 +2030,10 @@
    "kind": "sentence",
    "text": "Speechmatics will not use Your inputs, outputs or any other data for machine learning or model training purposes unless You opt in by enabling model training within Your portal workspace.",
    "source_url": "https://www.speechmatics.com/legal/terms-of-service",
-   "read_on": "2026-10-15",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "6a5ac7574639ad10941f34dbafcec23350835b571b56a5df6642e3b1a2c7f15c"
+   "page_sha256": "e1ab5cb5bf1a74f955f839a94acc83d083f24237613c689dea27dd2ab3af4faa"
   },
   {
    "id": "speechmatics.note_passage.1",
@@ -2041,10 +2041,21 @@
    "kind": "note_passage",
    "text": "free Hours of use",
    "source_url": "https://www.speechmatics.com/legal/terms-of-service",
-   "read_on": "2026-10-15",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "6a5ac7574639ad10941f34dbafcec23350835b571b56a5df6642e3b1a2c7f15c"
+   "page_sha256": "e1ab5cb5bf1a74f955f839a94acc83d083f24237613c689dea27dd2ab3af4faa"
+  },
+  {
+   "id": "speechmatics.note_passage.2",
+   "slug": "speechmatics",
+   "kind": "note_passage",
+   "text": "Pre-recorded data auto-deletes after 7 days or sooner via the API",
+   "source_url": "https://www.speechmatics.com/pricing",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "39f47cb968d0a48fcc50fe898aa99b325a41643cec4ccbe24a36fd4e52a6c019"
   },
   {
    "id": "speechmatics.card_required.sentence",
@@ -2053,10 +2064,10 @@
    "field": "card_required",
    "text": "New accounts get $100 in credit with no card required, so you can test transcription quality and language support before moving to a paid plan.",
    "source_url": "https://www.speechmatics.com/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "7e607e4e941a680dc9543da84ff960744005e212d35741afc72d3c9c9f8185d3"
+   "page_sha256": "1cf25ecd5ec08ea0346b996e2785219ac2c6819195b52bb652d011dba0cf99dd"
   },
   {
    "id": "speechify.card_required.sentence",
@@ -2065,10 +2076,10 @@
    "field": "card_required",
    "text": "Free needs no card and stops when its monthly balance runs out: requests are refused until the next month, and Free cannot top up.",
    "source_url": "https://speechify.ai/pricing",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "57c61435b1c54211d6cb9582a3fac7b58e57f14dd044c8f43029df56151dc448"
+   "page_sha256": "b757533b3baaf4f8477e7364bc5c24aa274fb179446f8572d7011b446e11d49e"
   },
   {
    "id": "speechify.commercial_ok.sentence",
@@ -2077,10 +2088,10 @@
    "field": "commercial_ok",
    "text": "The Free plan includes 500K characters a month with commercial use.",
    "source_url": "https://speechify.ai/text-to-speech-api",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "a2b790e8e4e05d2c7a14066f144f5d3a6abac4ca5d7bd6544a67115246d9f21f"
+   "page_sha256": "0aaf60fb582c23b28bb5862d0abe2ce71b61a32d0aa4ee13010866660e89116b"
   },
   {
    "id": "unreal-speech.commercial_ok.sentence",
@@ -2089,7 +2100,7 @@
    "field": "commercial_ok",
    "text": "Yes, audio generated with Unreal Speech can be used commercially.",
    "source_url": "https://unrealspeech.com/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "174e2100b4c1c533f4ff99d5cc7b327bae483ef1a13c3f720cb4af9d20953aa1"
@@ -2101,10 +2112,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "You will comply with any documentation, code samples, usage limits, rate limits, and other requirements we provide for accessing our APIs.",
    "source_url": "https://unrealspeech.com/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "9ee80e043a634505a0a6b43cd08fca70446a521520493b68210b5a34b37148e4"
   },
   {
    "id": "elevenlabs.sentence",
@@ -2464,10 +2475,10 @@
    "kind": "sentence",
    "text": "Usage Data and Content may be used to develop, train, or enhance artificial intelligence or machine learning models that are part of Fish.Audio’s products and services, including third-party components of the Services, and you authorize Fish.Audio to process your Usage Data and Content for such purposes.",
    "source_url": "https://fish.audio/terms/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "63a894baf2c05204bdcc9ac1cf84eec8200075e33c5fd7ae870dbbe021c2343c"
+   "page_sha256": "186db40c740ac25bd6f5569ac2a24adb868104a310dc5661209ed83e5a86e924"
   },
   {
    "id": "fish-audio.card_required.sentence",
@@ -2476,22 +2487,22 @@
    "field": "card_required",
    "text": "No credit card needed",
    "source_url": "https://fish.audio/plan/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "3154348b748edf59b066d464e9d9e529fb351e72c417643a0524d902e7beae61"
+   "page_sha256": "c88b623455fc1ae826d0844a5c95a689fb5de9a23f3f43baed304d554016231d"
   },
   {
    "id": "fish-audio.commercial_ok.sentence",
    "slug": "fish-audio",
    "kind": "field_sentence",
    "field": "commercial_ok",
-   "text": "Free plan users can only use generated content for personal, non-commercial projects.",
+   "text": "Audio made on the free plan is for personal, non-commercial projects only.",
    "source_url": "https://fish.audio/plan/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "3154348b748edf59b066d464e9d9e529fb351e72c417643a0524d902e7beae61"
+   "page_sha256": "c88b623455fc1ae826d0844a5c95a689fb5de9a23f3f43baed304d554016231d"
   },
   {
    "id": "fish-audio.openai_compatible.sentence",
@@ -2500,10 +2511,10 @@
    "field": "openai_compatible",
    "text": "The same change works in any framework that takes an OpenAI-compatible base URL.",
    "source_url": "https://docs.fish.audio/developer-guide/compat/migrate-from-openai",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "7161c2e04054ff46bdcc506eac051e9cdcdef96cd2cae5f2b29621553f93616c"
+   "page_sha256": "122830b05e3ba0bbebf12a5b2141e1114ddd6bb4de541ab03513f48a0453b3d0"
   },
   {
    "id": "camb-ai.openai_compatible.sentence",
@@ -2557,7 +2568,7 @@
    "kind": "sentence",
    "text": "Customer grants Unstructured a worldwide, perpetual, irrevocable, royalty-free license to use, reproduce, modify, create derivative works of, and otherwise process Customer Data for purposes of developing, training, improving, testing, and operating Unstructured's machine learning models, artificial intelligence systems, products, and services.",
    "source_url": "https://unstructured.io/platform-terms-of-service",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "3fd1bcd4e90867b1447ab0a4076484e86cc61e0df537fa080073356f73d0b250"
@@ -2568,7 +2579,7 @@
    "kind": "note_passage",
    "text": "survives termination or expiration of this Agreement",
    "source_url": "https://unstructured.io/platform-terms-of-service",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "3fd1bcd4e90867b1447ab0a4076484e86cc61e0df537fa080073356f73d0b250"
@@ -2580,10 +2591,10 @@
    "field": "card_required",
    "text": "No card required.",
    "source_url": "https://unstructured.io/pricing",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "6a50abd4bfb910849a5bb04f5093b656884d4c4cb22c017826c1c7f603d0ad83"
+   "page_sha256": "826daed88a82549ba36f80d93b257524b36dabaf0f9e9312a95ddc014c380572"
   },
   {
    "id": "unstructured.limit_circumvention_forbidden.sentence",
@@ -2592,10 +2603,22 @@
    "field": "limit_circumvention_forbidden",
    "text": "(c) circumvent or disable usage limits, security features, or access controls;",
    "source_url": "https://unstructured.io/platform-terms-of-service",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "3fd1bcd4e90867b1447ab0a4076484e86cc61e0df537fa080073356f73d0b250"
+  },
+  {
+   "id": "unstructured.multi_account_forbidden.sentence",
+   "slug": "unstructured",
+   "kind": "field_sentence",
+   "field": "multi_account_forbidden",
+   "text": "may be revoked if Unstructured reasonably determines that it was obtained through multiple accounts or other abuse.",
+   "source_url": "https://unstructured.io/platform-terms-of-service",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "3fd1bcd4e90867b1447ab0a4076484e86cc61e0df537fa080073356f73d0b250"
   },
   {
    "id": "nutrient.card_required.sentence",
@@ -2779,10 +2802,21 @@
    "kind": "sentence",
    "text": "The set retention time can vary from 0 seconds to a maximum of 7 days.",
    "source_url": "https://raw.githubusercontent.com/voicegain/platform/master/DATA-PROCESSING-ADDENDUM.md",
-   "read_on": "2026-11-24",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "ba5e7c271e1b2febf0a612ca0e0dc3d69a918245c66fd52961338f22025a3365"
+  },
+  {
+   "id": "voicegain.note_passage.1",
+   "slug": "voicegain",
+   "kind": "note_passage",
+   "text": "may be used for testing, tuning, optimizing, validating, or otherwise enhancing the Resolvity Software",
+   "source_url": "https://github.com/voicegain/platform/blob/master/TERMS-OF-SERVICE.md",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "81b36f0e7d2c6605ba2e1372d23df4fd1a6fa4d853bd12e3ce829fe8ae6cb62b"
   },
   {
    "id": "voicegain.card_required.sentence",
@@ -3010,10 +3044,10 @@
    "kind": "sentence",
    "text": "We do not retain, log, or reuse any input or output data processed through our models.",
    "source_url": "https://regolo.ai/zero-data-retention/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "04ada92fe7acd48a90b7e0cf151add8c29a07a9aa65d2120fca103cdfaae917b"
+   "page_sha256": "21e62b6a5ae583f0490a61d10162689197d679fd94a0a159d30c0730f9782f1a"
   },
   {
    "id": "regolo.card_required.sentence",
@@ -3022,10 +3056,10 @@
    "field": "card_required",
    "text": "No credit card required, no commitment.",
    "source_url": "https://regolo.ai/pricing/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "9b16d7bf15f6efe621813b887414dde5766ec872039ba723ff7ced0f9fc657e1"
+   "page_sha256": "effd98eea51b6b5615f8c8a08fbdba99bd1a3ac4b2f4d1ab0146a1d7908beaf9"
   },
   {
    "id": "regolo.multi_account_forbidden.sentence",
@@ -3034,10 +3068,10 @@
    "field": "multi_account_forbidden",
    "text": "It can only be enjoyed one time by each Subscriber, any infringement will be claimed and the user banned from the Service.",
    "source_url": "https://regolo.ai/terms-and-conditions/",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "18bb5173427e315e30c69994013cc6c45176365e5a1b20f13c1280c7bf4e49cf"
   },
   {
    "id": "regolo.openai_compatible.sentence",
@@ -3046,10 +3080,10 @@
    "field": "openai_compatible",
    "text": "Regolo AI is fully compatible with the OpenAI API, so you can use any OpenAI-compatible client library.",
    "source_url": "https://docs.regolo.ai/getting-started/choose-language",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "98733a3551c667a9d1b7f8c05fbe5cc5ad2c44ab6a911bedc24cb7bd84796072"
+   "page_sha256": "2d0674c0b96ca1af372c7e345893d5d7982cc4d284a3958e6fd326b32f251f68"
   },
   {
    "id": "google-agent-platform-express.sentence",
@@ -3057,10 +3091,10 @@
    "kind": "sentence",
    "text": "Google won't use your data to train or fine-tune any AI/ML models without your prior permission or instruction.",
    "source_url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/resources/zero-data-retention",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "2dd683f357d3dfdc36626bec354a421fc02ec2ec1977bf8da66de798d2be30a5"
+   "page_sha256": "8f070b5589e2293701a0e452b06340db4b2765c3a3568e64b1c31a26eb428e1d"
   },
   {
    "id": "google-agent-platform-express.card_required.sentence",
@@ -3069,10 +3103,10 @@
    "field": "card_required",
    "text": "You can sign up without providing billing information and upgrade anytime by adding a Cloud Billing account.",
    "source_url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/start/express-mode/overview",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "04b6a7d3904b9ece533dae7dfd1bf878756bfc445e2071960a2824e1e64545a9"
+   "page_sha256": "f87f38f47b657eea9e6682138c9c8de605f7efb595a6cbb5713a8b1355fdad64"
   },
   {
    "id": "google-agent-platform-express.limit_circumvention_forbidden.sentence",
@@ -4027,6 +4061,28 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "b7c466b38d6c7a7d348263af202d683e3e8739abd2421670c2a680c036c2e1f3"
+  },
+  {
+   "id": "reducto.sentence",
+   "slug": "reducto",
+   "kind": "sentence",
+   "text": "On the Standard plan, we use Content and Output to train and evaluate our AI models and the Services.",
+   "source_url": "https://reducto.ai/terms",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "47249594d0b74b0135c27d7f0783be513c463b9cfafb3f515c4ed3b303056413"
+  },
+  {
+   "id": "reducto.note_passage.1",
+   "slug": "reducto",
+   "kind": "note_passage",
+   "text": "As long as needed to provide the Services and to train, evaluate, and improve our models",
+   "source_url": "https://reducto.ai/privacy",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "b34759f1d2b5363ee56fe1e0c79ba724c0f0a555db1dba4a145fd327123814b7"
   },
   {
    "id": "lightning-ai.card_required.sentence",
