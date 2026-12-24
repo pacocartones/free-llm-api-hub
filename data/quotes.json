@@ -1254,6 +1254,18 @@
    "page_sha256": "3a6dc711bca9e4736db07906481daa0407faf4a11ed216701691e32dfb4459a4"
   },
   {
+   "id": "nvidia-nim.card_required.sentence",
+   "slug": "nvidia-nim",
+   "kind": "field_sentence",
+   "field": "card_required",
+   "text": "All models offer a free trial tier with no credit card required.",
+   "source_url": "https://build.nvidia.com/llms.txt",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "3f4acbb0f52427f0c10fa52545cd6de2fb0e76ccfce0e703901f86d19cc599fc"
+  },
+  {
    "id": "nvidia-nim.commercial_ok.sentence",
    "slug": "nvidia-nim",
    "kind": "field_sentence",
@@ -1549,12 +1561,12 @@
    "slug": "mixedbread",
    "kind": "field_sentence",
    "field": "openai_compatible",
-   "text": "The Mixedbread Chat Completions API is an OpenAI Chat Completions-compatible endpoint for Mixedbread specialized models and agentic workflows.",
+   "text": "The Chat Completions API needs a paid plan (Scale or Enterprise).",
    "source_url": "https://www.mixedbread.com/docs/agent/chat-completions",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "a7d792dfd00a58725d5ff813e34c393b2369e2a40df31b464752d4605b2c5d84"
+   "page_sha256": "af5d8c9d0ecd0cd51a20fa62facd1573adec7e0a8752105ad63560c2d4e0eb05"
   },
   {
    "id": "ai-horde.card_required.sentence",
