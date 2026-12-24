@@ -44,6 +44,8 @@ const FILE = process.argv[2] ? resolve(process.argv[2]) : join(ROOT, 'data/provi
 // marks its temporary path as a proposal so it receives every production check
 // before it can replace the canonical dataset.
 const FIXTURE_MODE = Boolean(process.argv[2]) && process.env.VALIDATE_PROPOSAL !== '1';
+// A proposal that quotes the provider comes with its own register, checked in place of data/quotes.json.
+const QUOTES_FILE = (process.env.VALIDATE_PROPOSAL === '1' && process.env.VALIDATE_QUOTES_FILE) || join(ROOT, 'data/quotes.json');
 const data = JSON.parse(readFileSync(FILE, 'utf8'));
 const schema = JSON.parse(readFileSync(join(ROOT, 'data/schema.json'), 'utf8'));
 
@@ -437,12 +439,12 @@ errors.push(...unsourcedAllowlistErrors(data.providers ?? []));
 // Consistency only, offline: the sentence of each row, each phrase of a note between guillemets and each claim about a whole page
 // have an entry. It does not say the page says that today (npm run verify-quotes reads the pages). Skipped for fixture runs (argv[2]).
 if (!FIXTURE_MODE) {
-  try { errors.push(...quoteErrors(data, JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8')), { today: todayUtc })); }
+  try { errors.push(...quoteErrors(data, JSON.parse(readFileSync(QUOTES_FILE, 'utf8')), { today: todayUtc })); }
   catch (e) { errors.push('quotes.json: ' + e.message); }
   // the weekly report of verify-quotes is optional; when it is there it has to agree with the register
   try {
     const reportFile = join(ROOT, 'data/quotes-report.json');
-    if (existsSync(reportFile)) errors.push(...reportErrors(JSON.parse(readFileSync(reportFile, 'utf8')), JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8'))));
+    if (existsSync(reportFile)) errors.push(...reportErrors(JSON.parse(readFileSync(reportFile, 'utf8')), JSON.parse(readFileSync(QUOTES_FILE, 'utf8'))));
   } catch (e) { errors.push('quotes-report.json: ' + e.message); }
 }
 
@@ -520,9 +522,9 @@ try {
 // unreadable (quotes.json, best.json, not-free.json) waits: that file is reported once, by its own check.
 if (!FIXTURE_MODE) {
   const providers = data.providers ?? [];
-  const readData = (file) => JSON.parse(readFileSync(join(ROOT, 'data', file), 'utf8'));
+  const readData = (file) => JSON.parse(readFileSync(resolve(ROOT, 'data', file), 'utf8'));
   const readOrNull = (file) => { try { return readData(file); } catch { return null; } };
-  const quotes = readOrNull('quotes.json')?.entries ?? null;
+  const quotes = readOrNull(QUOTES_FILE)?.entries ?? null;
   // "Notably NOT free" (data/not-free.json): the README section and the /not-free/ page.
   let notFree = null;
   try { notFree = readData('not-free.json'); } catch (e) { errors.push('data/not-free.json: ' + e.message); }
@@ -557,7 +559,7 @@ if (notesWarnings.length) {
 
 // Citations outside the provider's own site: advisory, after the notes warnings. Fixture runs (argv[2]) do not read quotes.json.
 let citationQuoteEntries = [];
-if (!FIXTURE_MODE) { try { citationQuoteEntries = JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8')).entries ?? []; } catch { /* reported by the quotes.json check */ } }
+if (!FIXTURE_MODE) { try { citationQuoteEntries = JSON.parse(readFileSync(QUOTES_FILE, 'utf8')).entries ?? []; } catch { /* reported by the quotes.json check */ } }
 const citationWarnings = citationSourceHostWarnings(data.providers ?? [], citationQuoteEntries);
 if (citationWarnings.length) {
   const providerCount = new Set(citationWarnings.map(({ provider }) => provider)).size;
