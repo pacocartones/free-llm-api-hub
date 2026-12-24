@@ -142,6 +142,7 @@ test('the copied defaults match the reusable commit policy at the pinned commit'
   let text;
   let error;
   for (let attempt = 0; attempt < 2 && text === undefined; attempt++) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 10_000)); // a short 503 stopped a merge train
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
