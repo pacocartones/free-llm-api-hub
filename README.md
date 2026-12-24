@@ -24,7 +24,7 @@ Every entry is dated and sourced to the provider's own docs, and what we could n
 [![Website](https://img.shields.io/badge/explorer-freellmapihub.com-9C4A00.svg)](https://freellmapihub.com/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-6A5048.svg)](LICENSE)
 
-**[🔎 Interactive explorer](https://freellmapihub.com/)** &nbsp;·&nbsp; **[📊 Dataset](data/providers.json)** &nbsp;·&nbsp; **[🧪 How we verify](docs/methodology.md)** &nbsp;·&nbsp; **[➕ Add a provider](CONTRIBUTING.md)**
+**[🔎 Interactive explorer](https://freellmapihub.com/)** &nbsp;·&nbsp; **[📊 Dataset](data/providers.json)** &nbsp;·&nbsp; **[🧪 How we verify](docs/methodology.md)** &nbsp;·&nbsp; **[➕ Add a provider](docs/tutorial-first-provider.md)**
 
 Not sure where to start? [Find my free API](https://freellmapihub.com/find/) asks six questions and gives you a shortlist.
 
