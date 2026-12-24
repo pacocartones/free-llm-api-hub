@@ -31,28 +31,18 @@ If a relevant check could not run, include the error and why it is blocked. -->
 
 - [ ] I ran the checks for my change in CONTRIBUTING.md and the issue, and recorded commands and results above.
 - [ ] **Code, data or build-input changes:** I ran `npm test` and it passed.
+- [ ] **Test changes:** I pasted the negative control above: what I broke, and the failing test with its assertion.
 - [ ] **Docs or template text:** I previewed the changed text and opened its links.
-- [ ] **Data or build-input changes:** I ran `npm run build`. Outside push mode I committed the regenerated files; in push mode I committed none of them (the bot does it after the merge).
-- [ ] **Build-input changes:** I ran `npm run check` and it passed (in push mode it runs CI's push-mode gate).
+- [ ] **Data or build-input changes:** I ran `npm run build` and committed none of the files it rewrote (the bot does it after the merge).
+- [ ] **Build-input changes:** I ran `npm run check` and it passed (it runs the same derived-files gate as CI).
 - [ ] **Data changes:** I edited the canonical data by hand, not the generated files, and left `generated` and `version` as they are (they move only in a release).
-- [ ] **User-visible changes:** I added a changelog fragment `changes/unreleased/<short-name>.md` instead of editing `CHANGELOG.md`.
+- [ ] **User-visible changes:** I added a changelog fragment `changes/unreleased/<short-name>.md` instead of editing `CHANGELOG.md`. Right after opening this pull request, I add its number, `(#1234)`, at the end of each entry and push.
 - [ ] **Data changes:** for a verified change, I set `verified: true` **with** a `last_verified` date (the day I checked) **and** a real `docs_url`.
 - [ ] **Data changes:** anything I couldn't confirm against the provider's own docs stays `null` or `verified: false`, with a note saying what's unconfirmed.
 - [ ] **`data_policy` changes:** I ran `npm run quotes:add -- <slug>` when required by `docs/quotes.md`.
-- [ ] **`field_checks` or `published_speed` changes:** I ran `npm run quotes:add -- <slug> --field <flag>` for each `stated` entry with a `quote`, or `npm run quotes:add -- <slug> --speed`.
+- [ ] **`field_checks` or `published_speed` changes:** I ran `npm run quotes:add -- <slug> --field <flag>` for each `stated` entry with a `quote`, or `npm run quotes:add -- <slug> --speed`. Not needed for the quotes `npm run add-provider` registered.
 - [ ] **Outside contributors, if an AI tool helped:** I disclosed it with an `Assisted-by: <tool>/<model>` line (see [AI_POLICY.md](https://github.com/pacocartones/free-llm-api-hub/blob/main/AI_POLICY.md#say-when-you-used-ai)), and I have read and tested every line.
 
 Assisted-by: <!-- tool/model, or leave empty if you used none -->
 
 <!-- Taking part in a program such as Social Winter of Code? Link the program issue with `Closes #123`, or with `Related to #123` for a "pick one provider" issue that stays open. A maintainer adds the level label when merging. -->
-
-<!--
-Derived files (README tables, collections/, generated docs, derived-fingerprints.json) depend on the
-regeneration bot's mode, printed by the "Regeneration mode" step of the "Dataset integrity" check
-(docs/regeneration-bot.md):
-- mode=push: do not regenerate or commit derived files. The bot commits them to main after the
-  merge. The check fails only if you edited a derived file by hand or this is a release PR.
-- any other mode: the check fails until they are in sync. Run `npm run build`, commit, push again.
-Either way the check lists the stale files in its run summary and offers them as a patch
-artifact (`regen-preview-patch`).
--->
