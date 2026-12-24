@@ -1621,10 +1621,10 @@
    "field": "openai_compatible",
    "text": "The Horde has an OpenAI-compatible endpoint at https://oai.aihorde.net/v1",
    "source_url": "https://github.com/Haidra-Org/AI-Horde",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "4bcd0f15d268bd1cff7848da9f2cfc167bd296a263fc38ed8f44bd953b479d41"
+   "page_sha256": "f146d9b2de336456075d806156270120ef93b01b08a8bef6eaf1dc6f2e641775"
   },
   {
    "id": "ai-horde.phone_required.sentence",
@@ -1645,10 +1645,10 @@
    "field": "commercial_ok",
    "text": "如有商业化使用的需求，建议使用各商业化平台的API。",
    "source_url": "https://www.modelscope.cn/docs/model-service/API-Inference/limits.md",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "zh",
    "method": "html-text-v1: page requested with Accept-Language zh, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "889718791c8385655afce18eaee97e15159bbdfe55f4ef0a99da0c317301fcb1"
+   "page_sha256": "208e6a7acac9497e6fa78476356b34f4de9c781ea4294071b68495f43f55102d"
   },
   {
    "id": "modelscope.multi_account_forbidden.sentence",
@@ -1657,10 +1657,10 @@
    "field": "multi_account_forbidden",
    "text": "2.2.5. 同一用户只能注册并绑定一个账号。",
    "source_url": "https://www.modelscope.cn/docs/agreements/terms.md",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-24",
    "lang": "zh",
    "method": "html-text-v1: page requested with Accept-Language zh, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "a89948cb8d4f8bdb14dd40f4ccae8f5eeb51bb44f7dad33bb10ccfcb3b9989cb"
   },
   {
    "id": "modelscope.openai_compatible.sentence",
@@ -1669,10 +1669,10 @@
    "field": "openai_compatible",
    "text": "当前魔搭平台的API-Inference，针对大语言模型提供OpenAI API兼容的接口。",
    "source_url": "https://www.modelscope.cn/docs/model-service/API-Inference/intro.md",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "zh",
    "method": "html-text-v1: page requested with Accept-Language zh, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "1977bb6add63816812695f9a247f187a437d8558e70d0f720f82d537f7e6de36"
+   "page_sha256": "662bc7c7f143b12d6492358d893775888f6085fe176e87f298a3a488baea3705"
   },
   {
    "id": "modelscope.phone_required.sentence",
@@ -1681,10 +1681,10 @@
    "field": "phone_required",
    "text": "手机号码：输入您的手机号码，确保号码准确无误，以便接收验证码。",
    "source_url": "https://www.modelscope.cn/docs/accounts/registration.md",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "zh",
    "method": "html-text-v1: page requested with Accept-Language zh, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "5b10efa2a31d278d8f8722551330f5ff8b74e4d8d95b3f210960bf8ffcb9ece6"
+   "page_sha256": "0daf564cf060e90ec105bac43357c056d090ac70f541e8fd5d1716a7397171cc"
   },
   {
    "id": "pollinations.sentence",
@@ -4066,10 +4066,21 @@
    "kind": "sentence",
    "text": "The service doesn't retain your prompts and responses as part of model inference.",
    "source_url": "https://docs.oracle.com/en-us/iaas/Content/generative-ai/data-handling.htm",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "36ed77ae7097bfb98c141a2a703a65490164bde4d894e9c430bb8517b48373a5"
+   "page_sha256": "499d5f0fb49eb5cb94a17aeca605f3d1a90c2e94833ab7d214cf51ff95392d6b"
+  },
+  {
+   "id": "oci-generative-ai.note_passage.1",
+   "slug": "oci-generative-ai",
+   "kind": "note_passage",
+   "text": "Oracle has contractual Zero Data Retention agreements with Google and xAI",
+   "source_url": "https://docs.oracle.com/en-us/iaas/Content/generative-ai/data-handling.htm",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "499d5f0fb49eb5cb94a17aeca605f3d1a90c2e94833ab7d214cf51ff95392d6b"
   },
   {
    "id": "oci-generative-ai.card_required.sentence",
@@ -4078,7 +4089,7 @@
    "field": "card_required",
    "text": "For security purposes, most users need a mobile phone number and a credit card to create an account.",
    "source_url": "https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier.htm",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "b7c466b38d6c7a7d348263af202d683e3e8739abd2421670c2a680c036c2e1f3"
@@ -4090,10 +4101,10 @@
    "field": "openai_compatible",
    "text": "Use OCI Generative AI OpenAI-compatible endpoints to call Enterprise AI models and build Enterprise AI agents through familiar OpenAI-style API.",
    "source_url": "https://docs.oracle.com/en-us/iaas/Content/generative-ai/openai-compatible-api.htm",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "10f743bc83372afca3f2eeb16b155d0d195bda2adf4bbb191dcf40b10a0cafab"
+   "page_sha256": "bd7fdcb4e44322dbb4457567a5da2d1210894150222ea29586426208dd05fccb"
   },
   {
    "id": "oci-generative-ai.phone_required.sentence",
@@ -4102,7 +4113,7 @@
    "field": "phone_required",
    "text": "For security purposes, most users need a mobile phone number and a credit card to create an account.",
    "source_url": "https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier.htm",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "b7c466b38d6c7a7d348263af202d683e3e8739abd2421670c2a680c036c2e1f3"
@@ -4217,10 +4228,10 @@
    "kind": "sentence",
    "text": "The Nscale Serverless Inference platform does not log or train on request or response content, ensuring the privacy and security of your data.",
    "source_url": "https://www.nscale.com/blog/introducing-nscale-serverless-inference-scalable-ai-without-infrastructure-hassles",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "ac845708e00735faade9e2d64afa3e5e3ce95e1f66d9f66601b26c714bdfeb20"
+   "page_sha256": "3d3b96182efebe76d991d607eee96ba0005392c12266418f82db90ae20409364"
   },
   {
    "id": "nscale.card_required.sentence",
@@ -4229,10 +4240,10 @@
    "field": "card_required",
    "text": "When you’re ready to scale, simply add a payment card to purchase additional credit.",
    "source_url": "https://www.nscale.com/blog/introducing-nscale-serverless-inference-scalable-ai-without-infrastructure-hassles",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "ac845708e00735faade9e2d64afa3e5e3ce95e1f66d9f66601b26c714bdfeb20"
+   "page_sha256": "3d3b96182efebe76d991d607eee96ba0005392c12266418f82db90ae20409364"
   },
   {
    "id": "nscale.openai_compatible.sentence",
@@ -4241,10 +4252,32 @@
    "field": "openai_compatible",
    "text": "Begin making inference requests via the OpenAI-compatible API",
    "source_url": "https://www.nscale.com/blog/introducing-nscale-serverless-inference-scalable-ai-without-infrastructure-hassles",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "ac845708e00735faade9e2d64afa3e5e3ce95e1f66d9f66601b26c714bdfeb20"
+   "page_sha256": "3d3b96182efebe76d991d607eee96ba0005392c12266418f82db90ae20409364"
+  },
+  {
+   "id": "gonka-broker.sentence",
+   "slug": "gonka-broker",
+   "kind": "sentence",
+   "text": "Gonka Broker never logs or stores the content of your prompts or completions",
+   "source_url": "https://gonkabroker.com/",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "3cde927bb14d8213f3b687e56974fd264b167a682bddb4e219c5ee8dd0b17227"
+  },
+  {
+   "id": "gonka-broker.note_passage.1",
+   "slug": "gonka-broker",
+   "kind": "note_passage",
+   "text": "request and token counts, timestamps, and price",
+   "source_url": "https://gonkabroker.com/",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "3cde927bb14d8213f3b687e56974fd264b167a682bddb4e219c5ee8dd0b17227"
   },
   {
    "id": "gonka-broker.card_required.sentence",
@@ -4253,7 +4286,7 @@
    "field": "card_required",
    "text": "No credit card, no expiring trial credit.",
    "source_url": "https://gonkabroker.com/free-llm-api/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "d2d3ec68076f81eb0cc1086cdb286c9c0a6dc625a016d7dfc7f38695a5d49313"
@@ -4265,7 +4298,7 @@
    "field": "openai_compatible",
    "text": "Point any OpenAI SDK or tool at https://proxy.gonkabroker.com/v1 with your Gonka Broker key.",
    "source_url": "https://gonkabroker.com/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "3cde927bb14d8213f3b687e56974fd264b167a682bddb4e219c5ee8dd0b17227"
@@ -4283,16 +4316,39 @@
    "page_sha256": null
   },
   {
+   "id": "moark.sentence",
+   "slug": "moark",
+   "kind": "sentence",
+   "text": "在此明确，未经您的允许，我们不会使用您的内容作为人工智能模型训练的输入。",
+   "source_url": "https://moark.com/docs/appendix/terms",
+   "read_on": "2026-12-24",
+   "lang": "zh",
+   "method": "html-text-v1: page requested with Accept-Language zh, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "cea23fdb7600ffd2b27f8154cce0890dd5942bbb5b0eaf2e6ccadce5b293f8b4"
+  },
+  {
    "id": "moark.openai_compatible.sentence",
    "slug": "moark",
    "kind": "field_sentence",
    "field": "openai_compatible",
    "text": "模力方舟提供了 OpenAI 兼容的接口，您可以在自己的应用中集成模型能力。",
    "source_url": "https://moark.com/docs/getting-started",
-   "read_on": "2026-11-27",
-   "lang": "zh-CN",
-   "method": "html-text-v1: page requested with Accept-Language zh-CN, tags removed, character references decoded, white space collapsed",
+   "read_on": "2026-12-24",
+   "lang": "zh",
+   "method": "html-text-v1: page requested with Accept-Language zh, tags removed, character references decoded, white space collapsed",
    "page_sha256": "de93a7bd03708e7d8ad2ba7bcd2f2ab510cf29c70cb129c4ef4fcbda4ca167a9"
+  },
+  {
+   "id": "morph.openai_compatible.sentence",
+   "slug": "morph",
+   "kind": "field_sentence",
+   "field": "openai_compatible",
+   "text": "OpenAI-compatible. Use any OpenAI SDK pointed at the base URL with a Morph API key.",
+   "source_url": "https://docs.morphllm.com/llms.txt",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "c77c8bcd5c0709b99ef80d8faa4f7ca4715cf32eddac36417a1121e61311a54e"
   },
   {
    "id": "synap.sentence",
