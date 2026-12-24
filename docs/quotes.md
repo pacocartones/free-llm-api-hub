@@ -91,6 +91,8 @@ the page and writes nothing, `check-sources` counts it as unreachable and fails,
 
 ## Adding or changing a row: `npm run quotes:add`
 
+A new provider needs none of this for the quotes of its draft: `npm run add-provider` registers them, reading the pages the same way.
+
 Write the `data_policy` of the provider in `data/providers.json` (its `quote`, `source`, `checked` and, if you have one, a `note`), then run
 
 ```

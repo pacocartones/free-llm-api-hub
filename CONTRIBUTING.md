@@ -40,7 +40,7 @@ For a **provider data correction**, edit [`data/providers.json`](data/providers.
 
 **Describe your change in a changelog fragment, not in `CHANGELOG.md`:** one small file, `changes/unreleased/<short-name>.md`, in the format of [changes/README.md](changes/README.md). Right after you open the pull request, end each entry with its number, for example `(#1234)`, and push. A change users would not notice (docs, tests, CI) needs no fragment.
 
-**Adding a provider.** Follow the [first-provider tutorial](docs/tutorial-first-provider.md). `npm run add-provider -- <slug> "<Name>"` writes a draft under `.freebuff/provider-drafts/`; the same command, run again on the completed draft, appends the entry to `data/providers.json` once the validator accepts it.
+**Adding a provider.** Follow the [first-provider tutorial](docs/tutorial-first-provider.md). `npm run add-provider -- <slug> "<Name>"` writes a draft under `.freebuff/provider-drafts/`; the same command, run again on the completed draft, appends the entry to `data/providers.json`, and its quotes to `data/quotes.json`, once every quote is found on its page and the validator accepts it.
 
 ## Quick start
 
