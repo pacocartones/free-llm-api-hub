@@ -65,11 +65,6 @@
       "tag": "No trial clock"
     },
     {
-      "slug": "wandb-inference",
-      "why": "Frontier open models behind one OpenAI-compatible key, with Weave tracing on top; the docs promise Free-plan credits \"for a limited time\" without an amount, and the pricing page disagrees, so check before you rely on it.",
-      "tag": "Frontier open models, one key"
-    },
-    {
       "slug": "voyage-ai",
       "why": "200M free tokens on current embedding models, no card required — the biggest free embedding balance here.",
       "tag": "Best embedding allotment"
