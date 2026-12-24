@@ -229,6 +229,9 @@ async function addProviderLocked(dataFile, draftDir, slug, name, fragmentDir, re
     optionalUnknown: missingFields(provider, OPTIONAL_UNKNOWN_FIELDS),
     error,
   });
+  // Read before the pages, like the dataset: whatever another run writes meanwhile is then reported as a change, below.
+  const quotesFile = join(dirname(dataFile), 'quotes.json');
+  const rawQuotes = readFileSync(quotesFile, 'utf8');
   const { entries, problems } = await allEntriesFor(provider, read, { today });
   if (problems.length) {
     return invalid([
@@ -239,8 +242,6 @@ async function addProviderLocked(dataFile, draftDir, slug, name, fragmentDir, re
 
   const candidate = structuredClone(data);
   candidate.providers.push(provider);
-  const quotesFile = join(dirname(dataFile), 'quotes.json');
-  const rawQuotes = readFileSync(quotesFile, 'utf8');
   const registry = JSON.parse(rawQuotes);
   // The provider is new, so an entry with its slug is left from a run that was killed between the two renames below.
   registry.entries = registry.entries.filter((entry) => entry.slug !== slug);

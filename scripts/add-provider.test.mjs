@@ -312,6 +312,52 @@ test('add-provider registers every quote of the draft with the provider, reading
   assert.deepEqual(quoteErrors(JSON.parse(readFileSync(work.dataFile, 'utf8')), registry), []);
 });
 
+test('add-provider registers the quotes of published_speed and no_expiry too', async () => {
+  const speed = 'The acme-one model writes 500 tokens per second.';
+  const credit = 'Credits never expire.';
+  const { work, add } = quotedWorkspace({
+    category: 'trial',
+    free_type: 'trial-credit',
+    free_tier: '$5 trial credit',
+    models_free: ['acme-one'],
+    published_speed: [{ model: 'acme-one', metric: 'output_tokens_per_second', unit: 'tokens/s', value: 500, qualifier: 'exact', conditions: null, plan_named: false, source: PAGE, checked: TODAY, quote: speed }],
+    no_expiry: { source: PAGE, checked: TODAY, quote: credit },
+  });
+  const result = await add(`${PAGE_TEXT} ${speed} ${credit}`);
+  assert.equal(result.status, 'added', result.error);
+  const texts = new Map(JSON.parse(readFileSync(work.quotesFile, 'utf8')).entries.map((entry) => [entry.id, entry.text]));
+  assert.equal(texts.get('quoted-ai.speed.acme-one.output_tokens_per_second'), speed);
+  assert.equal(texts.get('quoted-ai.no_expiry.sentence'), credit);
+});
+
+test('add-provider says the data changed when another run writes it while the pages are read', async () => {
+  const { work } = quotedWorkspace();
+  const data = JSON.parse(readFileSync(work.dataFile, 'utf8'));
+  const registry = JSON.parse(readFileSync(work.quotesFile, 'utf8'));
+  const sentence = registry.entries.find((entry) => entry.kind === 'field_sentence');
+  data.providers.push({ ...data.providers.find((provider) => provider.slug === sentence.slug), slug: 'other-ai', name: 'Other AI' });
+  registry.entries.push({ ...sentence, id: `other-ai.${sentence.field}.sentence`, slug: 'other-ai' });
+  const theirs = [JSON.stringify(data), JSON.stringify(registry)];
+  await assert.rejects(addProvider(work.dataFile, work.draftDir, 'quoted-ai', 'Quoted AI', {
+    fragmentDir: work.fragmentDir,
+    read: async () => {
+      writeFileSync(work.dataFile, theirs[0]);
+      writeFileSync(work.quotesFile, theirs[1]);
+      return { ok: true, text: PAGE_TEXT };
+    },
+  }), /providers\.json or quotes\.json changed .*; retry/);
+  assert.deepEqual([readFileSync(work.dataFile, 'utf8'), readFileSync(work.quotesFile, 'utf8')], theirs, 'what the other run wrote stays');
+});
+
+test('validate reads VALIDATE_QUOTES_FILE only for a proposal', () => {
+  const env = { ...process.env, VALIDATE_QUOTES_FILE: join(makeTmpDir(), 'missing.json') };
+  delete env.VALIDATE_PROPOSAL;
+  const validate = (extra) => spawnSync(process.execPath, [join(ROOT, 'scripts/validate.mjs')], { cwd: ROOT, encoding: 'utf8', env: { ...env, ...extra } });
+  const normal = validate({});
+  assert.equal(normal.status, 0, normal.stderr);
+  assert.match(validate({ VALIDATE_PROPOSAL: '1' }).stderr, /missing\.json/);
+});
+
 test('add-provider refuses a quote that is not on its page, or a page it cannot read, and changes nothing', async () => {
   for (const [missing, why] of [
     ['No card is needed.', /field_checks\.card_required is not literally on/],
