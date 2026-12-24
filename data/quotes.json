@@ -4286,6 +4286,40 @@
    "page_sha256": "6d09917738f6c9d2d5cbd805c48be3013b13ed1be2e7d5c9e21c447e46f392e5"
   },
   {
+   "id": "mixlayer.sentence",
+   "slug": "mixlayer",
+   "kind": "sentence",
+   "text": "By default, Mixlayer will not use your Customer Content to train or improve models for general availability.",
+   "source_url": "https://www.mixlayer.com/terms-of-service",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "3f1a89044e140ba842597fc0b11ae1a0452ac8d4aba526de4618685f78ed536f"
+  },
+  {
+   "id": "mixlayer.note_passage.1",
+   "slug": "mixlayer",
+   "kind": "note_passage",
+   "text": "We do not log full API request/response bodies by default.",
+   "source_url": "https://www.mixlayer.com/privacy-policy",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "502e89125ab2cc2abb35eb8597d0005ba3f9019baef2bcdebbecfc63d4722681"
+  },
+  {
+   "id": "mixlayer.limit_circumvention_forbidden.sentence",
+   "slug": "mixlayer",
+   "kind": "field_sentence",
+   "field": "limit_circumvention_forbidden",
+   "text": "Reverse engineer, bypass, or defeat any security or usage-limiting features (except to the extent such restriction is prohibited by law);",
+   "source_url": "https://www.mixlayer.com/terms-of-service",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "3f1a89044e140ba842597fc0b11ae1a0452ac8d4aba526de4618685f78ed536f"
+  },
+  {
    "id": "mixlayer.openai_compatible.sentence",
    "slug": "mixlayer",
    "kind": "field_sentence",
