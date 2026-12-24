@@ -4355,6 +4355,54 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "f34faa27cd3ee1362d75d9db4dafac704e390ad0a2714a2d91a4e8cb2e7cb3f7"
+  },
+  {
+   "id": "vlm-run.card_required.sentence",
+   "slug": "vlm-run",
+   "kind": "field_sentence",
+   "field": "card_required",
+   "text": "Every account starts with a $10 USD balance and no card required.",
+   "source_url": "https://vlm.run/pricing",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "deb636165cf2087c761ad461145456549161310069160d5b2290204685d3ea99"
+  },
+  {
+   "id": "vlm-run.commercial_ok.sentence",
+   "slug": "vlm-run",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "The Services may not be used in connection with any commercial endeavors except those that are specifically endorsed or approved by us.",
+   "source_url": "https://vlm.run/terms-of-service",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
+  },
+  {
+   "id": "vlm-run.limit_circumvention_forbidden.sentence",
+   "slug": "vlm-run",
+   "kind": "field_sentence",
+   "field": "limit_circumvention_forbidden",
+   "text": "Circumvent, disable, or otherwise interfere with security-related features of the Services, including features that prevent or restrict the use or copying of any Content or enforce limitations on the use of the Services and/or the Content contained therein.",
+   "source_url": "https://vlm.run/terms-of-service",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": null
+  },
+  {
+   "id": "vlm-run.openai_compatible.sentence",
+   "slug": "vlm-run",
+   "kind": "field_sentence",
+   "field": "openai_compatible",
+   "text": "The Models API runs open-weight visual models behind one OpenAI-compatible endpoint.",
+   "source_url": "https://docs.vlm.run/",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "b4d19c2033ed9a4eedab884e4625f86dd2fb7ee3175fec6ebd21c994d9828380"
   }
  ]
 }
