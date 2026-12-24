@@ -21,7 +21,7 @@ If it is already tracked, the more valuable contribution is fixing a `null` flag
 
 You don't need to claim a new provider: the first correct, sourced pull request is merged. To avoid duplicate work, say you are on it in its issue or in the month's *New provider candidates* issue.
 
-## Step 2 — Add the entry without its quotes
+## Step 2 — Write the draft
 
 ```bash
 npm run add-provider -- acme-ai "Acme AI"
@@ -33,14 +33,9 @@ The first run writes a draft, `.freebuff/provider-drafts/acme-ai.json`, and list
 - **Concrete numbers, not marketing.** `"$10 trial credit, valid 3 months"`, not `"generous credit"`. If the provider doesn't publish exact figures, say so.
 - **Capture the catch** in `notes`: a card once the trial ends, evaluation only, region locks.
 - **`verified: true` is a promise.** It means you confirmed the core facts against the provider's own docs *today* ([what that covers](update-playbook.md#layer-2--the-weekly-pass)), so it ships with a real `docs_url` and a `last_verified` date. Otherwise set `verified: false` and `last_verified: null`, and say in `notes` what is unconfirmed.
-- **Leave out, for now, everything that needs a quote:** keep `card_required`, `phone_required`, `commercial_ok` and `openai_compatible` at `null`, and `data_policy` too. The command refuses a quote that is not in `data/quotes.json`, and a quote can only be registered once the entry exists. You add them in Step 3.
 - **If you set both `env_key` and `openai_base_url`,** first add the key and its host to [`scripts/lib/key-hosts.mjs`](../scripts/lib/key-hosts.mjs), in alphabetical order.
 
-Run the same command again. It appends the entry to `data/providers.json`, writes the changelog fragment `changes/unreleased/add-acme-ai.md`, and prints the next steps. Replace the fragment's placeholder with one line on what is free.
-
-## Step 3 — Add the facts that need a quote
-
-Now edit the entry in `data/providers.json`. Keep the order of the fields, and each object (`field_checks`, `data_policy`) on one line, or `npm test` fails with `serializer does not round-trip`; the order is `ORDER` in [`scripts/_serialize.mjs`](../scripts/_serialize.mjs).
+The draft also takes the facts that need the provider's own words:
 
 **Flags.** `false` means *confirmed* no; `null` means nobody has confirmed it. A flag with a value needs a `stated` entry in `field_checks`, with the provider's sentence copied word for word:
 
@@ -50,22 +45,17 @@ Now edit the entry in `data/providers.json`. Keep the order of the fields, and e
 
 If the pages don't say, leave the flag `null` and record why, for example with `source_silent` ([the reasons](../CONTRIBUTING.md#confirming-a-single-field-that-is-not-stated)).
 
-**Terms flags.** Read the provider's terms for `multi_account_forbidden` and `limit_circumvention_forbidden` ([what they mean](comparison-dimensions.md#terms-flags-multi_account_forbidden-and-limit_circumvention_forbidden)). `npm test` fails on a new provider until you do one of these in [`scripts/terms-flags.test.mjs`](../scripts/terms-flags.test.mjs):
-
-- you recorded both flags, each with its `field_checks` entry: add 1 to the number of researched providers;
-- you could not read the terms: leave both flags out and add the slug to `TERMS_PENDING`.
+**Terms flags.** Read the provider's terms and record `multi_account_forbidden` and `limit_circumvention_forbidden` ([what they mean](comparison-dimensions.md#terms-flags-multi_account_forbidden-and-limit_circumvention_forbidden)), with a `field_checks` entry each. If you cannot read the terms, leave both out and add the slug to `TERMS_PENDING` in [`scripts/terms-flags.test.mjs`](../scripts/terms-flags.test.mjs): `npm test` asks for one or the other.
 
 **Data policy.** `data_policy` records what the provider says about your prompts on the free access. [CONTRIBUTING](../CONTRIBUTING.md#confirming-a-single-field-that-is-not-stated) has the rules; if the page says nothing on training or retention, leave it `null`.
 
-**Register each quote.** The commands read the page and write `data/quotes.json`; never write that file by hand:
+## Step 3 — Add the entry and its quotes
 
-```bash
-npm run quotes:add -- acme-ai --field openai_compatible   # first, one run per stated flag
-npm run quotes:add -- acme-ai                             # last, the data_policy quote
-git diff -- data/quotes.json                              # only ids that start with acme-ai. may change
-```
+Run the same command again. It reads the page of every quote, then adds the entry to `data/providers.json` and its quotes to `data/quotes.json` (never write that file by hand), writes the changelog fragment `changes/unreleased/add-acme-ai.md`, and prints the next steps. If a quote is not on its page, or the validator refuses the entry, it says why and changes nothing in `data/`: fix the draft and run it again.
 
-If a page cannot be read, [quotes.md](quotes.md#adding-or-changing-a-row-npm-run-quotesadd) says what to do: keep the quote in the entry, open the pull request and say so. The checks fail until a maintainer registers it, and that is fine.
+Replace the fragment's placeholder with one line on what is free.
+
+**A page it cannot read,** one that is not in English, or a phrase of a note that comes from another page: leave that fact out of the draft (its flag stays `null`) and add the provider. Then put the fact in `data/providers.json`, keeping the order of the fields and each object on one line, and register its quote as [quotes.md](quotes.md#adding-or-changing-a-row-npm-run-quotesadd) says. If that cannot read the page either, open the pull request and say so: the checks fail until a maintainer registers the quote, and that is fine.
 
 ## Step 4 — Check, commit and open the PR
 
@@ -97,7 +87,7 @@ If this is your first pull request here, its checks [wait for a maintainer's app
 |---|---|---|
 | `verified: true` with no `last_verified` or no real `docs_url` | Validator rejects | Confirm against the provider's own docs and date it, or set `verified: false` |
 | `verified: false` with a date | Validator rejects (`unverified entry must have last_verified: null`) | Set `last_verified: null`, explain in `notes` |
-| `<slug>: <flag> is false with no provider sentence` | Validator rejects | Add the `stated` check and its quote, or set the flag to `null` (Step 3) |
+| `<slug>: <flag> is false with no provider sentence` | Validator rejects | Add the `stated` check and its quote, or set the flag to `null` (Step 2) |
 | `<KEY> is not pinned to a host` | Validator rejects | Add it to `scripts/lib/key-hosts.mjs` (Step 2) |
 | Shallow clone | Test suite fails on history integrity | `git fetch --unshallow` |
 | Changed `generated` or `version` | "Dataset integrity" fails | Put them back as on `main`: they change only in a release |

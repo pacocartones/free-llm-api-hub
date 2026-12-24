@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Prepare one provider row without weakening the canonical dataset contract.
 // The first run writes an intentionally invalid local draft. A later run
-// appends that draft only after the full production validator accepts it.
+// reads the pages the draft quotes and appends the provider, with its quotes in
+// data/quotes.json, only after the full production validator accepts both files.
 import { DATE_RE, utcToday } from './lib/dates.mjs';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -18,6 +19,8 @@ import {
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ORDER, serialize } from './_serialize.mjs';
+import { TERMS_FLAG_FIELDS } from './lib/field-checks.mjs';
+import { allEntriesFor, mergeRegistry, readText, serializeRegistry } from './lib/quotes-add.mjs';
 import { SLUG_RE } from './lib/slug.mjs';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -95,11 +98,11 @@ function missingFields(provider, fields = MISSING_FIELDS) {
   });
 }
 
-function validationError(path) {
+function validationError(path, quotesPath = '') {
   const result = spawnSync(process.execPath, [join(ROOT, 'scripts/validate.mjs'), path], {
     cwd: ROOT,
     encoding: 'utf8',
-    env: { ...process.env, VALIDATE_PROPOSAL: '1' },
+    env: { ...process.env, VALIDATE_PROPOSAL: '1', VALIDATE_QUOTES_FILE: quotesPath },
   });
   if (result.status === 0) return null;
   return `${result.stdout}${result.stderr}`.trim() || `validator exited with status ${result.status}`;
@@ -111,10 +114,11 @@ function todayUtc() {
   return today;
 }
 
-export function addProvider(dataFile, draftDir, slug, name, fragmentDir = FRAGMENT_DIR) {
+/** The register is the quotes.json next to `dataFile`; `read` reads the page of a quote (the tests pass their own). */
+export async function addProvider(dataFile, draftDir, slug, name, { fragmentDir = FRAGMENT_DIR, read = (url) => readText(url) } = {}) {
   const release = acquireDatasetLock(dataFile);
   try {
-    return addProviderLocked(dataFile, draftDir, slug, name, fragmentDir);
+    return await addProviderLocked(dataFile, draftDir, slug, name, fragmentDir, read);
   } finally {
     release();
   }
@@ -168,7 +172,7 @@ function acquireDatasetLock(dataFile) {
   throw new Error('another add-provider process holds the dataset lock');
 }
 
-function addProviderLocked(dataFile, draftDir, slug, name, fragmentDir) {
+async function addProviderLocked(dataFile, draftDir, slug, name, fragmentDir, read) {
   const raw = readFileSync(dataFile, 'utf8');
   const data = JSON.parse(raw);
   if (data.providers.some((provider) => provider.slug === slug)) {
@@ -218,29 +222,53 @@ function addProviderLocked(dataFile, draftDir, slug, name, fragmentDir) {
 
   const today = todayUtc();
   provider.added = today;
+  const invalid = (error) => ({
+    status: 'invalid',
+    draft,
+    required: [],
+    optionalUnknown: missingFields(provider, OPTIONAL_UNKNOWN_FIELDS),
+    error,
+  });
+  // Read before the pages, like the dataset: whatever another run writes meanwhile is then reported as a change, below.
+  const quotesFile = join(dirname(dataFile), 'quotes.json');
+  const rawQuotes = readFileSync(quotesFile, 'utf8');
+  const { entries, problems } = await allEntriesFor(provider, read, { today });
+  if (problems.length) {
+    return invalid([
+      ...problems.map((problem) => `- ${problem}`),
+      'Copy each quote as its page spells it. If a page cannot be read this way, or the quote needs --lang or --passage-url, leave that fact out of the draft and add it once the provider is in (docs/tutorial-first-provider.md, Step 3).',
+    ].join('\n'));
+  }
+
   const candidate = structuredClone(data);
   candidate.providers.push(provider);
+  const registry = JSON.parse(rawQuotes);
+  // The provider is new, so an entry with its slug is left from a run that was killed between the two renames below.
+  registry.entries = registry.entries.filter((entry) => entry.slug !== slug);
   const temporary = `${dataFile}.add-provider-${process.pid}.tmp`;
-  writeFileSync(temporary, serialize(candidate), 'utf8');
-  const error = validationError(temporary);
-  if (error) {
-    unlinkSync(temporary);
-    return {
-      status: 'invalid',
-      draft,
-      required: [],
-      optionalUnknown: missingFields(provider, OPTIONAL_UNKNOWN_FIELDS),
-      error,
-    };
+  const temporaryQuotes = `${quotesFile}.add-provider-${process.pid}.tmp`;
+  try {
+    writeFileSync(temporary, serialize(candidate), 'utf8');
+    writeFileSync(temporaryQuotes, serializeRegistry(mergeRegistry(registry, candidate, slug, entries)), 'utf8');
+    const error = validationError(temporary, temporaryQuotes);
+    if (error) return invalid(error);
+    if (readFileSync(dataFile, 'utf8') !== raw || readFileSync(quotesFile, 'utf8') !== rawQuotes) {
+      throw new Error('providers.json or quotes.json changed while the draft was being validated; retry');
+    }
+    renameSync(temporaryQuotes, quotesFile);
+    try {
+      renameSync(temporary, dataFile);
+    } catch (renameError) {
+      writeFileSync(quotesFile, rawQuotes, 'utf8');
+      throw renameError;
+    }
+  } finally {
+    rmSync(temporary, { force: true });
+    rmSync(temporaryQuotes, { force: true });
   }
-  if (readFileSync(dataFile, 'utf8') !== raw) {
-    unlinkSync(temporary);
-    throw new Error('providers.json changed while the draft was being validated; retry');
-  }
-  renameSync(temporary, dataFile);
   unlinkSync(draft);
   const fragment = writeFragment(fragmentDir, slug, name);
-  return { status: 'added', draft, fragment, required: [], optionalUnknown: [] };
+  return { status: 'added', draft, provider, quotes: entries.length, fragment, required: [], optionalUnknown: [] };
 }
 
 function displayPath(path) {
@@ -248,14 +276,20 @@ function displayPath(path) {
   return rel && !rel.startsWith('..') && !isAbsolute(rel) ? rel.split('\\').join('/') : path;
 }
 
-export function nextSteps(slug, fragment) {
-  return [
-    'next steps:',
-    `  1. In ${fragment}, replace the placeholder with one line on what is free; once the pull request is open, end the entry with (#<number>).`,
-    `  2. If the entry has a data_policy quote or passages in «...», run npm run quotes:add -- ${slug} (docs/tutorial-first-provider.md).`,
-    '  3. Run npm run validate and npm test.',
-    `  4. Commit only data/providers.json, data/quotes.json if it changed, and ${fragment}; nothing generated (CONTRIBUTING.md).`,
+export function nextSteps(provider, fragment) {
+  const { slug } = provider;
+  const steps = [
+    `In ${fragment}, replace the placeholder with one line on what is free; once the pull request is open, end the entry with (#<number>).`,
   ];
+  if (!TERMS_FLAG_FIELDS.every((field) => field in provider)) {
+    steps.push(`Read the provider's terms and record ${TERMS_FLAG_FIELDS.join(' and ')}, each with its field_checks entry; if you cannot read them, leave both out and add '${slug}' to TERMS_PENDING in scripts/terms-flags.test.mjs.`);
+  }
+  steps.push(
+    `If you add a quote to the entry from now on, register it: npm run quotes:add -- ${slug} --field <flag>, or without --field for data_policy (docs/tutorial-first-provider.md, Step 3).`,
+    'Run npm run validate and npm test.',
+    `Commit only the files you edited: data/providers.json, ${fragment} and, if they changed, data/quotes.json, scripts/terms-flags.test.mjs and scripts/lib/key-hosts.mjs; nothing generated (CONTRIBUTING.md).`,
+  );
+  return ['next steps:', ...steps.map((step, i) => `  ${i + 1}. ${step}`)];
 }
 
 function usage() {
@@ -263,7 +297,7 @@ function usage() {
   return 2;
 }
 
-export function main(args = process.argv.slice(2)) {
+export async function main(args = process.argv.slice(2)) {
   if (args.length !== 2) return usage();
   const [slug, rawName] = args;
   const name = rawName.trim();
@@ -282,18 +316,19 @@ export function main(args = process.argv.slice(2)) {
 
   let result;
   try {
-    result = addProvider(FILE, DRAFT_DIR, slug, name);
+    result = await addProvider(FILE, DRAFT_DIR, slug, name);
   } catch (error) {
     console.error(error.message);
     return error.message.startsWith('refusing duplicate slug:') ? 2 : 1;
   }
   if (result.status === 'added') {
     console.log(`added ${slug} (${name}) to data/providers.json`);
+    if (result.quotes) console.log(`quotes registered in data/quotes.json: ${result.quotes}`);
     const fragment = displayPath(result.fragment.path);
     console.log(result.fragment.existed
       ? `changelog fragment already exists, left unchanged: ${fragment}`
       : `changelog fragment written: ${fragment}`);
-    for (const line of nextSteps(slug, fragment)) console.log(line);
+    for (const line of nextSteps(result.provider, fragment)) console.log(line);
     return 0;
   }
 
@@ -302,8 +337,8 @@ export function main(args = process.argv.slice(2)) {
   if (result.required.length) console.log(`required fields to complete: ${result.required.join(', ')}`);
   if (result.optionalUnknown.length) console.log(`optional facts that may remain unknown: ${result.optionalUnknown.join(', ')}`);
   console.log('validation failed as expected; complete the draft and run the same command again');
-  console.log('data/providers.json was not changed');
+  console.log('data/providers.json and data/quotes.json were not changed');
   return 1;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(main());
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(await main());
