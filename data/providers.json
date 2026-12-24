@@ -1845,6 +1845,7 @@
       "models_free": ["typhoon-asr-realtime", "typhoon-ocr", "typhoon-v2.1-12b-instruct", "typhoon-v2.5-30b-a3b-instruct"],
       "expires": null,
       "docs_url": "https://docs.opentyphoon.ai/en/faq/",
+      "models_url": "https://docs.opentyphoon.ai/en/models/",
       "phone_required": null,
       "card_required": null,
       "commercial_ok": null,
