@@ -4316,6 +4316,17 @@
    "page_sha256": null
   },
   {
+   "id": "moark.sentence",
+   "slug": "moark",
+   "kind": "sentence",
+   "text": "在此明确，未经您的允许，我们不会使用您的内容作为人工智能模型训练的输入。",
+   "source_url": "https://moark.com/docs/appendix/terms",
+   "read_on": "2026-12-24",
+   "lang": "zh",
+   "method": "html-text-v1: page requested with Accept-Language zh, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "cea23fdb7600ffd2b27f8154cce0890dd5942bbb5b0eaf2e6ccadce5b293f8b4"
+  },
+  {
    "id": "moark.openai_compatible.sentence",
    "slug": "moark",
    "kind": "field_sentence",
