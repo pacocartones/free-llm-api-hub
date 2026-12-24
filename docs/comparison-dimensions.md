@@ -54,7 +54,7 @@ From dataset 2.17.0, `field_checks` also takes `free_limits` and `data_policy`, 
 | `status` | `free_limits` | `data_policy` |
 |---|---|---|
 | `stated` | `free_limits` is set; `quote` is the provider's sentence of its main figure (the first unit set, in the order requests per day, minute, second, month, then tokens per minute, day, month), `sources[0]` is `free_limits.source` and `checked` is `free_limits.checked` (one reading). Register the sentence with `npm run quotes:add -- <slug> --field free_limits` (see [quotes.md](quotes.md)). Other units read on the same page are covered by the same reading. | **Never written.** A set `data_policy` is its own receipt (`data_policy.quote`, `source`, `checked`), so its status is derived: `stated` when it is set with a `quote`. |
-| `source_silent` | The pricing, rate-limit or quota pages were read and give no figure in a unit `free_limits` has. | The privacy policy, terms or data-usage docs were read and say nothing about prompts (training or retention). |
+| `source_silent` | The pricing, rate-limit or quota pages were read and give no figure in a unit `free_limits` has. | The privacy policy, terms and product docs, including any FAQ, were read and say nothing about prompts (training or retention). |
 | `needs_account` | The public pages say the limits are shown only in the console or dashboard. | The policy that covers the free access is shown only after sign-up. |
 | `sources_disagree` | Two official pages give different figures for the same unit. | Two official pages contradict each other on training or retention. |
 
