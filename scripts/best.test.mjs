@@ -321,19 +321,13 @@ test('the methodology says the editorial part is neutral exactly while every rat
 });
 
 // ---------- /api/v1/score.json and its JSON Schema (contract v1) ----------
-import Ajv2020 from 'ajv/dist/2020.js';
-import addFormats from 'ajv-formats';
+import { compileSchema, schemaFields } from './lib/test-schemas.mjs';
 
 const scoreApi = () => {
   execFileSync(process.execPath, ['scripts/dataset.mjs', '--allow-shallow'], { cwd: ROOT, stdio: 'pipe' });
   return JSON.parse(readFileSync(join(ROOT, 'dist/dataset/api/v1/score.json'), 'utf8'));
 };
 const scoreSchema = () => JSON.parse(readFileSync(join(ROOT, 'data/score.schema.json'), 'utf8'));
-const compileScoreSchema = () => {
-  const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, validateFormats: true });
-  addFormats(ajv, ['date', 'uri']);
-  return ajv.compile(scoreSchema());
-};
 
 test('score.json carries the same numbers as best.json for every pick, and lists no pick best.json does not', () => {
   const score = scoreApi();
@@ -352,7 +346,7 @@ test('score.json carries the same numbers as best.json for every pick, and lists
 
 test('score.json validates against its schema, and a deliberately broken copy fails', () => {
   const score = scoreApi();
-  const validate = compileScoreSchema();
+  const validate = compileSchema(scoreSchema());
   assert.equal(validate(score), true, JSON.stringify(validate.errors));
   const broken = (mutate) => { const c = structuredClone(score); mutate(c); return validate(c); };
   assert.equal(broken((c) => { delete c.providers[0].score; }), false, 'a provider without its score fails');
@@ -382,17 +376,7 @@ test('score.json lists every eligible provider, best first, and its schema is pu
 });
 
 test('every field of the score schema is mentioned in docs/api.md', () => {
-  const names = new Set();
-  const walk = (o) => {
-    if (Array.isArray(o)) return o.forEach(walk);
-    if (o && typeof o === 'object') {
-      for (const [k, v] of Object.entries(o)) {
-        if (k === 'properties' && v && typeof v === 'object') Object.keys(v).forEach((n) => names.add(n));
-        walk(v);
-      }
-    }
-  };
-  walk(scoreSchema());
+  const names = schemaFields(scoreSchema());
   assert.ok(names.size > 20, 'the walk found the fields');
   const doc = readFileSync(join(ROOT, 'docs/api.md'), 'utf8');
   const missing = [...names].filter((n) => !doc.includes('`' + n + '`'));

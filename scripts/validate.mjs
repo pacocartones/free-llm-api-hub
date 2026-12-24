@@ -6,8 +6,8 @@
 // node scripts/validate.mjs [path-to-providers.json] [path-to-probe-report.json]
 // (the optional paths are used by the test suite to validate fixtures)
 
-import { utcToday } from './lib/dates.mjs';
-import { readFileSync, existsSync } from 'node:fs';
+import { DATE_RE, utcToday } from './lib/dates.mjs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
@@ -17,7 +17,6 @@ import { agreementsErrors } from './lib/agreements-data.mjs';
 import { providerFigures, figureErrors } from './lib/figures.mjs';
 import { tierForRating, nearBoundary, MODEL_TIER_MIN_VOTES } from './lib/model-tier.mjs';
 import { editorialErrors } from './lib/score.mjs';
-import { readdirSync } from 'node:fs';
 import { gpuComputeErrors } from './lib/gpu-compute.mjs';
 import { codingToolsErrors } from './lib/coding-tools.mjs';
 import { hasHiddenChars } from './lib/hidden-chars.mjs';
@@ -52,7 +51,6 @@ const CATEGORIES = ['ongoing', 'trial'];
 const FREE_TYPES = ['perpetual', 'renewing-quota', 'recurring-credit', 'trial-credit'];
 const MODALITIES = ['text', 'vision', 'image', 'audio', 'embeddings', 'rerank', 'ocr'];
 const TRISTATE = [true, false, null];
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const URL_RE = /^https?:\/\/.+/;
 const NOTE_URL_RE = /https?:\/\/[^\s<>"'`]+/gi;
 

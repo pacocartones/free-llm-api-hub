@@ -8,20 +8,13 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import Ajv2020 from 'ajv/dist/2020.js';
-import addFormats from 'ajv-formats';
+import { compileSchema } from './lib/test-schemas.mjs';
 import { makeTmpDir } from './lib/tmp.mjs';
 import { apiV1ProviderSchema, openAdditionalProperties, toApiV1ChangeValue, toApiV1Provider } from './lib/api-v1.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CANONICAL = JSON.parse(readFileSync(join(ROOT, 'data/schema.json'), 'utf8'));
 const DATA = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'));
-
-const compile = (schema) => {
-  const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, validateFormats: true });
-  addFormats(ajv, ['date', 'uri']);
-  return ajv.compile(schema);
-};
 
 /** A v1 provider-list payload built the way the dataset builds providers.json. */
 const v1Payload = () => {
@@ -62,7 +55,7 @@ test('the published v1 schema has no closed object left, and the canonical schem
 });
 
 test('the published v1 schema accepts an unknown field on the envelope, a provider and a nested object', () => {
-  const validate = compile(apiV1ProviderSchema(CANONICAL));
+  const validate = compileSchema(apiV1ProviderSchema(CANONICAL));
   const payload = v1Payload();
   assert.equal(validate(payload), true, JSON.stringify(validate.errors));
 
@@ -78,7 +71,7 @@ test('the published v1 schema accepts an unknown field on the envelope, a provid
 });
 
 test('the published v1 schema still checks the fields it lists', () => {
-  const validate = compile(apiV1ProviderSchema(CANONICAL));
+  const validate = compileSchema(apiV1ProviderSchema(CANONICAL));
   const missing = v1Payload();
   delete missing.providers[0].slug;
   assert.equal(validate(missing), false, 'a required property is still required');
@@ -95,7 +88,7 @@ test('the published v1 schema still checks the fields it lists', () => {
 });
 
 test('the canonical dataset schema and scripts/validate.mjs still reject an unknown provider field', () => {
-  const validate = compile(CANONICAL);
+  const validate = compileSchema(CANONICAL);
   assert.equal(validate(DATA), true, JSON.stringify(validate.errors));
   const typo = structuredClone(DATA);
   typo.providers[0].card_requird = false;

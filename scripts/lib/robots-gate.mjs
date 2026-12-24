@@ -4,6 +4,7 @@
 // beforeHop hook is handed to public-fetch, so a redirect to a disallowed path, or to a host whose robots.txt says no, is not followed.
 // Two errors: RobotsBlockedError (person_only: an answer or a rule does not let the reader request the page) and RobotsUnreadableError
 // (robots.txt did not answer or answered 5xx: the reader reports a page it could not read). The second carries no HTTP status.
+import { discardBody } from './bounded-read.mjs';
 import { fetchPublicUrl, publicHttpsUrlError, UnsafeUrlError } from './public-fetch.mjs';
 import { classifyAnswer, verdict, pathOf, tokenOf, MODES, RFC9309, STRICT, MAX_ROBOTS_BYTES } from './robots.mjs';
 
@@ -55,10 +56,6 @@ export function robotsModeFromArgs(args) {
   return mode;
 }
 
-const cancelBody = (body) => {
-  try { body?.cancel()?.catch(() => {}); } catch { /* already abandoned */ }
-};
-
 // An answer whose body cannot be used: it came, so it is not "no answer" (unless its status is 5xx, which scripts/lib/robots.mjs reads first).
 const UNUSABLE = { ResponseTooLargeError: 'is too large', UnsupportedContentEncodingError: 'has an unsupported Content-Encoding' };
 
@@ -86,7 +83,7 @@ async function readRobots(fetchImpl, origin, userAgent, timeoutMs, signal) {
   }
   const status = res?.status;
   const contentType = (res?.headers && typeof res.headers.get === 'function' && res.headers.get('content-type')) || '';
-  if (!(status >= 200 && status < 300)) { cancelBody(res?.body); return { status, contentType, body: '' }; }
+  if (!(status >= 200 && status < 300)) { discardBody(res); return { status, contentType, body: '' }; }
   try { return { status, contentType, body: await res.text() }; }
   catch (e) { return failure(e, signal, status); }
 }
