@@ -107,7 +107,8 @@ npm run quotes:add -- <slug> --lang zh
 
 The command reads the source page in that language and writes the entries of that provider in `data/quotes.json`: the sentence, each phrase of the note
 between « », and the absence check if the note says something about the whole page. It writes the day, the hash and the method itself; you never
-type them. Then run `npm test`.
+type them. If you changed several providers, run it for each one, one after another, in any order: only the errors of that provider stop it. Then run `npm test`,
+which checks the whole register.
 
 - If the quote or a phrase is **not literally on the page**, it says which one and writes nothing: fix the text, or copy it as the page spells it
   (curly quotes and apostrophes included).
