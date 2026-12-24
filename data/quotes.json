@@ -458,10 +458,21 @@
    "kind": "sentence",
    "text": "Hugging Face does not store any user data for training purposes.",
    "source_url": "https://huggingface.co/docs/inference-providers/en/security",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "d7a5de0abb6827a285d2c5af3ba9a8e673a4dbff2829f6dfca177d3f482d192a"
+   "page_sha256": "e1fd5e272266aa08def0ac43c49e62292175ab6324bc668aa811fb48f7c40f33"
+  },
+  {
+   "id": "huggingface.note_passage.1",
+   "slug": "huggingface",
+   "kind": "note_passage",
+   "text": "Routing is powered by OpenRouter",
+   "source_url": "https://huggingface.co/docs/inference-providers/en/index",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "e9bf9f3f837aa69bf2c7e2bc0df03580c2271aa14f0117f1c61d0b0e2d84eb02"
   },
   {
    "id": "siliconflow.sentence",
@@ -469,7 +480,7 @@
    "kind": "sentence",
    "text": "无论您是否开启增强诊断，我们均不会将您的业务数据用于任何大模型的预训练、微调或其他模型训练用途。",
    "source_url": "https://docs.siliconflow.cn/docs/legals/privacy-policy",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "cn",
    "method": "html-text-v1: page requested with Accept-Language cn, tags removed, character references decoded, white space collapsed",
    "page_sha256": "29746207b11f2ae8f00ccf0fe0dd8b5c7bbbb918d8846e08c88fe0c81f9467fd"
@@ -480,7 +491,7 @@
    "kind": "note_passage",
    "text": "推理计算完成后，相关业务数据将从计算节点中销毁或不可恢复",
    "source_url": "https://docs.siliconflow.cn/docs/legals/privacy-policy",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "cn",
    "method": "html-text-v1: page requested with Accept-Language cn, tags removed, character references decoded, white space collapsed",
    "page_sha256": "29746207b11f2ae8f00ccf0fe0dd8b5c7bbbb918d8846e08c88fe0c81f9467fd"
@@ -492,10 +503,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "绕开我们可能用于阻止或限制访问服务的措施，包括但不限于阻止或限制使用或复制任何内容或限制使用服务或其任何部分的功能；",
    "source_url": "https://docs.siliconflow.cn/docs/legals/terms-of-service",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "cn",
    "method": "html-text-v1: page requested with Accept-Language cn, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "cb9795931df758f72610560ef531b4f43bb47767e87400991ad2e731309db2ee"
+   "page_sha256": "b59171cd8a0af2064336f151fb6556c5649dcb4e5b4edd8a43772328a444be0a"
   },
   {
    "id": "siliconflow.multi_account_forbidden.sentence",
@@ -504,10 +515,10 @@
    "field": "multi_account_forbidden",
    "text": "同一用户（“同一用户“认定以手机号为准，下同）仅能创建一个个人账户。",
    "source_url": "https://docs.siliconflow.cn/docs/legals/terms-of-service",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "cn",
    "method": "html-text-v1: page requested with Accept-Language cn, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "cb9795931df758f72610560ef531b4f43bb47767e87400991ad2e731309db2ee"
+   "page_sha256": "b59171cd8a0af2064336f151fb6556c5649dcb4e5b4edd8a43772328a444be0a"
   },
   {
    "id": "siliconflow.openai_compatible.sentence",
@@ -516,7 +527,7 @@
    "field": "openai_compatible",
    "text": "兼容 OpenAI、Anthropic 对话协议，无缝接入各类工具",
    "source_url": "https://docs.siliconflow.cn/docs/userguide/introduction",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "cn",
    "method": "html-text-v1: page requested with Accept-Language cn, tags removed, character references decoded, white space collapsed",
    "page_sha256": "7ca0139dc1985204ba477e22fe5a70161b502ddfd192545edcfc5b5cf8ada4bb"
@@ -528,10 +539,10 @@
    "field": "phone_required",
    "text": "您需要向我们提供的必要信息包括：您的手机号码、验证码。",
    "source_url": "https://docs.siliconflow.cn/docs/legals/privacy-policy",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "cn",
    "method": "html-text-v1: page requested with Accept-Language cn, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "2b1f6094bc6b9be389829567109f290c41ed0f0504bbc3a385e4ff9e908486e1"
+   "page_sha256": "29746207b11f2ae8f00ccf0fe0dd8b5c7bbbb918d8846e08c88fe0c81f9467fd"
   },
   {
    "id": "zai-glm.sentence",
@@ -539,7 +550,7 @@
    "kind": "sentence",
    "text": "We will not train models on such User Content, except as necessary to prevent abuse, maintain the safety and security of the Services, improve our safety mechanisms, or address feedback and troubleshooting requests you submit.",
    "source_url": "https://docs.z.ai/legal-agreement/terms-of-use",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "2c531a9104052e21364295f1a27e84646e6d967cd9b34a5e61c634e6b64ebb3e"
@@ -550,7 +561,7 @@
    "kind": "note_passage",
    "text": "The Company retains Business User Data in API inputs and outputs only to the extent necessary to provide the API Services",
    "source_url": "https://docs.z.ai/legal-agreement/privacy-policy",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "08f23b9cc71d12feffbf3c7ce6582b553eb76d4751ced0b4c44cea8e7f011904"
@@ -562,7 +573,7 @@
    "field": "commercial_ok",
    "text": "They govern your access to and use of Z.ai’s products and services, including the Z.ai chat interface and API services (collectively, the “Services”), for your own purposes, internal organizational use, or for the benefit of end users.",
    "source_url": "https://docs.z.ai/legal-agreement/terms-of-use",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "2c531a9104052e21364295f1a27e84646e6d967cd9b34a5e61c634e6b64ebb3e"
@@ -574,10 +585,10 @@
    "field": "openai_compatible",
    "text": "Z.AI provides interfaces compatible with OpenAI API, which means you can use existing OpenAI SDK code and seamlessly switch to Z.AI’s model services by simply modifying the API key and base URL.",
    "source_url": "https://docs.z.ai/guides/develop/openai/python",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "498f0f62ee908a7784ae7e1b09d815a05b7065342b91f6c6837d55ac6d6e0ff2"
+   "page_sha256": "1e28f933d2eafb5b6f2707ee0e6338f8f9a994d4d8aeab08e1aba9e1580b09e0"
   },
   {
    "id": "ibm-watsonx.sentence",
@@ -585,7 +596,7 @@
    "kind": "sentence",
    "text": "IBM does not use the content that you upload to watsonx or the output that is generated by a foundation model to further train or improve any IBM-developed models.",
    "source_url": "https://www.ibm.com/docs/en/SSYOK8/wsj/analyze-data/fm-security.html",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "83939bccecc53e431a377e284232e07f435afe374a2dd98974bc85fbe8ac57f7"
@@ -597,10 +608,10 @@
    "field": "card_required",
    "text": "You are prompted for your credit card information to verify your identity and secure your account.",
    "source_url": "https://cloud.ibm.com/docs/account?topic=account-account-getting-started",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "9eecd62bfab3b0182375bf1e106b3d504d4848f3f72b984b4b601b9dcf6b29d9"
+   "page_sha256": "033e17917dc8e8c5e8c53417521cc28ebf306270db57ad7652465f2e92e96cff"
   },
   {
    "id": "ibm-watsonx.multi_account_forbidden.sentence",
@@ -609,10 +620,10 @@
    "field": "multi_account_forbidden",
    "text": "Only Pay-As-You-Go and Subscription accounts can create multiple accounts by using one email. Lite accounts can create only one account per email.",
    "source_url": "https://cloud.ibm.com/docs/account?topic=account-create-mult-accounts",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "227da1a2281f0666d4149969dc785a1c40b378f54a16c517d810d36905f2eb39"
+   "page_sha256": "1af14b04204500ff2ce52f9735f828ca821932353cd9b86ae4a2334a74cacce8"
   },
   {
    "id": "ibm-watsonx.openai_compatible.sentence",
@@ -621,7 +632,7 @@
    "field": "openai_compatible",
    "text": "The model gateway provides an OpenAI-compatible API that routes requests to foundation models from various model providers.",
    "source_url": "https://www.ibm.com/docs/en/watsonx/saas?topic=models-model-gateway",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "ecac08ac49c5501be011ca765a39d655a71f83e994542c975d339b30c1346e4d"
@@ -760,10 +771,10 @@
    "kind": "sentence",
    "text": "Baseten does not use customer content to train or fine-tune models.",
    "source_url": "https://www.baseten.co/security/",
-   "read_on": "2026-11-25",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "73dac62814320997cebc0cf22e65d868e8050142b07d7398a1aa0172962df95b"
+   "page_sha256": "94c5b5e93e865a0fdb5ac45aec4fe2a261db507688541128984432e4f8c6f28c"
   },
   {
    "id": "baseten.openai_compatible.sentence",
@@ -772,10 +783,10 @@
    "field": "openai_compatible",
    "text": "Set the OpenAI client’s base URL to https://inference.baseten.co/v1 and pass your Baseten API key.",
    "source_url": "https://docs.baseten.co/inference/model-apis/overview",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "32723322f26d015cfee8c0e1df124aff57ed826d30784400275e3323cb5900ed"
+   "page_sha256": "d9dd2adcc8ee5165fc43a33a286b881e7ee63ae11a425e0e0f315e4b532fce33"
   },
   {
    "id": "ai21.sentence",
@@ -783,10 +794,10 @@
    "kind": "sentence",
    "text": "Consistent with our Terms of Service, and unless otherwise agreed in writing or required to provide the Services, we do not use your inputs or outputs to train AI21’s foundational or generally available AI models.",
    "source_url": "https://www.ai21.com/terms-policies/privacy-policy/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "9ef422aee409e1aa63a2d4ae16a3e265bd4a572aa864ba909b9f7aea3988bf3f"
+   "page_sha256": "e74c0937ee0d5faef04c0455ca144a7a27117d435d4c675c9fee6b9e698097e7"
   },
   {
    "id": "ai21.note_passage.1",
@@ -794,10 +805,10 @@
    "kind": "note_passage",
    "text": "Privacy Policy",
    "source_url": "https://www.ai21.com/terms-policies/privacy-policy/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "9ef422aee409e1aa63a2d4ae16a3e265bd4a572aa864ba909b9f7aea3988bf3f"
+   "page_sha256": "e74c0937ee0d5faef04c0455ca144a7a27117d435d4c675c9fee6b9e698097e7"
   },
   {
    "id": "ai21.note_passage.2",
@@ -805,10 +816,10 @@
    "kind": "note_passage",
    "text": "for example, for individual-developer accounts",
    "source_url": "https://www.ai21.com/terms-policies/privacy-policy/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "9ef422aee409e1aa63a2d4ae16a3e265bd4a572aa864ba909b9f7aea3988bf3f"
+   "page_sha256": "e74c0937ee0d5faef04c0455ca144a7a27117d435d4c675c9fee6b9e698097e7"
   },
   {
    "id": "ai21.note_passage.3",
@@ -816,10 +827,10 @@
    "kind": "note_passage",
    "text": "that processing is governed by our agreement with the customer",
    "source_url": "https://www.ai21.com/terms-policies/privacy-policy/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "9ef422aee409e1aa63a2d4ae16a3e265bd4a572aa864ba909b9f7aea3988bf3f"
+   "page_sha256": "e74c0937ee0d5faef04c0455ca144a7a27117d435d4c675c9fee6b9e698097e7"
   },
   {
    "id": "ai21.absence_check",
@@ -838,10 +849,10 @@
     "plan": 0
    },
    "source_url": "https://www.ai21.com/terms-policies/privacy-policy/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "9ef422aee409e1aa63a2d4ae16a3e265bd4a572aa864ba909b9f7aea3988bf3f"
+   "page_sha256": "e74c0937ee0d5faef04c0455ca144a7a27117d435d4c675c9fee6b9e698097e7"
   },
   {
    "id": "ai21.card_required.sentence",
@@ -850,10 +861,10 @@
    "field": "card_required",
    "text": "Free Trial $10 credits for 7 days. No credit card needed",
    "source_url": "https://www.ai21.com/pricing/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "9004ddfee7fd8ebcb5401b5bf85bb33131278bda55cf8d3f157fbcb91dc15c0f"
+   "page_sha256": "3f7be2991d0126509c65a0f289c598d2021a0d40ea00ba17f3f9cc8f5bc42a8c"
   },
   {
    "id": "ai21.commercial_ok.sentence",
@@ -862,10 +873,10 @@
    "field": "commercial_ok",
    "text": "FOR YOUR INTERNAL EVALUATION ONLY",
    "source_url": "https://www.ai21.com/terms-policies/terms-of-use/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "60b28d1b6c511e254b3d8082da71e3f707ebdfb7c3a263e66182b5cb137a161c"
+   "page_sha256": "4ab50810da96186b70bf92dcfc5eabc5adda27433f62b648d932707958c235c8"
   },
   {
    "id": "ai21.limit_circumvention_forbidden.sentence",
@@ -874,10 +885,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "Your access may be subject to usage parameters, entitlements, quotas, rate limits, or other scope limitations communicated by AI21 or set out in your Account, Documentation, or any applicable Separate Agreement, and you will not exceed or circumvent such limitations.",
    "source_url": "https://www.ai21.com/terms-policies/terms-of-use/",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "60b28d1b6c511e254b3d8082da71e3f707ebdfb7c3a263e66182b5cb137a161c"
+   "page_sha256": "4ab50810da96186b70bf92dcfc5eabc5adda27433f62b648d932707958c235c8"
   },
   {
    "id": "nlpcloud.sentence",
@@ -1059,7 +1070,7 @@
    "kind": "sentence",
    "text": "Subject to the terms of this Agreement, you hereby grant to sambanova and its Affiliates a non-exclusive, worldwide, royalty-free right to access, store and/or process the Customer Content during the Term solely to the extent necessary to provide the Service to you or as may be required by law, and for no other purposes.",
    "source_url": "https://sambanova.ai/cloud-end-user-license-agreement",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "07fa6403daabfa379431f5b4f684f0aef8a33eaed97e6e9feaceb872bd7fe9ab"
@@ -1070,7 +1081,7 @@
    "kind": "note_passage",
    "text": "but not Customer Content",
    "source_url": "https://sambanova.ai/cloud-end-user-license-agreement",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "07fa6403daabfa379431f5b4f684f0aef8a33eaed97e6e9feaceb872bd7fe9ab"
@@ -1081,7 +1092,7 @@
    "kind": "note_passage",
    "text": "develop, improve, support, and operate",
    "source_url": "https://sambanova.ai/cloud-end-user-license-agreement",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "07fa6403daabfa379431f5b4f684f0aef8a33eaed97e6e9feaceb872bd7fe9ab"
@@ -1093,10 +1104,10 @@
    "field": "commercial_ok",
    "text": "All SambaCloud models are Preview models: they are intended for evaluation purposes and developer experimentation only, and should not be used in production environments.",
    "source_url": "https://docs.sambanova.ai/docs/en/models/rate-limits",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "474add61f6efb00213cc7b4cc044bad7214e624cc0665f1a39b2fabc9e48a5a5"
+   "page_sha256": "7d972bdf7c6a7c6545552069c3bde1fabecc57d7203486a088e4324b0f65ecaa"
   },
   {
    "id": "sambanova.openai_compatible.sentence",
@@ -1105,10 +1116,10 @@
    "field": "openai_compatible",
    "text": "SambaNova inference APIs are designed to be compliant with OpenAI client libraries to simplify the adoption of SambaNova inference technologies to enhance your AI applications.",
    "source_url": "https://docs.sambanova.ai/docs/en/features/openai-compatibility",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "d2ad5982de2dac235ca6a3a75376aedf21a01c1c1f50eb8118502a2e479006f0"
+   "page_sha256": "3452343ffc1552a9df82ec56ab21c7a8b8005b71d55b10159772fbf4c954312f"
   },
   {
    "id": "sambanova.speed.gpt-oss-120b.output_tokens_per_second",
@@ -1118,7 +1129,7 @@
    "metric": "output_tokens_per_second",
    "text": "SambaCloud is running the model at the full 131K context length and at speeds over 700 tokens/seconds/user powered by the sambanova RDU.",
    "source_url": "https://sambanova.ai/blog/start-building-with-lightning-fast-gpt-oss-120b-on-sambacloud",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "84f2e402f8455630a4f225aa94483391771f33da4bdea36320c4777cb67d3fe2"
@@ -1293,12 +1304,23 @@
    "id": "vercel-ai-gateway.sentence",
    "slug": "vercel-ai-gateway",
    "kind": "sentence",
-   "text": "The gateway layer does not retain prompts, outputs, or sensitive data, and user data is deleted immediately after a request completes.",
-   "source_url": "https://vercel.com/i/secure-ai-gateway",
-   "read_on": "2026-12-01",
+   "text": "AI Gateway does not use your prompts or responses for training purposes.",
+   "source_url": "https://vercel.com/docs/ai-gateway/security-and-compliance/disallow-prompt-training",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "2e5b338d12d3bc0c790dc57827c1289198266398aa26d783ae3f63acca8c705e"
+   "page_sha256": "25dd468518307b4b0f8fe4053f57d095a44b176de34d349e6428813fe38bf875"
+  },
+  {
+   "id": "vercel-ai-gateway.note_passage.1",
+   "slug": "vercel-ai-gateway",
+   "kind": "note_passage",
+   "text": "AI Gateway has a ZDR policy and does not retain the prompts or responses in your requests.",
+   "source_url": "https://vercel.com/docs/ai-gateway/security-and-compliance/zdr",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "b777595ff0b087af937aa27785b08343bf8ec5d4602f0ab0686210cde2080ecf"
   },
   {
    "id": "vercel-ai-gateway.card_required.sentence",
@@ -1307,10 +1329,10 @@
    "field": "card_required",
    "text": "If your team hasn't purchased credits, add a valid payment method to use free credits and replace the model ID with a free-tier text model your team can access.",
    "source_url": "https://vercel.com/docs/ai-gateway/getting-started",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "4408cb335cc218b51e13dd750e35941c21b8127a6d124a04fde9331df36726a7"
+   "page_sha256": "55b32d3dc76ff79b2f063a357bb50fc02567dc58efaf5e544e117889c360a47c"
   },
   {
    "id": "vercel-ai-gateway.limit_circumvention_forbidden.sentence",
@@ -1319,10 +1341,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "Circumvent Vercel’s Fair Use Guidelines , rate limits, or security measures, including by using automation to interact with Vercel’s website, create multiple accounts, extract data, submit requests or queries, or search requests;",
    "source_url": "https://vercel.com/legal/acceptable-use-policy",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "a3d6b8ea3c5cd75a52e9fc5e5932fb5acdd9e8f612afd5ed4406ea3197475a59"
+   "page_sha256": "265d3d1022d15bc77bd4826db07c98ad23e81fdf163eba8273c2cab74b051c7a"
   },
   {
    "id": "vercel-ai-gateway.multi_account_forbidden.sentence",
@@ -1331,10 +1353,10 @@
    "field": "multi_account_forbidden",
    "text": "Circumvent Vercel’s Fair Use Guidelines , rate limits, or security measures, including by using automation to interact with Vercel’s website, create multiple accounts, extract data, submit requests or queries, or search requests;",
    "source_url": "https://vercel.com/legal/acceptable-use-policy",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "a3d6b8ea3c5cd75a52e9fc5e5932fb5acdd9e8f612afd5ed4406ea3197475a59"
+   "page_sha256": "265d3d1022d15bc77bd4826db07c98ad23e81fdf163eba8273c2cab74b051c7a"
   },
   {
    "id": "vercel-ai-gateway.openai_compatible.sentence",
@@ -1343,10 +1365,10 @@
    "field": "openai_compatible",
    "text": "AI Gateway provides OpenAI Chat Completions API endpoints, letting you use multiple AI providers through a familiar interface.",
    "source_url": "https://vercel.com/docs/ai-gateway/sdks-and-apis/openai-chat-completions",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "ecd3c892152998a7b42351f0573f00202c5a7cc2e668aede2add7450926bcb5f"
+   "page_sha256": "8417b6a2ff11b39e923352788a232a31903644c6d6b67808cbbd619991c1398c"
   },
   {
    "id": "jina-ai.sentence",
@@ -2135,10 +2157,10 @@
    "kind": "sentence",
    "text": "you may opt out of our use of your Content for training at any time by navigating to the 'Data use' menu in the 'Terms and Privacy' section of your ElevenLabs account.",
    "source_url": "https://elevenlabs.io/terms-of-use",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "246f1a884b2c6ed919de8d621d595b5b082bcfaee38dd3a88ddcdf3da0d9c151"
+   "page_sha256": "84df53a35b04ae48017f7e0344ec90df3a7b09fe472a77eba3f9bdb16342abd3"
   },
   {
    "id": "elevenlabs.commercial_ok.sentence",
@@ -2147,10 +2169,10 @@
    "field": "commercial_ok",
    "text": "if you access or use our Services free of charge (such a user, a “ Free User ”), you may only use the Services for non-commercial purposes",
    "source_url": "https://elevenlabs.io/terms-of-use",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "246f1a884b2c6ed919de8d621d595b5b082bcfaee38dd3a88ddcdf3da0d9c151"
+   "page_sha256": "84df53a35b04ae48017f7e0344ec90df3a7b09fe472a77eba3f9bdb16342abd3"
   },
   {
    "id": "elevenlabs.limit_circumvention_forbidden.sentence",
@@ -2159,10 +2181,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "Engaging in or facilitating coordinated, automated, or large-scale activity intended to evade limits or controls we apply to individual accounts",
    "source_url": "https://elevenlabs.io/use-policy",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "325a691242bd1f0552d64e51e07b4536022b3b7c537d86e654e7b18d052aaaed"
+   "page_sha256": "108a3c0c8ad628274c6b260aae21a92fec1f6beb2127b5f630f7b12fc52ed731"
   },
   {
    "id": "elevenlabs.multi_account_forbidden.sentence",
@@ -2171,10 +2193,10 @@
    "field": "multi_account_forbidden",
    "text": "Manipulating credits or tokens, creating multiple accounts to abuse free plans or evade enforcement, or artificially inflating Voice Library rewards",
    "source_url": "https://elevenlabs.io/use-policy",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "325a691242bd1f0552d64e51e07b4536022b3b7c537d86e654e7b18d052aaaed"
+   "page_sha256": "108a3c0c8ad628274c6b260aae21a92fec1f6beb2127b5f630f7b12fc52ed731"
   },
   {
    "id": "sarvam-ai.sentence",
@@ -2384,7 +2406,7 @@
    "kind": "sentence",
    "text": "(iii) to train, improve, and otherwise further develop the Service (such as by training the artificial intelligence models we use).",
    "source_url": "https://www.voyageai.com/tos",
-   "read_on": "2026-12-02",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "b2c68787c0c9d72ef8a21301f2e6ace4a4d8286cb5dc8faee4125dbebb685553"
@@ -2395,7 +2417,7 @@
    "kind": "note_passage",
    "text": "immediately deleted by Voyage AI after it is processed for you",
    "source_url": "https://www.voyageai.com/tos",
-   "read_on": "2026-12-02",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "b2c68787c0c9d72ef8a21301f2e6ace4a4d8286cb5dc8faee4125dbebb685553"
@@ -2406,7 +2428,7 @@
    "kind": "note_passage",
    "text": "If you opt out, any credits or tokens for free usage of the Service may be automatically void (as determined by Voyage AI in its sole discretion).",
    "source_url": "https://www.voyageai.com/tos",
-   "read_on": "2026-12-02",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "b2c68787c0c9d72ef8a21301f2e6ace4a4d8286cb5dc8faee4125dbebb685553"
@@ -2418,7 +2440,7 @@
    "field": "limit_circumvention_forbidden",
    "text": "You shall not access or use the Service in a way intended to avoid incurring fees or exceeding usage limits or quotas.",
    "source_url": "https://www.voyageai.com/tos",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "b2c68787c0c9d72ef8a21301f2e6ace4a4d8286cb5dc8faee4125dbebb685553"
@@ -2964,10 +2986,10 @@
    "kind": "sentence",
    "text": "CoreWeave does not use Inference Content to train models.",
    "source_url": "https://docs.coreweave.com/products/inference/serverless/privacy-and-security",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "1548ca23c669294dff7b31bd3f63b42702d769f7b49a22ee01993d8329a834f1"
+   "page_sha256": "639f0f6f1c075abede0310f6335297cbbef6ec0909a0a5609218c4ef063bebba"
   },
   {
    "id": "wandb-inference.limit_circumvention_forbidden.sentence",
@@ -2976,10 +2998,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "Using manual or electronic means to avoid any use limitations placed on a System, such as access limits and storage restrictions;",
    "source_url": "https://docs.coreweave.com/policies/terms-of-service/acceptable-use-policy",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "9bad90fe4c7f39c14673851993b6e2ab533a52ab3043f9d54b2abe4bcbe3317d"
+   "page_sha256": "f8d10ba146f6a3103a812376b5d03103384e7240cea6d7d53b53e097a4785763"
   },
   {
    "id": "wandb-inference.openai_compatible.sentence",
@@ -2988,10 +3010,10 @@
    "field": "openai_compatible",
    "text": "Serverless Inference gives you access to leading open-source foundation models through an OpenAI-compatible API.",
    "source_url": "https://docs.coreweave.com/products/inference/serverless",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "4da73ad90978af8a6eec047dd3edf7fd59ac91befcda7319135c4036882c5053"
+   "page_sha256": "b01f7d4d021b73735424e1476849ebae35687085ceeb2dd9b188d06f673a20a7"
   },
   {
    "id": "typhoon.sentence",
@@ -3703,10 +3725,10 @@
    "kind": "sentence",
    "text": "The AI Gateway does not store your prompts or model outputs.",
    "source_url": "https://docs.netlify.com/build/ai-gateway/overview/",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "b57c0f58a780ba6f22c8452ff6b8d2ba841f0a00d4cd67ace241953707a37e4b"
+   "page_sha256": "ea4bac763679c4675b590702f876a1e2f177cd3671f86621e57c1512ddb96166"
   },
   {
    "id": "netlify-ai-gateway.openai_compatible.sentence",
@@ -3715,7 +3737,7 @@
    "field": "openai_compatible",
    "text": "Use the official OpenAI, Anthropic, Google, and OpenRouter SDKs you already know.",
    "source_url": "https://www.netlify.com/platform/ai-gateway/",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "4e32210aa035c3685f8844a4969da5898fdb2e5505348f3b460328a704fe29a6"
@@ -3726,10 +3748,10 @@
    "kind": "sentence",
    "text": "Requesty's own use of content for training is limited to free plan accounts, and an administrator can exclude those models for a whole organisation using Approved Models.",
    "source_url": "https://www.requesty.ai/terms",
-   "read_on": "2026-12-10",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "20cd31efe459617421cccb6907eef59a3f4f5fd3172651f3afa6ae4511261ff8"
+   "page_sha256": "26f2d0ef0ab45b25dc845226f6a8000fa2326f16b5279c1ef36340bf2187d28c"
   },
   {
    "id": "requesty.note_passage.1",
@@ -3737,10 +3759,10 @@
    "kind": "note_passage",
    "text": "When enabled we retain the data for up to 30 days solely for debugging, support and billing.",
    "source_url": "https://www.requesty.ai/terms",
-   "read_on": "2026-12-10",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "20cd31efe459617421cccb6907eef59a3f4f5fd3172651f3afa6ae4511261ff8"
+   "page_sha256": "26f2d0ef0ab45b25dc845226f6a8000fa2326f16b5279c1ef36340bf2187d28c"
   },
   {
    "id": "requesty.card_required.sentence",
@@ -3749,7 +3771,7 @@
    "field": "card_required",
    "text": "Free models need no credit card and work with a zero balance, within a daily request limit, with the same routing, logs, and analytics as paid models.",
    "source_url": "https://docs.requesty.ai/quickstart",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "e60639c66a0393290b6000ddfa8bceeaca137204e96d0055fff590f7139d86ff"
@@ -3761,10 +3783,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "create multiple accounts or provide false information to circumvent usage limits or obtain additional promotional benefits;",
    "source_url": "https://www.requesty.ai/terms",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "20cd31efe459617421cccb6907eef59a3f4f5fd3172651f3afa6ae4511261ff8"
+   "page_sha256": "26f2d0ef0ab45b25dc845226f6a8000fa2326f16b5279c1ef36340bf2187d28c"
   },
   {
    "id": "requesty.multi_account_forbidden.sentence",
@@ -3773,10 +3795,10 @@
    "field": "multi_account_forbidden",
    "text": "You may maintain only one account per individual or legal entity.",
    "source_url": "https://www.requesty.ai/terms",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "20cd31efe459617421cccb6907eef59a3f4f5fd3172651f3afa6ae4511261ff8"
+   "page_sha256": "26f2d0ef0ab45b25dc845226f6a8000fa2326f16b5279c1ef36340bf2187d28c"
   },
   {
    "id": "requesty.openai_compatible.sentence",
@@ -3785,10 +3807,10 @@
    "field": "openai_compatible",
    "text": "One API. 600+ models. OpenAI-compatible.",
    "source_url": "https://docs.requesty.ai/quickstart",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "d7697c158a1c69a43ecf9aaf3fec6bcb4309c37a2a0333c1db4d29fb0e74df3c"
+   "page_sha256": "e60639c66a0393290b6000ddfa8bceeaca137204e96d0055fff590f7139d86ff"
   },
   {
    "id": "kilo-gateway.sentence",
@@ -3796,10 +3818,21 @@
    "kind": "sentence",
    "text": "Auto Free may route your requests to providers that log prompts and outputs and use them to improve their services.",
    "source_url": "https://kilo.ai/docs/gateway/models-and-providers",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "c62244bbaa01e43b88c565b407802ff79c613cf0bf5836d923c9ca088605887e"
+   "page_sha256": "3d3fa98e44ef58e1f196611a19780fa61ecdd62548e51501fab52f2c65fad41d"
+  },
+  {
+   "id": "kilo-gateway.note_passage.1",
+   "slug": "kilo-gateway",
+   "kind": "note_passage",
+   "text": "to provide and improve the Services and Kilo’s other products and services",
+   "source_url": "https://kilo.ai/terms",
+   "read_on": "2026-12-24",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "c3cd3f3d8841628f1c97527650ae178a49d8ef172aca03fcc5095e23707c63ae"
   },
   {
    "id": "kilo-gateway.card_required.sentence",
@@ -3808,10 +3841,10 @@
    "field": "card_required",
    "text": "The gateway allows unauthenticated access for free models only.",
    "source_url": "https://kilo.ai/docs/gateway/authentication",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "f87677ebe98b3d848eaa4b69e4f2995b2df38e24da089c352a8a7e24e760b57f"
+   "page_sha256": "bc64522a3457fbb5273d6dd727123d7a22fc4adbd37189c932b74280d99532d0"
   },
   {
    "id": "kilo-gateway.multi_account_forbidden.sentence",
@@ -3820,10 +3853,10 @@
    "field": "multi_account_forbidden",
    "text": "An individual, company, organization or other entity that accesses the Services may not have more than one Account, and we reserve the right to remove or delete any Accounts created in violation of this prohibition.",
    "source_url": "https://kilo.ai/terms",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "3a987f9815020f95d370f2ae1cba4dc2b96e5b4c20ced37f8f8a0d9f91248eb8"
+   "page_sha256": "c3cd3f3d8841628f1c97527650ae178a49d8ef172aca03fcc5095e23707c63ae"
   },
   {
    "id": "kilo-gateway.openai_compatible.sentence",
@@ -3832,7 +3865,7 @@
    "field": "openai_compatible",
    "text": "The Kilo AI Gateway is fully OpenAI-compatible, so you can use the OpenAI SDK by pointing it to the Kilo base URL.",
    "source_url": "https://kilo.ai/docs/gateway/quickstart",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-24",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "31dbdd47b2e7c6c7a6a6169e7592e5dc74ee2ec5bb7f521e8316782ca858e956"

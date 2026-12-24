@@ -17,10 +17,13 @@
     "/compare/ai-horde-vs-llamaparse/": "/compare/?compare=ai-horde,llamaparse",
     "/compare/ai-horde-vs-ocr-space/": "/compare/?compare=ai-horde,ocr-space",
     "/compare/sambanova-vs-pollinations/": "/compare/?compare=sambanova,pollinations",
-    "/compare/sambanova-vs-voyage-ai/": "/compare/?compare=sambanova,voyage-ai",
     "/compare/cloudflare-workers-ai-vs-ollama-cloud/": "/compare/",
     "/compare/google-gemini-vs-ollama-cloud/": "/compare/",
     "/compare/ollama-cloud-vs-openrouter/": "/compare/",
-    "/compare/typhoon-vs-ollama-cloud/": "/compare/"
+    "/compare/typhoon-vs-ollama-cloud/": "/compare/",
+    "/compare/sambanova-vs-wandb-inference/": "/compare/?compare=sambanova,wandb-inference",
+    "/compare/wandb-inference-vs-voyage-ai/": "/compare/?compare=wandb-inference,voyage-ai",
+    "/compare/wandb-inference-vs-pollinations/": "/compare/?compare=wandb-inference,pollinations",
+    "/compare/wandb-inference-vs-moondream/": "/compare/?compare=wandb-inference,moondream"
   }
 }
