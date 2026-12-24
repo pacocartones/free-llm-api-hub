@@ -19,7 +19,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { quoteErrors } from './lib/quotes.mjs';
-import { entriesFor, fieldEntriesFor, speedEntriesFor, noExpiryEntriesFor, mergeRegistry, readText } from './lib/quotes-add.mjs';
+import { entriesFor, fieldEntriesFor, speedEntriesFor, noExpiryEntriesFor, mergeRegistry, readText, serializeRegistry } from './lib/quotes-add.mjs';
 import { CHECKABLE_FIELDS } from './lib/field-checks.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -72,7 +72,7 @@ const errors = quoteErrors(data, next).filter((e) => (noExpiry ? e.includes(`${s
   : speed ? e.includes(`${slug}.speed.`) || e.includes(`${slug}: the quote of published_speed`) || e.includes(`${slug}: the speed_quote`)
   : !field || e.includes(fieldId) || e.includes(`${slug}: the quote of field_checks.${field} `)));
 if (errors.length) { console.error(errors.map((x) => `- ${x}`).join('\n')); console.error('nothing was written'); process.exit(1); }
-writeFileSync(join(ROOT, 'data/quotes.json'), JSON.stringify(next, null, 1) + '\n');
+writeFileSync(join(ROOT, 'data/quotes.json'), serializeRegistry(next));
 if (!entries.length) {
   // The value has no quote (any more), so what the register still had for it is gone.
   const name = noExpiry ? 'no_expiry' : speed ? 'published_speed' : field ? `field_checks.${field}` : 'data_policy';

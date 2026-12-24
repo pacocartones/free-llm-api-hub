@@ -9,6 +9,7 @@ import { sharedGate, isRobotsBlocked, STRICT } from './robots-gate.mjs';
 
 const KIND_ORDER = { sentence: 0, note_passage: 1, absence_check: 2, field_sentence: 3, speed_quote: 4, no_expiry_sentence: 5 };
 import { speedQuoteId } from './published-speed.mjs';
+import { CHECKABLE_FIELDS } from './field-checks.mjs';
 
 const GATES = new WeakMap();
 
@@ -130,6 +131,26 @@ export async function noExpiryEntriesFor(slug, ne, read, { today, lang = 'en' })
   if (!pg.text.includes(collapse(ne.quote))) return { entries: [], problems: [`the no_expiry quote of ${slug} is not literally on ${ne.source}`] };
   return { entries: [{ id: noExpiryQuoteId(slug), slug, kind: 'no_expiry_sentence', text: ne.quote, source_url: ne.source, read_on: today, lang, method: pg.method || methodFor(lang), page_sha256: sha256(pg.text) }], problems: [] };
 }
+
+/**
+ * Every entry of one provider: its data_policy, each stated field check, its published speeds and its no_expiry (npm run add-provider).
+ * Each page is read once, however many quotes it backs.
+ * @returns {Promise<{entries: object[], problems: string[]}>}
+ */
+export async function allEntriesFor(p, read, opts) {
+  const pages = new Map();
+  const once = (url) => { if (!pages.has(url)) pages.set(url, read(url)); return pages.get(url); };
+  const parts = [
+    await entriesFor(p.slug, p.data_policy || {}, once, opts),
+    await speedEntriesFor(p.slug, p.published_speed, once, opts),
+    await noExpiryEntriesFor(p.slug, p.no_expiry, once, opts),
+  ];
+  for (const field of CHECKABLE_FIELDS) parts.push(await fieldEntriesFor(p.slug, field, p.field_checks?.[field], once, opts));
+  return { entries: parts.flatMap((x) => x.entries), problems: [...new Set(parts.flatMap((x) => x.problems))] };
+}
+
+/** The bytes of data/quotes.json. */
+export const serializeRegistry = (registry) => `${JSON.stringify(registry, null, 1)}\n`;
 
 /**
  * The register with the entries of `slug` replaced by `fresh`, in the order of the dataset (then sentence, passages, absence check,

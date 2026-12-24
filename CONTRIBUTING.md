@@ -12,7 +12,7 @@ Start with one small task and keep your pull request focused on its acceptance c
 2. **Coordinate:** for a `good first issue` of type Data, or any issue of type Data labelled `help wanted`, do not claim it; the first correct, sourced PR is merged. For other tasks, comment `/take` and check that the bot assigned you before starting. See [Claiming an issue](#claiming-an-issue), including how to release it.
 3. **Prepare:** follow [Quick start](#quick-start) to fork, clone and create your own branch. If the task verifies a provider fact (in data or docs), read the provider's official page, copy the supporting sentence and note the day you read it (UTC). Otherwise, inspect the behavior and files named in the issue.
 4. **Change and check:** edit the source files named in the issue and run its named check. Use [Which checks to run](#which-checks-to-run) for the baseline commands. If the official source does not answer the question, leave the data unchanged and report the link, date and what remains unknown in the issue.
-5. **Submit:** open a pull request against `main`, link the issue, explain the change and include the exact check commands and results. Use a draft PR if you need feedback on unfinished work; say what is missing. If a check cannot run, report the error instead of marking it passed.
+5. **Submit:** open a pull request against `main`, explain the change and paste everything the issue's "Done when" list asks for: the exact commands, their results and, for a test, the [negative control](#running-one-test-file). Link the issue with `Closes #123`, or `Related to #123` for a "pick one provider" issue, which stays open. Use a draft PR if you need feedback on unfinished work; say what is missing. If a check cannot run, report the error instead of marking it passed.
 
 ### From good first issue to help wanted
 
@@ -34,22 +34,13 @@ Some work comes back on a schedule, so there is always something open. These lis
 
 For a **provider data correction**, edit [`data/providers.json`](data/providers.json), not a generated file. The README tables, the freshness badge, the `collections/` markdown and the JSON API files are generated from it here, and the website at freellmapihub.com is built from the same data. A docs or code issue names its own source files.
 
-**Who regenerates the derived files depends on the regeneration bot's mode** ([docs/regeneration-bot.md](docs/regeneration-bot.md)); the *Regeneration mode* step of the "Dataset integrity" check prints it. Pull requests from forks get the same mode as everyone else: the step reads it from `.github/regen-mode` on the base branch when the repository variable is not visible to the run. Maintainers change the mode by setting the `REGEN_MODE` variable and that file together; rolling back means setting both to `off`.
-
-- **Push mode (`mode=push`): do not regenerate.** Your data pull request changes `data/` plus a changelog fragment, and nothing generated: no `npm run build` output in the commit. After the merge the bot commits the derived files to `main`. "Dataset integrity" fails only if your pull request edits a derived file that does not match the build (undo it with `git checkout origin/main -- <file>`) or is a release pull request that is not fully regenerated.
-- **Any other mode: your pull request ships its own regenerated files.** After editing `data/providers.json`, run `npm run build` and commit the regenerated files together with the data change. The required "Dataset integrity" check fails until the derived files are in sync.
-
-In both cases, when your pull request's derived files differ from a fresh build, "Dataset integrity" lists them in its run summary and offers them as a patch, the `regen-preview-patch` artifact, if you cannot build locally.
-
-Fixing a rate limit means editing one field (plus, outside push mode, the files regenerated from it) — a small, reviewable diff.
+**Commit only the source files you edited; never the generated ones.** Your data pull request changes `data/` plus a changelog fragment. After the merge, the [regeneration bot](docs/regeneration-bot.md) commits the derived files to `main`. "Dataset integrity" fails if your pull request edits a derived file that does not match the build (undo it with `git checkout origin/main -- <file>`). If its *Regeneration mode* step ever prints a mode other than `push` (a rollback), run `npm run build` and commit the regenerated files with the data instead. In both cases it offers the stale files as a patch, the `regen-preview-patch` artifact, if you cannot build locally.
 
 **Leave `version` and `generated` alone.** The two lines at the top of `data/providers.json` are the release: `generated` is the day of the dataset release and changes only together with `version`, in a release pull request (see [RELEASING.md](RELEASING.md)). Your dates go in the fields you checked (`last_verified`, `added`, `checked`). The *Dataset integrity* check fails if a data pull request moves `generated`: every pull request used to bump that one line, so any two open data pull requests conflicted on it.
 
-**Describe your change in a changelog fragment, not in `CHANGELOG.md`.** Add one small file, `changes/unreleased/<short-name>.md` (lowercase letters, digits and hyphens), in the changelog's own format: a section heading line such as `### Changed`, a blank line, then one entry per line such as `- Modal re-verified: the Starter plan's monthly credit is still not settled for commercial use (#688).` (see [changes/README.md](changes/README.md)). Keep each entry to 600 characters or fewer: say what changes for someone who uses the data, and leave the detail to the pull request.
+**Describe your change in a changelog fragment, not in `CHANGELOG.md`:** one small file, `changes/unreleased/<short-name>.md`, in the format of [changes/README.md](changes/README.md). Right after you open the pull request, end each entry with its number, for example `(#1234)`, and push. A change users would not notice (docs, tests, CI) needs no fragment.
 
-Use one or more of the sections of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed` and `### Security`, each with entries starting with `- `. A breaking change is an entry of `### Changed` that starts with `**BREAKING:** `. End each entry with the pull request number, for example `(#1234)`, once you have opened the pull request. In a pull request, the `npm run validate` step of CI prints the exact line to write, with the pull request's number. If you leave it out, a maintainer adds it before the release (`npm run release:prepare` refuses an entry without one), together with the `Thanks @user` credit. The release moves every fragment into `CHANGELOG.md` (`npm run release:prepare`), so no two pull requests edit the same lines. A change users would not notice (docs, tests, CI) needs no fragment. `npm test` checks the format.
-
-**Adding a provider.** Run `npm run add-provider -- <slug> "<Name>"`. The first run writes an intentionally invalid local draft under `.freebuff/provider-drafts/` and separates the core fields that must be completed from tri-state facts that may legitimately remain unknown; it does not change `data/providers.json`. Fill the draft from the provider's own docs, keeping `verified: false` and `last_verified: null` until the evidence is complete, then run the same command again. The command serializes `added` as the installation day (UTC), leaves `generated` (the release stamp) as it is, appending the row only after the full validator accepts it, including category/free-type and cross-dataset slug checks. A repository-local lock prevents two invocations from replacing the dataset concurrently. The run that appends the provider also writes its changelog fragment, `changes/unreleased/add-<slug>.md`, with a placeholder entry for you to replace, and prints the next steps.
+**Adding a provider.** Follow the [first-provider tutorial](docs/tutorial-first-provider.md). `npm run add-provider -- <slug> "<Name>"` writes a draft under `.freebuff/provider-drafts/`; the same command, run again on the completed draft, appends the entry to `data/providers.json`, and its quotes to `data/quotes.json`, once every quote is found on its page and the validator accepts it.
 
 ## Quick start
 
@@ -61,15 +52,16 @@ git clone https://github.com/YOUR-USERNAME/free-llm-api-hub.git
 cd free-llm-api-hub
 git switch -c docs/my-first-change
 
-# install the locked development tools once:
-npm ci --ignore-scripts
+# Node 24 or later: with Node 22 some tests fail
+node --version
 
-# edit the files named in your issue, then run the check it names
-# for a provider data correction, this is usually:
-npm run build && npm test
+# install the locked development tools once, then run the tests before you change anything,
+# so you know which failures are not yours:
+npm ci --ignore-scripts
+npm test
 ```
 
-`npm ci --ignore-scripts` installs the locked development tools for JSON Schema validation without running package lifecycle scripts. Use the Node version pinned in [`.nvmrc`](.nvmrc) (CI uses it too), with `git` on your `PATH`. You can name your fork's branch to match your task; `docs/my-first-change` is only an example.
+`npm ci --ignore-scripts` installs the locked development tools for JSON Schema validation without running package lifecycle scripts. CI uses the Node version pinned in [`.nvmrc`](.nvmrc). Then edit the files named in your issue and run the check it names. You can name your fork's branch to match your task; `docs/my-first-change` is only an example.
 
 ### Which checks to run
 
@@ -78,7 +70,7 @@ Run these commands from the repository root after installing dependencies. Follo
 | Change | Local validation before opening a PR |
 | --- | --- |
 | Hand-written docs or issue/PR template text | `npm run links`, then preview the changed Markdown or form and open its links. The link checker checks local paths and heading `#anchors` in tracked and non-ignored new Markdown files, including nested docs and package READMEs. Absolute paths, paths escaping the repository and missing heading anchors in local Markdown files (including same-file `#anchors`) are rejected; it does not validate GitHub forms or external issue searches. |
-| Provider data or build inputs | `npm run build && npm test`. **In push mode** commit only your source changes, not the files the build rewrote (once your changes are committed, `git restore .` discards them). `npm run check` runs CI's push-mode gate there, against the merge base with `origin/main` (fetch it first): it passes when the only stale derived files are ones the bot regenerates, and fails on a derived file your branch edited that does not match the build. **In any other mode** commit your changes and the regenerated files, then run `npm run check` (it must find no drift). See [For provider data, edit the source](#for-provider-data-edit-the-source). |
+| Provider data or build inputs | `npm run build && npm test`, then commit only your source changes; once they are committed, `git restore .` discards what the build rewrote. `npm run validate` alone takes seconds, but misses some errors that `npm test` finds, such as a field out of order. `npm run check` is optional for data: run it after you commit and `git fetch origin main`, and it passes when the only stale files are ones the bot regenerates. |
 | Code | `npm test`, plus the focused check named in the issue. If the change affects generated output, also follow the build-input row above. |
 | A quote you added or changed (`data_policy`, `field_checks` or `published_speed`) | `npm run verify-quotes -- --only <slug>` for that provider, and paste the result. CI only checks quotes offline; this re-reads the page and reports `ok`, `expired`, `unreachable` or `other_language`. See [docs/quotes.md](docs/quotes.md). |
 
@@ -86,7 +78,9 @@ CI runs the full integrity suite on every PR, including docs-only changes. Paste
 
 ### Running one test file
 
-`node --test scripts/<name>.test.mjs` runs a single test file the same way `npm test` runs all of them (`scripts/run-tests.mjs`); any `scripts/*.test.mjs` file is picked up automatically, so a new test needs no list update (`scripts/lib/test-files.mjs`).
+`node --test scripts/<name>.test.mjs` runs a single test file the same way `npm test` runs all of them (`scripts/run-tests.mjs`); any `scripts/*.test.mjs` file is picked up automatically, so a new test needs no list update (`scripts/lib/test-files.mjs`). A test named any other way (`*.test.js`, or inside a subfolder) would not run, and `scripts/test-lists.test.mjs` fails if there is one.
+
+**Negative control:** proof that your test can fail. Break the code under test the way the issue says, run the test file, copy the failing test and its assertion into the pull request, then restore the code (`git status` must list only your test file). Test issues ask for it, and it is what we most often have to request.
 
 Some tests build the dataset into a private copy of the tree first (`scripts/lib/private-tree.mjs`); others only import `scripts/lib/*.mjs` and run on their own in a second. For example, `scripts/api-examples.test.mjs` runs its snippets against the built dataset, while `scripts/readme-tldr.test.mjs` tests `shortenProse` from `scripts/lib/short-text.mjs` directly. If every test fails at once, check the CRLF note `run-tests.mjs` prints and see [Windows and WSL](#windows-and-wsl).
 
@@ -98,7 +92,7 @@ In a fork, `origin` is your fork, so bring your fork's `main` up to date with th
 
 Commit all your work first, including new files, and check that `origin` names the repository whose `main` you intend to merge. Run `npm run sync-main` from your full clone on an attached branch. It fetches `origin/main` and merges it; conflicts confined to the shared generated-file list are rebuilt and committed locally. Any source conflict aborts the merge with the conflicting files listed and restores your original local state. Already-current branches, fast-forwards and clean merges need no automatic rebuild. The helper never pushes.
 
-Run `npm test` and `npm run check` before submitting. If a commit fails, inspect `git status`, fix the identity or hook error and retry `git commit`. After an interruption or cleanup failure, inspect `git status` and the reported files; use `git merge --abort` if a merge remains and you want to abandon it. New build outputs are retained for inspection. This local helper runs repository build code and your normal Git hooks; use it only in a repository you trust, not as a privileged workflow for untrusted PRs.
+After the merge, run `npm test` again. If a commit fails, inspect `git status`, fix the identity or hook error and retry `git commit`. After an interruption or cleanup failure, inspect `git status` and the reported files; use `git merge --abort` if a merge remains and you want to abandon it. New build outputs are retained for inspection. This local helper runs repository build code and your normal Git hooks; use it only in a repository you trust, not as a privileged workflow for untrusted PRs.
 
 > **You need the full git history.** `npm test` and `npm run build` mine the per-provider change history from `git log` (see [docs/architecture.md](docs/architecture.md)), so they require a **full clone** — not a shallow clone (`git clone --depth 1`), not a tarball download, and `git` must be on your `PATH`. Without full history the suite fails with a message like:
 >
@@ -118,15 +112,6 @@ Run `npm test` and `npm run check` before submitting. If a commit fails, inspect
 - **Windows:** Developer Mode is not needed. The test copies link `node_modules` with a junction, which needs no privileges, and copy it where a junction is impossible. Tests of Bash scripts are skipped on Windows, and the Linux job runs them.
 - **Line endings:** `.gitattributes` checks text files out with LF whatever `core.autocrlf` says. If `npm test` stops with "tracked text file(s) have CRLF line endings", an editor saved those files with CRLF: save them with LF (or `git checkout -- <file>` for a file you have not edited).
 - **Commit signing:** if your git config signs commits (`commit.gpgsign`), `npm test` turns signing off for the throwaway repositories the tests create. Your own commits are not affected.
-- **A data-only change:** `npm run validate` checks `data/` in seconds while you edit; before the pull request, run `npm run build && npm test` and commit as [Which checks to run](#which-checks-to-run) says for the current mode.
-
-If you want to preview the generated files before opening the PR:
-
-```bash
-npm run build     # regenerates the README tables, the collections, the docs and the dataset in dist/dataset/
-```
-
-In push mode, commit none of the regenerated files: the bot does it after the merge. In any other mode, commit regenerated tracked artifacts when your data or generator change requires them. Never commit a no-op preview.
 
 ## Adding or updating a provider
 
@@ -149,7 +134,7 @@ If you read the provider's official pages and they do not settle a flag, record 
 
 Speed is recorded only as the provider publishes it: if the provider's own page gives a speed for a model of its `models_free`, add a `published_speed` entry with the figure exactly as written, the qualifier its words give (`~` is `approx`, "more than" is `at_least`, "up to" is `up_to`), the page, the day and the provider's words in `quote`, then run `npm run quotes:add -- <slug> --speed`. Never cite a benchmark, an aggregator or a figure the page attributes to someone else, and never estimate. See [docs/comparison-dimensions.md](docs/comparison-dimensions.md#speed-the-provider-publishes-published_speed).
 
-The same applies to `data_policy`, which records what a provider says about your prompts (`trains_on_prompts`, `retention`, `source`, `checked`). An absent `data_policy` object means "not stated", never "no". Sourced values come exclusively from the provider's own pages, alongside the day they were read. A policy-only review updates `data_policy.checked`, not `last_verified`, under the [playbook's policy-check rules](docs/update-playbook.md#layer-2--the-weekly-pass). If a provider's official pages do not settle the question, that is a completely valid result too: leave the entry as it is and report your findings with the link and date in your PR. See the full field definition in [docs/comparison-dimensions.md](docs/comparison-dimensions.md). A `data_policy` row needs at least one of `trains_on_prompts` or `retention` stated: a row with both `null` records nothing, and `npm test` rejects it.
+The same applies to `data_policy`, which records what a provider says about your prompts on its **free** access (`trains_on_prompts`, `retention`, `source`, `checked`). A period the page states only for another plan, or only after an opt-out, goes in `note`, not in `retention`. An absent `data_policy` object means "not stated", never "no". Sourced values come exclusively from the provider's own pages, alongside the day they were read. A policy-only review updates `data_policy.checked`, not `last_verified`, under the [playbook's policy-check rules](docs/update-playbook.md#layer-2--the-weekly-pass). If a provider's official pages do not settle the question, that is a completely valid result too: leave the entry as it is and report your findings with the link and date in your PR. See the full field definition in [docs/comparison-dimensions.md](docs/comparison-dimensions.md). A `data_policy` row needs at least one of `trains_on_prompts` or `retention` stated: a row with both `null` records nothing, and `npm test` rejects it.
 
 A `data_policy` row also needs its entries in `data/quotes.json` (the sentence, each phrase of the note between « », and a check behind any claim about a whole page). You do not write them: after editing the row, run `npm run quotes:add -- <slug>` and then `npm test`. `docs/quotes.md` says what the command does and what to do when a page cannot be read.
 
@@ -176,7 +161,7 @@ Data PRs are the common case, but script and tooling changes are welcome too. St
 
 **The website is not in this repository.** The code of freellmapihub.com (pages, design, search) lives in a separate repository, so pull requests that change the website are no longer accepted here. Corrections to what the website shows still come here as data: the website is built from this repository's data and picks up every merged change. Data, the JSON API files, the MCP server and the tooling in this repository stay under the [MIT license](LICENSE); see [TRADEMARKS.md](TRADEMARKS.md) for the name and logo.
 
-**Adding a test.** Put it in `scripts/<name>.test.mjs`. `npm test` and CI run every `scripts/*.test.mjs` through `scripts/run-tests.mjs`, which finds the files on disk, so a new test file does not touch `package.json` or `.github/workflows/verify.yml` and does not collide with other pull requests. A test named any other way (`*.test.js`, or inside a subfolder) would not run, and `scripts/test-lists.test.mjs` fails if there is one.
+**Adding a test.** Put it in `scripts/<name>.test.mjs`; see [Running one test file](#running-one-test-file).
 
 ## Claiming an issue
 
@@ -321,7 +306,6 @@ GitHub holds workflow runs from a **first-time contributor** until a maintainer 
 ## Maintainer notes
 
 - **Release-only lines.** `version` and `generated` in `data/providers.json`, the version in `package.json`/`package-lock.json`, `date-released` in `CITATION.cff` (built from `generated`) and the move of `changes/unreleased/*.md` into `CHANGELOG.md` change only in a release pull request, prepared with `npm run release:prepare -- X.Y.Z`. The freshness badge is not committed: every build of the website publishes it. Public dates (API `generated`, CSV `dataset_generated`) still mean the last dataset change and are derived from the data, so a pull request that records a newer date also rewrites those date lines in the aggregate outputs; they are generated files, so `npm run sync-main` rebuilds them, and two pull requests from the same day write identical lines. What still collides in practice is `derived-fingerprints.json` and, between pull requests from different days, those date lines.
-- **Who ships the derived files.** In push mode (`REGEN_MODE=push`, see [docs/regeneration-bot.md](docs/regeneration-bot.md)) the regeneration bot (`regenerate.yml`) commits them to `main` after each merge, so a data pull request ships only its source change and the "Dataset integrity" check blocks only hand-edited derived files and release pull requests that are not regenerated. In any other mode the bot writes nothing to `main` and the author ships them: after editing `data/providers.json` (or `data/programs.json`), run `npm run build`, commit the regenerated files together with the data change, and push; the "Dataset integrity" check fails until they are in sync.
 - **Provider maintenance is not scheduled.** Re-verification, model samples and the live probe are local on-demand tasks — see [docs/update-playbook.md](docs/update-playbook.md). GitHub Actions does run scheduled jobs; the [workflow table in SECURITY.md](SECURITY.md#automation-and-permissions) lists every one with its trigger and permissions. None of those jobs changes provider claims.
 
 ### Branch names and commit identity
