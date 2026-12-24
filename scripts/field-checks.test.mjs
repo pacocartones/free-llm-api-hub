@@ -7,8 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
-import Ajv2020 from 'ajv/dist/2020.js';
-import addFormats from 'ajv-formats';
+import { compileSchema } from './lib/test-schemas.mjs';
 import { FIELD_CHECK_FIELDS, OBJECT_CHECK_FIELDS, CHECKABLE_FIELDS, TERMS_FLAG_FIELDS, NULL_REASONS, fieldCheck, fieldCheckErrors, fieldCheckStatus, DERIVED_STATUSES, UNSOURCED_ALLOWLIST, hasReceipt, unsourcedFlagErrors, unsourcedAllowlistErrors } from './lib/field-checks.mjs';
 import { quoteErrors } from './lib/quotes.mjs';
 import { mergeRegistry, fieldEntriesFor } from './lib/quotes-add.mjs';
@@ -250,9 +249,7 @@ const one = (p, message) => {
 };
 
 test('objects (schema): field_checks takes free_limits and data_policy, data_policy never stated nor quoted, and stays closed', () => {
-  const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, validateFormats: true });
-  addFormats(ajv, ['date', 'uri']);
-  const validate = ajv.compile({ $defs: SCHEMA.$defs, ...SCHEMA.$defs.provider.properties.field_checks });
+  const validate = compileSchema({ $defs: SCHEMA.$defs, ...SCHEMA.$defs.provider.properties.field_checks });
   assert.ok(validate({ free_limits: objSilent, data_policy: { ...objSilent, status: 'needs_account' } }), JSON.stringify(validate.errors));
   assert.ok(validate({ free_limits: limitsStated }), 'a stated free_limits check is allowed by the schema');
   assert.ok(!validate({ data_policy: { ...objSilent, status: 'stated' } }), 'data_policy is never stated');

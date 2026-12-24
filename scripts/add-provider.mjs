@@ -2,7 +2,7 @@
 // Prepare one provider row without weakening the canonical dataset contract.
 // The first run writes an intentionally invalid local draft. A later run
 // appends that draft only after the full production validator accepts it.
-import { utcToday } from './lib/dates.mjs';
+import { DATE_RE, utcToday } from './lib/dates.mjs';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import {
@@ -24,7 +24,6 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const FILE = process.env.ADD_PROVIDER_DATA_FILE || join(ROOT, 'data/providers.json');
 export const DRAFT_DIR = process.env.ADD_PROVIDER_DRAFT_DIR || join(ROOT, '.freebuff/provider-drafts');
 export const FRAGMENT_DIR = process.env.ADD_PROVIDER_FRAGMENT_DIR || join(ROOT, 'changes/unreleased');
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const LOCK_STALE_MS = 5 * 60 * 1000;
 
 export const REQUIRED_FIELDS = [

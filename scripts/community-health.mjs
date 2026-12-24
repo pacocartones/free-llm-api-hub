@@ -9,23 +9,13 @@
 import { appendFileSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { githubApi } from './issue-assign.mjs';
+import { all, describe, githubApi } from './issue-assign.mjs';
 import { BOT, maintainers } from './lib/take-reminder.mjs';
 import {
   MARKER, TITLE, communityTotals, freeGoodFirst, issueBody, lowComment, lowSupply, wasLow,
 } from './lib/community-health.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-
-async function all(api, path) {
-  const out = [];
-  for (let page = 1; ; page++) {
-    const items = await api('GET', `${path}${path.includes('?') ? '&' : '?'}per_page=100&page=${page}`);
-    if (!Array.isArray(items)) throw new Error('not a list');
-    out.push(...items);
-    if (items.length < 100) return out;
-  }
-}
 
 const STARS_QUERY = 'query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){stargazers(first:100,after:$after){edges{starredAt node{login}} pageInfo{hasNextPage endCursor}}}}';
 
@@ -51,8 +41,6 @@ export async function readStargazers(api, repo, warn = () => {}) {
     return null;
   }
 }
-
-const describe = (err) => (err?.status ? `HTTP ${err.status}` : 'no answer');
 
 /**
  * Runs once. Returns the exit code.

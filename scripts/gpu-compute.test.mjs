@@ -5,8 +5,7 @@ import { privateTree } from './lib/private-tree.mjs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import Ajv2020 from 'ajv/dist/2020.js';
-import addFormats from 'ajv-formats';
+import { compileSchema, schemaFields } from './lib/test-schemas.mjs';
 import { gpuComputeErrors, CLAIM_FIELDS } from './lib/gpu-compute.mjs';
 import { providerFigures } from './lib/figures.mjs';
 
@@ -109,11 +108,6 @@ test('ZeroGPU records sourced free access and daily quota without inferring cred
 // The section as a file of the stable API (contract v1), with its JSON Schema at a stable address.
 const apiFile = () => JSON.parse(readFileSync(join(out(), 'dist/dataset/api/v1/free-gpu.json'), 'utf8'));
 const apiSchema = () => JSON.parse(readFileSync(join(ROOT, 'data/free-gpu.schema.json'), 'utf8'));
-const compileApiSchema = () => {
-  const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, validateFormats: true });
-  addFormats(ajv, ['date', 'uri']);
-  return ajv.compile(apiSchema());
-};
 
 test('free-gpu.json carries the data file as it is and validates against its schema; broken copies fail', () => {
   buildSite();
@@ -122,7 +116,7 @@ test('free-gpu.json carries the data file as it is and validates against its sch
   assert.deepEqual(file.entries, s.entries, 'the entries are the data file, unchanged');
   assert.deepEqual(file.notes, s.notes, 'the notes are the data file, unchanged');
   assert.equal(file.count, s.entries.length);
-  const validate = compileApiSchema();
+  const validate = compileSchema(apiSchema());
   assert.equal(validate(file), true, JSON.stringify(validate.errors));
   const broken = (mutate) => { const c = structuredClone(file); mutate(c); return validate(c); };
   assert.equal(broken((c) => { delete c.entries; }), false, 'a file without entries fails');
@@ -155,17 +149,7 @@ test('free-gpu.json enters no count of providers, and its schema is published at
 });
 
 test('every field of the free-gpu schema is mentioned in docs/api.md', () => {
-  const names = new Set();
-  const walk = (o) => {
-    if (Array.isArray(o)) return o.forEach(walk);
-    if (o && typeof o === 'object') {
-      for (const [k, v] of Object.entries(o)) {
-        if (k === 'properties' && v && typeof v === 'object') Object.keys(v).forEach((n) => names.add(n));
-        walk(v);
-      }
-    }
-  };
-  walk(apiSchema());
+  const names = schemaFields(apiSchema());
   const doc = readFileSync(join(ROOT, 'docs/api.md'), 'utf8');
   const missing = [...names].filter((n) => !doc.includes('`' + n + '`'));
   assert.deepEqual(missing, [], 'fields of the schema missing in docs/api.md');

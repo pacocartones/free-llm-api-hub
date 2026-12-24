@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { gzipSync } from 'node:zlib';
+import { ResponseTooLargeError } from './lib/bounded-read.mjs';
 import * as publicFetch from './lib/public-fetch.mjs';
 
 const { createPublicLookup, isPublicAddress, publicHttpsUrlError, resolvePublicRedirect } = publicFetch;
@@ -205,7 +206,7 @@ test('a server that sends gzip although identity was asked for (cloud.tencent.co
 test('gzip: the cap counts decoded bytes, a broken body is an error, and the deadline and cancel reach the source', { timeout: 2000 }, async () => {
   const bomb = responseStream({ headers: GZIP, chunks: [gzipSync(Buffer.alloc(1024 * 1024))], end: false });
   const big = await fetchOf(bomb)('https://docs.example.com/bomb', { maxBytes: 4096 });
-  await assert.rejects(big.text(), publicFetch.ResponseTooLargeError);
+  await assert.rejects(big.text(), ResponseTooLargeError);
   const broken = await fetchOf(responseStream({ headers: GZIP, chunks: [Buffer.from('not gzip')] }))('https://docs.example.com/broken');
   await assert.rejects(broken.text(), /incorrect header check/);
   const stalled = responseStream({ headers: GZIP, chunks: [gzipSync('partial').subarray(0, 12)], end: false });
@@ -220,7 +221,7 @@ test('gzip: the cap counts decoded bytes, a broken body is an error, and the dea
 test('gzip: the cap also counts the bytes received, so empty members cannot keep the download going', { timeout: 2000 }, async () => {
   const endless = responseStream({ headers: GZIP, chunks: Array(300).fill(gzipSync('')), end: false });
   const response = await fetchOf(endless)('https://docs.example.com/endless', { maxBytes: 4096, timeoutMs: 1000 });
-  await assert.rejects(response.text(), publicFetch.ResponseTooLargeError);
+  await assert.rejects(response.text(), ResponseTooLargeError);
   assert.equal(endless.destroyed, true);
 });
 
