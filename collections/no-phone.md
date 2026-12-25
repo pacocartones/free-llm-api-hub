@@ -8,7 +8,7 @@ LLM APIs you can use free with no SMS/phone verification — a live slice of a c
 
 Providers whose free access you can use **without phone verification** (`phone_required: false`). Providers that gate signup behind a phone number, or whose rule is not known, are left out.
 
-**5 of 98 tracked providers** match.
+**5 of 99 tracked providers** match.
 
 | Provider | Type | What's free | The catch | Verified |
 |---|---|---|---|---|
