@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import fs, { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
 import { fragmentErrors } from './lib/changelog-fragments.mjs';
+import { quoteErrors } from './lib/quotes.mjs';
+import { addProvider, nextSteps } from './add-provider.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SCRIPT = join(ROOT, 'scripts/add-provider.mjs');
@@ -18,8 +21,10 @@ function workspace() {
   const dataFile = join(dir, 'providers.json');
   const draftDir = join(dir, 'drafts');
   const fragmentDir = join(dir, 'unreleased');
+  const quotesFile = join(dir, 'quotes.json');
   copyFileSync(join(ROOT, 'data/providers.json'), dataFile);
-  return { dataFile, draftDir, fragmentDir };
+  copyFileSync(join(ROOT, 'data/quotes.json'), quotesFile);
+  return { dataFile, quotesFile, draftDir, fragmentDir };
 }
 
 function run({ dataFile, draftDir, fragmentDir }, slug, name) {
@@ -230,9 +235,12 @@ test('add-provider writes the changelog fragment only on the added run, and it p
   const steps = lines.slice(after).join('\n');
   assert.match(steps, /next steps:/);
   assert.match(steps, /1\. In .*add-fragment-ai\.md, replace the placeholder .*end the entry with \(#<number>\)/);
-  assert.match(steps, /2\. .*npm run quotes:add -- fragment-ai/);
-  assert.match(steps, /3\. Run npm run validate and npm test/);
-  assert.match(steps, /4\. Commit only data\/providers\.json, data\/quotes\.json if it changed, and .*add-fragment-ai\.md; nothing generated/);
+  assert.match(steps, /2\. .*multi_account_forbidden and limit_circumvention_forbidden.*'fragment-ai' to TERMS_PENDING in scripts\/terms-flags\.test\.mjs/);
+  assert.match(steps, /3\. .*npm run quotes:add -- fragment-ai --field <flag>/);
+  assert.match(steps, /4\. Run npm run validate and npm test/);
+  assert.match(steps, /5\. Commit only .*data\/providers\.json, .*add-fragment-ai\.md .*data\/quotes\.json, .*key-hosts\.mjs; nothing generated/);
+  const recorded = nextSteps({ slug: 'fragment-ai', multi_account_forbidden: null, limit_circumvention_forbidden: null }, 'f.md').join('\n');
+  assert.doesNotMatch(recorded, /TERMS_PENDING/, 'a provider that has its terms flags is not sent to record them');
 });
 
 test('add-provider leaves an existing changelog fragment untouched', () => {
@@ -253,7 +261,160 @@ test('add-provider leaves an existing changelog fragment untouched', () => {
 test('the next steps name only commands and paths that exist', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   for (const script of ['add-provider', 'quotes:add', 'validate', 'test']) assert.ok(pkg.scripts[script], script);
-  for (const path of ['data/providers.json', 'data/quotes.json', 'changes/unreleased', 'docs/tutorial-first-provider.md', 'CONTRIBUTING.md']) {
+  for (const path of ['data/providers.json', 'data/quotes.json', 'changes/unreleased', 'docs/tutorial-first-provider.md', 'CONTRIBUTING.md', 'scripts/terms-flags.test.mjs', 'scripts/lib/key-hosts.mjs']) {
     assert.ok(existsSync(join(ROOT, path)), path);
   }
+});
+
+const PAGE = 'https://example.com/docs';
+const PAGE_TEXT = 'Quoted AI is OpenAI-compatible. No card is needed. We never train on your prompts. Kept for 7 days.';
+const statedCheck = (quote) => ({ status: 'stated', checked: TODAY, sources: [PAGE], quote });
+const quotedFacts = () => ({
+  card_required: false,
+  openai_compatible: true,
+  field_checks: { card_required: statedCheck('No card is needed.'), openai_compatible: statedCheck('Quoted AI is OpenAI-compatible.') },
+  data_policy: { trains_on_prompts: false, retention: '7 days', source: PAGE, checked: TODAY, quote: 'We never train on your prompts.', note: 'Retention: «Kept for 7 days.»', plan_named: false },
+});
+
+/** A workspace with the completed draft of quoted-ai, and the run that adds it with a stubbed page. */
+function quotedWorkspace(overrides = {}) {
+  const work = workspace();
+  run(work, 'quoted-ai', 'Quoted AI');
+  completeDraft(work, 'quoted-ai', { ...quotedFacts(), ...overrides });
+  const before = { data: readFileSync(work.dataFile, 'utf8'), quotes: readFileSync(work.quotesFile, 'utf8') };
+  const asked = [];
+  const add = (text = PAGE_TEXT) => addProvider(work.dataFile, work.draftDir, 'quoted-ai', 'Quoted AI', {
+    fragmentDir: work.fragmentDir,
+    read: async (url) => { asked.push(url); return { ok: true, text }; },
+  });
+  const assertUntouched = () => {
+    assert.equal(readFileSync(work.dataFile, 'utf8'), before.data, 'providers.json is unchanged');
+    assert.equal(readFileSync(work.quotesFile, 'utf8'), before.quotes, 'quotes.json is unchanged');
+    assert.ok(existsSync(draftPath(work, 'quoted-ai')), 'the draft stays');
+    assert.equal(existsSync(fragmentPath(work, 'quoted-ai')), false, 'no fragment');
+    assert.deepEqual(readdirSync(dirname(work.dataFile)).filter((name) => /\.(tmp|lock)$/.test(name)), [], 'no temporary file or lock');
+  };
+  return { work, before, asked, add, assertUntouched };
+}
+
+test('add-provider registers every quote of the draft with the provider, reading each page once', async () => {
+  const { work, before, asked, add } = quotedWorkspace();
+  const result = await add();
+  assert.equal(result.status, 'added', result.error);
+  assert.equal(result.quotes, 4);
+  assert.deepEqual(asked, [PAGE]);
+  const registry = JSON.parse(readFileSync(work.quotesFile, 'utf8'));
+  const mine = (entry) => entry.slug === 'quoted-ai';
+  assert.deepEqual(registry.entries.filter(mine).map((entry) => entry.id), [
+    'quoted-ai.sentence', 'quoted-ai.note_passage.1', 'quoted-ai.card_required.sentence', 'quoted-ai.openai_compatible.sentence',
+  ]);
+  assert.deepEqual(registry.entries.filter((entry) => !mine(entry)), JSON.parse(before.quotes).entries, 'the other providers keep their entries');
+  assert.deepEqual(quoteErrors(JSON.parse(readFileSync(work.dataFile, 'utf8')), registry), []);
+});
+
+test('add-provider registers the quotes of published_speed and no_expiry too', async () => {
+  const speed = 'The acme-one model writes 500 tokens per second.';
+  const credit = 'Credits never expire.';
+  const { work, add } = quotedWorkspace({
+    category: 'trial',
+    free_type: 'trial-credit',
+    free_tier: '$5 trial credit',
+    models_free: ['acme-one'],
+    published_speed: [{ model: 'acme-one', metric: 'output_tokens_per_second', unit: 'tokens/s', value: 500, qualifier: 'exact', conditions: null, plan_named: false, source: PAGE, checked: TODAY, quote: speed }],
+    no_expiry: { source: PAGE, checked: TODAY, quote: credit },
+  });
+  const result = await add(`${PAGE_TEXT} ${speed} ${credit}`);
+  assert.equal(result.status, 'added', result.error);
+  const texts = new Map(JSON.parse(readFileSync(work.quotesFile, 'utf8')).entries.map((entry) => [entry.id, entry.text]));
+  assert.equal(texts.get('quoted-ai.speed.acme-one.output_tokens_per_second'), speed);
+  assert.equal(texts.get('quoted-ai.no_expiry.sentence'), credit);
+});
+
+test('add-provider says the data changed when another run writes it while the pages are read', async () => {
+  const { work } = quotedWorkspace();
+  const data = JSON.parse(readFileSync(work.dataFile, 'utf8'));
+  const registry = JSON.parse(readFileSync(work.quotesFile, 'utf8'));
+  const sentence = registry.entries.find((entry) => entry.kind === 'field_sentence');
+  data.providers.push({ ...data.providers.find((provider) => provider.slug === sentence.slug), slug: 'other-ai', name: 'Other AI' });
+  registry.entries.push({ ...sentence, id: `other-ai.${sentence.field}.sentence`, slug: 'other-ai' });
+  const theirs = [JSON.stringify(data), JSON.stringify(registry)];
+  await assert.rejects(addProvider(work.dataFile, work.draftDir, 'quoted-ai', 'Quoted AI', {
+    fragmentDir: work.fragmentDir,
+    read: async () => {
+      writeFileSync(work.dataFile, theirs[0]);
+      writeFileSync(work.quotesFile, theirs[1]);
+      return { ok: true, text: PAGE_TEXT };
+    },
+  }), /providers\.json or quotes\.json changed .*; retry/);
+  assert.deepEqual([readFileSync(work.dataFile, 'utf8'), readFileSync(work.quotesFile, 'utf8')], theirs, 'what the other run wrote stays');
+});
+
+test('validate reads VALIDATE_QUOTES_FILE only for a proposal', () => {
+  const env = { ...process.env, VALIDATE_QUOTES_FILE: join(makeTmpDir(), 'missing.json') };
+  delete env.VALIDATE_PROPOSAL;
+  const validate = (extra) => spawnSync(process.execPath, [join(ROOT, 'scripts/validate.mjs')], { cwd: ROOT, encoding: 'utf8', env: { ...env, ...extra } });
+  const normal = validate({});
+  assert.equal(normal.status, 0, normal.stderr);
+  assert.match(validate({ VALIDATE_PROPOSAL: '1' }).stderr, /missing\.json/);
+});
+
+test('add-provider refuses a quote that is not on its page, or a page it cannot read, and changes nothing', async () => {
+  for (const [missing, why] of [
+    ['No card is needed.', /field_checks\.card_required is not literally on/],
+    ['We never train on your prompts.', /the quote of quoted-ai is not literally on/],
+    ['Kept for 7 days.', /the passage «Kept for 7 days\.» .* is not on/],
+  ]) {
+    const { add, assertUntouched } = quotedWorkspace();
+    const result = await add(PAGE_TEXT.replace(missing, ''));
+    assert.equal(result.status, 'invalid', missing);
+    assert.match(result.error, why);
+    assertUntouched();
+  }
+
+  const source = 'https://127.0.0.1/docs'; // refused before any request: not a public address
+  const { work, assertUntouched } = quotedWorkspace({ field_checks: { ...quotedFacts().field_checks, card_required: { ...statedCheck('No card is needed.'), sources: [source] } }, data_policy: null, openai_compatible: null });
+  const draft = JSON.parse(readFileSync(draftPath(work, 'quoted-ai'), 'utf8'));
+  delete draft.field_checks.openai_compatible;
+  writeFileSync(draftPath(work, 'quoted-ai'), JSON.stringify(draft));
+  const result = run(work, 'quoted-ai', 'Quoted AI');
+  assert.equal(result.status, 1, result.output);
+  assert.match(result.output, /could not read https:\/\/127\.0\.0\.1\/docs/);
+  assert.match(result.output, /leave that fact out of the draft/);
+  assertUntouched();
+});
+
+test('add-provider registers no quote when the validator refuses the provider', async () => {
+  const { add, assertUntouched } = quotedWorkspace({ category: 'trial' });
+  const result = await add();
+  assert.equal(result.status, 'invalid');
+  assert.match(result.error, /belongs in category "ongoing"/);
+  assert.match(result.error, /validation failed \(1 issue\)/, 'the quotes are in the register the validator read');
+  assertUntouched();
+});
+
+test('add-provider puts quotes.json back when providers.json cannot be replaced', async () => {
+  const { work, add, assertUntouched } = quotedWorkspace();
+  const { renameSync } = fs;
+  fs.renameSync = (from, to) => {
+    if (to === work.dataFile) throw new Error('EPERM: the dataset is open');
+    return renameSync(from, to);
+  };
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(add(), /EPERM: the dataset is open/);
+  } finally {
+    fs.renameSync = renameSync;
+    syncBuiltinESMExports();
+  }
+  assertUntouched();
+});
+
+test('add-provider replaces the quotes a killed run left without their provider', async () => {
+  const { work, add } = quotedWorkspace();
+  const registry = JSON.parse(readFileSync(work.quotesFile, 'utf8'));
+  registry.entries.push({ ...registry.entries.find((entry) => entry.kind === 'field_sentence'), id: 'quoted-ai.card_required.sentence', slug: 'quoted-ai', field: 'card_required' });
+  writeFileSync(work.quotesFile, JSON.stringify(registry));
+  const result = await add();
+  assert.equal(result.status, 'added', result.error);
+  assert.equal(JSON.parse(readFileSync(work.quotesFile, 'utf8')).entries.filter((entry) => entry.slug === 'quoted-ai').length, 4);
 });

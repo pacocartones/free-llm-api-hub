@@ -15,7 +15,7 @@
 //      event file or the API, into a file, and never prints it; a branch name may still go through `env:`.
 // Plain line parsing, no YAML dependency: the workflows here are written in one consistent block style.
 // Only one test reads the network, and only in CI: "the copied defaults match the reusable commit policy at the pinned
-// commit" fetches the reusable from raw.githubusercontent.com; without CI set it is skipped.
+// commit" fetches the reusable from GitHub; without CI set it is skipped.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -138,17 +138,22 @@ function inputDefault(text, input) {
 
 test('the copied defaults match the reusable commit policy at the pinned commit', { skip: process.env.CI ? false : 'reads the network: runs in CI' }, async () => {
   const sha = wf('commit-policy.yml').match(SHARED)[2];
-  const url = `https://raw.githubusercontent.com/pacocartones/.github/${sha}/.github/workflows/commit-policy.yml`;
+  // The second try asks the API instead: 503s of raw.githubusercontent.com on the runners stopped three merge trains.
+  const urls = [
+    `https://raw.githubusercontent.com/pacocartones/.github/${sha}/.github/workflows/commit-policy.yml`,
+    `https://api.github.com/repos/pacocartones/.github/contents/.github/workflows/commit-policy.yml?ref=${sha}`,
+  ];
   let text;
-  let error;
-  for (let attempt = 0; attempt < 2 && text === undefined; attempt++) {
+  const errors = [];
+  for (const url of urls) {
+    if (text !== undefined) break;
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+      const res = await fetch(url, { headers: { accept: 'application/vnd.github.raw+json' }, signal: AbortSignal.timeout(20_000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       text = await res.text();
-    } catch (err) { error = err; }
+    } catch (err) { errors.push(`${url}: ${err.message}`); }
   }
-  assert.ok(text !== undefined, `${url}: ${error?.message} (twice)`);
+  assert.ok(text !== undefined, errors.join('; '));
   const pattern = readFileSync(join(ROOT, 'scripts/fixtures/commit-policy-branch-pattern.txt'), 'utf8').split('\n')[1];
   const copy = 'copy the default again from pacocartones/.github at the pinned commit';
   assert.equal(inputDefault(text, 'branch-pattern'), pattern, copy);

@@ -110,6 +110,7 @@ test('the candidates issue links the criteria and form, states the cap, and is n
   assert.ok(!full.labels.includes('good first issue'));
   assert.match(full.body, /docs\/inclusion-criteria\.md/);
   assert.match(full.body, /template=new-provider\.yml/);
+  assert.match(full.body, /resell other companies' models are left out/);
   assert.match(full.body, /one provider per comment/);
   assert.match(full.body, /24 of 70 providers \(34\.3%\) are non-text/);
   assert.match(full.body, /\*\*no room\*\*/);

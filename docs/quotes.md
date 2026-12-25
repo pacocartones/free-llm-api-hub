@@ -91,6 +91,8 @@ the page and writes nothing, `check-sources` counts it as unreachable and fails,
 
 ## Adding or changing a row: `npm run quotes:add`
 
+A new provider needs none of this for the quotes of its draft: `npm run add-provider` registers them, reading the pages the same way.
+
 Write the `data_policy` of the provider in `data/providers.json` (its `quote`, `source`, `checked` and, if you have one, a `note`), then run
 
 ```
@@ -105,7 +107,8 @@ npm run quotes:add -- <slug> --lang zh
 
 The command reads the source page in that language and writes the entries of that provider in `data/quotes.json`: the sentence, each phrase of the note
 between « », and the absence check if the note says something about the whole page. It writes the day, the hash and the method itself; you never
-type them. Then run `npm test`.
+type them. If you changed several providers, run it for each one, one after another, in any order: only the errors of that provider stop it. Then run `npm test`,
+which checks the whole register.
 
 - If the quote or a phrase is **not literally on the page**, it says which one and writes nothing: fix the text, or copy it as the page spells it
   (curly quotes and apostrophes included).
