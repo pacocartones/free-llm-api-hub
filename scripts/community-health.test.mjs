@@ -1,9 +1,12 @@
 // The weekly community figures (scripts/community-health.mjs, its lib), against injected GitHub calls.
+
+
+
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { run } from './community-health.mjs';
 import {
-  LOW_MARKER, MARKER, communityTotals, freeGoodFirst, issueBody, lowComment, lowSupply, wasLow,
+  LOW_MARKER, MARKER, communityTotals, freeGoodFirst, issueBody, lowComment, lowSupply, wasLow, mergesByPerson
 } from './lib/community-health.mjs';
 
 const REPO = 'test/repo';
@@ -121,4 +124,24 @@ test('a failed read writes nothing and fails; the output names no person', async
   assert.match(r.out, /Could not read the pull requests \(HTTP 502\)/, 'the error names what it could not read');
   const ok = await report(WORLD);
   assert.doesNotMatch(ok.summary + ok.out, /ana/i, 'totals only');
+});
+
+
+test('mergesByPerson groups by lowercase login, sorts ascending, and excludes invalid entries', () => {
+  // 1. Grouping, case-insensitive login, and ascending sort (oldest first)
+  const grouped = mergesByPerson(
+    [pull('Ana', day(10)), pull('ana', day(30)), pull('bo', day(5))],
+    []
+  );
+  assert.deepEqual([...grouped.keys()], ['ana', 'bo']);
+  assert.deepEqual(grouped.get('ana'), [Date.parse(day(30)), Date.parse(day(10))]);
+
+  // 2. Exclusions: bot, unmerged PR, null user, and maintainer in team list
+  assert.equal(mergesByPerson([pull('x[bot]', day(1), 'Bot')], []).size, 0);
+  assert.equal(mergesByPerson([pull('ana', null)], []).size, 0);
+  assert.equal(mergesByPerson([{ user: null, merged_at: day(1) }], []).size, 0);
+  assert.equal(mergesByPerson([pull('LeonMAG', day(1))], ['leonmag']).size, 0);
+
+  // 3. Null input returns an empty map
+  assert.equal(mergesByPerson(null, []).size, 0);
 });
