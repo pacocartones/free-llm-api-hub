@@ -70,17 +70,17 @@ const RELEASES = [
   { version: '2.14.2', date: '2026-11-20' }, { version: '2.15.0', date: '2026-12-04' },
 ];
 
-test('rule 9: same day only under (a), one minor a week, (c) after 30 days, never before the last release', () => {
+test('rule 9: same day only under (a), no weekly limit, (c) after 30 days, never before the last release', () => {
   const r = (version, date, reason) => rule9({ version, date, reason, releases: RELEASES });
   assert.equal(r('2.15.1', '2026-12-04', 'a').ok, true, 'a correction the same day');
   assert.match(r('2.15.1', '2026-12-04', 'b').detail, /needs reason \(a\)/);
   assert.match(r('2.15.1', '2026-12-03', 'a').detail, /before the previous release/);
-  assert.match(r('2.16.0', '2026-12-09', 'b').detail, /5 day\(s\) after the previous minor or major release v2\.15\.0.*at most one minor release a week/);
-  assert.equal(r('2.16.0', '2026-12-11', 'b').ok, true, '7 days later');
+  assert.match(r('2.16.0', '2026-12-04', 'b').detail, /needs reason \(a\)/, 'a minor release too');
+  assert.equal(r('2.16.0', '2026-12-05', 'b').ok, true, 'a minor release the day after another');
   assert.match(r('2.16.0', '2026-12-11', 'c').detail, /\(c\) needs 30 days/);
   assert.equal(r('2.16.0', '2027-01-02', 'c').ok, false, '29 days');
   assert.equal(r('2.16.0', '2027-01-03', 'c').ok, true, '30 days');
-  assert.equal(r('3.0.0', '2026-12-08', 'b').ok, false, 'a major release counts as a minor one for the week');
+  assert.equal(r('3.0.0', '2026-12-05', 'b').ok, true, 'a major release the day after a minor one');
   assert.equal(r('2.15.1', '2026-12-05', 'b').ok, true, 'a patch the next day');
   assert.equal(rule9({ version: '1.0.0', date: '2026-01-01', reason: 'b', releases: [] }).ok, true);
   // Only releases before this version count: a later tag is not "the previous release".

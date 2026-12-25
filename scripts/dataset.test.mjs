@@ -294,7 +294,7 @@ function parseLitellm(yaml) {
   return entries;
 }
 
-const ccBase = { verified: true, last_verified: '2026-10-01', openai_compatible: true, docs_url: 'https://example.com/docs' };
+const ccBase = { verified: true, last_verified: '2026-10-01', openai_compatible: true, is_text_llm: true, docs_url: 'https://example.com/docs' };
 const ccFixture = [
   { ...ccBase, slug: 'alpha', name: 'Alpha', openai_base_url: 'https://api.alpha.test/v1', env_key: 'ALPHA_API_KEY', models_free: ['a-small', 'org/a-large:free'] },
   { ...ccBase, slug: 'beta', name: 'Beta', openai_base_url: 'https://api.beta.test/v1', env_key: 'BETA_API_KEY', models_free: null },
@@ -304,10 +304,13 @@ const ccFixture = [
   { ...ccBase, slug: 'unknown-compat', name: 'Unknown', openai_compatible: null, openai_base_url: 'https://x.test/v1', env_key: 'X_KEY', models_free: ['m'] },
   { ...ccBase, slug: 'no-base', name: 'No base', openai_base_url: null, env_key: 'NB_KEY', models_free: ['m'] },
   { ...ccBase, slug: 'no-env', name: 'No env', openai_base_url: 'https://ne.test/v1', models_free: ['m'] },
+  { ...ccBase, slug: 'embeddings', name: 'Embeddings', is_text_llm: false, openai_base_url: 'https://e.test/v1', env_key: 'E_KEY', models_free: ['m'] },
+  { ...ccBase, slug: 'unstated', name: 'Unstated', is_text_llm: undefined, openai_base_url: 'https://s.test/v1', env_key: 'S_KEY', models_free: ['m'] },
 ];
 
 test('client configs include only verified OpenAI-compatible providers with a base URL and env key', () => {
-  assert.deepEqual(clientConfigProviders(ccFixture).map((p) => p.slug), ['alpha', 'beta', 'gamma']);
+  assert.deepEqual(clientConfigProviders(ccFixture).map((p) => p.slug), ['alpha', 'beta', 'gamma', 'embeddings', 'unstated']);
+  assert.deepEqual(openaiClients(ccFixture).map((c) => c.slug), ['alpha', 'beta', 'gamma', 'embeddings', 'unstated'], 'openai-clients.json is not limited to chat');
   assert.deepEqual(openaiClients(ccFixture)[0], {
     slug: 'alpha', name: 'Alpha', base_url: 'https://api.alpha.test/v1', env_key: 'ALPHA_API_KEY',
     models_free: ['a-small', 'org/a-large:free'], docs_url: 'https://example.com/docs', last_verified: '2026-10-01',
@@ -331,7 +334,7 @@ test('litellm.yaml has one model_list entry per (provider, model) and a marked p
   assert.equal(entries[2].litellm_params.model, `openai/${MODEL_PLACEHOLDER}`);
   assert.ok(entries[2].marked && entries[3].marked && !entries[0].marked, 'only placeholder models carry "# set a model id"');
   assert.match(yaml, /# Gamma[^\n]*\n  # api_base contains a \{placeholder\}/);
-  for (const slug of ['unverified', 'not-openai', 'unknown-compat', 'no-base', 'no-env']) {
+  for (const slug of ['unverified', 'not-openai', 'unknown-compat', 'no-base', 'no-env', 'embeddings', 'unstated']) {
     assert.ok(!yaml.includes(slug), `${slug} must not appear`);
   }
 });
@@ -374,10 +377,12 @@ test('the built client configs match the dataset, are registered, and publish th
   const yaml = readFileSync(join(v1, 'litellm.yaml'), 'utf8');
   assert.ok(yaml.includes(`# Dataset version ${data.version}, generated ${datasetAsOf(data)}.`), 'header uses data.version and the public data date');
   const entries = parseLitellm(yaml);
-  const expectedCount = eligible.reduce((n, p) => n + (p.models_free && p.models_free.length ? p.models_free.length : 1), 0);
+  const chat = eligible.filter((p) => p.is_text_llm === true);
+  assert.ok(chat.length > 0 && chat.length < eligible.length, 'the real dataset has eligible providers with and without a text LLM');
+  const expectedCount = chat.reduce((n, p) => n + (p.models_free && p.models_free.length ? p.models_free.length : 1), 0);
   assert.equal(entries.length, expectedCount);
-  const envKeys = new Set(eligible.map((p) => `os.environ/${p.env_key}`));
-  for (const e of entries) assert.ok(envKeys.has(e.litellm_params.api_key), `${e.model_name}: env key of an eligible provider`);
+  const envKeys = new Set(chat.map((p) => `os.environ/${p.env_key}`));
+  for (const e of entries) assert.ok(envKeys.has(e.litellm_params.api_key), `${e.model_name}: env key of an eligible text-LLM provider`);
 
   const clients = JSON.parse(readFileSync(join(v1, 'openai-clients.json'), 'utf8'));
   assert.equal(clients.version, data.version);
@@ -395,7 +400,7 @@ test('the built client configs match the dataset, are registered, and publish th
   assert.equal(index.endpoints.opencode, 'v1/opencode.json');
   assert.equal(index.endpoints['opencode-meta'], 'v1/opencode.meta.json');
   const opencode = JSON.parse(readFileSync(join(v1, 'opencode.json'), 'utf8'));
-  assert.deepEqual(Object.keys(opencode.providers), eligible.map((p) => `fllmh-${p.slug}`));
+  assert.deepEqual(Object.keys(opencode.providers), chat.map((p) => `fllmh-${p.slug}`));
   assert.equal(JSON.parse(readFileSync(join(v1, 'opencode.meta.json'), 'utf8')).version, data.version);
   assert.equal(index.endpoints.schema, 'v1/schema.json');
 

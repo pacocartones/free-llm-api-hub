@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from '
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { privateTree } from './lib/private-tree.mjs';
-import { agreementsErrors, inForce, AGREEMENT_TYPES } from './lib/agreements-data.mjs';
+import { agreementsErrors, AGREEMENT_TYPES } from './lib/agreements-data.mjs';
 import { rankProviders } from './lib/score.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -60,12 +60,6 @@ test('the words the labels do not use (featured, partner, recommended) fail in a
     for (const k of ['company', 'receives', 'does_not_receive', 'text']) assert.match(errs(file({ agreements: [block({ [k]: `a ${w} thing` })] })).join(), /a word the labels do not use/, `${k}: ${w}`);
   }
   assert.match(errs(file({ disclosures: [{ slug: 'alpha', company: 'A', kind: 'personal', relation: 'A partner of mine.', since: DAY }] })).join(), /a word the labels do not use/);
-});
-
-test('a row is in force only inside its dates', () => {
-  const f = file({ agreements: [block(), block({ id: 'past', company: 'Past Co', since: '2026-09-01', until: '2026-09-30' }), block({ id: 'later', company: 'Later Co', since: '2026-11-01' })] });
-  assert.deepEqual(inForce(f, DAY).map((a) => a.id), ['zorbit-block']);
-  assert.equal(inForce(f, '2026-09-30').map((a) => a.id).includes('past'), true, 'the last day counts');
 });
 
 test('the retired fields are named, and the schema no longer has them', () => {
