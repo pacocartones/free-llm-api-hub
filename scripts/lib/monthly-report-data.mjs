@@ -99,11 +99,6 @@ export function monthlyChangesReport({ month, before, after, changes, notFree, c
   const commercialTrueTo = (want) => A.filter((p) => p.commercial_ok === want && bySlugB.get(p.slug) && bySlugB.get(p.slug).commercial_ok === true).sort(byName);
   const commercialTrueRemoved = removed.filter((p) => p.commercial_ok === true);
 
-  // Checks dated in the month whose reason is that two pages disagree or that only an account would tell.
-  const openChecks = A.flatMap((p) => FIELD_CHECK_FIELDS.map((f) => ({ p, field: f, c: fieldCheck(p, f) })))
-    .filter(({ c }) => c && (c.status === 'sources_disagree' || c.status === 'needs_account') && String(c.checked || '').startsWith(month + '-'))
-    .sort((a, b) => byName(a.p, b.p));
-
   // Data policies that are new this month or whose training answer changed.
   const policyChanged = A.filter((p) => {
     if (!p.data_policy) return false;
@@ -156,7 +151,7 @@ export function monthlyChangesReport({ month, before, after, changes, notFree, c
   figures.speed_count_after = fa.speed.length;
   figures.playground_count_after = fa.playground.length;
 
-  return { month, before, after, fb, fa, added, removed, underReview, toUnknown, openChecks, policyChanged, releases, figures, notFree, changes };
+  return { month, before, after, fb, fa, added, removed, underReview, toUnknown, policyChanged, releases, figures, notFree, changes };
 }
 
 /** Parses content/state/YYYY-MM.md: a front matter block (key: "value" lines) and the markdown body. */

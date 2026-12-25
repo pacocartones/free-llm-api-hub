@@ -420,10 +420,11 @@ export const infoAttributes = () => ['* !merge !filter !diff', ''].join('\n');
 
 // --- messages ----------------------------------------------------------------------------------------------------
 
-/** `autoMerge`: undefined (auto-merge was already off), 'off' (the manager turned it off) or 'failed' (GitHub refused). */
-export const parkComment = (reason, autoMerge) => `The merge manager stopped on this pull request: ${reason}.\n\nIt added \`${NEEDS_COORDINATOR}\` and will not touch it again. Fix it, then remove \`${NEEDS_COORDINATOR}\` and enable auto-merge again to put it back in the queue (docs/maintenance/merge-train.md).${
+/** `autoMerge`: undefined (auto-merge was already off), 'off' (the manager turned it off) or 'failed' (the call failed).
+ * `labelled`: whether the label was set. */
+export const parkComment = (reason, autoMerge, labelled = true) => `The merge manager stopped on this pull request: ${reason}.\n\n${labelled ? `It added \`${NEEDS_COORDINATOR}\` and will not touch it again.` : `It tried to add \`${NEEDS_COORDINATOR}\` and the call failed.`} Fix it, then remove \`${NEEDS_COORDINATOR}\` and enable auto-merge again to put it back in the queue (docs/maintenance/merge-train.md).${
   autoMerge === 'off' ? '\n\nIt also turned auto-merge off, so GitHub does not merge it meanwhile.'
-    : autoMerge === 'failed' ? '\n\nIt tried to turn auto-merge off and GitHub refused: disable auto-merge by hand, or GitHub may still merge it.' : ''}`;
+    : autoMerge === 'failed' ? '\n\nIt tried to turn auto-merge off and the call failed: disable auto-merge by hand, or GitHub may still merge it.' : ''}`;
 
 /** A branch name the manager is willing to pass to git (they come from GitHub, but are checked anyway). */
 export const safeBranch = (name) => typeof name === 'string' && /^[A-Za-z0-9._/-]{1,200}$/.test(name) && !name.includes('..') && !name.startsWith('-');
