@@ -54,6 +54,11 @@ test('the rules reject what must not be written', () => {
   assert.ok(bad((e) => { delete e.claims.trains_on_code; }).some((m) => /trains_on_code/.test(m)));
   assert.ok(bad((e) => { e.claims.price = claim('not_stated'); }).some((m) => /unknown claim "price"/.test(m)));
   assert.ok(codingToolsErrors({ entries: [entry(), entry()] }, slugs).some((m) => /duplicate slug/.test(m)));
+  assert.ok(bad((e) => { e.claims.limits = claim('stated', [quote({ text: ' ' })]); }).some((m) => /needs its text/.test(m)));
+  assert.ok(bad((e) => { e.slug = 'Example Tool'; }).some((m) => /slug must be lower-case/.test(m)));
+  assert.ok(bad((e) => { e.name = ''; }).some((m) => /name is required/.test(m)));
+  assert.ok(bad((e) => { e.url = 'example.com'; }).some((m) => /url must be the tool's page/.test(m)));
+  assert.ok(codingToolsErrors({ entries: [], notes: [{ subject: 'S' }] }, slugs).some((m) => /subject and text are required/.test(m)));
   assert.deepEqual(KINDS, ['ide-extension', 'editor', 'cli']);
 });
 
@@ -191,8 +196,8 @@ test('hidden characters: every class is rejected in a sentence, a name and a not
 
 test('hidden characters: the two validators use the shared file and neither defines its own pattern', () => {
   const validate = readFileSync(join(ROOT, 'scripts/validate.mjs'), 'utf8');
-  const tools = readFileSync(join(ROOT, 'scripts/lib/coding-tools.mjs'), 'utf8');
-  for (const [name, src] of [['validate.mjs', validate], ['coding-tools.mjs', tools]]) {
+  const section = readFileSync(join(ROOT, 'scripts/lib/claim-section.mjs'), 'utf8');
+  for (const [name, src] of [['validate.mjs', validate], ['claim-section.mjs', section]]) {
     assert.match(src, /from '\.\/(lib\/)?hidden-chars\.mjs'/, `${name} does not import the shared definition`);
     assert.doesNotMatch(src, /HIDDEN_CHARS_RE\s*=/, `${name} defines its own pattern`);
   }

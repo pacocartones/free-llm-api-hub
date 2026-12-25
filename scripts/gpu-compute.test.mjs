@@ -61,6 +61,24 @@ test('a quotation without a source or a read date is rejected', () => {
   assert.ok(errs.some((m) => /source/.test(m)) && errs.some((m) => /day it was read/.test(m)));
 });
 
+test('hidden characters are rejected in a sentence, a name and a note', () => {
+  const bad = 'a\u200bb';
+  const quote = { text: bad, source: 'https://example.com/faq', read: '2026-10-13' };
+  const quoted = entry();
+  quoted.claims.quota = claim('stated', [quote]);
+  for (const [where, s] of [
+    ['quotation', { entries: [quoted] }],
+    ['name', { entries: [entry({ name: bad })] }],
+    ['subject', { entries: [], notes: [{ subject: bad, text: 'ok' }] }],
+    ['text', { entries: [], notes: [{ subject: 'S', text: bad }] }],
+    ['quotation', { entries: [], notes: [{ subject: 'S', text: 'ok', quotes: [quote] }] }],
+  ]) {
+    const errs = gpuComputeErrors(s, slugs);
+    assert.equal(errs.length, 1, `${where}: ${JSON.stringify(errs)}`);
+    assert.match(errs[0], new RegExp(`${where}.* must not contain control, bidirectional or zero-width`));
+  }
+});
+
 test('a missing or unknown claim field is rejected', () => {
   const e = entry();
   delete e.claims.card_required;
