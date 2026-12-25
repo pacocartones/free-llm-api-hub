@@ -7,3 +7,4 @@
 ### Fixed
 
 - ModelScope: the model quality tier now cites DeepSeek-V4-Pro. Hy3, cited before, is no longer in ModelScope's public API catalogue. The tier stays at 4 (#1587).
+- The "no phone number required" collection now says that it also lists providers whose free access works without an account (#1587).
