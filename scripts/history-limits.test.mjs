@@ -102,6 +102,29 @@ test('a broken object of data/providers.json makes git fail, and the miner throw
   assert.throws(() => mineHistoryAndSnapshots({ cwd }), /cat-file/);
 });
 
+test('a revision with invalid JSON or with the file deleted is skipped, and one warning names both', (t) => {
+  const { cwd, git } = providersRepo();
+  const path = join(cwd, 'data/providers.json');
+  const good = readFileSync(path);
+  const warn = t.mock.method(console, 'warn', () => {});
+  expectFullHistory(mineHistoryAndSnapshots({ cwd }));
+  assert.equal(warn.mock.callCount(), 0, 'nothing skipped, no warning');
+  writeFileSync(path, '{"providers":[');
+  git('2026-11-21', 'commit', '-qam', 'invalid JSON');
+  const invalid = git('2026-11-21', 'rev-parse', 'HEAD');
+  git('2026-11-22', 'rm', '-q', 'data/providers.json');
+  git('2026-11-22', 'commit', '-qm', 'file deleted');
+  const deleted = git('2026-11-22', 'rev-parse', 'HEAD');
+  mkdirSync(join(cwd, 'data'), { recursive: true });
+  writeFileSync(path, good);
+  git('2026-12-01', 'add', '.');
+  git('2026-12-01', 'commit', '-qm', 'file back');
+  const { historyBySlug } = mineHistoryAndSnapshots({ cwd });
+  assert.equal(historyBySlug.gamma.length, 1, 'the readable revisions are still mined');
+  assert.equal(warn.mock.callCount(), 1);
+  assert.match(warn.mock.calls[0].arguments[0], new RegExp(`skipped 2 of 7 revisions .*: ${invalid.slice(0, 7)}, ${deleted.slice(0, 7)}$`));
+});
+
 test('no git history to read gives the empty history: a directory outside any work tree, a repository with no commit', (t) => {
   // A directory outside any work tree, even if the temporary directory sits inside one.
   const plain = makeTmpDir('history-limits-plain-');

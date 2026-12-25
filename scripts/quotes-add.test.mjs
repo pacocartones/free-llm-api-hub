@@ -263,6 +263,9 @@ test('the command: usage errors do not touch the register', () => {
   const badLang = run('acme', '--lang', 'x'); assert.equal(badLang.status, 2); assert.match(badLang.stderr, /--lang <code>/);
   const nobody = run('nobody-at-all'); assert.equal(nobody.status, 2); assert.match(nobody.stderr, /no provider with that slug/);
   const both = run('acme', '--speed', '--no-expiry'); assert.equal(both.status, 2); assert.match(both.stderr, /--no-expiry/);
+  for (const flag of [['--speed'], ['--no-expiry'], ['--field', 'card_required']]) {
+    const r = run('nobody-at-all', ...flag, '--passage-url', 'a passage=https://x.example/'); assert.equal(r.status, 2); assert.match(r.stderr, /^usage: /, `--passage-url with ${flag[0]}`);
+  }
   const noNe = run('nobody-at-all', '--no-expiry'); assert.equal(noNe.status, 2); assert.match(noNe.stderr, /no provider with that slug/);
   const noField = run('nobody-at-all', '--field', 'card_required'); assert.equal(noField.status, 2); assert.match(noField.stderr, /no provider with that slug/);
   assert.equal(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8'), before);

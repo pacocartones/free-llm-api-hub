@@ -4,7 +4,9 @@
 //
 // Deterministic given the history; returns {} when there is no git history to
 // read (git not installed, not a git work tree, no commit yet: a tarball build)
-// and throws on any other git failure. The byte-exact batch walk below reads the raw Buffer because the
+// and throws on any other git failure. A revision that cannot be used (the file
+// deleted, or not valid JSON) is skipped, with a warning on stderr that names it.
+// The byte-exact batch walk below reads the raw Buffer because the
 // header size is in BYTES and slicing a utf8-decoded string by that size
 // misaligns on multi-byte characters — the exact bug this code is the fix for.
 
@@ -44,7 +46,7 @@ export const readProviderRevisions = (cwd, maxBuffer = GIT_MAX_BUFFER) => {
   // per commit (which made the build take minutes on slow checkouts).
   // `git cat-file --batch` resolves each `rev:path` and streams the blobs back
   // in input order — a missing path (e.g. a revision where the file was
-  // deleted) answers "<spec> missing" and is skipped, like the old try/catch.
+  // deleted) answers "<spec> missing" and is skipped, with the warning below.
   const specs = revs.map(({ hash }) => `${hash}:data/providers.json`);
   const blobsByRev = new Map();
   if (specs.length) {
@@ -69,9 +71,10 @@ export const readProviderRevisions = (cwd, maxBuffer = GIT_MAX_BUFFER) => {
       i = start + size + 1; // +1 consumes the newline that terminates the content
     }
   }
-  return revs
-    .map(({ hash, date }) => ({ hash, date, parsed: blobsByRev.get(`${hash}:data/providers.json`) }))
-    .filter((r) => r.parsed);
+  const read = revs.map(({ hash, date }) => ({ hash, date, parsed: blobsByRev.get(`${hash}:data/providers.json`) }));
+  const skipped = read.filter((r) => !r.parsed);
+  if (skipped.length) console.warn(`history: skipped ${skipped.length} of ${revs.length} revisions of data/providers.json (file missing or not valid JSON): ${skipped.map((r) => r.hash.slice(0, 7)).join(', ')}`);
+  return read.filter((r) => r.parsed);
 };
 
 // Pure: turns an ordered list of parsed revisions ([{ date, parsed }], oldest

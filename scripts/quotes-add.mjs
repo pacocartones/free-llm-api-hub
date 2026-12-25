@@ -51,7 +51,7 @@ if (!slug || !/^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(lang)) { console.error(usage);
 const data = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'));
 const registry = JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8'));
 const p = data.providers.find((x) => x.slug === slug);
-if ([speed, field, noExpiry].filter(Boolean).length > 1) { console.error(usage); process.exit(2); }
+if ([speed, field, noExpiry, Object.keys(passageUrls).length].filter(Boolean).length > 1) { console.error(usage); process.exit(2); }
 if (!p) { console.error(`${slug}: no provider with that slug in data/providers.json`); process.exit(2); }
 
 const today = utcToday();
