@@ -9,10 +9,11 @@
 //   present      the quoted text is on the page and the page text hashes to the recorded page_sha256;
 //   changed      the quoted text is still on the page, but the page text changed (the hash differs): low priority, nothing to fix;
 //   missing      a page came, in the recorded language, and the quoted text is no longer in it: a person re-checks the quote;
-//   browser_read the quoted text was not found, but the quote was read in a browser (page_sha256: null) because the page renders it only
-//                with scripts: a plain fetch can never find it, so this job cannot check it. Counted apart, never "missing". Not for a
-//                PDF quote (pdf-text-v1) or a page read as Markdown: that text needs no scripts, so a quote not found is missing.
-//   fetch_error  no usable page came (HTTP error, timeout, a page that needs scripts, another language, or robots.txt did not answer or
+//   browser_read the quoted text was not found, or the page came as a script shell with almost no text, but the quote was read in a
+//                browser (page_sha256: null) because the page renders it only with scripts: a plain fetch can never find it, so this
+//                job cannot check it. Counted apart, never "missing". Not for a PDF quote (pdf-text-v1) or a page read as Markdown:
+//                that text needs no scripts, so a quote not found is missing.
+//   fetch_error  no usable page came (HTTP error, timeout, too little text and not browser_read, another language, or robots.txt did not answer or
 //                answered 5xx, so the page was not requested: scripts/lib/robots-gate.mjs). From a GitHub runner many CDNs
 //                answer 403, so a fetch error is a lead, not a verdict: it is only flagged after FLAG_AFTER_RUNS runs in a row
 //                (404 and 410 are flagged at once: the page is gone).
@@ -98,7 +99,11 @@ export async function judge(entries, pages) {
     // A quote read in a browser has no page hash (page_sha256: null): its text is not in the fetched page, which says nothing about drift.
     // A PDF has its whole text in the file, and a Markdown answer needs no scripts either, so there the same result is drift.
     const reading = pages.get(`${e.lang}\0${e.source_url}`);
-    if (r.result === 'expired') return { ...row, status: e.page_sha256 === null && e.method !== PDF_METHOD && typeof reading?.markdown !== 'string' ? 'browser_read' : 'missing' };
+    const browserRead = e.page_sha256 === null && e.method !== PDF_METHOD && typeof reading?.markdown !== 'string';
+    if (r.result === 'expired') return { ...row, status: browserRead ? 'browser_read' : 'missing' };
+    // Too little text: only a page with scripts can need them, so any other near-empty page is still an error. (readPage gives no html
+    // for an HTTP error.) shortcut: a block page with scripts and status 200 looks the same; record page_sha256 where a plain fetch works.
+    if (browserRead && r.result === 'unreachable' && /<script\b/i.test(reading?.html || '')) return { ...row, status: 'browser_read' };
     return { ...row, status: 'fetch_error', ...(Number.isInteger(reading?.status) ? { http: reading.status } : {}), reason: fetchReason(reading, r.result) };
   });
 }

@@ -162,6 +162,27 @@ test('a quote read in a browser (page_sha256: null) is never "missing": it is it
   assert.equal(onlyBrowser.clean, true, 'a browser-read quote alone does not keep the issue open');
 });
 
+test('a script shell with almost no text is browser_read only for a quote read in a browser; any other unreadable page is a fetch error', async () => {
+  const url = 'https://s.example/terms';
+  const shell = { status: 200, html: '<html lang="en"><head><title>Terms</title><script src="/app.js"></script></head><body><div id="root"></div></body></html>' };
+  const judged = async (reading, extra = {}) => (await run([entry('s.sentence', url, 'No resale.', null, { method: METHOD, page_sha256: null, ...extra })], { [url]: reading })).rows;
+  const rows = await judged(shell);
+  assert.equal(rows[0].status, 'browser_read');
+  const again = buildReport(rows, { fetch_errors: { [url]: 7 } }, { ranAt: '2026-12-28T06:41:00Z' });
+  assert.equal(again.clean, true, 'it no longer keeps the issue open');
+  assert.deepEqual(again.state.fetch_errors, {});
+  for (const [why, reading, extra] of [
+    ['a page hash was recorded', shell, { page_sha256: 'a'.repeat(64) }],
+    ['a PDF quote', shell, { method: PDF_METHOD }],
+    ['no scripts', { status: 200, html: '<html lang="en"><body>Access denied</body></html>' }],
+    ['an empty body', { status: 200, html: '' }],
+    ['read as Markdown', { ...shell, markdown: 'Terms' }],
+    ['another language', { status: 200, html: page('Bonjour.', 'fr') }],
+    ['an HTTP error', { status: 503 }],
+    ['a network error', { error: 'connect ETIMEDOUT' }],
+  ]) assert.equal((await judged(reading, extra))[0].status, 'fetch_error', why);
+});
+
 test('a PDF quote with no page hash that is no longer found is missing: a PDF needs no browser, an HTML page may', async () => {
   const url = 'https://p.example/terms';
   const judged = async (method, text, reading) => (await run([entry('p.sentence', url, text, null, { method, page_sha256: null })], { [url]: reading })).rows[0].status;
