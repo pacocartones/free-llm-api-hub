@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import {
   NEEDS_COORDINATOR, TRAIN_PREFIX, autoMergeApproved, checksState, closedByMergeComment, conflictStrategy,
   formatTrainState, infoAttributes, isTrainPr, issuesToClose, mergeTrainMembers, normalizeContexts, parkComment, parseConfig, planRun,
-  recheckBeforeMerge, runsToApprove, safeBranch, trainBranch,
+  recheckBeforeMerge, regenerationRunning, runsToApprove, safeBranch, trainBranch,
 } from './lib/merge-train.mjs';
 
 const env = process.env;
@@ -193,6 +193,7 @@ async function plan() {
   if (pendingForks.length) {
     // One call, and only when an approved fork pull request has no required check at all yet.
     const res = await api(env.GH_TOKEN, 'GET', '/repos/' + REPO + '/actions/runs?status=action_required&per_page=100');
+    if (!res.ok) notes.push(`could not read the fork runs waiting for approval (HTTP ${res.status}); next run`);
     const waiting = new Set((res.data?.workflow_runs ?? []).map((r) => r.head_sha));
     for (const p of pendingForks) p.actionRequired = waiting.has(p.headOid);
   }
@@ -301,10 +302,28 @@ export function mergeMainInto(branch, main = 'refs/remotes/origin/main') {
   return { ok: true, resolved: conflicted };
 }
 
+/** True while the regeneration bot is still working on main. Until it commits, Dataset integrity blames the derived
+ * files main is missing on any pull request that edits a partly generated file (README.md), so nothing is built on
+ * such a main. When the runs cannot be read the work goes on, with a warning, instead of stopping the queue. */
+async function heldByRegeneration(what) {
+  const res = await gh('GET', '/actions/workflows/regenerate.yml/runs?branch=main&per_page=20').catch((e) => ({ ok: false, status: e.message }));
+  if (!res.ok) {
+    console.log(`::warning title=Merge manager::could not read the regeneration runs (${res.status}); ${what} goes on without waiting`);
+    return false;
+  }
+  const run = regenerationRunning(res.data?.workflow_runs, Date.now());
+  if (!run) return false;
+  const line = `${what} waits: the regeneration bot is still working on main (run ${run.id}); next run`;
+  console.log(line);
+  summary(`- ${line}`);
+  return true;
+}
+
 async function doSync(a) {
   if (!safeBranch(a.branch)) return park(a.number, `the branch name ${JSON.stringify(a.branch)} is not one the merge manager handles`, a.autoMergeId);
   fetchRefs([a.number]);
   if (revOf(`refs/remotes/pr/${a.number}`) !== a.head) return console.log(`#${a.number}: head moved since the plan; next run`);
+  if (await heldByRegeneration(`merging main into #${a.number}`)) return;
   await useBotIdentity();
   git(['checkout', '--quiet', '--detach', a.head]);
   const res = mergeMainInto(a.branch);
@@ -386,14 +405,18 @@ export async function readPrNow(number) {
 /** Close a train with one comment. `body` (optional): the train's body with the solo record in its state block, written
  * in the same call, so a later run with no open train can read it. */
 async function closeTrain(train, reason, body) {
-  await gh('POST', `/issues/${train.number}/comments`, { body: `Closed by the merge manager: ${reason}.` });
-  await gh('PATCH', `/pulls/${train.number}`, { state: 'closed', ...(body ? { body } : {}) });
+  const res = await gh('PATCH', `/pulls/${train.number}`, { state: 'closed', ...(body ? { body } : {}) });
+  // Its branch stays: deleting it would close the pull request without the solo record. The next run tries again.
+  if (!res.ok) throw new Error(`closing train #${train.number}: ${res.status} ${res.data?.message ?? ''}`);
+  const c = await comment(train.number, `Closed by the merge manager: ${reason}.`);
+  if (!c.ok) console.log(`::warning title=Merge manager::train #${train.number} is closed (${reason}), but the comment failed: ${c.status}`);
   if (safeBranch(train.branch) && train.branch.startsWith(TRAIN_PREFIX)) gitTry(['push', '--quiet', remoteWithToken(env.APP_TOKEN), '--delete', `refs/heads/${train.branch}`]);
 }
 
 async function doBuildTrain(a) {
   fetchRefs(a.candidates.map((c) => c.number));
   if (revOf('refs/remotes/origin/main') !== a.main) return console.log('main moved since the plan; next run');
+  if (await heldByRegeneration('the train')) return;
   await useBotIdentity();
   git(['checkout', '--quiet', '--detach', a.main]);
   const members = []; const skipped = [];
@@ -441,6 +464,7 @@ async function doMerge(a) {
 
 async function doApprove(a) {
   const res = await gh('GET', `/actions/runs?status=action_required&head_sha=${a.head}&per_page=20`);
+  if (!res.ok) throw new Error(`reading its waiting workflow runs: ${res.status} ${res.data?.message ?? ''}`);
   const runs = runsToApprove(res.data?.workflow_runs, a.head);
   for (const run of runs) {
     const r = await gh('POST', `/actions/runs/${run.id}/approve`);
@@ -461,8 +485,8 @@ async function act() {
           if (a.branch.startsWith(TRAIN_PREFIX) && safeBranch(a.branch)) gitTry(['push', '--quiet', remoteWithToken(env.APP_TOKEN), '--delete', `refs/heads/${a.branch}`]);
           break;
         case 'close-train':
-          await closeTrain(a.train, a.reason, a.body);
           for (const p of a.park) await park(p.number, p.reason, p.autoMergeId);
+          await closeTrain(a.train, a.reason, a.body);
           break;
         case 'park': await park(a.number, a.reason, a.autoMergeId); break;
         case 'disable-automerge': await disableAutoMerge(a.number, a.id, a.reason); break;
