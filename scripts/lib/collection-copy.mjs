@@ -35,7 +35,7 @@ const COLLECTION_COPY = [
     guides: ['free-llm-api-no-signup', 'free-llm-api-no-credit-card-no-phone'],
     faq: [
       { q: 'Is there a free LLM API with no phone verification?', a: 'Yes — every provider on this page either asks for no phone number at signup or gives its listed free access without an account, according to its own docs. A provider whose rule is not known is not listed.' },
-      { q: 'Do these APIs need any account at all?', a: 'Almost always: they ask for an email or a sign-in with an existing account, only not for a phone number.' },
+      { q: 'Do these APIs need any account at all?', a: 'Some do: they ask for an email or a sign-in with an existing account, only not for a phone number. Others give their free access with no account.' },
       { q: 'How often does this collection change?', a: 'It is a live filter of the dataset: it is regenerated whenever the dataset changes, and every row shows the day its source was read.' },
       { q: 'How do I report a mistake?', a: 'Open an issue on GitHub with the row and the evidence; the maintainers re-read the provider’s own page.' },
     ],
@@ -53,7 +53,7 @@ const COLLECTION_COPY = [
     guides: ['free-llm-api-no-signup', 'free-llm-api-no-credit-card-no-phone'],
     faq: [
       { q: 'Can I call an AI API with no account at all?', a: 'Yes, a few providers allow it, according to their own pages: each row on this page quotes the sentence and the day it was read. Anonymous use has the tightest limits and the lowest priority.' },
-      { q: 'Is anonymous access the same as no signup form?', a: 'No. Most providers with no card and no phone still ask for an email or a sign-in; those are in the no-card and no-phone collections. This page lists only APIs that work with no account.' },
+      { q: 'Is anonymous access the same as no signup form?', a: 'No. A provider that asks for no card and no phone may still want an email or a sign-in; the no-card and no-phone collections include those. This page lists only APIs that work with no account.' },
       { q: 'How often does this collection change?', a: 'It is a live filter of the dataset: it is regenerated whenever the dataset changes, and every row shows the day its source was read.' },
       { q: 'How do I report a mistake?', a: 'Open an issue on GitHub with the row and the evidence; the maintainers re-read the provider’s own page.' },
     ],
