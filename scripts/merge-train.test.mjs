@@ -670,12 +670,13 @@ test('regenerationRunning: only an unfinished, recent run holds a train', () => 
 });
 
 /** Run `merge-train.mjs act` on `plan` in the clone `dir`. `answer(method, path)` gives [status, body] for a call the
- * test cares about ('drop': the connection breaks); everything else is a 200. Returns the exit code, the log and the calls that write. */
+ * test cares about ('drop': the connection breaks); everything else is a 200. Returns the exit code, the log, the calls that write and the last body sent to each path. */
 async function runAct(dir, plan, answer) {
-  const writes = [];
+  const writes = []; const bodies = {};
   const server = createServer((req, res) => {
-    req.resume();
     const path = req.url.replace('/repos/o/r', '');
+    bodies[path] = '';
+    req.on('data', (d) => { bodies[path] += d; });
     if (req.method !== 'GET') writes.push(`${req.method} ${path}`);
     const reply = answer(req.method, path) ?? [200, { id: 1, number: 60 }];
     if (reply === 'drop') { req.socket.destroy(); return; }
@@ -692,7 +693,7 @@ async function runAct(dir, plan, answer) {
     child.stdout.on('data', (d) => { log += d; });
     child.stderr.on('data', (d) => { log += d; });
     const [code] = await once(child, 'close');
-    return { code, log, writes };
+    return { code, log, writes, bodies };
   } finally { server.close(); }
 }
 
@@ -778,6 +779,17 @@ test('act: a park whose label or comment GitHub refuses still sends the other, g
   assert.doesNotMatch(fine.log, /::error/);
 });
 
+test('act: a park whose auto-merge call breaks names the pull request and parks the rest; its comment claims only what was done', async () => {
+  const { dir } = trainRepo();
+  const plan = [{ type: 'close-train', train: { number: 50, branch: 'x' }, reason: 'failing: x', park: [{ number: 5, reason: 'why', autoMergeId: 'PR_5' }, { number: 6, reason: 'why' }] }];
+  const broken = await runAct(dir, plan, (method, path) => (path === '/graphql' ? 'drop' : path === '/issues/6/labels' ? [403, { message: 'no' }] : undefined));
+  assert.match(broken.log, /::warning [^\n]*#5: could not turn auto-merge off: "fetch failed"/);
+  assert.deepEqual(broken.writes, ['POST /graphql', 'POST /issues/5/labels', 'POST /issues/5/comments', 'POST /issues/6/labels', 'POST /issues/6/comments', 'PATCH /pulls/50', 'POST /issues/50/comments']);
+  assert.match(broken.bodies['/issues/5/comments'], /It added `needs-coordinator`.*turn auto-merge off and the call failed/);
+  assert.match(broken.bodies['/issues/6/comments'], /It tried to add `needs-coordinator` and the call failed/);
+  assert.doesNotMatch(broken.bodies['/issues/6/comments'], /It added/);
+});
+
 // --- healing a conflicting branch (scripts/merge-train.mjs mergeMainInto) ---------------------------------------
 
 test('merging main into a branch resolves generated files and stops on anything else', async () => {
@@ -825,7 +837,7 @@ test('a red train of one parks its member with auto-merge turned off; the park c
   const failed = planRun(snap({ prs: [pr({ number: 3, headOid: sha('c') })], trains: [train] }), config, NOW);
   assert.deepEqual(failed.actions[0].park, [{ number: 3, reason: 'its merge train failed (failing: Windows tests)', autoMergeId: 'PR_3' }]);
   assert.match(parkComment('x', 'off'), /turned auto-merge off/);
-  assert.match(parkComment('x', 'failed'), /GitHub refused/);
+  assert.match(parkComment('x', 'failed'), /turn auto-merge off and the call failed/);
   assert.match(parkComment('x'), /remove `needs-coordinator` and enable auto-merge again/);
   assert.doesNotMatch(parkComment('x', 'off'), /`merge-train`/);
 });
