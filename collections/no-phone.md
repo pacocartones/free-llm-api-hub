@@ -2,13 +2,13 @@
 
 # Free LLM APIs with no phone number required
 
-LLM APIs whose signup needs no SMS/phone verification — a live slice of a continuously-verified dataset.
+LLM APIs you can use free with no SMS/phone verification — a live slice of a continuously-verified dataset.
 
 [← All collections](README.md) · [Interactive explorer ↗](https://freellmapihub.com/) · [Main list](../README.md)
 
-Providers you can sign up for **without phone verification** (`phone_required: false`). Providers that gate signup behind a phone number, or whose rule is not known, are left out.
+Providers whose free access you can use **without phone verification** (`phone_required: false`). Providers that gate signup behind a phone number, or whose rule is not known, are left out.
 
-**4 of 98 tracked providers** match.
+**5 of 98 tracked providers** match.
 
 | Provider | Type | What's free | The catch | Verified |
 |---|---|---|---|---|
@@ -16,6 +16,7 @@ Providers you can sign up for **without phone verification** (`phone_required: f
 | **[Scaleway Generative APIs](https://www.scaleway.com/en/pricing/model-as-a-service/)**<br><sub>💳 card required · 📵 no phone · 🔌 OpenAI-compat</sub> | Trial | 1,000,000 tokens free + 60 min Whisper transcription; billing starts at token 1,000,001 | European provider (France). Free allowance is a one-time token bucket, not time-limited. Official rate limits apply once a valid payment method is registered; identity verification raises them. Free tier and limits read on 2026-11-27: the pricing page ("free tier: 1 million tokens and 60 minutes of audio transcription") and the Organization quotas docs (300 RPM / 200k TPM with a validated payment method, 600 RPM and higher TPM once identity is validated). | ✅ 27 Nov 2026 |
 | **[AI Horde](https://aihorde.net/)**<br><sub>💳 no card · 📵 no phone · 🏢 commercial OK (conditional) · 🔌 OpenAI-compat</sub> | Ongoing | Free crowdsourced text & image generation; anonymous API key '0000000000' (no registration), or register to earn kudos for priority | Community-powered volunteer network — model availability and speed vary with worker supply, so it is not a fixed-SLA service. No card, no phone. Kudos never expire and cannot be sold. Commercial use is conditional: each model carries its own licence (aihorde.net UI displays 'Commercial use: allowed' or 'Pick something else if you plan to sell what you make or use it in a business'), and the official AI Horde FAQ (https://aihorde.net/faq/) says paid services built on the API must give back to the Horde at least as much as they take. | ✅ 25 Nov 2026 |
 | **[OCR.space](https://ocr.space/ocrapi)**<br><sub>💳 no card · 📵 no phone · 🏢 commercial OK</sub> | Ongoing | 25,000 conversions/month (Engine 1 & 2) plus 1,000 Engine 3 conversions/month; max 1 MB file, PDFs up to 3 pages | Free searchable-PDF output carries a watermark (raw text extraction is unrestricted); the free key needs only an email, no card. Commercial use permitted, with no uptime guarantee on the free plan (FAQ). Engine 1 is retired; calls to it are redirected to Engine 2 (OCR API page, 2026-12-01). | ✅ 1 Dec 2026 |
+| **[Kilo Gateway](https://kilo.ai/docs/gateway/models-and-providers)**<br><sub>💳 no card · 📵 no phone · 🔌 OpenAI-compat</sub> | Ongoing | Free models (ids ending in :free) at no cost, subject to rate limits, callable without an account; the kilo-auto/free router needs no credits | The API gateway behind the Kilo Code coding agent (Kilo was acquired by Anaconda), OpenAI-compatible with one key for hundreds of models; only the free models are free, paid models need credits. The free lineup changes with provider availability (the docs name minimax/minimax-m2.1:free and z-ai/glm-5:free as examples). Kilo warns that Auto Free may route to providers that log prompts and outputs and use them to improve their services, including NVIDIA's free trial endpoints, so personal or confidential data should not be sent. The terms say data sent to a model is handled under that model's terms and do not say whether output of the free models may be used commercially. Gateway docs (models, authentication, quickstart, usage and billing) and terms (last updated November 2, 2026) read 2026-12-24. | ✅ 24 Dec 2026 |
 
 ---
 
