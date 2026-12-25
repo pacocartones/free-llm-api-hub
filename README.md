@@ -149,6 +149,7 @@ Worth saying plainly: these are the APIs people most often expect to be free. Ea
 - **Perplexity's API** — a card or prepayment before any API use, apart from a sign-up credit some new accounts get (checked 8 Dec 2026 · [Projects & Billing](https://docs.perplexity.ai/docs/getting-started/projects))
 - **Replicate** — a card or prepayment before any API use (checked 25 Nov 2026 · [Prepaid credit](https://replicate.com/docs/topics/billing/prepaid-credit))
 - **Featherless AI** — a card or prepayment before any API use (checked 26 Nov 2026 · [Billing & Payment Methods](https://featherless.ai/docs/billing))
+- **MartLLM** — pay-as-you-go from $5 of credit; no sign-up or first-key credit (checked 25 Dec 2026 · [Pricing page](https://martllm.com/llm-api-pricing))
 
 **Retired or removed after re-verification.** Listed here before, removed (or moved) when a re-check of the provider's own pages no longer supported free access.
 

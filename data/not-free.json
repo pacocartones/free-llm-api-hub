@@ -356,6 +356,24 @@
       ],
       "checked": "2026-11-14",
       "faq": null
+    },
+    {
+      "id": "martllm",
+      "name": "MartLLM",
+      "group": "card-or-prepay",
+      "slug": null,
+      "modalities": ["text", "image", "vision", "audio"],
+      "expectation": "It advertises a free account and a free API key, and prices are listed per model, so it looks free to start.",
+      "summary": "No free API access. The pricing page sells pay-as-you-go credit from $5, and neither the sign-up credit nor the first-key credit is currently granted: the site's own public offer endpoint answers 0 for both. The API key itself is free to create, but nothing can be called until credit is added.",
+      "short": "pay-as-you-go from $5 of credit; no sign-up or first-key credit",
+      "quotes": [
+        "Free account and API key, pay-as-you-go from $5 of credit. No monthly fee."
+      ],
+      "sources": [
+        { "label": "Pricing page", "url": "https://martllm.com/llm-api-pricing" }
+      ],
+      "checked": "2026-12-25",
+      "faq": "Is the MartLLM API free?"
     }
   ]
 }
