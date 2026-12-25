@@ -14,7 +14,7 @@ test('every monthly check points at an existing script', () => {
 
 test('a clean run says so and prints no output blocks', () => {
   const body = renderReport(CHECKS.map((c) => ({ name: c.name, ok: true, output: 'fine' })), { month: '2026-12' });
-  assert.match(body, /All 4 checks passed/);
+  assert.match(body, /All 3 checks passed/);
   assert.ok(!body.includes(FENCE));
 });
 
@@ -61,12 +61,11 @@ test('a dropped issue type is a warning naming the issue, not a failure', () => 
   assert.throws(() => openIssue(() => 'nope', { repo: 'test/repo', title: 't', body: 'b' }), /no issue number/);
 });
 
-test('the routine passes --robots=rfc9309 to check-sources, verify-quotes and check-opencode-schema, and to no other check', () => {
+test('the routine passes --robots=rfc9309 to check-sources and check-opencode-schema, and to no other check', () => {
   const byScript = Object.fromEntries(CHECKS.map((c) => [c.script, c.args]));
   assert.deepEqual(byScript, {
     'scripts/check-links.mjs': [],
     'scripts/check-sources.mjs': ['--robots=rfc9309'],
-    'scripts/verify-quotes.mjs': ['--robots=rfc9309'],
     'scripts/check-opencode-schema.mjs': ['--robots=rfc9309'],
   });
   const src = readFileSync(new URL('./monthly-checks.mjs', import.meta.url), 'utf8');
