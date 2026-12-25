@@ -33,7 +33,7 @@ Three consequences the rest of the project has to honour, or the tri-state is de
 
 | `status` | Flag value | Meaning | Sources |
 |---|---|---|---|
-| `stated` | `true`, `false` or `"conditional"` | An official page says it. `quote` is the provider's sentence, from the first source, with an entry in `data/quotes.json` (`npm run quotes:add -- <slug> --field <flag>`). A flag that holds a value needs it ([the receipts rule](quotes.md#what-ci-checks-and-what-it-does-not) lists the few exceptions). | at least 1 |
+| `stated` | `true`, `false` or `"conditional"` | An official page says it. `quote` is the provider's sentence, from the first source, with an entry in `data/quotes.json` (`npm run quotes:add -- <slug> --field <flag>`). A flag that holds a value needs it ([the receipts rule](quotes.md#what-ci-checks-and-what-it-does-not)); any time-boxed exception goes in `UNSOURCED_ALLOWLIST`, empty today. | at least 1 |
 | `source_silent` | `null` | The official pages that should say it (pricing, terms, sign-up docs or FAQ) were read and do not. Reading only the pricing page is not enough. | the pages read |
 | `needs_account` | `null` | The public pages do not say it, and only creating an account would tell. The project does not create accounts. | at least 1 |
 | `sources_disagree` | `null` | Two official pages contradict each other. `note` says what each one says. | at least 2 |

@@ -77,8 +77,8 @@ The primary keyword is **"free LLM API"**. Direct competitors on that head term:
 **Our two differentiators — lean on both:**
 
 1. **Evidence.** Every verified entry has a date and a link to the provider's own
-   page, and its flags carry the provider's own sentence, with a few listed
-   exceptions ([quotes.md](quotes.md)).
+   page, and every flag that holds a value carries the provider's own sentence
+   ([quotes.md](quotes.md)).
    Live probing is not one yet: the [probe](live-testing.md) exists, but no
    entry has a recorded result. freellm.net, wotai.co and TokenMix claim it.
 2. **Neutrality.** No proxy, no affiliate, no router of our own to sell. Every
