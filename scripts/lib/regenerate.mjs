@@ -32,7 +32,7 @@ export const outsideAllowlist = (paths) => paths.filter((p) => !isRegenerationTa
 
 // Whether this run should rebuild at all. `event` is github.event_name, `actor` github.actor, `botLogin` the App's
 // login (`<slug>[bot]`, may be empty while no App is configured), `headMessage` the full message of main's tip.
-// The actor and message rules apply to pushes only: a scheduled or manual run is idempotent and always welcome.
+// The actor and message rules apply to pushes only: a scheduled, manual or requested run is idempotent and always welcome.
 // The merge manager (docs/maintenance/merge-train.md) merges approved pull requests with the same App, so a push by
 // the App whose tip is a pull-request merge is a merge like any other: it is regenerated. Only the App's
 // own `chore(generated):` commits (and any other direct push by it) are skipped.

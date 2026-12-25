@@ -14,8 +14,8 @@ name: Regenerate derived files
 #   anything else      disabled (the default: the variable is unset).
 #
 # Security model:
-# - It never runs pull-request code: only push to main, schedule and workflow_dispatch, always on main's tip.
-#   No pull_request_target.
+# - It never runs pull-request code: only push to main, schedule, workflow_dispatch and its own repository_dispatch,
+#   always on main's tip. No pull_request_target.
 # - `build` runs repository scripts and npm dependencies with a read-only token and never sees the App key.
 # - `publish` holds the key (Environment `regenerate`, deployment branch main only), installs nothing,
 #   re-checks the allowlist with a dependency-free script and only runs git and gh.
@@ -33,6 +33,8 @@ on:
   schedule:
     - cron: '29 4 * * *' # safety net for a missed or rejected run; UTC, best effort
   workflow_dispatch: {}
+  repository_dispatch:
+    types: [regenerate] # sent by `publish` when main moved during the build
 
 # One run at a time. GitHub keeps at most one pending run, and every run checks out the current tip of main,
 # so the pending one covers every merge in between.
@@ -223,6 +225,7 @@ jobs:
         if: ${{ needs.gate.outputs.mode == 'push' }}
         env:
           TOKEN: ${{ steps.app.outputs.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           BASE: ${{ needs.build.outputs.base }}
         run: |
           remote="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
@@ -232,8 +235,10 @@ jobs:
           fi
           tip="$(git ls-remote "$remote" refs/heads/main | cut -f1)"
           if [ -n "$tip" ] && [ "$tip" != "$BASE" ]; then
-            # Nothing is forced: the run triggered by the newer merge, or the nightly run, regenerates on the new tip.
-            echo "::warning title=main moved::main changed during the build ($BASE -> $tip); nothing was pushed."
+            # Nothing is forced: a new run builds the new tip. The newer merge starts none when it changed no input
+            # (`paths` above). If this call is refused, the job fails and `report` opens the issue.
+            gh api --method POST "repos/$GITHUB_REPOSITORY/dispatches" --raw-field event_type=regenerate
+            echo "::warning title=main moved::main changed during the build ($BASE -> $tip); nothing was pushed and a new run was requested."
             exit 0
           fi
           echo "::error title=Push rejected::main did not move, so the push was refused by branch protection. Is the App in the bypass list of the \"main merge gate\" ruleset? See docs/regeneration-bot.md."

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -8,6 +8,7 @@ import {
   BOT_COMMIT_PREFIX, SHADOW_BRANCH, datasetVersion, isPullRequestMerge, isRegenerationTarget, loopGuard,
   outsideAllowlist, parseMode, previewVerdict,
 } from './lib/regenerate.mjs';
+import { testGitEnv } from './lib/test-tools.mjs';
 import { makeTmpDir } from './lib/tmp.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -149,8 +150,8 @@ test('without an App the actor rule does not misfire on an empty login', () => {
   assert.equal(loopGuard({ mode: 'push', event: 'push', actor: '', botLogin: '', headMessage: 'feat: x' }).run, true);
 });
 
-test('scheduled and manual runs are always allowed (the build is idempotent)', () => {
-  for (const event of ['schedule', 'workflow_dispatch']) {
+test('scheduled, manual and requested runs are always allowed (the build is idempotent)', () => {
+  for (const event of ['schedule', 'workflow_dispatch', 'repository_dispatch']) {
     assert.equal(loopGuard({ mode: 'shadow', event, actor: 'free-llm-api-hub-regen[bot]', botLogin: 'free-llm-api-hub-regen[bot]', headMessage: `${BOT_COMMIT_PREFIX} x` }).run, true);
   }
 });
@@ -166,11 +167,12 @@ test('the shadow branch passes the commit-policy branch rule', () => {
 
 // --- the workflow itself -----------------------------------------------------------------------------------------
 
-test('triggers: main, nightly and manual only; never pull-request code', () => {
+test('triggers: main, nightly, manual and its own request only; never pull-request code', () => {
   assert.match(WORKFLOW, /^on:\n {2}push:\n {4}branches: \[main\]\n {4}paths:\n/m);
   assert.doesNotMatch(WORKFLOW, /pull_request(_target)?:/);
   assert.match(WORKFLOW, /^ {2}schedule:\n {4}- cron: '[^']+'/m);
   assert.match(WORKFLOW, /^ {2}workflow_dispatch: \{\}$/m);
+  assert.match(WORKFLOW, /^ {2}repository_dispatch:\n {4}types: \[regenerate\]/m);
   // No generated target can trigger a run (first loop-guard layer).
   const paths = WORKFLOW.split('\n    paths:\n')[1].split('\n  schedule:')[0]
     .split('\n').map((l) => l.match(/^ {6}- '([^']+)'/)?.[1]).filter(Boolean);
@@ -233,6 +235,50 @@ test('publish installs nothing, re-checks the allowlist before minting the token
   const push = publish.split('(REGEN_MODE=push)')[1];
   assert.match(push, /needs\.gate\.outputs\.mode == 'push'/);
   assert.doesNotMatch(push, /--force|-f /);
+});
+
+// The real script of the push step, with a local origin for main and a double of gh.
+test('push: when main moved during the build nothing is pushed and one new run is requested; a refused request fails', { skip: process.platform === 'win32' && 'the step runs on Linux' }, () => {
+  const step = job('publish').split('(REGEN_MODE=push)')[1];
+  const script = step.split('        run: |\n')[1].replace(/^ {10}/gm, '');
+  assert.match(step, /\n {10}GH_TOKEN: \$\{\{ steps\.app\.outputs\.token \}\}\n/, 'GITHUB_TOKEN may not send the event');
+  const run = ({ moved = false, protectedMain = false, ghStatus = 0 }) => {
+    const dir = makeTmpDir('regen-push-');
+    const origin = join(dir, 'origin.git'); const clone = join(dir, 'clone'); const log = join(dir, 'gh.log');
+    const who = { GIT_AUTHOR_NAME: 'x', GIT_AUTHOR_EMAIL: 'x@example.invalid', GIT_COMMITTER_NAME: 'x', GIT_COMMITTER_EMAIL: 'x@example.invalid' };
+    const env = { ...testGitEnv(), ...who, PATH: `${dir}:${process.env.PATH}`, GH_LOG: log, GH_STATUS: String(ghStatus), GITHUB_REPOSITORY: 'o/r', TOKEN: 't' };
+    const git = (cwd, ...args) => {
+      const r = spawnSync('git', args, { cwd, env, encoding: 'utf8' });
+      assert.equal(r.status, 0, r.stderr);
+      return r.stdout.trim();
+    };
+    writeFileSync(join(dir, 'gh'), '#!/usr/bin/env bash\necho "$*" >> "$GH_LOG"\nexit "$GH_STATUS"\n', { mode: 0o755 });
+    git(dir, 'init', '-q', '--bare', '-b', 'main', origin);
+    git(dir, 'init', '-q', '-b', 'main', clone);
+    git(clone, 'config', `url.${origin}.insteadOf`, 'https://x-access-token:t@github.com/o/r.git');
+    const commit = (m) => git(clone, 'commit', '-q', '--allow-empty', '-m', m);
+    commit('base');
+    const base = git(clone, 'rev-parse', 'HEAD');
+    if (moved) commit('docs only');
+    git(clone, 'push', '-q', origin, 'HEAD:refs/heads/main');
+    const before = git(origin, 'rev-parse', 'main');
+    git(clone, 'checkout', '-q', '--detach', base);
+    commit('chore(generated): x');
+    git(origin, 'config', 'core.hooksPath', join(origin, 'hooks')); // over a global one
+    if (protectedMain) writeFileSync(join(origin, 'hooks', 'pre-receive'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+    const r = spawnSync('bash', ['-e', '-c', script], { cwd: clone, encoding: 'utf8', env: { ...env, BASE: base } });
+    return { status: r.status, out: r.stdout + r.stderr, pushed: git(origin, 'rev-parse', 'main') !== before, gh: existsSync(log) ? readFileSync(log, 'utf8') : '' };
+  };
+  const plain = run({});
+  assert.deepEqual([plain.status, plain.pushed, plain.gh], [0, true, ''], plain.out);
+  const request = 'api --method POST repos/o/r/dispatches --raw-field event_type=regenerate\n';
+  const moved = run({ moved: true });
+  assert.deepEqual([moved.status, moved.pushed, moved.gh], [0, false, request], moved.out);
+  assert.match(moved.out, /::warning title=main moved::/);
+  const refused = run({ moved: true, ghStatus: 1 });
+  assert.deepEqual([refused.status, refused.pushed, refused.gh], [1, false, request], 'the job fails, so `report` opens the issue');
+  const blocked = run({ protectedMain: true });
+  assert.deepEqual([blocked.status, blocked.pushed, blocked.gh], [1, false, ''], 'main did not move: a new run would be refused too');
 });
 
 test('the bot commits as <slug>[bot], which commit policy does not treat as a maintainer identity', () => {
