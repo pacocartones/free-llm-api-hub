@@ -6,3 +6,4 @@
 
 - `npm run models` leaves out the ModelScope ids with a provider suffix, such as `:auto`: they run on your own key at an external provider, which bills them (#1590).
 - `npm run models` keeps in the sample the model that `model_tier` cites, as long as the catalogue still lists it (#1590).
+- `npm run models` takes from NVIDIA NIM only the models whose page says the free endpoint is available. Its catalogue also lists retired and partner-only models (#1590).
