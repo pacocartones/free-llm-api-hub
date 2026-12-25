@@ -2660,7 +2660,7 @@
       "best_for": "Trying Bedrock models through OpenAI-style Chat Completions on new-account AWS credit",
       "modalities": ["text"],
       "models_free": ["openai.gpt-oss-120b-1:0", "openai.gpt-oss-20b-1:0"],
-      "models_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/models-supported.html",
+      "models_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html",
       "expires": "6 months",
       "docs_url": "https://aws.amazon.com/free/",
       "phone_required": null,
