@@ -758,6 +758,26 @@ test('act: a refused read of the waiting fork runs, or a refused close of a trai
   assert.doesNotMatch(branches(), /ci\/merge-train-1\n/);
 });
 
+test('act: a park whose label or comment GitHub refuses still sends the other, goes on with the plan and ends red', async () => {
+  const { dir } = trainRepo();
+  const plan = [{ type: 'close-train', train: { number: 50, branch: 'x' }, reason: 'failing: x', park: [{ number: 5, reason: 'why' }] }];
+  const all = ['POST /issues/5/labels', 'POST /issues/5/comments', 'PATCH /pulls/50', 'POST /issues/50/comments'];
+  const refuse = (path, reply) => runAct(dir, plan, (method, p) => (p === path ? reply : undefined));
+  for (const [path, reply, line] of [
+    ['/issues/5/labels', [403, { message: 'no' }], /::error [^\n]*#5: parked without its label needs-coordinator \(403 no\)[^\n]*Reason: why/],
+    ['/issues/5/comments', [500, {}], /::error [^\n]*#5: parked without its comment \(500 \)[^\n]*Reason: why/],
+    ['/issues/5/labels', 'drop', /::error [^\n]*#5: parked without its label needs-coordinator \(fetch failed/],
+  ]) {
+    const r = await refuse(path, reply);
+    assert.equal(r.code, 1, r.log);
+    assert.match(r.log, line);
+    assert.deepEqual(r.writes, all, path);
+  }
+  const fine = await refuse('', undefined);
+  assert.equal(fine.code, 0, fine.log);
+  assert.doesNotMatch(fine.log, /::error/);
+});
+
 // --- healing a conflicting branch (scripts/merge-train.mjs mergeMainInto) ---------------------------------------
 
 test('merging main into a branch resolves generated files and stops on anything else', async () => {

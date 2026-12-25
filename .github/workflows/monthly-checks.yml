@@ -1,7 +1,7 @@
 name: Monthly source checks
 
-# Runs the checks kept out of CI because they read the network: internal links,
-# provider/evidence URLs and quoted passages. Reports only: it opens or updates one issue
+# Runs the internal link check, the provider/evidence URL check and the OpenCode schema
+# check. Reports only: it opens or updates one issue
 # with our own URLs, ids and statuses, never page text, and never edits data.
 on:
   schedule:
@@ -31,7 +31,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Install the locked development tools (verify-quotes reads PDF sources with unpdf)
+      - name: Install the locked development tools (the OpenCode schema check needs ajv)
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Test the report renderer
         run: node --test scripts/monthly-checks.test.mjs

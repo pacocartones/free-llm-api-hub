@@ -27,6 +27,7 @@ const API = env.GITHUB_API_URL || 'https://api.github.com';
 const config = parseConfig(env);
 let calls = 0;
 let closeFailures = 0; // linked issues the manager could not close after a merge (logged; the run goes on)
+let parkFailures = 0; // labels or comments of a park GitHub refused (logged; the run goes on and ends red)
 
 const summary = (text) => { if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `${text}\n`); };
 const output = (key, value) => {
@@ -257,12 +258,22 @@ async function disableAutoMerge(number, id, reason) {
 }
 
 /** Park: `needs-coordinator` and one comment. With `autoMergeId` (an auto-merge approved pull request), auto-merge is
- * turned off first, since GitHub merges it whatever its labels, and the comment says so. */
+ * turned off first, since GitHub merges it whatever its labels, and the comment says so. A refused label or comment
+ * makes the run fail at its end: with auto-merge off, later runs no longer look at the pull request. */
 async function park(number, reason, autoMergeId) {
   console.log(`park #${number}: ${reason}`);
   const off = autoMergeId ? ((await disableAutoMerge(number, autoMergeId, 'parked')) ? 'off' : 'failed') : undefined;
-  await addNeedsCoordinator(number);
-  await comment(number, parkComment(reason, off));
+  for (const [what, send] of [
+    [`label ${NEEDS_COORDINATOR}`, () => addNeedsCoordinator(number)],
+    ['comment', () => comment(number, parkComment(reason, off))],
+  ]) {
+    const res = await send().catch((e) => ({ ok: false, status: e.message }));
+    if (res.ok) continue;
+    parkFailures++;
+    const line = `#${number}: parked without its ${what} (${res.status} ${res.data?.message ?? ''}); add it by hand. Reason: ${reason}`;
+    console.log(`::error title=Merge manager::${line}`);
+    summary(`- ${line}`);
+  }
 }
 
 let identity = null;
@@ -505,9 +516,9 @@ async function act() {
       gitTry(['checkout', '--quiet', '--detach', 'refs/remotes/origin/main']);
     }
   }
-  console.log(`${actions.length} action(s), ${failed} failed, ${closeFailures} linked-issue close(s) failed, ${calls} API call(s)`);
+  console.log(`${actions.length} action(s), ${failed} failed, ${parkFailures} park label(s) or comment(s) refused, ${closeFailures} linked-issue close(s) failed, ${calls} API call(s)`);
   if (closeFailures) summary(`Linked issues not closed after a merge: ${closeFailures} pull request(s); see the log and close them by hand.`);
-  if (failed) process.exit(1);
+  if (failed || parkFailures) process.exit(1);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
