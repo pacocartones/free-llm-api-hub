@@ -245,15 +245,15 @@ const DISABLE_AUTO_MERGE = `mutation($id: ID!) { disablePullRequestAutoMerge(inp
 /** Turn auto-merge off with the App token (never enabled again by the manager). A refusal is logged and written to
  * the run summary; it never stops the run. */
 async function disableAutoMerge(number, id, reason) {
-  const res = id ? await api(env.APP_TOKEN, 'POST', '/graphql', { query: DISABLE_AUTO_MERGE, variables: { id } }) : { ok: false, data: { message: 'no pull request id' } };
+  const res = id ? await api(env.APP_TOKEN, 'POST', '/graphql', { query: DISABLE_AUTO_MERGE, variables: { id } }).catch((e) => ({ ok: false, data: { message: e.message } })) : { ok: false, data: { message: 'no pull request id' } };
   if (res.ok && !res.data?.errors) {
     console.log(`#${number}: auto-merge turned off (${reason})`);
     summary(`- #${number}: auto-merge turned off (${reason})`);
     return true;
   }
   const why = JSON.stringify(res.data?.errors ?? res.data?.message ?? res.status).slice(0, 300);
-  console.log(`::warning title=Merge manager::#${number}: GitHub refused to turn auto-merge off: ${why}`);
-  summary(`- #${number}: GitHub refused to turn auto-merge off (${why}); disable it by hand or GitHub may merge it`);
+  console.log(`::warning title=Merge manager::#${number}: could not turn auto-merge off: ${why}`);
+  summary(`- #${number}: could not turn auto-merge off (${why}); disable it by hand or GitHub may merge it`);
   return false;
 }
 
@@ -263,12 +263,13 @@ async function disableAutoMerge(number, id, reason) {
 async function park(number, reason, autoMergeId) {
   console.log(`park #${number}: ${reason}`);
   const off = autoMergeId ? ((await disableAutoMerge(number, autoMergeId, 'parked')) ? 'off' : 'failed') : undefined;
+  let labelled = false;
   for (const [what, send] of [
     [`label ${NEEDS_COORDINATOR}`, () => addNeedsCoordinator(number)],
-    ['comment', () => comment(number, parkComment(reason, off))],
+    ['comment', () => comment(number, parkComment(reason, off, labelled))],
   ]) {
     const res = await send().catch((e) => ({ ok: false, status: e.message }));
-    if (res.ok) continue;
+    if (res.ok) { labelled = true; continue; }
     parkFailures++;
     const line = `#${number}: parked without its ${what} (${res.status} ${res.data?.message ?? ''}); add it by hand. Reason: ${reason}`;
     console.log(`::error title=Merge manager::${line}`);
