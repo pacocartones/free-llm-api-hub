@@ -119,7 +119,6 @@ export const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - 
  * compare), counted in whole UTC days:
  * - never before the previous release;
  * - never two releases on the same day, except under (a);
- * - at most one minor (or major) release a week: 7 days from the previous one that was not a patch;
  * - (c) needs at least 30 days since the last release.
  */
 export function rule9({ version, date, reason, releases }) {
@@ -131,16 +130,8 @@ export function rule9({ version, date, reason, releases }) {
   const since = `${days} day(s) after v${last.version} (${last.date})`;
   if (days < 0) return { ok: false, detail: `${date} is before the previous release v${last.version} (${last.date})` };
   if (days === 0 && reason !== 'a') return { ok: false, detail: `${date} is the day of v${last.version}: a second release the same day needs reason (a)` };
-  const kind = bumpKind(last.version, version);
-  if (kind !== 'patch') {
-    const lastMinor = previous.find((r) => semverParts(r.version)[2] === 0);
-    if (lastMinor) {
-      const d = daysBetween(lastMinor.date, date);
-      if (d < 7) return { ok: false, detail: `a ${kind} release ${d} day(s) after the previous minor or major release v${lastMinor.version} (${lastMinor.date}): at most one minor release a week` };
-    }
-  }
   if (reason === 'c' && days < 30) return { ok: false, detail: `reason (c) needs 30 days since the last release; ${since}` };
-  return { ok: true, detail: `${date}: ${since}, ${kind} release, reason (${reason})` };
+  return { ok: true, detail: `${date}: ${since}, ${bumpKind(last.version, version)} release, reason (${reason})` };
 }
 
 /**
