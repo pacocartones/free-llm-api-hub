@@ -12,10 +12,13 @@ const KNOWN_PUBLISHERS = new Set([
 const publisherOf = (id) => (id.includes('/') ? id.slice(0, id.indexOf('/')) : id);
 const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
+// OpenRouter's `~vendor/family-latest` ids always redirect to another model of the catalogue, so they are not models of their own.
+export const isFreeModelId = (id) => typeof id === 'string' && id.endsWith(':free') && !id.startsWith('~');
+
 export function freeModelIds(catalogue) {
   return [...new Set((catalogue.data || [])
     .map((m) => m.id)
-    .filter((id) => typeof id === 'string' && id.endsWith(':free')))].sort();
+    .filter(isFreeModelId))].sort();
 }
 
 // Compare sorted, unique live IDs without fetching or reading files.
