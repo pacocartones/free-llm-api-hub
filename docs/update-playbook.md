@@ -49,7 +49,7 @@ Keep one batch in one focused PR. A human reviews the dossiers and updates `data
 npm run build && npm test
 ```
 
-Commit the data change and generated files together, and open one PR for that batch.
+Open one PR for that batch; step 5 of the [weekly pass](#layer-2--the-weekly-pass) says which files to commit.
 
 ### Recover a stale issue worklist
 
