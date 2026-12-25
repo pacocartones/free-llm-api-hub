@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { serialize, roundTripError } from './_serialize.mjs';
 import { keyHostError } from './lib/key-hosts.mjs';
 import { discardBody, readBoundedJson, ResponseTooLargeError } from './lib/bounded-read.mjs';
+import { isFreeModelId } from './lib/discover-comparison.mjs';
 import {
   assertCredentialFree, configuredCredentials, safeModelIds, UnsafeProviderOutputError,
 } from './lib/provider-output-safety.mjs';
@@ -123,7 +124,7 @@ const PUBLIC = {
   openrouter: async () => {
     const d = await getJson('https://openrouter.ai/api/v1/models');
     // Keep only genuinely-free models (the :free suffix), a diverse spread.
-    return d.data.map((m) => m.id).filter((id) => typeof id === 'string' && id.endsWith(':free'));
+    return d.data.map((m) => m.id).filter(isFreeModelId);
   },
   // Pollinations' current OpenAI-shaped catalogue. Its free usage is the Quest balance, which the FAQ says covers
   // regular models but not paid-only ones; community models are left out of the sample. (The legacy

@@ -117,6 +117,13 @@ test('fetch-models writes what it could read and names the catalogues it could n
   assert.deepEqual(JSON.parse(readFileSync(dataFile, 'utf8')).providers.find((p) => p.slug === 'groq').models_free, ['vendor/alpha']);
 });
 
+test('fetch-models skips the OpenRouter aliases that only redirect to another listed model', () => {
+  const OPENROUTER = ['--import', `data:text/javascript,const f=globalThis.fetch;globalThis.fetch=async(u,o)=>String(u).includes('openrouter.ai')?Response.json({data:[{id:'~vendor/latest:free'},{id:'vendor/alpha:free'}]}):f(u,o)`];
+  const run = runWithResponse(['vendor/alpha'], SYNTHETIC_KEY, null, [...OPENROUTER, SCRIPT]);
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /✓ openrouter: 1 models — vendor\/alpha:free\n/);
+});
+
 test('fetch-models refuses a keyed extractor whose env var drifted from the dataset', () => {
   const { script, dataFile } = scriptCopy();
   writeFileSync(dataFile, readFileSync(dataFile, 'utf8').replace(

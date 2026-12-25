@@ -29,6 +29,7 @@ import assert from 'node:assert/strict';
 import { serialize, roundTripError } from './_serialize.mjs';
 import { keyHostError } from './lib/key-hosts.mjs';
 import { readBoundedJson } from './lib/bounded-read.mjs';
+import { isAliasId } from './lib/discover-comparison.mjs';
 import {
   assertCredentialFree, configuredCredentials, RATE_LIMIT_HEADERS,
   safeModelIds, safeRateLimits,
@@ -93,7 +94,7 @@ async function probeOpenAI(p, key, credentials) {
   const auth = { Authorization: `Bearer ${key}` };
   const m = await req(`${base}/models`, { headers: auth });
   const authOk = m.status !== 401 && m.status !== 403;
-  const modelIds = m.json && Array.isArray(m.json.data) ? m.json.data.map((x) => x && x.id).filter(Boolean) : [];
+  const modelIds = m.json && Array.isArray(m.json.data) ? m.json.data.map((x) => x && x.id).filter((id) => id && !isAliasId(id)) : [];
   const models = safeModelIds(modelIds, credentials);
 
   if (AUTH_ONLY) {
