@@ -6,4 +6,4 @@
 - SiliconFlow: the privacy policy of 16 December 2026 still rules out model training, but no longer every other commercial use, and Enhanced Diagnostics (off by default) keeps requests for up to 30 days. (#1528, #1530)
 - Requesty: four free models instead of thirteen. (#1528, #1530)
 - Pollinations: the notes now say that a locked Quest balance needs a first purchase or a review by support. (#1528, #1530)
-- Refreshed the quotes of SambaNova, Unstructured, Requesty, Google Agent Platform and Pollinations, whose pages say the same in other words. (#1528, #1530)
+- Refreshed the quotes of SambaNova, Unstructured, Requesty, Google Gemini Enterprise Agent Platform (express mode) and Pollinations, whose pages say the same in other words. (#1528, #1530)
