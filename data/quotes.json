@@ -4769,6 +4769,28 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "f03fc4e883380bcd9d6828773881c3fa8321cdd9e1e858124e37149905911d74"
+  },
+  {
+   "id": "extend.sentence",
+   "slug": "extend",
+   "kind": "sentence",
+   "text": "We maintain automatic data-retention policies that vary in default length by billing tier and can be configured to fit your policy.",
+   "source_url": "https://docs.extend.ai/security/data-handling",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "fe91e0de39ab15dab5ed8c0331c39fe53802fe284457c9b79b166f7e438c0dfd"
+  },
+  {
+   "id": "extend.note_passage.1",
+   "slug": "extend",
+   "kind": "note_passage",
+   "text": "no storage of prompts or outputs) and no training on Customer Data",
+   "source_url": "https://docs.extend.ai/security/data-handling",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "fe91e0de39ab15dab5ed8c0331c39fe53802fe284457c9b79b166f7e438c0dfd"
   }
  ]
 }

@@ -3207,6 +3207,37 @@
       "last_probed": null,
       "probe_status": null,
       "data_policy": null
+    },
+    {
+      "slug": "extend",
+      "name": "Extend",
+      "category": "trial",
+      "free_type": "trial-credit",
+      "free_tier": "10,000 free credits ($100) to start on the self-serve Pay As You Go plan, for the Parse, Extract, Classify, Split and Edit APIs; then $0.01 per credit",
+      "rate_limits": "Pay As You Go, per organization: 10 write or run requests/s, 120 GET requests/s, 60 documents and 500 pages processed at the same time",
+      "notes": "One-time credit: the pages do not say whether it expires. No contract or monthly minimum. List rates: $0.002 (Light) or $0.01 (Performance) per page to parse; extraction is 0.7 to 5 credits per page plus the parsing. The public website terms do not cover the API: they leave it to a separate agreement that is not published there, so commercial use and account rules were not read. The pricing page lists zero data retention as included in Pay As You Go and, further down, as available on request. The $3,000 startup credit is a separate programme with an application. Own REST API and SDKs. Pricing, credits, rate limits, data handling, website terms and privacy policy read 2026-12-25.",
+      "best_for": "Trying parsing, extraction and form filling on long or messy documents with a $100 credit",
+      "modalities": ["ocr"],
+      "models_free": null,
+      "expires": null,
+      "docs_url": "https://www.extend.ai/pricing",
+      "phone_required": null,
+      "card_required": null,
+      "commercial_ok": null,
+      "openai_compatible": null,
+      "openai_base_url": null,
+      "is_text_llm": false,
+      "model_tier": null,
+      "model_tier_source": null,
+      "free_limits": null,
+      "no_expiry": null,
+      "field_checks": {"phone_required":{"status":"source_silent","checked":"2026-12-25","sources":["https://www.extend.ai/pricing","https://docs.extend.ai/api-quickstart","https://www.extend.ai/privacy"],"note":"The privacy policy lists a telephone number only among details you may give; no page mentions a phone at sign-up"},"card_required":{"status":"source_silent","checked":"2026-12-25","sources":["https://www.extend.ai/pricing","https://docs.extend.ai/general/how-credits-work","https://www.extend.ai/startups"],"note":"Pricing and the credits page do not mention a card for the 10,000 credits. The startup programme FAQ says no credit card is required to start, but that page is about its own $3,000 credit"},"commercial_ok":{"status":"source_silent","checked":"2026-12-25","sources":["https://www.extend.ai/pricing","https://docs.extend.ai/general/how-credits-work","https://www.extend.ai/terms"],"note":"Pricing and credits pages set no use rule for the free credits; the website terms leave the hosted platform and APIs to a separate agreement that is not published there"},"openai_compatible":{"status":"source_silent","checked":"2026-12-25","sources":["https://docs.extend.ai/api-quickstart","https://docs.extend.ai/api-reference/authentication"],"note":"The docs describe Extend's own REST API and SDKs; neither page mentions OpenAI compatibility"}},
+      "verified": true,
+      "last_verified": "2026-12-25",
+      "added": "2026-12-25",
+      "last_probed": null,
+      "probe_status": null,
+      "data_policy": {"trains_on_prompts":null,"retention":"Automatic deletion; the default period depends on the plan and is not published. Zero data retention on request","source":"https://docs.extend.ai/security/data-handling","checked":"2026-12-25","quote":"We maintain automatic data-retention policies that vary in default length by billing tier and can be configured to fit your policy.","note":"On training, the page speaks only of its AI subprocessors: «no storage of prompts or outputs) and no training on Customer Data». It does not say whether Extend trains its own models. The sentence does not name the free credit.","plan_named":false}
     }
   ]
 }
