@@ -4732,6 +4732,53 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "b4d19c2033ed9a4eedab884e4625f86dd2fb7ee3175fec6ebd21c994d9828380"
+  },
+  {
+   "id": "typecast.sentence",
+   "slug": "typecast",
+   "kind": "sentence",
+   "text": "Providing the TTS service and managing usage records Voice generation records Until membership withdrawal",
+   "source_url": "https://help.typecast.ai/en/articles/10717358-privacy-policy",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "25629ff04f34ab8fd3b134c14a0583c3a2ddca62125b1e956fda6f13e6fb193e"
+  },
+  {
+   "id": "typecast.card_required.sentence",
+   "slug": "typecast",
+   "kind": "field_sentence",
+   "field": "card_required",
+   "text": "*No payment info required",
+   "source_url": "https://typecast.ai/pricing/api",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "7096981440e91e14d700ff9a8011c0334717657b75258a5f216a93dc0bad709e"
+  },
+  {
+   "id": "typecast.commercial_ok.sentence",
+   "slug": "typecast",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "Audio generated using the free plan cannot be used commercially and must include attribution.",
+   "source_url": "https://typecast.ai/pricing/api",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "7096981440e91e14d700ff9a8011c0334717657b75258a5f216a93dc0bad709e"
+  },
+  {
+   "id": "typecast.limit_circumvention_forbidden.sentence",
+   "slug": "typecast",
+   "kind": "field_sentence",
+   "field": "limit_circumvention_forbidden",
+   "text": "Exceed usage limits specified in your subscription plan or technical documentation, or attempt to circumvent rate limits or other technical restrictions.",
+   "source_url": "https://help.typecast.ai/en/articles/11872662-typecast-api-terms-of-use",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "9c793b0f460cd46b9acff5a417c801a908884f7ea3a947960c0d5e7c2b28c60f"
   }
  ]
 }
