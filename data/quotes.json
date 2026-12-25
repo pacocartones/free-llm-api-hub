@@ -1852,7 +1852,7 @@
    "slug": "runware",
    "kind": "field_sentence",
    "field": "commercial_ok",
-   "text": "You may use the Services for lawful commercial purposes, including generating Outputs for commercial use, except you may not: (i) resell or provide the Services on a standalone basis (e.g. as a competing API/service) without Runware’s written permission, (ii) use the Services to violate any Model Licence,",
+   "text": "For Open-Source Models and Community Models, commercial use may be permitted, restricted or prohibited depending on the Model Licence and any terms set by the model author or distributor.",
    "source_url": "https://runware.ai/terms",
    "read_on": "2026-12-25",
    "lang": "en",
