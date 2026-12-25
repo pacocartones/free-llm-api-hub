@@ -2293,6 +2293,17 @@
    "page_sha256": "ec396329d2fddac4cf842b98c2481fff9b461f03b12526dd4959e27032a33096"
   },
   {
+   "id": "sarvam-ai.no_expiry.sentence",
+   "slug": "sarvam-ai",
+   "kind": "no_expiry_sentence",
+   "text": "Credits are universal and never expire.",
+   "source_url": "https://docs.sarvam.ai/api/getting-started/ratelimits",
+   "read_on": "2026-12-17",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "2f969451295a2ee615ea9c6fa4e3caf0b76d80f16bd0a834b653589790884b5b"
+  },
+  {
    "id": "gladia.sentence",
    "slug": "gladia",
    "kind": "sentence",
@@ -2990,6 +3001,17 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": null
+  },
+  {
+   "id": "datalab.no_expiry.sentence",
+   "slug": "datalab",
+   "kind": "no_expiry_sentence",
+   "text": "The credit does not expire.",
+   "source_url": "https://documentation.datalab.to/platform/billing",
+   "read_on": "2026-12-17",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "9e00033c62d9d122e577de882141d129962717643ef0e40596038e18a1b5f861"
   },
   {
    "id": "wandb-inference.sentence",
