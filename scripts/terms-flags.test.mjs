@@ -101,7 +101,7 @@ test('validate: a recorded value carries its check, a check carries its value, a
 // read; recording a provider's flags means removing it here.
 const TERMS_PENDING = new Set([
   'amazon-bedrock', 'oci-generative-ai', 'reducto', 'lightning-ai',
-  'azure-document-intelligence', 'nscale', 'gonka-broker', 'moark', 'morph', 'byteplus-modelark', 'extend',
+  'azure-document-intelligence', 'nscale', 'gonka-broker', 'moark', 'morph', 'byteplus-modelark',
 ]);
 
 test('the dataset: every researched provider carries both flags with a check; nulls are source_silent; stated quotes are registered', () => {
