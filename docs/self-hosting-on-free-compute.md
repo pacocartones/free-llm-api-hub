@@ -4,7 +4,7 @@ Sometimes no free *API* fits: you need a specific open model, full control, or a
 
 This is a **companion reference**, deliberately kept separate from the main [dataset](../data/providers.json). These are compute platforms and notebook environments, not hosted model APIs — so they're **not** counted as providers in `providers.json`, which stays focused on free *LLM APIs*.
 
-> **Receipts live in [`data/gpu-compute.json`](../data/gpu-compute.json)**, rendered as the [Free GPU compute page](https://freellmapihub.com/free-gpu/): each value there carries the provider's own sentence, its page and the day it was read, and a value no page states reads "Not stated". This page is a short guide to that data; when the two differ, the data file wins. Platforms that are also hosted LLM APIs (Modal, Lightning AI, Groq, Cerebras, Baseten, Novita) are covered, with their own quotes, in the [main list](../README.md) rather than here.
+> **Receipts live in [`data/gpu-compute.json`](../data/gpu-compute.json)**, rendered as the [Free GPU compute page](https://freellmapihub.com/free-gpu/): each value there carries the provider's own sentence, its page and the day it was read, and a value no page states reads "Not stated". This page is a short guide to that data; when the two differ, the data file wins. Platforms that are also hosted LLM APIs (Modal, Lightning AI, Groq, Cerebras, Baseten) are covered, with their own quotes, in the [main list](../README.md) rather than here.
 
 ## Notebook & serverless GPU (run a model, no server to manage)
 
