@@ -113,7 +113,7 @@ version_cmp() {
 
 # rule9 VERSION DATE REASON < "version date" lines of the previous releases → "OK …" or "STOP …" (RELEASING.md rule 9,
 # the same rule as rule9() in scripts/lib/release-pr.mjs): never before the previous release, the same day only under
-# (a), at most one minor (or major) release a week, (c) only 14 days after the last release.
+# (a), at most one minor (or major) release a week, (c) only 30 days after the last release.
 rule9() {
   local version="$1" date="$2" reason="$3" v d last_v='' last_d='' minor_v='' minor_d='' days kind
   while read -r v d || [[ -n "${v:-}" ]]; do
@@ -130,7 +130,7 @@ rule9() {
   if [[ "$kind" != patch && -n "$minor_v" ]] && (( $(days_between "$minor_d" "$date") < 7 )); then
     echo "STOP a $kind release $(days_between "$minor_d" "$date") day(s) after the previous minor or major release v$minor_v ($minor_d): at most one minor release a week"; return 0
   fi
-  if [[ "$reason" == c ]] && (( days < 14 )); then echo "STOP reason (c) needs 14 days since the last release; $days day(s) after v$last_v ($last_d)"; return 0; fi
+  if [[ "$reason" == c ]] && (( days < 30 )); then echo "STOP reason (c) needs 30 days since the last release; $days day(s) after v$last_v ($last_d)"; return 0; fi
   echo "OK $date: $days day(s) after v$last_v ($last_d), $kind release, reason ($reason)"
 }
 

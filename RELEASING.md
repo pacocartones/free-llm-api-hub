@@ -111,7 +111,7 @@ pushed.
 |---|---|
 | full clone, clean checkout | a shallow clone (`git fetch --unshallow origin`) or local changes; move the OK, title and summary files out of the clone |
 | version, tag, branch and release are new | not greater than the current version, or `vX.Y.Z`, `chore/release-x-y-z` or a release already exists: pick the next version, or finish the release in flight |
-| release date (rule 9) | same day as the last release without (a), a second minor release within 7 days, (c) before 14 days, or a date after today: wait, or ask the owner for the reason that applies |
+| release date (rule 9) | same day as the last release without (a), a second minor release within 7 days, (c) before 30 days, or a date after today: wait, or ask the owner for the reason that applies |
 | checks of the latest non-bot commit of main | a check of that commit failed or still runs (the regeneration bot's own commits are skipped): wait, or fix `main` first |
 | merge queue idle | a `ci/merge-train-*` branch, or an open pull request with auto-merge enabled: hold the queue |
 | changelog fragments | nothing under `changes/unreleased/` to release |

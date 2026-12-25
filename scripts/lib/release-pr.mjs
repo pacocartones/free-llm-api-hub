@@ -120,7 +120,7 @@ export const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - 
  * - never before the previous release;
  * - never two releases on the same day, except under (a);
  * - at most one minor (or major) release a week: 7 days from the previous one that was not a patch;
- * - (c) needs at least 14 days since the last release.
+ * - (c) needs at least 30 days since the last release.
  */
 export function rule9({ version, date, reason, releases }) {
   const previous = [...releases].filter((r) => compareVersions(r.version, version) < 0)
@@ -139,7 +139,7 @@ export function rule9({ version, date, reason, releases }) {
       if (d < 7) return { ok: false, detail: `a ${kind} release ${d} day(s) after the previous minor or major release v${lastMinor.version} (${lastMinor.date}): at most one minor release a week` };
     }
   }
-  if (reason === 'c' && days < 14) return { ok: false, detail: `reason (c) needs 14 days since the last release; ${since}` };
+  if (reason === 'c' && days < 30) return { ok: false, detail: `reason (c) needs 30 days since the last release; ${since}` };
   return { ok: true, detail: `${date}: ${since}, ${kind} release, reason (${reason})` };
 }
 
@@ -388,15 +388,18 @@ const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1
  *   contributors  data/contributors.json's list (maintainers and bots are already left out there)
  *   cyclePrs      the pull requests merged since the previous release (prNumbersFromSubjects of changelog-fragments.mjs)
  *   body          the version's CHANGELOG section: a handle an entry thanks is credited with the pull requests the
- *                 entry cites, also when data/contributors.json does not know it (then it counts as returning)
- * First-time means every pull request of theirs is in `cyclePrs` (newThisCycle), whatever the dates say.
+ *                 entry cites, also when data/contributors.json does not know it
+ *   thankedBefore the handles that earlier sections of the changelog thank
+ * First-time means every pull request of theirs is in `cyclePrs` (newThisCycle), whatever the dates say. For a handle the
+ * file does not know, only the pull requests its entries cite can be checked, so one in `thankedBefore` is returning.
  * Each sentence is sorted by first contribution, then handle, and left out when empty; '' when nobody is credited.
  */
-export function creditSentences({ contributors, cyclePrs, body = '', exclude = DEFAULT_EXCLUDE }) {
+export function creditSentences({ contributors, cyclePrs, body = '', thankedBefore = [], exclude = DEFAULT_EXCLUDE }) {
   const key = (login) => String(login).toLowerCase();
   const excluded = new Set(exclude.map(key));
   const known = new Map((contributors || []).map((c) => [key(c.login), c]));
   const isNew = new Set(newThisCycle(contributors || [], cyclePrs).map((c) => key(c.login)));
+  const before = new Set([...thankedBefore].map(key));
   const people = new Map();
   const credit = (login, prs) => {
     const k = key(login);
@@ -424,7 +427,8 @@ export function creditSentences({ contributors, cyclePrs, body = '', exclude = D
     return prs.length ? `@${p.login} (${prs.map((n) => `#${n}`).join(', ')})` : `@${p.login}`;
   };
   const all = [...people.values()].sort(order);
-  const firstTime = all.filter((p) => isNew.has(key(p.login)));
+  const firstTime = all.filter((p) => (known.has(key(p.login)) ? isNew.has(key(p.login))
+    : !before.has(key(p.login)) && [...p.prs].every((n) => cyclePrs.has(n))));
   const returning = all.filter((p) => !firstTime.includes(p));
   return [
     firstTime.length ? `First-time contributors: ${joinAnd(firstTime.map(show))}.` : '',

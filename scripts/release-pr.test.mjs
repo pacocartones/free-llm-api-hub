@@ -27,7 +27,7 @@ test('parseArgs reads the documented command line and refuses anything else', ()
 });
 
 test('the OK names exactly the reason given with --reason', () => {
-  assert.equal(checkOk('OK for v2.16.0, rule 9 (c): 14 days and new providers.', 'c').ok, true);
+  assert.equal(checkOk('OK for v2.16.0, rule 9 (c): 30 days and new providers.', 'c').ok, true);
   assert.match(checkOk('  \n', 'c').detail, /empty/);
   assert.match(checkOk('OK, release it', 'c').detail, /names no rule-9 reason/);
   assert.match(checkOk('OK (b) or (c)', 'c').detail, /several/);
@@ -70,15 +70,16 @@ const RELEASES = [
   { version: '2.14.2', date: '2026-11-20' }, { version: '2.15.0', date: '2026-12-04' },
 ];
 
-test('rule 9: same day only under (a), one minor a week, (c) after 14 days, never before the last release', () => {
+test('rule 9: same day only under (a), one minor a week, (c) after 30 days, never before the last release', () => {
   const r = (version, date, reason) => rule9({ version, date, reason, releases: RELEASES });
   assert.equal(r('2.15.1', '2026-12-04', 'a').ok, true, 'a correction the same day');
   assert.match(r('2.15.1', '2026-12-04', 'b').detail, /needs reason \(a\)/);
   assert.match(r('2.15.1', '2026-12-03', 'a').detail, /before the previous release/);
   assert.match(r('2.16.0', '2026-12-09', 'b').detail, /5 day\(s\) after the previous minor or major release v2\.15\.0.*at most one minor release a week/);
   assert.equal(r('2.16.0', '2026-12-11', 'b').ok, true, '7 days later');
-  assert.match(r('2.16.0', '2026-12-11', 'c').detail, /\(c\) needs 14 days/);
-  assert.equal(r('2.16.0', '2026-12-18', 'c').ok, true);
+  assert.match(r('2.16.0', '2026-12-11', 'c').detail, /\(c\) needs 30 days/);
+  assert.equal(r('2.16.0', '2027-01-02', 'c').ok, false, '29 days');
+  assert.equal(r('2.16.0', '2027-01-03', 'c').ok, true, '30 days');
   assert.equal(r('3.0.0', '2026-12-08', 'b').ok, false, 'a major release counts as a minor one for the week');
   assert.equal(r('2.15.1', '2026-12-05', 'b').ok, true, 'a patch the next day');
   assert.equal(rule9({ version: '1.0.0', date: '2026-01-01', reason: 'b', releases: [] }).ok, true);
@@ -212,7 +213,7 @@ test('the credits name every author of the cycle, first-time (every pull request
   const cyclePrs = prNumbersFromSubjects('Merge pull request #140 from x/y\nMerge pull request #133 from amy/c\nfix: a (#131)\nMerge pull request #128 from Bea/b\nMerge pull request #125 from zed/a\nchore: regenerate');
   assert.deepEqual([...cyclePrs].sort((a, b) => a - b), [125, 128, 131, 133, 140]);
   const credits = creditSentences({ contributors: CONTRIBUTORS, cyclePrs, body: CYCLE_BODY });
-  assert.equal(credits, 'First-time contributors: @amy (#133) and @zed (#125, #131). Returning contributors: @Bea (#128) and @ghost-writer (#140).');
+  assert.equal(credits, 'First-time contributors: @amy (#133), @zed (#125, #131) and @ghost-writer (#140). Returning contributors: @Bea (#128).');
   assert.doesNotMatch(credits, /old-hand|idle|pacocartones|dependabot/, 'no pull request this cycle, a maintainer, a bot');
   assert.equal(creditSentences({ contributors: CONTRIBUTORS, cyclePrs: new Set([128]) }), 'Returning contributors: @Bea (#128).');
   assert.equal(creditSentences({ contributors: CONTRIBUTORS, cyclePrs: new Set([133]) }), 'First-time contributors: @amy (#133).');
@@ -225,6 +226,16 @@ test('first-time is decided by pull requests, not dates: a first pull request me
   ];
   assert.equal(creditSentences({ contributors: sameDay, cyclePrs: new Set([1359, 1360]) }),
     'First-time contributors: @Daron (#1359). Returning contributors: @early (#1360).');
+});
+
+test('a thanked handle data/contributors.json does not know is first-time, unless an earlier section thanks it or its pull request is not of this cycle', () => {
+  const credits = (over = {}) => creditSentences({ contributors: [], cyclePrs: new Set([1566]), body: '### Added\n\n- T (#1561, #1566). Thanks @new-hand.', ...over });
+  assert.equal(credits(), 'First-time contributors: @new-hand (#1566).');
+  assert.equal(credits({ thankedBefore: ['New-Hand'] }), 'Returning contributors: @new-hand (#1566).');
+  assert.equal(credits({ cyclePrs: new Set([9]) }), 'Returning contributors: @new-hand (#1561, #1566).');
+  assert.equal(credits({ body: '### Added\n\n- T (#1566). Thanks @new-hand.\n- U (#40). Thanks @new-hand.' }), 'Returning contributors: @new-hand (#40, #1566).');
+  const known = [{ login: 'new-hand', prs: [40, 1566], first: '2026-08-01' }];
+  assert.equal(credits({ contributors: known }), 'Returning contributors: @new-hand (#1566).', 'the file decides for a handle it knows');
 });
 
 test('the release notes add the star line after the credits, and only when someone is credited', () => {
