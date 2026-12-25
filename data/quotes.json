@@ -1737,10 +1737,10 @@
    "field": "card_required",
    "text": "You can start without a credit card.",
    "source_url": "https://enter.pollinations.ai/help",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "5f6a5d87f84bb8e845637beb353afa01aa805577a11f712bfb55be2b99d6e7f7"
   },
   {
    "id": "pollinations.commercial_ok.sentence",
