@@ -35,7 +35,7 @@ Run these on the monthly "what's new" scan (see the
    new providers and competitive moves. Note: it is also a backlink funnel for
    a commercial product, so cross-check its claims.
 4. **[wotai.co/blog/best-free-llm-apis](https://wotai.co/blog/best-free-llm-apis)**
-   — honest, live-probed editorial list; shares our live-testing thesis. Good
+   — honest, live-probed editorial list. Good
    cross-check on what is _genuinely_ free right now.
 5. **Portkey's open-sourced LLM pricing dataset** — a verifiable model/pricing
    catalog to reconcile provider and model coverage against.
@@ -76,10 +76,11 @@ The primary keyword is **"free LLM API"**. Direct competitors on that head term:
 
 **Our two differentiators — lean on both:**
 
-1. **Live testing.** We actually call each free tier with a real key
-   (`last_probed` / `probe_status`; see [live-testing.md](live-testing.md)).
-   Only freellm.net, wotai.co and TokenMix even claim this — and TokenMix is a
-   proxy funnel.
+1. **Evidence.** Every verified entry has a date and a link to the provider's own
+   page, and its flags carry the provider's own sentence, with a few listed
+   exceptions ([quotes.md](quotes.md)).
+   Live probing is not one yet: the [probe](live-testing.md) exists, but no
+   entry has a recorded result. freellm.net, wotai.co and TokenMix claim it.
 2. **Neutrality.** No proxy, no affiliate, no router of our own to sell. Every
    other high-traffic source on the term has a commercial routing/reselling
    agenda that shapes what it lists. We cite the provider and stop there.
@@ -94,8 +95,6 @@ The primary keyword is **"free LLM API"**. Direct competitors on that head term:
   ripienaar/free-for-dev.
 
 ## Checked, with what each page says
-
-_Checked: 2026-11-14; four rows added 2026-11-20, one on 2026-11-25, one on 2026-12-05._
 
 Well-known providers checked for free API access or trial credit, with the quoted statement from each provider's own public documentation, the source URL, and the UTC date read.
 
