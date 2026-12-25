@@ -6,22 +6,22 @@
   "entries": [
     {
       "slug": "typhoon",
-      "why": "The rare package that is genuinely free forever (perpetual, not a trial) with a frontier-class model, OCR and real-time speech behind one no-card OpenAI-compatible key.",
+      "why": "Thai-language chat models, OCR and real-time speech recognition at $0 with no trial clock, behind one OpenAI-compatible key.",
       "tag": "Editor's pick"
     },
     {
       "slug": "cloudflare-workers-ai",
-      "why": "The best free daily volume for a real side project — 10k requests a day with no card, and the quota renews.",
+      "why": "10,000 Neurons a day with no card, and the quota renews; a request costs more or fewer Neurons depending on the model.",
       "tag": "Best free quota"
     },
     {
       "slug": "google-gemini",
-      "why": "The only frontier-class model with a genuine, renewing free tier — the default when you want the smartest free model.",
+      "why": "Frontier-class models on a renewing free tier.",
       "tag": "Frontier quality"
     },
     {
       "slug": "openrouter",
-      "why": "One no-card key, every model: a wide rotating sample of :free models behind a single OpenAI-compatible endpoint.",
+      "why": "One key, many models: a wide rotating set of :free models behind a single OpenAI-compatible endpoint.",
       "tag": "Best gateway"
     },
     {
@@ -41,7 +41,7 @@
     },
     {
       "slug": "speechify",
-      "why": "Free commercial TTS at 50k characters a month — the pick when the output actually ships.",
+      "why": "Free commercial TTS at up to 500K characters a month — the pick when the output actually ships.",
       "tag": "Best for TTS"
     },
     {
@@ -66,7 +66,7 @@
     },
     {
       "slug": "voyage-ai",
-      "why": "200M free tokens on current embedding models, no card required — the biggest free embedding balance here.",
+      "why": "200M free tokens for each current embedding model. Voyage does not say whether a card is needed.",
       "tag": "Best embedding allotment"
     },
     {
