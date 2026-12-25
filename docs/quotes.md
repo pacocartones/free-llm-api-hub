@@ -28,10 +28,10 @@ CI (`npm test`, `npm run check`) checks **consistency, offline**:
 - a `no_expiry_sentence` entry, when there is one, is byte for byte the `quote` of its provider's `no_expiry`, with the same source. A
   `no_expiry` quote with no entry yet is allowed;
 - dates, https addresses, hashes and hidden characters are in order.
-- the receipts rule: every `card_required`, `phone_required`, `commercial_ok` and `openai_compatible` that holds a value (true, false or
+- the receipts rule: every `card_required`, `phone_required`, `commercial_ok`, `openai_compatible`, `multi_account_forbidden` and `limit_circumvention_forbidden` that holds a value (true, false or
   `"conditional"`) has a `stated` `field_checks` entry with its `quote`, and that quote has its `field_sentence`. A value that no official
   sentence supports goes back to `null` with the reason (`source_silent`, `needs_account` or `sources_disagree`). The few official pages
-  that `quotes:add` cannot read (scripts only, or HTTP 403 to non-browser clients) are listed in `UNSOURCED_ALLOWLIST` in
+  that `quotes:add` cannot read (scripts only, or HTTP 403 to non-browser clients) may be listed in `UNSOURCED_ALLOWLIST` in
   `scripts/lib/field-checks.mjs`, each with its reason and an `until` day; an entry fails once its day has passed, or once the flag is
   sourced or null, so the list only shrinks.
 
