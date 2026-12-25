@@ -27,9 +27,9 @@ import { FRAGMENT_DIR, mergedPullRequests, prNumbersFromSubjects } from './lib/c
 import { utcToday } from './lib/release-stamp.mjs';
 import { tmpFile } from './lib/tmp.mjs';
 import {
-  ORIGIN_MAIN, ORIGIN_TAGS, buildNotes, changelogSection, contributorsStep, creditSentences, creditsWithStar, editSection, hasBreaking,
-  insertSummary, missingThanks, missingThanksWarning, notesProblems, parseArgs, parsePrBody, prBody, releaseBranch, releasePrTitle,
-  removeAgentAssisted, repoFromUrl, runPreconditions, sectionProblems, splitVerify, summaryWithCredits, thankedHandles, PLACEHOLDERS,
+  ORIGIN_MAIN, ORIGIN_TAGS, buildNotes, changelogSection, contributorsStep, editSection, hasBreaking,
+  insertSummary, missingThanks, missingThanksWarning, notesProblems, parseArgs, parsePrBody, prBody, releaseBranch, releaseCredits, releasePrTitle,
+  removeAgentAssisted, repoFromUrl, runPreconditions, sectionProblems, splitVerify, summaryWithCredits, PLACEHOLDERS,
 } from './lib/release-pr.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -109,7 +109,7 @@ export function run(argv, { git = realGit, gh = realGh, print = console.log } = 
     const prepared = read(clPath);
     const newBody = changelogSection(prepared, opts.version).body;
     const cyclePrs = prNumbersFromSubjects(git(['log', '--first-parent', '--format=%s', `${ORIGIN_TAGS}v${ctx.from}..${ORIGIN_MAIN}`]));
-    const credits = creditsWithStar(creditSentences({ contributors, cyclePrs, body: newBody, thankedBefore: thankedHandles(git(['show', `${ORIGIN_MAIN}:CHANGELOG.md`])) }));
+    const credits = releaseCredits({ git, contributors, cyclePrs, body: newBody });
     const summary = summaryWithCredits({ summary: ctx.summaryText, credits, breaking: hasBreaking(newBody) });
     let changelog = insertSummary(prepared, opts.version, summary);
     let removed = 0;

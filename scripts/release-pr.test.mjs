@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {
   NO_BREAKING, PRECONDITIONS, buildNotes, changelogSection, checkOk, checkSummary, checkTitle, checksGreen, compareVersions,
   contributorsStep, creditSentences, creditsWithStar, STAR_LINE, daysBetween, editSection, fillPlaceholders, findReleasePr, hasBreaking, insertSummary,
-  latestNonBotCommit, missingThanks, missingThanksWarning, notesProblems, parseArgs, parsePrBody, prBody, proseOnly, queueState, releaseBranch, releasePrTitle,
+  latestNonBotCommit, missingThanks, missingThanksWarning, notesProblems, parseArgs, parsePrBody, prBody, proseOnly, queueState, releaseBranch, releaseCredits, releasePrTitle,
   removeAgentAssisted, repoFromUrl, rule9, runPreconditions, sectionProblems, splitSection, splitVerify, summaryWithCredits,
   thankedHandles, verifySection,
 } from './lib/release-pr.mjs';
@@ -236,6 +236,15 @@ test('a thanked handle data/contributors.json does not know is first-time, unles
   assert.equal(credits({ body: '### Added\n\n- T (#1566). Thanks @new-hand.\n- U (#40). Thanks @new-hand.' }), 'Returning contributors: @new-hand (#40, #1566).');
   const known = [{ login: 'new-hand', prs: [40, 1566], first: '2026-08-01' }];
   assert.equal(credits({ contributors: known }), 'Returning contributors: @new-hand (#1566).', 'the file decides for a handle it knows');
+});
+
+test('release:pr reads who was thanked before from CHANGELOG.md on origin/main', () => {
+  const credits = (changelog) => releaseCredits({
+    git: (args) => { assert.deepEqual(args, ['show', 'refs/remotes/origin/main:CHANGELOG.md']); return changelog; },
+    contributors: [], cyclePrs: new Set([1566]), body: '### Added\n\n- T (#1566). Thanks @new-hand.',
+  });
+  assert.equal(credits('## [2.17.0] — 2026-12-22\n\n### Fixed\n\n- C (#9). Thanks @amy.\n'), `First-time contributors: @new-hand (#1566). ${STAR_LINE}`);
+  assert.equal(credits('## [2.17.0] — 2026-12-22\n\n### Fixed\n\n- C (#9). Thanks @new-hand.\n'), `Returning contributors: @new-hand (#1566). ${STAR_LINE}`);
 });
 
 test('the release notes add the star line after the credits, and only when someone is credited', () => {

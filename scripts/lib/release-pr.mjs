@@ -392,6 +392,8 @@ const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1
  *   thankedBefore the handles that earlier sections of the changelog thank
  * First-time means every pull request of theirs is in `cyclePrs` (newThisCycle), whatever the dates say. For a handle the
  * file does not know, only the pull requests its entries cite can be checked, so one in `thankedBefore` is returning.
+ * Limit: when an entry cites pull requests of this cycle and of an earlier one, only those of this cycle are credited, so
+ * the earlier one does not make an unknown handle returning.
  * Each sentence is sorted by first contribution, then handle, and left out when empty; '' when nobody is credited.
  */
 export function creditSentences({ contributors, cyclePrs, body = '', thankedBefore = [], exclude = DEFAULT_EXCLUDE }) {
@@ -441,6 +443,11 @@ export const STAR_LINE = 'Thank you all. If the project is useful to you, a ⭐ 
 
 /** The credits followed by STAR_LINE, or '' when nobody is credited (then the notes ask for nothing). */
 export const creditsWithStar = (credits) => (credits ? `${credits} ${STAR_LINE}` : '');
+
+/** The credits `release:pr` writes: `thankedBefore` comes from CHANGELOG.md on origin/main, which has only the earlier releases. */
+export const releaseCredits = ({ git, contributors, cyclePrs, body }) => creditsWithStar(creditSentences({
+  contributors, cyclePrs, body, thankedBefore: thankedHandles(git(['show', `${ORIGIN_MAIN}:CHANGELOG.md`])),
+}));
 
 /**
  * The fragment entries that cite a pull request by an outside contributor and do not thank its author (RELEASING.md
