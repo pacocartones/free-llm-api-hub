@@ -3940,6 +3940,18 @@
    "page_sha256": "31dbdd47b2e7c6c7a6a6169e7592e5dc74ee2ec5bb7f521e8316782ca858e956"
   },
   {
+   "id": "kilo-gateway.phone_required.sentence",
+   "slug": "kilo-gateway",
+   "kind": "field_sentence",
+   "field": "phone_required",
+   "text": "The gateway allows unauthenticated access for free models only.",
+   "source_url": "https://kilo.ai/docs/gateway/authentication",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "bc64522a3457fbb5273d6dd727123d7a22fc4adbd37189c932b74280d99532d0"
+  },
+  {
    "id": "experiential-labs.sentence",
    "slug": "experiential-labs",
    "kind": "sentence",
