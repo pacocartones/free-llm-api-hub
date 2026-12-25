@@ -164,7 +164,7 @@ test('a quote read in a browser (page_sha256: null) is never "missing": it is it
 
 test('a script shell with almost no text is browser_read only for a quote read in a browser; any other unreadable page is a fetch error', async () => {
   const url = 'https://s.example/terms';
-  const shell = { status: 200, html: '<html lang="en"><head><title>Terms</title><script src="/app.js"></script></head><body><div id="root"></div></body></html>' };
+  const shell = { status: 200, html: '<html lang="en"><head><title>Terms</title><SCRIPT src="/app.js"></SCRIPT></head><body><div id="root"></div></body></html>' };
   const judged = async (reading, extra = {}) => (await run([entry('s.sentence', url, 'No resale.', null, { method: METHOD, page_sha256: null, ...extra })], { [url]: reading })).rows;
   const rows = await judged(shell);
   assert.equal(rows[0].status, 'browser_read');

@@ -102,7 +102,8 @@ export async function judge(entries, pages) {
     const browserRead = e.page_sha256 === null && e.method !== PDF_METHOD && typeof reading?.markdown !== 'string';
     if (r.result === 'expired') return { ...row, status: browserRead ? 'browser_read' : 'missing' };
     // Too little text: only a page with scripts can need them, so any other near-empty page is still an error. (readPage gives no html
-    // for an HTTP error.) shortcut: a block page with scripts and status 200 looks the same; record page_sha256 where a plain fetch works.
+    // for an HTTP error.) shortcut: a block page, an emptied page or a soft 404 that answers 200 with a script looks the same and is not
+    // flagged for a quote with no page_sha256; record the hash wherever a plain fetch finds the quote.
     if (browserRead && r.result === 'unreachable' && /<script\b/i.test(reading?.html || '')) return { ...row, status: 'browser_read' };
     return { ...row, status: 'fetch_error', ...(Number.isInteger(reading?.status) ? { http: reading.status } : {}), reason: fetchReason(reading, r.result) };
   });
