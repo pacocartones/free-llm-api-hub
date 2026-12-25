@@ -441,6 +441,7 @@
       "best_for": "Jamba long-context models on a $10 trial",
       "modalities": ["text"],
       "models_free": ["jamba-large", "jamba-mini"],
+      "models_url": "https://docs.ai21.com/docs/overview",
       "expires": null,
       "docs_url": "https://docs.ai21.com/docs/usage-cost",
       "phone_required": null,
