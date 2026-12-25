@@ -156,13 +156,6 @@ Each approved pull request then follows the [state machine](#state-machine-of-on
 
 **GitHub merges too.** An approved pull request that is up to date and green can be merged by GitHub itself, outside a train. A train member found already merged counts as merged, not as a failure: the train is closed without parking or marking anyone solo, and the members after it go in the next train.
 
-**What the maintainer clicks.** On the pull request: *Enable auto-merge*, merge method **Create a merge commit**, *Confirm auto-merge*. To take a pull request out: *Disable auto-merge*.
-
-- Before clicking *Enable auto-merge* on a pull request from a fork, reload the page and check that its head commit is the one you reviewed: GitHub only disables auto-merge for pushes made **after** it was enabled.
-- A push by someone without write access disables auto-merge on GitHub's side; enable it again after reading the new commits.
-- Adding `blocked` does not stop GitHub by itself: the manager turns auto-merge off when it sees the label (the kick wakes it at once), so after unblocking the maintainer enables auto-merge again.
-- `MERGE_TRAIN_MODE=off` stops the manager only: GitHub keeps merging pull requests that have auto-merge enabled. To stop everything, also disable auto-merge on each of them.
-
 **Cost.** The first query lists the newest 100 open pull requests (`number headRefName isCrossRepository author autoMergeRequest { enabledAt }`) and the 30 most recently updated closed ones (the same without auto-merge). When some pull request has auto-merge enabled or a train is open, a second query reads up to 50 of them in detail, the open trains with their body and, with no train open, the body of the last closed train (its solo record). The re-read before each merge is one small query.
 
 ### Interplay with the regeneration bot
@@ -186,7 +179,7 @@ The manager merges with the regeneration App, so `main`'s new commits are pushed
 
 ### Everyday use
 
-- **Add a pull request:** enable auto-merge (*Enable auto-merge*, merge method **Create a merge commit**, *Confirm auto-merge*). Before enabling it on a pull request from a fork, reload the page and check that its head commit is the one you reviewed: GitHub only disables auto-merge for pushes made **after** it was enabled.
+- **Add a pull request:** enable auto-merge (*Enable auto-merge*, merge method **Create a merge commit**, *Confirm auto-merge*). Before enabling it on a pull request from a fork, reload the page and check that its head commit is the one you reviewed: GitHub only disables auto-merge for pushes made **after** it was enabled, by someone without write access. After such a push, read the new commits and enable it again.
 - **Remove a pull request:** disable auto-merge. If it is in a train, the train is abandoned at the next run and rebuilt without it.
 - **Put a parked pull request back:** fix it, remove `needs-coordinator` and enable auto-merge again.
 - **Put a blocked pull request back:** remove `blocked` and enable auto-merge again (the manager turned it off when it saw the label).
