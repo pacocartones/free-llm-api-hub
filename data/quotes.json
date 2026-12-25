@@ -4757,6 +4757,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "9c793b0f460cd46b9acff5a417c801a908884f7ea3a947960c0d5e7c2b28c60f"
+  },
+  {
+   "id": "landingai.card_required.sentence",
+   "slug": "landingai",
+   "kind": "field_sentence",
+   "field": "card_required",
+   "text": "No, you do not need to put down a credit card to get started with ADE!",
+   "source_url": "https://docs.landing.ai/ade/ade-pricing",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "f03fc4e883380bcd9d6828773881c3fa8321cdd9e1e858124e37149905911d74"
   }
  ]
 }
