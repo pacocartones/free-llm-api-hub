@@ -4,14 +4,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   BLOCKED, DEFAULT_REQUIRED_CHECKS, LABELS, NEEDS_COORDINATOR, TRAIN_PREFIX, TRAIN_TIMEOUT_MS, autoMergeApproved, blameFailedTrain,
   checksState, classifyPr, closedByMergeComment, conflictStrategy, evaluateTrain, issuesToClose, formatTrainState, infoAttributes, isTrainPr,
   mergeTrainMembers, movedOnlyByBot, normalizeContexts, parkComment, parseConfig, parseMode, parseTrainState, pickTrain, planRun,
-  recheckBeforeMerge, runsToApprove, safeBranch, trainBranch, withTrainState,
+  REGEN_WAIT_MS, recheckBeforeMerge, regenerationRunning, runsToApprove, safeBranch, trainBranch, withTrainState,
 } from './lib/merge-train.mjs';
 import { loopGuard } from './lib/regenerate.mjs';
 import { makeTmpDir } from './lib/tmp.mjs';
@@ -643,6 +645,111 @@ test('a merge made by the App is regenerated; the App\'s own commits still are n
   assert.equal(loopGuard({ mode: 'push', event: 'push', actor: BOT, botLogin: BOT, headMessage: merge }).run, true);
   assert.equal(loopGuard({ mode: 'push', event: 'push', actor: BOT, botLogin: BOT, headMessage: 'chore(generated): x' }).run, false);
   assert.equal(loopGuard({ mode: 'push', event: 'push', actor: BOT, botLogin: BOT, headMessage: 'anything else' }).run, false);
+});
+
+// --- waiting for the regeneration bot, and calls GitHub refuses (the real `act` against a fake GitHub) -----------
+
+const MIN = 60 * 1000;
+const regen = (id, status, minutesAgo, over = {}) => ({ id, status, conclusion: null, run_started_at: new Date(Date.now() - minutesAgo * MIN).toISOString(), ...over });
+
+test('regenerationRunning: only an unfinished, recent run holds a train', () => {
+  const now = Date.now();
+  const held = (...runs) => regenerationRunning(runs, now)?.id;
+  for (const status of ['queued', 'pending', 'waiting', 'requested', 'in_progress']) assert.equal(held(regen(1, status, 2)), 1, status);
+  // Bot down, cancelled or switched off (REGEN_MODE off: the run ends after its gate): the run is over.
+  for (const conclusion of ['success', 'failure', 'cancelled', 'timed_out']) assert.equal(held(regen(1, 'completed', 2, { conclusion })), undefined, conclusion);
+  assert.equal(held(), undefined, 'no run at all');
+  assert.equal(regenerationRunning(undefined, now), undefined);
+  // Several merges in a row: one run works, the next waits its turn and the one it replaced is cancelled.
+  assert.equal(held(regen(4, 'pending', 1), regen(3, 'completed', 2, { conclusion: 'cancelled' }), regen(2, 'in_progress', 3)), 4);
+  assert.equal(held(regen(4, 'pending', 1), regen(2, 'completed', 3)), 4, 'the first is done, the second still has to run');
+  // Never for ever; a re-run counts from its own start, not from the first attempt's.
+  assert.equal(held(regen(1, 'in_progress', REGEN_WAIT_MS / MIN - 1)), 1);
+  assert.equal(held(regen(1, 'in_progress', REGEN_WAIT_MS / MIN + 1)), undefined);
+  assert.equal(held(regen(1, 'in_progress', 1, { created_at: '2026-01-01T00:00:00Z' })), 1);
+});
+
+/** Run `merge-train.mjs act` on `plan` in the clone `dir`. `answer(method, path)` gives [status, body] for a call the
+ * test cares about; everything else is a 200. Returns the exit code, the log and the calls that write. */
+async function runAct(dir, plan, answer) {
+  const writes = [];
+  const server = createServer((req, res) => {
+    req.resume();
+    const path = req.url.replace('/repos/o/r', '');
+    if (req.method !== 'GET') writes.push(`${req.method} ${path}`);
+    const [status, body] = answer(req.method, path) ?? [200, { id: 1, number: 60 }];
+    res.writeHead(status, { 'content-type': 'application/json', connection: 'close' }).end(JSON.stringify(body));
+  }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const child = spawn(process.execPath, [join(ROOT, 'scripts/merge-train.mjs'), 'act'], {
+      cwd: dir,
+      env: { ...testGitEnv(), GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`, GITHUB_REPOSITORY: 'o/r', GITHUB_STEP_SUMMARY: '', GH_TOKEN: 'g', APP_TOKEN: 'a', APP_SLUG: 'bot', PLAN: JSON.stringify(plan) },
+    });
+    let log = '';
+    child.stdout.on('data', (d) => { log += d; });
+    child.stderr.on('data', (d) => { log += d; });
+    const [code] = await once(child, 'close');
+    return { code, log, writes };
+  } finally { server.close(); }
+}
+
+/** A clone whose origin holds main and, one commit behind it, pull request #5 (branch fix/x). Pushes to github.com go
+ * to that origin. */
+function trainRepo() {
+  const tmp = makeTmpDir('merge-train-act-');
+  const origin = join(tmp, 'origin.git').replace(/\\/g, '/'); const dir = join(tmp, 'clone');
+  runGit(tmp, ['init', '-q', '--bare', '-b', 'main', origin]);
+  runGit(tmp, ['clone', '-q', origin, dir]);
+  const commit = (file) => { writeFileSync(join(dir, file), `${file}\n`); runGit(dir, ['add', file]); runGit(dir, ['commit', '-q', '-m', file]); return runGit(dir, ['rev-parse', 'HEAD']).stdout.trim(); };
+  runGit(dir, ['checkout', '-q', '-b', 'main']);
+  commit('base'); runGit(dir, ['checkout', '-q', '-b', 'fix/x']);
+  const head = commit('x'); runGit(dir, ['checkout', '-q', 'main']);
+  const main = commit('data');
+  runGit(dir, ['push', '-q', 'origin', 'main', 'fix/x', 'fix/x:refs/pull/5/head']);
+  runGit(dir, ['config', `url.${origin}.insteadOf`, 'https://x-access-token:a@github.com/o/r.git']);
+  return { dir, main, head, branches: () => runGit(dir, ['ls-remote', '--heads', 'origin']).stdout };
+}
+
+test('act: no train starts and no branch is synced while the regeneration bot works on main; both go on once it ends or cannot be read', async () => {
+  const { dir, main, head, branches } = trainRepo();
+  const build = { type: 'build-train', main, solo: [], candidates: [{ number: 5, head }] };
+  const sync = { type: 'sync', number: 5, head, branch: 'fix/x', reason: 'x' };
+  const runs = (status, list) => (method, path) => (path.startsWith('/actions/workflows/regenerate.yml/runs?branch=main') ? [status, { workflow_runs: list }] : undefined);
+  const before = branches();
+  const held = await runAct(dir, [build, sync], runs(200, [regen(77, 'in_progress', 1)]));
+  assert.equal(held.code, 0, held.log);
+  assert.match(held.log, /the train waits: [^\n]*run 77/);
+  assert.match(held.log, /merging main into #5 waits: [^\n]*run 77/);
+  assert.deepEqual(held.writes, [], 'nobody is parked, no train is opened');
+  assert.equal(branches(), before, 'nothing is pushed');
+  const failed = await runAct(dir, [build], runs(200, [regen(77, 'completed', 5, { conclusion: 'failure' })]));
+  assert.equal(failed.code, 0, failed.log);
+  assert.deepEqual(failed.writes, ['POST /pulls'], 'the bot failed: the queue goes on');
+  const unread = await runAct(dir, [sync], runs(503, []));
+  assert.equal(unread.code, 0, unread.log);
+  assert.match(unread.log, /::warning [^\n]*could not read the regeneration runs \(HTTP 503\)/);
+  assert.match(unread.log, /#5: merged main/);
+});
+
+test('act: a refused read of the waiting fork runs, or a refused close of a train, fails the run instead of passing for done', async () => {
+  const { dir, head, branches } = trainRepo();
+  runGit(dir, ['push', '-q', 'origin', 'main:refs/heads/ci/merge-train-1']);
+  const approve = { type: 'approve', number: 5, head };
+  const refused = await runAct(dir, [approve], (method, path) => (path.startsWith('/actions/runs') ? [403, { message: 'no' }] : undefined));
+  assert.equal(refused.code, 1, refused.log);
+  assert.match(refused.log, /::error [^\n]*approve #5: reading its waiting workflow runs: 403 no/);
+  assert.doesNotMatch(refused.log, /approved 0 run/);
+  const close = { type: 'close-train', train: { number: 50, branch: 'ci/merge-train-1' }, reason: 'failing: x', park: [{ number: 5, reason: 'y' }] };
+  const stuck = await runAct(dir, [close], (method, path) => (method === 'PATCH' ? [502, { message: 'bad' }] : undefined));
+  assert.equal(stuck.code, 1, stuck.log);
+  assert.match(stuck.log, /::error [^\n]*closing train #50: 502 bad/);
+  assert.deepEqual(stuck.writes, ['POST /issues/5/labels', 'POST /issues/5/comments', 'PATCH /pulls/50'], 'its member is parked all the same, and the train is not said to be closed');
+  assert.match(branches(), /ci\/merge-train-1\n/, 'the branch stays, so the next run finds the train open');
+  const closed = await runAct(dir, [close], (method, path) => (path === '/issues/50/comments' ? [500, {}] : undefined));
+  assert.equal(closed.code, 0, closed.log);
+  assert.match(closed.log, /::warning [^\n]*train #50 is closed \(failing: x\), but the comment failed: 500/);
+  assert.doesNotMatch(branches(), /ci\/merge-train-1\n/);
 });
 
 // --- healing a conflicting branch (scripts/merge-train.mjs mergeMainInto) ---------------------------------------
