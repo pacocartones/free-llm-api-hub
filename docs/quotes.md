@@ -76,8 +76,8 @@ Before a page is requested, the scripts read the site's `robots.txt` (once per s
 user-agent as the page) under their own name, and a redirect is followed only if the next page is allowed too. There are two modes, one
 implementation (`scripts/lib/robots.mjs`). `source-watch` and the unattended monthly routine (which runs
 `check-sources` with `--robots=rfc9309`) follow RFC 9309 under their own names: they pass no page text to a model, so the rules for
-their own user-agent, or for `*`, are what applies. The same scripts run by a person or an agent (`quotes:add` and `reverify` always,
-`verify-quotes` and `check-sources` without the option) are stricter: a `robots.txt` that answers 401, 403, 429 or any other 4xx but 404
+their own user-agent, or for `*`, are what applies. The same scripts run by a person or an agent (`quotes:add`, `reverify` and
+`verify-quotes` always, `check-sources` without the option) are stricter: a `robots.txt` that answers 401, 403, 429 or any other 4xx but 404
 and 410, a challenge or an HTML page instead of rules, a group that names an AI assistant's or a generic client's user-agent and disallows
 the page, or a `Content-Signal` with `ai-input=no` for it, means the page is not requested. In either mode, so does a `robots.txt` that
 came and cannot be used (a body too large or with an unsupported encoding, a redirect with no location). Such a page is `person_only`:

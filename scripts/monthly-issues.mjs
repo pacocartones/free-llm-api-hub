@@ -15,6 +15,7 @@ import { assertHistoryPlausible, mineHistoryAndSnapshots } from './lib/history.m
 import { flattenFieldChanges, formatValue } from './lib/changes.mjs';
 import { monthLabel } from './lib/dates.mjs';
 import { NOT_STATED } from './lib/not-stated.mjs';
+import { openIssue } from './lib/open-issue.mjs';
 import { plural } from './lib/text.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -189,25 +190,13 @@ export function candidatesIssue(month, providers) {
   return { title: candidatesTitle(month), type: 'Data', labels: ['help wanted', 'tracker'], body };
 }
 
-/**
- * Opens the issue unless one with the same title exists in any state. Returns the existing or new issue number.
- * `gh issue create` cannot set an issue type, so the issue is created through the REST API with `type` and the labels
- * that stay. GitHub drops `type` silently when the token has no push access: that only prints a warning.
- */
+/** Opens the issue unless one with the same title exists in any state. Returns the existing or new issue number. */
 export function publishIssue({ title, type, labels, body }, runGh, warn = console.warn) {
   const found = JSON.parse(runGh(['issue', 'list', '--repo', REPO, '--state', 'all', '--limit', '100', '--search', `in:title "${title}"`, '--json', 'number,title,state']));
   if (!Array.isArray(found)) throw new Error('Unexpected issue list response');
   const same = found.find((i) => i && i.title === title);
   if (same) return { created: false, number: same.number };
-  const args = ['api', '-X', 'POST', `repos/${REPO}/issues`, '-f', `title=${title}`, '-F', 'body=@-'];
-  if (type) args.push('-f', `type=${type}`);
-  for (const l of labels) args.push('-f', `labels[]=${l}`);
-  let created;
-  try { created = JSON.parse(runGh(args, body)); } catch { created = null; }
-  if (!created || !Number.isInteger(created.number)) throw new Error('Issue create returned no issue number');
-  const got = created.type && created.type.name;
-  if (type && got !== type) warn(`Warning: issue #${created.number} (${title}) was opened without the type ${type}${got ? ` (it has ${got})` : ''}; the token may not be allowed to set issue types.`);
-  return { created: true, number: created.number };
+  return { created: true, number: openIssue(runGh, { repo: REPO, title, body, type, labels }, warn) };
 }
 
 /** Both issues for a run on `now`: changes of the month before, candidates for the current month. */
