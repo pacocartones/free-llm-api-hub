@@ -37,11 +37,12 @@ test('a release sets the stamp to cover the data and never moves it back', () =>
   assert.deepEqual(releaseStampErrors(null, base), [], 'nothing to compare with');
 });
 
-test('check-release-stamp passes against the committed parent and with an unknown base', () => {
+test('check-release-stamp fails on a --base it cannot read or a mistyped option, and compares with a real one', () => {
   const run = (args) => spawnSync(process.execPath, [join(ROOT, 'scripts/check-release-stamp.mjs'), ...args], { cwd: ROOT, encoding: 'utf8' });
   const missing = run(['--base', 'no-such-revision-for-this-test']);
-  assert.equal(missing.status, 0, missing.stderr);
-  assert.match(missing.stdout, /skipped/);
+  assert.equal(missing.status, 1, missing.stdout);
+  assert.match(missing.stderr, /cannot read data\/providers\.json at no-such-revision-for-this-test/);
+  for (const args of [['--base=HEAD'], ['--bsae', 'HEAD'], ['--base', 'HEAD', 'x'], ['--base'], ['--base', ''], ['--base', '-x']]) assert.equal(run(args).status, 2, args.join(' '));
   const head = run(['--base', 'HEAD']);
   const data = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'));
   // Against HEAD the working tree may hold a local edit; it only fails when that edit moves the stamp.
