@@ -3173,7 +3173,7 @@
       "added": "2026-12-25",
       "last_probed": null,
       "probe_status": null,
-      "data_policy": {"trains_on_prompts":null,"retention":"Voice generation records: until you close the account","source":"https://help.typecast.ai/en/articles/10717358-privacy-policy","checked":"2026-12-25","quote":"Providing the TTS service and managing usage records Voice generation records Until membership withdrawal","note":"A row of the retention table; it does not say whether the text you send is part of those records. The API terms let the company use your content to improve its APIs, with an opt-out by email, and name model training only for voice-cloning data.","plan_named":false}
+      "data_policy": {"trains_on_prompts":null,"retention":"Voice generation records: until you close the account","source":"https://help.typecast.ai/en/articles/10717358-privacy-policy","checked":"2026-12-25","quote":"Providing the TTS service and managing usage records Voice generation records Until membership withdrawal","note":"A row of the retention table; it does not say whether the text you send is part of those records. The API terms let the company use your content to improve its APIs, with an opt-out by email, and name model training only for voice-cloning data."}
     },
     {
       "slug": "landingai",
