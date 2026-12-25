@@ -1990,6 +1990,17 @@
    "page_sha256": "ab2586c8b4bebbf891fe70047306a9da09e80b5d094dca2f49f1c6eae522054c"
   },
   {
+   "id": "nanonets.no_expiry.sentence",
+   "slug": "nanonets",
+   "kind": "no_expiry_sentence",
+   "text": "Credits are shared across your team and never expire.",
+   "source_url": "https://nanonets.com/pricing",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "ab2586c8b4bebbf891fe70047306a9da09e80b5d094dca2f49f1c6eae522054c"
+  },
+  {
    "id": "moondream.sentence",
    "slug": "moondream",
    "kind": "sentence",
