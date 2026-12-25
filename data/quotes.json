@@ -1002,43 +1002,43 @@
    "kind": "sentence",
    "text": "Modal will not, except with Customer's prior written consent: (i) train any AI model using Customer Data, or (ii) export Customer Data into, or cause Customer Data to be ingested by, large language models.",
    "source_url": "https://modal.com/legal/terms",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "9516d0ad565591caf3561402c3cf613c5361b4eec7c2067c1489b5dd52842912"
+   "page_sha256": "ba4affbea9b42cc07fecf458d200420a4283980b38e0b63312ccb77117e68289"
   },
   {
    "id": "modal.note_passage.1",
    "slug": "modal",
    "kind": "note_passage",
-   "text": "solely for Customer's internal business",
+   "text": "Customer Data processed by the Service is expunged promptly following completion of processing",
    "source_url": "https://modal.com/legal/terms",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "9516d0ad565591caf3561402c3cf613c5361b4eec7c2067c1489b5dd52842912"
+   "page_sha256": "ba4affbea9b42cc07fecf458d200420a4283980b38e0b63312ccb77117e68289"
   },
   {
    "id": "modal.note_passage.2",
    "slug": "modal",
    "kind": "note_passage",
-   "text": "No-Fee Use",
-   "source_url": "https://modal.com/legal/terms",
-   "read_on": "2026-11-27",
+   "text": "Up to 7 days, then deleted",
+   "source_url": "https://modal.com/docs/guide/security",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "9516d0ad565591caf3561402c3cf613c5361b4eec7c2067c1489b5dd52842912"
+   "page_sha256": "dbb22a9ccc761ab3d56b037b796de41bc9dccfa7a0d4a89334a96b39229bd110"
   },
   {
    "id": "modal.note_passage.3",
    "slug": "modal",
    "kind": "note_passage",
-   "text": "may be subject to certain additional restrictions, limitations and differing terms",
-   "source_url": "https://modal.com/legal/terms",
-   "read_on": "2026-11-27",
+   "text": "1 day on Starter",
+   "source_url": "https://modal.com/docs/guide/security",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "9516d0ad565591caf3561402c3cf613c5361b4eec7c2067c1489b5dd52842912"
+   "page_sha256": "dbb22a9ccc761ab3d56b037b796de41bc9dccfa7a0d4a89334a96b39229bd110"
   },
   {
    "id": "modal.card_required.sentence",
@@ -1376,10 +1376,32 @@
    "kind": "sentence",
    "text": "We never use your API requests, inputs, or outputs to train our embedding, reranker, or any other models.",
    "source_url": "https://jina.ai/embeddings/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "67212db1af451ce105cce2a95d7c3fc3b1562ad96c21b9debcee6d53e085ff22"
+   "page_sha256": "5e576711be8dc8b540c229ecd1886a20d32cff6e974edbb32d6227d7f5eef3cf"
+  },
+  {
+   "id": "jina-ai.note_passage.1",
+   "slug": "jina-ai",
+   "kind": "note_passage",
+   "text": "now governed by Elastic’s data processing terms",
+   "source_url": "https://jina.ai/legal",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "1854f35e0f27c7f130f4fac867a55c96f497546f17be8085cfa2ab170de0ca76"
+  },
+  {
+   "id": "jina-ai.note_passage.2",
+   "slug": "jina-ai",
+   "kind": "note_passage",
+   "text": "may no longer reflect the current data processing practices",
+   "source_url": "https://jina.ai/legal",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "1854f35e0f27c7f130f4fac867a55c96f497546f17be8085cfa2ab170de0ca76"
   },
   {
    "id": "jina-ai.commercial_ok.sentence",
