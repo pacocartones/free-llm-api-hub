@@ -138,6 +138,13 @@ test('fetch-models leaves out the ModelScope ids served by an external API provi
   assert.deepEqual(list.filter((id) => id.includes(':')), []);
 });
 
+test('fetch-models takes from the NVIDIA catalogue only the models checked as free', () => {
+  const NVIDIA = ['--import', `data:text/javascript,const f=globalThis.fetch;globalThis.fetch=async(u,o)=>String(u).includes('nvidia')?Response.json({data:[{id:'bigcode/starcoder2-15b'},{id:'poolside/laguna-xs-2.1'}]}):f(u,o)`];
+  const run = runWithResponse(['vendor/alpha'], SYNTHETIC_KEY, null, [...NVIDIA, SCRIPT]);
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /✓ nvidia-nim: 1 models — poolside\/laguna-xs-2\.1\n/);
+});
+
 test('fetch-models refuses a keyed extractor whose env var drifted from the dataset', () => {
   const { script, dataFile } = scriptCopy();
   writeFileSync(dataFile, readFileSync(dataFile, 'utf8').replace(

@@ -88,16 +88,19 @@ export async function getJson(url, headers, { fetchImpl = fetch } = {}) {
   }
 }
 
-// Model IDs verified in the providers' public API catalogues on 2026-11-20 (nvidia-nim) and 2026-11-14 (modelscope).
+// Model IDs verified on 2026-12-25 (nvidia-nim: the model page on build.nvidia.com says "Free Endpoint: Available") and, in the
+// provider's public API catalogue, on 2026-11-14 (modelscope).
 // Preferences remain advisory: sample() ignores IDs absent from a live response.
 export const PREFERRED_MODELS = {
   'nvidia-nim': [
-    'google/gemma-3-12b-it',
-    'mistralai/mistral-large-4-1t-a52b',
-    'moonshotai/kimi-k3.1-pro',
+    'minimaxai/minimax-m3.1-flash',
+    'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
     'nvidia/nemotron-3-ultra-550b-a55b',
+    'nvidia/nemotron-3.5-lightning-30b-a3b',
     'nvidia/nemotron-3.5-super-vl-120b-a12b',
-    'z-ai/glm-5.3-flash',
+    'poolside/laguna-xs-2.1',
+    'stepfun-ai/step-5-preview',
+    'thinkingmachines/inkling-2-small',
   ],
   modelscope: [
     'deepseek-ai/DeepSeek-V4-Flash-0731',
@@ -131,7 +134,9 @@ const PUBLIC = {
   // text.pollinations.ai/models listed a single "anonymous" model, and anonymous access ended on 2026-11-01.)
   pollinations: async () => pollinationsFreeIds(await getJson('https://gen.pollinations.ai/v1/models')),
   // Free credit / free-inference tiers with public OpenAI-shaped catalogs.
-  'nvidia-nim': openaiPublic('https://integrate.api.nvidia.com/v1/models'),
+  // NVIDIA's catalogue also lists retired models and models served only by paid partners, with nothing to tell them apart,
+  // so only the ones checked in PREFERRED_MODELS count.
+  'nvidia-nim': async () => (await openaiPublic('https://integrate.api.nvidia.com/v1/models')()).filter((id) => PREFERRED_MODELS['nvidia-nim'].includes(id)),
   // A suffix after a colon names an external API provider, called with the user's own key and billed by that provider
   // (https://www.modelscope.cn/docs/model-service/API-Inference/api-provider), so those ids are not free here.
   modelscope: async () => (await openaiPublic('https://api-inference.modelscope.cn/v1/models')()).filter((id) => !String(id).includes(':')),
