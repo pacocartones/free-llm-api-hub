@@ -1,3 +1,3 @@
 ### Fixed
 
-- `npm run models` refreshes the catalogues again. It stopped at OpenRouter, whose list now includes aliases that only redirect to another model; `npm run models` and `npm run discover` skip them.
+- `npm run models` refreshes the catalogues again. It stopped at OpenRouter, whose list now includes aliases that only redirect to another model; `npm run models` and `npm run discover` skip them (#1589).
