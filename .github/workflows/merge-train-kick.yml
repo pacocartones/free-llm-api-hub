@@ -3,8 +3,8 @@ name: Merge train kick
 # Wakes the merge manager (merge-train.yml, docs/maintenance/merge-train.md) when something it waits for happens: a
 # maintainer enables or disables auto-merge (native auto-merge is the only approval), `blocked` or `needs-coordinator`
 # is added to a pull request with auto-merge enabled (GitHub merges it whatever its labels, so the manager turns
-# auto-merge off), or a CI run completes. It only dispatches the manager on main (GITHUB_TOKEN may start
-# workflow_dispatch runs), so the manager itself never runs in a pull-request context. It checks nothing out and runs
+# auto-merge off), or a CI run or the regeneration bot completes. It only dispatches the manager on main (GITHUB_TOKEN
+# may start workflow_dispatch runs), so the manager itself never runs in a pull-request context. It checks nothing out and runs
 # no repository code, which is why the two privileged triggers are safe here.
 #
 # New commits on an approved fork pull request need nothing here: GitHub disables auto-merge itself when someone
@@ -13,7 +13,7 @@ on:
   pull_request_target: # zizmor: ignore[dangerous-triggers] no checkout, no PR code; only dispatches a workflow on main
     types: [labeled, auto_merge_enabled, auto_merge_disabled]
   workflow_run: # zizmor: ignore[dangerous-triggers] no checkout, no PR code; only dispatches a workflow on main
-    workflows: ['Verify', 'Commit policy', 'CodeQL']
+    workflows: ['Verify', 'Commit policy', 'CodeQL', 'Regenerate derived files']
     types: [completed]
 
 permissions: {}

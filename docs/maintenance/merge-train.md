@@ -112,7 +112,7 @@ Free on a public repository (Actions minutes are free). Per run: two GraphQL que
 
 | File | Role |
 |---|---|
-| `.github/workflows/merge-train-kick.yml` | `pull_request_target` (`auto_merge_enabled`, `auto_merge_disabled`, and `labeled` with `blocked` or `needs-coordinator` on a pull request with auto-merge enabled) and `workflow_run` (Verify, Commit policy, CodeQL completed): dispatches `merge-train.yml` on `main`. No checkout, no repository code. |
+| `.github/workflows/merge-train-kick.yml` | `pull_request_target` (`auto_merge_enabled`, `auto_merge_disabled`, and `labeled` with `blocked` or `needs-coordinator` on a pull request with auto-merge enabled) and `workflow_run` (Verify, Commit policy, CodeQL, Regenerate derived files completed): dispatches `merge-train.yml` on `main`. No checkout, no repository code. |
 | `.github/workflows/merge-train.yml` | `workflow_dispatch` + `schedule` (`7,37 * * * *`). Job `plan` (read-only) decides; job `act` (mode `on` only, environment `regenerate`) acts. |
 | `scripts/merge-train.mjs` | the CLI: `plan` and `act`. Node built-ins only, nothing installed. |
 | `scripts/lib/merge-train.mjs` | every decision, as pure functions |
