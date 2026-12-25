@@ -15,13 +15,13 @@
 // older `provider` / `npm: "@ai-sdk/openai-compatible"` / `options` shape is marked deprecated in that schema and
 // is not used.
 //
-// Same eligibility as the other client configs (clientConfigProviders): verified, OpenAI-compatible, with an
+// Same eligibility as litellm.yaml (chatConfigProviders): verified, OpenAI-compatible, a text LLM, with an
 // openai_base_url and an env_key. The key is only ever referenced as {env:<env_key>}, never written. Provider IDs
 // are `fllmh-<slug>` so they never collide with a provider OpenCode already ships. Models are the dataset's
 // sampled models_free; a provider without a sample gets an empty `models` map.
 //
 // Pure functions of their input, so the output is byte-stable for a given dataset.
-import { clientConfigProviders } from './client-config.mjs';
+import { chatConfigProviders } from './client-config.mjs';
 
 export const OPENCODE_SCHEMA = 'https://opencode.ai/config.json';
 export const OPENCODE_PACKAGE = '@opencode/ai/providers/openai-compatible';
@@ -45,7 +45,7 @@ const freeModels = (p) => (Array.isArray(p.models_free) ? p.models_free.filter((
 /** The opencode.json fragment: `$schema` and `providers`, nothing OpenCode's schema would reject. */
 export function opencodeConfig({ providers }) {
   const out = {};
-  for (const p of clientConfigProviders(providers)) {
+  for (const p of chatConfigProviders(providers)) {
     const models = {};
     for (const m of freeModels(p)) models[m] = { name: m };
     out[`${OPENCODE_ID_PREFIX}${p.slug}`] = {
@@ -62,7 +62,7 @@ export function opencodeConfig({ providers }) {
 /** The fields opencode.json cannot carry, keyed by the same provider IDs. */
 export function opencodeMeta({ version, generated, providers }) {
   const out = {};
-  for (const p of clientConfigProviders(providers)) {
+  for (const p of chatConfigProviders(providers)) {
     out[`${OPENCODE_ID_PREFIX}${p.slug}`] = {
       slug: p.slug,
       docs_url: p.docs_url ?? null,
