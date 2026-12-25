@@ -132,7 +132,9 @@ const PUBLIC = {
   pollinations: async () => pollinationsFreeIds(await getJson('https://gen.pollinations.ai/v1/models')),
   // Free credit / free-inference tiers with public OpenAI-shaped catalogs.
   'nvidia-nim': openaiPublic('https://integrate.api.nvidia.com/v1/models'),
-  modelscope: openaiPublic('https://api-inference.modelscope.cn/v1/models'),
+  // A suffix after a colon names an external API provider, called with the user's own key and billed by that provider
+  // (https://www.modelscope.cn/docs/model-service/API-Inference/api-provider), so those ids are not free here.
+  modelscope: async () => (await openaiPublic('https://api-inference.modelscope.cn/v1/models')()).filter((id) => !String(id).includes(':')),
   // Typhoon's /models is public and returns a bare array, not the OpenAI
   // {data: [...]} shape — handle both so the extractor survives a shape change.
   typhoon: async () => {
@@ -261,7 +263,9 @@ async function main() {
   for (const { slug, run } of jobs) {
     try {
       const safeIds = safeModelIds(await run(), credentials);
-      const ids = safeModelIds(sample(safeIds, PREFERRED_MODELS[slug]), credentials);
+      // The model behind model_tier leads the sample while the catalogue lists it, so the tier never cites a model the list leaves out.
+      const preferred = [bySlug[slug].model_tier_source?.model, ...(PREFERRED_MODELS[slug] ?? [])];
+      const ids = safeModelIds(sample(safeIds, preferred), credentials);
       if (!ids.length) {
         logCredentialFree(`- ${slug}: endpoint returned no usable IDs, left unchanged`);
         continue;
