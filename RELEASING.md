@@ -99,10 +99,10 @@ fallback, step for step.
 
 | Step | Who and where | What happens |
 |---|---|---|
-| 1. `npm run release:pr -- X.Y.Z --reason <a\|b\|c> --ok-file <file> --title-file <file> --summary-file <file> [--date YYYY-MM-DD]` | the maintainer or an agent, in a full clone where npm may run (Node 24) | Preconditions, then steps P2–P4 of the [v2.15.0 checklist](docs/releases/v2.15.0-checklist.md) on `chore/release-x-y-z` from `refs/remotes/origin/main`; it pushes the branch and opens the pull request `chore(release): vX.Y.Z` (the subject of the release commit), ready for review, with the OK quoted, the checklist and the notes. `--dry-run` does the same locally and prints the body; `--dry-run --keep-going` also carries on past a STOP to show the whole body. It never merges, labels, enables auto-merge or comments. |
+| 1. `npm run release:pr -- X.Y.Z --reason <a\|b\|c> --ok-file <file> --title-file <file> --summary-file <file> [--date YYYY-MM-DD]` | the maintainer or an agent, in a full clone where npm may run (Node 24) | Preconditions, then the steps of [*Prepare the release pull request*](#prepare-the-release-pull-request) on `chore/release-x-y-z` from `refs/remotes/origin/main`; it pushes the branch and opens the pull request `chore(release): vX.Y.Z` (the subject of the release commit), ready for review, with the OK quoted, the checklist and the notes. `--dry-run` does the same locally and prints the body; `--dry-run --keep-going` also carries on past a STOP to show the whole body. It never merges, labels, enables auto-merge or comments. |
 | 2. Merge | the maintainer, with the merge queue held until the tag exists | rule 3; CI on the pull request as for any release |
 | 3. `Tag release` | CI, on the push to `main` | `tag` creates the tag (rule 2); in the same run, only for a new tag, `snapshot` checks out the tagged commit, runs `npm run check -- --strict`, the tests and `release-snapshot`, and `draft` creates a **draft** release on the tag (`--verify-tag`, not a pre-release) with the title and notes of the pull request, `### Verify` filled and the six assets. A draft is not public. |
-| 4. `scripts/release-publish.sh vX.Y.Z check`, then `publish`, then `reread` | the maintainer: bash with `gh`, `git`, `sha256sum` and `curl`, no npm (Git Bash works) | `check` compares the draft with the pull request, the tag and its blobs and ends in `GO` or `NO-GO`, writing nothing; `publish` runs the same check and, on `GO`, makes one change: published, not a pre-release, latest. `reread` reads the published release, downloads its assets and lists the last *Mirror dataset* runs. |
+| 4. `scripts/release-publish.sh vX.Y.Z check`, then `publish`, then `reread` | the maintainer: bash with `gh`, `git`, `sha256sum` and `curl`, no npm (Git Bash works) | `check` compares the draft with the pull request, the tag and its blobs and ends in `GO` or `NO-GO`, writing nothing; `publish` runs the same check and, on `GO`, makes one change: published, not a pre-release, latest. `reread` reads the published release, downloads its assets and lists the last *Mirror dataset* runs. Then close the milestone. |
 
 **When script 1 stops.** Each precondition prints `OK` or `STOP`; the first `STOP` ends the run with nothing
 pushed.
@@ -128,11 +128,21 @@ draft's title or notes differ from it; `### Verify` wrong; an asset missing, of 
 break rule 6 or keep a placeholder; or the date breaks rule 9. Fix the cause and run `check` again. If `publish` gets
 an unclear answer from GitHub, do not run it again: run `reread`.
 
-**Rollback.** As in the [checklist](docs/releases/v2.15.0-checklist.md#rollback): a failed `snapshot` or `draft` job
-is fixed with **Re-run failed jobs** on the same `Tag release` run (the workflow has no manual trigger on purpose); if
-a failed `draft` job left a partial draft, delete that draft (it was never public) before re-running. If `tag` failed
-after pushing the tag, the re-run finds the tag and builds no draft: prepare the assets and the release by hand with
-the manual procedure below. The tag is never moved.
+### Rollback
+
+Tags are never moved or deleted and `main` is never force-pushed: a mistake that reached `main` is fixed forward. Do
+not revert the version bump there: `Tag release` would find the previous tag at another commit and fail.
+
+| What went wrong | Do this |
+|---|---|
+| anything before the merge, another pull request merged meanwhile included | close the release pull request, delete its branch and run script 1 again |
+| `tag` failed before it pushed the tag | fix the cause, then **Re-run failed jobs** on that `Tag release` run (the workflow has no manual trigger on purpose); never tag by hand |
+| `tag` failed after it pushed the tag | the re-run finds the tag and builds no draft: prepare the assets and the release by hand with the manual procedure below |
+| `snapshot` or `draft` failed | delete the partial draft if `draft` left one (it was never public), then **Re-run failed jobs** on the same run |
+| wrong data or notes at the tag, release not published | do not publish; release the next patch under rule 9 (a) |
+| wrong text in the published notes | edit the text of the GitHub release; the tag and the assets stay |
+| wrong assets in the published release | delete them, build them again in a new directory (`npm run release-snapshot`), upload them and run *Mirror dataset* by hand with the tag |
+| wrong data in the published release or a mirror | release the next patch the same day under rule 9 (a), and say in its notes what was wrong; mirrors get a new version, the old ones are not deleted |
 
 ## Prepare the release pull request
 
@@ -162,7 +172,7 @@ Point the pinned-snapshot example in `README.md` (the `raw.githubusercontent.com
 and its "was the latest on" date) at the new tag: `release:prepare` does not touch it, and the tag exists
 as soon as the release pull request merges.
 Then `npm run build` (the dataset and the repository docs),
-`npm test`, commit and open the pull request. When it merges, `Tag release` tags that commit
+`npm test`, delete `docs/releases/vX.Y.Z-draft.md` if there is one, commit, run `npm run check` (CI's drift gate) and open the pull request. When it merges, `Tag release` tags that commit
 (rule 2) and creates the draft release (*Release with the scripts*). `npm run changelog:collect` moves the fragments under `## [Unreleased]` without a
 release, for a preview.
 

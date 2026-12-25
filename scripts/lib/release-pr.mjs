@@ -6,8 +6,8 @@
 // the one exception that takes runners, and those are injected as plain functions (`git(args)`, `gh(args)`), never a
 // fake `gh` on PATH.
 //
-// The rules themselves are in RELEASING.md (rules 2, 5, 6, 9 and "What a release looks like"); the steps are P1–P8 of
-// docs/releases/v2.15.0-checklist.md.
+// The rules themselves are in RELEASING.md (rules 2, 5, 6, 9 and "What a release looks like"); the steps are in
+// its "Release with the scripts" and "Prepare the release pull request".
 import { BREAKING_PREFIX, SECTIONS, fragmentErrors, issueOnlyEntries, uncitedEntries } from './changelog-fragments.mjs';
 import { DEFAULT_EXCLUDE, isBotLogin, knownPrAuthors, newThisCycle } from './contributors.mjs';
 
@@ -16,7 +16,7 @@ export const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const ORIGIN_TAGS = 'refs/remotes/origin/tags/';
 export const ORIGIN_MAIN = 'refs/remotes/origin/main';
-/** The fetch of docs/release-preparation.md and the checklist: main and a pruned copy of origin's tags. */
+/** The fetch of docs/release-preparation.md: main and a pruned copy of origin's tags. */
 export const FETCH_ARGS = ['fetch', '--no-tags', '--prune', 'origin',
   '+refs/heads/main:refs/remotes/origin/main', '+refs/tags/*:refs/remotes/origin/tags/*'];
 /** GitHub's limit for a release body is 125000 characters; keep a margin. */
