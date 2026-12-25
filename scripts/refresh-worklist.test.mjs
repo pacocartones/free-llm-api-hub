@@ -269,17 +269,26 @@ test('drift, closed issue: no quote drift in the last source watch, with its dat
   assert.equal(quoteDriftSection(drift), '### 🔎 Quote drift\nNo quote drift in the last source watch (2026-12-07).');
 });
 
-test('drift, absent or unreadable issue: "Source watch has not reported yet", never a failed worklist', () => {
-  const replies = [
+test('drift, absent issue or failed search: each says which, never a failed worklist', () => {
+  const absent = [
     () => search(), () => search({ ...watchIssue({ body: 'x' }), title: `${ISSUE_TITLE} (old)` }),
-    () => search({ ...watchIssue({ body: 'x' }), pull_request: {} }), () => 'not JSON', () => 'null', () => '{"items":"x"}',
+    () => search({ ...watchIssue({ body: 'x' }), pull_request: {} }),
+  ];
+  const unreadable = [
+    () => 'not JSON', () => 'null', () => '{"items":"x"}', () => '{"incomplete_results":true,"items":[]}',
+    () => search(watchIssue({ body: '' })),
     () => { throw new Error('HTTP 403 rate limited, token fake-secret'); },
   ];
-  for (const reply of replies) {
+  for (const [state, replies, text] of [
+    ['absent', absent, 'Source watch has not reported yet.'],
+    ['unreadable', unreadable, 'The source watch issue could not be read in this refresh.'],
+  ]) for (const reply of replies) {
     const drift = readQuoteDrift(reply);
-    assert.deepEqual(drift, { state: 'absent' });
-    assert.equal(quoteDriftSection(drift), '### 🔎 Quote drift\n_Source watch has not reported yet._');
+    assert.deepEqual(drift, { state });
+    assert.equal(quoteDriftSection(drift), `### 🔎 Quote drift\n_${text}_`);
   }
+  const partial = readQuoteDrift(() => JSON.stringify({ ...JSON.parse(search(watchIssue({ state: 'closed', body: 'run of 2026-12-07' }))), incomplete_results: true }));
+  assert.equal(partial.state, 'closed', 'an incomplete search that found the issue is used');
   assert.match(worklistIssueBody([], NOW, SHA), /Source watch has not reported yet/, 'the default when no drift is passed');
 });
 
