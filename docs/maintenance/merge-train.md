@@ -2,10 +2,8 @@
 
 The merge manager merges the pull requests a maintainer approved, after the required checks have passed **on the combination** of `main` and every approved pull request. It runs in GitHub Actions on events, costs nothing on a public repository, and spends no personal API quota.
 
-It replaces the local loop (`queue.sh` + `train.sh` + `heal.sh`) that ran on the maintainer's PC and polled GitHub every 150 s with a personal token shared by about ten agent sessions.
-
 - Part 1 is the **general pattern**: it applies to any repository without GitHub's native merge queue (personal accounts, free plans) and is meant to be copied into a playbook.
-- Part 2 is **how this repository runs it**: files, variables, settings, rollout.
+- Part 2 is **how this repository runs it**: files, variables, settings.
 
 ---
 
@@ -143,8 +141,6 @@ The `not-blocked / Not blocked` check (`.github/workflows/not-blocked.yml`) fail
 | `MERGE_TRAIN_REQUIRED_CHECKS` | Dataset integrity, Windows tests, commit-policy / Commit policy, analyze / Analyze (javascript-typescript) | comma- or newline-separated check names |
 | `MERGE_TRAIN_METHOD` | `merge` | `merge`, `squash` or `rebase` |
 
-`MERGE_TRAIN_SIGNAL` was retired and is no longer read: native auto-merge is the only approval, so a leftover repository variable of that name does nothing.
-
 It reuses `REGEN_APP_CLIENT_ID`, `REGEN_APP_SLUG` and the `regenerate` environment's `REGEN_APP_PRIVATE_KEY` (see [regeneration-bot.md](../regeneration-bot.md)). The token is requested with `contents: write` and `pull-requests: write` only.
 
 ### The auto-merge signal
@@ -166,8 +162,6 @@ Each approved pull request then follows the [state machine](#state-machine-of-on
 - Adding `blocked` does not stop GitHub by itself: the manager turns auto-merge off when it sees the label (the kick wakes it at once), so after unblocking the maintainer enables auto-merge again.
 - `MERGE_TRAIN_MODE=off` stops the manager only: GitHub keeps merging pull requests that have auto-merge enabled. To stop everything, also disable auto-merge on each of them.
 
-**Settings needed.** *Settings → General → Pull Requests*: "Allow auto-merge" (`allow_auto_merge`); the ruleset's "Require branches to be up to date before merging", so GitHub never merges a branch that does not contain `main` on its own.
-
 **Cost.** The first query lists the newest 100 open pull requests (`number headRefName isCrossRepository author autoMergeRequest { enabledAt }`) and the 30 most recently updated closed ones (the same without auto-merge). When some pull request has auto-merge enabled or a train is open, a second query reads up to 50 of them in detail, the open trains with their body and, with no train open, the body of the last closed train (its solo record). The re-read before each merge is one small query.
 
 ### Interplay with the regeneration bot
@@ -180,19 +174,14 @@ The manager merges with the regeneration App, so `main`'s new commits are pushed
 
 **What waiting does not cover.** `main` stays stale after a failed run, and also after one that succeeded without pushing: if `main` moved during the build, the bot pushes nothing and opens no issue, and when that move changed no input of `regenerate.yml` (documentation, for example) nothing regenerates until the next merge that does or the nightly run. Until then a pull request that edits a partly generated file can still be parked without fault.
 
-### What the maintainer clicks
+### Settings it relies on
 
-1. **Environment.** Nothing to change: `merge-train.yml` only starts from `workflow_dispatch` (dispatched with `--ref main`) and `schedule`, so its ref is always `main`, which the `regenerate` environment's deployment-branch rule (`main` only) allows. Check under *Settings → Environments → regenerate* that the rule is still "Selected branches and tags: `main`" and that there is no required reviewer (a reviewer would hold every acting run).
-2. **App permissions.** Nothing to change: Contents and Pull requests (read and write) are enough for pushing, opening the train and merging. They are not enough for GitHub to close the issues a merged pull request links (that needs Issues), so the manager closes those itself with `GITHUB_TOKEN` (rule 6); do not add Issues to the token request, since the installation does not have it and minting would fail. Pull requests that change `.github/workflows/` are parked and merged by hand (the App has no `workflows` permission, on purpose).
-3. **Who approves.** GitHub lets anyone with write access enable auto-merge; the manager also checks that the account that enabled it is in `MERGE_TRAIN_LABELERS`. Agents that act through the maintainer's account count as the maintainer. Add a co-maintainer with `MERGE_TRAIN_LABELERS=pacocartones,LeonMAG`.
-4. **Actions → General → Fork pull request workflows.** Keep "Require approval for first-time contributors". The manager approves the waiting runs only of fork pull requests a maintainer approved (auto-merge enabled), and only on the head it read.
-5. **Stop the local loop** (`queue.sh`, `train.sh`, `heal.sh`) before step 2 of the rollout, so the two never act at once.
-
-### Rollout
-
-1. **Shadow.** Merge this. Set `MERGE_TRAIN_MODE=shadow`. Enable auto-merge on a few pull requests. Each run's summary (*Actions → Merge train*) lists every decision and the actions it would take; nothing is changed. Compare with what the local loop does. Exit: a few days with no decision you disagree with.
-2. **On.** Stop the local loop. Set `MERGE_TRAIN_MODE=on`. Watch the first trains: the train pull request opens, its checks run, the members merge, the train closes, and one `chore(generated):` commit follows per merge window.
-3. **Tune.** `MERGE_TRAIN_MAX`, `MERGE_TRAIN_LABELERS`.
+- **Pull requests** (*Settings → General*): "Allow auto-merge".
+- **Ruleset:** "Require branches to be up to date before merging", so GitHub never merges a branch that does not contain `main` on its own.
+- **Environment `regenerate`:** deployments from `main` only, and no required reviewer (one would hold every acting run).
+- **App permissions:** Contents and Pull requests (read and write), nothing else. Do not add Issues to the token request: the installation does not have it and minting would fail (rule 6). Without the `workflows` permission, on purpose, pull requests that change `.github/workflows/` are parked and merged by hand.
+- **Who approves:** agents that act through the maintainer's account count as the maintainer. Add a co-maintainer with `MERGE_TRAIN_LABELERS=pacocartones,LeonMAG`.
+- **Fork pull request workflows** (*Settings → Actions → General*): keep "Require approval for first-time contributors". The manager approves the waiting runs only of fork pull requests a maintainer approved (auto-merge enabled), and only on the head it read.
 
 ### Everyday use
 
@@ -202,10 +191,3 @@ The manager merges with the regeneration App, so `main`'s new commits are pushed
 - **Put a blocked pull request back:** remove `blocked` and enable auto-merge again (the manager turned it off when it saw the label).
 - **Run now:** *Actions → Merge train → Run workflow* (on `main`).
 - **Stop:** set `MERGE_TRAIN_MODE` to `off` (or delete it). A run already merging finishes its train; no new run acts. GitHub still merges every pull request with auto-merge enabled: disable auto-merge on each of them too. For an immediate stop: *Actions → Merge train → ⋯ → Disable workflow*, and close any open train pull request (branch `ci/merge-train-…`).
-
-### Differences from the local loop
-
-- Generated files take `main`'s side only when they are real generated outputs (`isGeneratedOutput()`): any other file that conflicts is parked instead of silently losing the branch's change.
-- "Update once per head" needs no memory: a red pull request is updated only when its head is behind `main`, and the update itself makes the head contain `main`.
-- A failed multi-pull-request train is retried one pull request at a time instead of rebuilding the same train.
-- An approved fork pull request loses its approval when it receives new commits (GitHub disables auto-merge on a push by someone without write access).

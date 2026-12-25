@@ -5,7 +5,7 @@
 //     [--date YYYY-MM-DD] [--dry-run [--keep-going]]
 //
 // It checks the preconditions (each prints OK or STOP; the first STOP ends the run with nothing pushed), then does
-// exactly steps P2–P4 of docs/releases/v2.15.0-checklist.md on a branch chore/release-x-y-z made from
+// the steps of RELEASING.md, "Prepare the release pull request", on a branch chore/release-x-y-z made from
 // refs/remotes/origin/main: release:prepare, contributors, the summary paragraph with the credits of the cycle, the
 // README pin line, the removal of a vX.Y.Z-draft.md, build, release stamp, one commit `chore(release): vX.Y.Z`, the
 // tests on that commit, the drift gate and a read-back of every version field. It builds the release notes from the
@@ -81,14 +81,14 @@ export function run(argv, { git = realGit, gh = realGh, print = console.log } = 
     const ci = sh('npm', ['ci', '--ignore-scripts']);
     step('npm ci --ignore-scripts', ci.status === 0, ci.status === 0 ? `node ${process.versions.node}` : tail(ci.out, 3));
 
-    // P2: release:prepare
+    // release:prepare
     const prep = sh('npm', ['run', 'release:prepare', '--', opts.version, ...(opts.date ? ['--date', opts.date] : [])]);
     const said = /Release (\S+) → (\S+), dated (\S+); (\d+) changelog fragment/.exec(prep.out);
     step('npm run release:prepare', prep.status === 0 && !!said, said ? `${said[1]} → ${said[2]}, dated ${said[3]}; ${said[4]} fragment(s) collected${/warning/.test(prep.out) ? ' (with warnings: see below)' : ''}` : tail(prep.out, 3));
     const warning = prep.out.indexOf('release-prepare: warning');
     if (warning >= 0) print(prep.out.slice(warning).split('\n').filter((l) => /^(release-prepare: warning|  - )/.test(l)).map((l) => `       ${l}`).join('\n'));
 
-    // P3.2: contributors, with gh when gh works; first, since the summary credits the cycle from its data.
+    // Contributors, with gh when gh works; first, since the summary credits the cycle from its data.
     const withGh = sh('npm', ['run', 'contributors', '--', '--gh']);
     const contrib = contributorsStep({ gh: withGh, plain: withGh.status === 0 ? null : sh('npm', ['run', 'contributors']) });
     if (contrib.log) print(contrib.log);
@@ -103,7 +103,7 @@ export function run(argv, { git = realGit, gh = realGh, print = console.log } = 
     const thanks = missingThanksWarning(missingThanks(fragmentNames.map((name) => ({ name, text: git(['show', `${ORIGIN_MAIN}:${FRAGMENT_DIR}/${name}`]) })), contributors));
     if (thanks) print(thanks.split('\n').map((l) => `       ${l}`).join('\n'));
 
-    // P3.1: the summary paragraph with the credits of the cycle, then the retired marker, then the checks of the new
+    // The summary paragraph with the credits of the cycle, then the retired marker, then the checks of the new
     // section only.
     const clPath = join(ROOT, 'CHANGELOG.md');
     const prepared = read(clPath);
@@ -121,7 +121,7 @@ export function run(argv, { git = realGit, gh = realGh, print = console.log } = 
     const problems = sectionProblems(section.body, { prs: mergedPullRequests(ROOT) });
     step('CHANGELOG section checks (rules 5, 6; placeholders, HTML comments)', problems.length === 0, problems.length ? problems.join(' | ') : 'every entry cites a merged pull request; no AI attribution, placeholder or HTML comment');
 
-    // P3.3: the README pin line.
+    // The README pin line.
     const readmePath = join(ROOT, 'README.md');
     const readme = read(readmePath);
     const pin = /(raw\.githubusercontent\.com\/[^/\s]+\/[^/\s]+\/)v\d+\.\d+\.\d+(\/data\/providers\.json\s+# )v\d+\.\d+\.\d+ was the latest on \d{4}-\d{2}-\d{2}/g;
@@ -129,12 +129,12 @@ export function run(argv, { git = realGit, gh = realGh, print = console.log } = 
     step('README pin line', pins.length === 1, pins.length === 1 ? `${tag} was the latest on ${date}` : `expected one pin line, found ${pins.length}`);
     writeFileSync(readmePath, readme.replace(pin, `$1${tag}$2${tag} was the latest on ${date}`));
 
-    // P3.4: the old notes draft, if there is one.
+    // The old notes draft, if there is one.
     const draft = `docs/releases/${tag}-draft.md`;
     if (existsSync(join(ROOT, draft))) { git(['rm', '-q', draft]); step('notes draft', true, `${draft} removed`); }
     else step('notes draft', true, `no ${draft}`);
 
-    // P4: regenerate and check.
+    // Regenerate and check.
     const build = sh('npm', ['run', 'build']);
     step('npm run build', build.status === 0, build.status === 0 ? (/Dataset: [^\n]*/.exec(build.out)?.[0] ?? 'built') : tail(build.out, 3));
     const stamp = sh('node', ['scripts/check-release-stamp.mjs', '--base', ORIGIN_MAIN]);
