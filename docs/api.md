@@ -243,7 +243,7 @@ for line in text.split("\n"):
 
 ### MCP server
 
-The same data is available to an MCP client (Claude Desktop, an IDE agent) through the server in `packages/mcp` of the repository: search providers, read one entry, check freshness, ask whether a provider is free, and get an OpenAI-client config. It is published on npm as `free-llm-api-hub-mcp`; to run it from a checkout:
+The same data is available to an MCP client (Claude Desktop, an IDE agent) through the server in `packages/mcp` of the repository: search providers and free-model samples, read one entry, check freshness, ask whether a provider is free, and get an OpenAI-client config. It is published on npm as `free-llm-api-hub-mcp`; to run it from a checkout:
 
 ```bash
 git clone https://github.com/pacocartones/free-llm-api-hub

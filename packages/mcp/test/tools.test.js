@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { createClientsLoader, createLoader, normalizeClients, normalizeDataset } from '../src/data.js';
+import { createClientsLoader, createLoader, createModelsLoader, normalizeClients, normalizeDataset } from '../src/data.js';
 import {
   ToolError,
   datasetInfo,
@@ -58,6 +58,7 @@ test('loader does not cache a failure', async () => {
 for (const [name, create, raw] of [
   ['providers', createLoader, { providers: [] }],
   ['clients', createClientsLoader, { clients: [] }],
+  ['models', createModelsLoader, { models: [] }],
 ]) {
   for (const phase of ['fetch', 'json']) {
     test(`${name} loader times out during ${phase}, aborts and retries with a shared cache`, { timeout: 2000 }, async () => {
