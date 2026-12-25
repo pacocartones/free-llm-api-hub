@@ -124,6 +124,27 @@ test('fetch-models skips the OpenRouter aliases that only redirect to another li
   assert.match(run.stdout, /✓ openrouter: 1 models — vendor\/alpha:free\n/);
 });
 
+test('fetch-models leaves out the ModelScope ids served by an external API provider and keeps the rated model', () => {
+  const { script, dataFile } = scriptCopy();
+  const { model } = JSON.parse(readFileSync(dataFile, 'utf8')).providers.find((p) => p.slug === 'modelscope').model_tier_source;
+  // Nine publishers sort before the rated one, and the largest has only external ids: without the rules, neither check holds.
+  const ids = ['a/one:auto', 'a/two:DashScope', ...[...'bcdefghi'].map((v) => `a${v}/one`), model];
+  const MODELSCOPE = ['--import', `data:text/javascript,const f=globalThis.fetch;globalThis.fetch=async(u,o)=>String(u).includes('modelscope')?Response.json({data:${JSON.stringify(ids)}.map(id=>({id}))}):f(u,o)`];
+  const run = runWithResponse(['vendor/alpha'], SYNTHETIC_KEY, null, [...MODELSCOPE, script, '--write']);
+  assert.equal(run.status, 0, run.stderr);
+  const list = JSON.parse(readFileSync(dataFile, 'utf8')).providers.find((p) => p.slug === 'modelscope').models_free;
+  assert.equal(list.length, 8);
+  assert.ok(list.includes(model), list.join(', '));
+  assert.deepEqual(list.filter((id) => id.includes(':')), []);
+});
+
+test('fetch-models takes from the NVIDIA catalogue only the models checked as free', () => {
+  const NVIDIA = ['--import', `data:text/javascript,const f=globalThis.fetch;globalThis.fetch=async(u,o)=>String(u).includes('nvidia')?Response.json({data:[{id:'bigcode/starcoder2-15b'},{id:'poolside/laguna-xs-2.1'}]}):f(u,o)`];
+  const run = runWithResponse(['vendor/alpha'], SYNTHETIC_KEY, null, [...NVIDIA, SCRIPT]);
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /✓ nvidia-nim: 1 models — poolside\/laguna-xs-2\.1\n/);
+});
+
 test('fetch-models refuses a keyed extractor whose env var drifted from the dataset', () => {
   const { script, dataFile } = scriptCopy();
   writeFileSync(dataFile, readFileSync(dataFile, 'utf8').replace(
