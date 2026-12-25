@@ -63,9 +63,9 @@ publication process (rule 4).
    (c) 30 days since the last release, with changes users would notice merged and not yet released:
    the version that rule 1 gives (a minor version if it adds providers or fields), in the milestone of
    that version (one named after it, if it is a patch); then a release goes out.
-   At most one minor or major release a week, and never two releases on the same day except under (a). The
-   release pull request is in the milestone it releases and has a line `Release reason: (a)`, `(b)`
-   or `(c)`; the *Release reason* check fails without both. The owner's OK names the same reason.
+   Never two releases on the same day except under (a). The release pull request is in the milestone it
+   releases and has a line `Release reason: (a)`, `(b)` or `(c)`; the *Release reason* check fails
+   without both. The owner's OK names the same reason.
    **Not a reason to release:** documentation, tests, CI, refactors with no visible effect, metadata,
    or crediting a contributor. Those merge without a version bump; the thanks go in the notes of the
    next real release.
@@ -111,7 +111,7 @@ pushed.
 |---|---|
 | full clone, clean checkout | a shallow clone (`git fetch --unshallow origin`) or local changes; move the OK, title and summary files out of the clone |
 | version, tag, branch and release are new | not greater than the current version, or `vX.Y.Z`, `chore/release-x-y-z` or a release already exists: pick the next version, or finish the release in flight |
-| release date (rule 9) | same day as the last release without (a), a second minor release within 7 days, (c) before 30 days, or a date after today: wait, or ask the owner for the reason that applies |
+| release date (rule 9) | same day as the last release without (a), (c) before 30 days, or a date after today: wait, or ask the owner for the reason that applies |
 | checks of the latest non-bot commit of main | a check of that commit failed or still runs (the regeneration bot's own commits are skipped): wait, or fix `main` first |
 | merge queue idle | a `ci/merge-train-*` branch, or an open pull request with auto-merge enabled: hold the queue |
 | changelog fragments | nothing under `changes/unreleased/` to release |

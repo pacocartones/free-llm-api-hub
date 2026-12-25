@@ -113,23 +113,19 @@ version_cmp() {
 
 # rule9 VERSION DATE REASON < "version date" lines of the previous releases → "OK …" or "STOP …" (RELEASING.md rule 9,
 # the same rule as rule9() in scripts/lib/release-pr.mjs): never before the previous release, the same day only under
-# (a), at most one minor (or major) release a week, (c) only 30 days after the last release.
+# (a), and (c) only 30 days after the last release.
 rule9() {
-  local version="$1" date="$2" reason="$3" v d last_v='' last_d='' minor_v='' minor_d='' days kind
+  local version="$1" date="$2" reason="$3" v d last_v='' last_d='' days kind
   while read -r v d || [[ -n "${v:-}" ]]; do
     [[ -n "$v" ]] || continue
     [[ "$(version_cmp "$v" "$version")" == -1 ]] || continue
     if [[ -z "$last_v" || "$(version_cmp "$v" "$last_v")" == 1 ]]; then last_v="$v"; last_d="$d"; fi
-    if [[ "${v##*.}" == 0 ]] && [[ -z "$minor_v" || "$(version_cmp "$v" "$minor_v")" == 1 ]]; then minor_v="$v"; minor_d="$d"; fi
   done
   [[ -n "$last_v" ]] || { echo "OK no previous release; $date ($reason)"; return 0; }
   days="$(days_between "$last_d" "$date")"
   (( days >= 0 )) || { echo "STOP $date is before the previous release v$last_v ($last_d)"; return 0; }
   if (( days == 0 )) && [[ "$reason" != a ]]; then echo "STOP $date is the day of v$last_v: a second release the same day needs reason (a)"; return 0; fi
   if [[ "${version%%.*}" != "${last_v%%.*}" ]]; then kind='major'; elif [[ "${version%.*}" != "${last_v%.*}" ]]; then kind='minor'; else kind='patch'; fi
-  if [[ "$kind" != patch && -n "$minor_v" ]] && (( $(days_between "$minor_d" "$date") < 7 )); then
-    echo "STOP a $kind release $(days_between "$minor_d" "$date") day(s) after the previous minor or major release v$minor_v ($minor_d): at most one minor release a week"; return 0
-  fi
   if [[ "$reason" == c ]] && (( days < 30 )); then echo "STOP reason (c) needs 30 days since the last release; $days day(s) after v$last_v ($last_d)"; return 0; fi
   echo "OK $date: $days day(s) after v$last_v ($last_d), $kind release, reason ($reason)"
 }
