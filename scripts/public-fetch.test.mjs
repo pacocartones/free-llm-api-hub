@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
+import { createServer, request as httpRequest } from 'node:http';
 import { PassThrough } from 'node:stream';
 import { gzipSync } from 'node:zlib';
 import { ResponseTooLargeError } from './lib/bounded-read.mjs';
@@ -335,4 +336,20 @@ test('a public redirect destroys the prior body and keeps one deadline for the f
   assert.equal(final.destroyed, true);
   assert.equal(calls.length, 2);
   assert.equal(calls[1].url.href, 'https://docs.example.com/final');
+});
+
+test('a page with more than 16 KiB of response headers is read, and one with more than 64 KiB is not', async () => {
+  const server = createServer((req, res) => {
+    if (req.url === '/moved') { res.writeHead(302, { location: '/under' }); res.end(); return; }
+    res.setHeader('x-long', 'x'.repeat(req.url === '/over' ? 70000 : 20000));
+    res.end('ok');
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  // The real client against a local server: only the address is swapped, the options are the ones public-fetch sends.
+  const requestImpl = (url, { signal, maxHeaderSize }, callback) => httpRequest({ host: '127.0.0.1', port: server.address().port, path: url.pathname, signal, maxHeaderSize }, callback);
+  const read = publicFetch.createPublicFetch({ requestImpl });
+  try {
+    for (const path of ['under', 'moved']) assert.equal(await (await read(`https://docs.example.com/${path}`)).text(), 'ok', path);
+    await assert.rejects(read('https://docs.example.com/over'), { code: 'HPE_HEADER_OVERFLOW' });
+  } finally { server.closeAllConnections(); server.close(); }
 });

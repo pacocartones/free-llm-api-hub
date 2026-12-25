@@ -99,11 +99,14 @@ export function changesIssue({ month, added, removed, fieldChanges }, { current 
     '',
   ];
   if (fieldChanges.length) {
-    out.push('| Date | Provider | Field | From | To |', '|---|---|---|---|---|');
-    for (const c of fieldChanges.slice(0, MAX_ROWS)) {
+    // A row whose two values look the same once shortened tells a reader nothing: it only counts in the line below the table.
+    const rows = fieldChanges.filter((c) => cell(c.from) !== cell(c.to)).slice(0, MAX_ROWS);
+    const rest = fieldChanges.length - rows.length;
+    if (rows.length) out.push('| Date | Provider | Field | From | To |', '|---|---|---|---|---|');
+    for (const c of rows) {
       out.push(`| ${c.date} | ${providerLink(c, current)} | ${cell(c.label)} | ${cell(c.from)} | ${cell(c.to)} |`);
     }
-    if (fieldChanges.length > MAX_ROWS) out.push('', `_…and ${fieldChanges.length - MAX_ROWS} more: see the [monthly report](${SITE}/state/${month}/) or [api/v1/changes.json](${SITE}/api/v1/changes.json)._`);
+    if (rest) out.push('', `_${rows.length ? `…and ${rest} more` : plural(rest, 'change')} not shown here, for length or because the change is past the shortened text: see the [monthly report](${SITE}/state/${month}/) or [api/v1/changes.json](${SITE}/api/v1/changes.json)._`);
     out.push('', '_Long values are shortened here; the full before and after are in [api/v1/changes.json](' + SITE + '/api/v1/changes.json)._');
   } else {
     out.push('_No field changes._');

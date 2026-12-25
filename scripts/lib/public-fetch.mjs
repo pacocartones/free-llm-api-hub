@@ -12,6 +12,7 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const MAX_REDIRECTS = 5;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 30000;
+const MAX_HEADER_BYTES = 64 * 1024; // Node stops at 16 KiB; featherless.ai sends more (2026-12-25)
 const SENSITIVE_HEADERS = new Set(['authorization', 'cookie', 'host', 'proxy-authorization']);
 
 export class UnsafeUrlError extends Error {
@@ -256,6 +257,7 @@ function sendHop(url, { headers, maxBytes, beforeHop }, redirects, transport, li
       headers,
       lookup: transport.lookup,
       agent: transport.agent,
+      maxHeaderSize: MAX_HEADER_BYTES,
       signal: lifecycle.signal,
     }, (response) => {
       const location = response.headers.location;
