@@ -103,11 +103,11 @@ test('a change past the shortened text is counted, not shown as a row with two e
   const mixed = render([...hidden, change('10 RPM', '20 RPM')]);
   assert.deepEqual(rows(mixed), ['| 2026-11-02 | S | the catch | 10 RPM | 20 RPM |'], 'a hidden change does not use up a row');
   assert.match(mixed, new RegExp(`\\*\\*0 providers added, 0 providers removed, ${MAX_ROWS + 1} field changes`));
-  assert.match(mixed, new RegExp(`and ${MAX_ROWS} more, not shown`));
+  assert.match(mixed, new RegExp(`and ${MAX_ROWS} more not shown here`));
   const none = render([change(`${long}a`, `${long}b`)]);
   assert.ok(!none.includes('| Date |'), 'no empty table');
-  assert.match(none, /and 1 more, not shown/);
-  assert.ok(!render([change('a', 'b')]).includes('more, not shown'));
+  assert.match(none, /_1 change not shown here/);
+  assert.ok(!render([change('a', 'b')]).includes('not shown here'));
 });
 
 test('non-text share and the room left under the 35% guardrail', () => {

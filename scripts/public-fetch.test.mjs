@@ -292,7 +292,6 @@ test('cancelling the exposed body destroys the live response', async () => {
 test('late native data after cancellation cannot enqueue into a closed web-stream controller', () => {
   const child = spawnSync(process.execPath, ['--input-type=module', '--eval', `
     import { EventEmitter } from 'node:events';
-import { createServer, request as httpRequest } from 'node:http';
     import { PassThrough } from 'node:stream';
     import { createPublicFetch } from './scripts/lib/public-fetch.mjs';
     const source = new PassThrough();
@@ -340,13 +339,17 @@ test('a public redirect destroys the prior body and keeps one deadline for the f
 });
 
 test('a page with more than 16 KiB of response headers is read, and one with more than 64 KiB is not', async () => {
-  const server = createServer((req, res) => { res.setHeader('x-long', req.url === '/long' ? 'x'.repeat(20000) : 'x'.repeat(70000)); res.end('ok'); });
+  const server = createServer((req, res) => {
+    if (req.url === '/moved') { res.writeHead(302, { location: '/under' }); res.end(); return; }
+    res.setHeader('x-long', 'x'.repeat(req.url === '/over' ? 70000 : 20000));
+    res.end('ok');
+  });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   // The real client against a local server: only the address is swapped, the options are the ones public-fetch sends.
   const requestImpl = (url, { signal, maxHeaderSize }, callback) => httpRequest({ host: '127.0.0.1', port: server.address().port, path: url.pathname, signal, maxHeaderSize }, callback);
   const read = publicFetch.createPublicFetch({ requestImpl });
   try {
-    assert.equal(await (await read('https://docs.example.com/long')).text(), 'ok');
-    await assert.rejects(read('https://docs.example.com/too-long'), { code: 'HPE_HEADER_OVERFLOW' });
+    for (const path of ['under', 'moved']) assert.equal(await (await read(`https://docs.example.com/${path}`)).text(), 'ok', path);
+    await assert.rejects(read('https://docs.example.com/over'), { code: 'HPE_HEADER_OVERFLOW' });
   } finally { server.closeAllConnections(); server.close(); }
 });
