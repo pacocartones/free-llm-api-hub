@@ -181,7 +181,7 @@ cd free-llm-api-hub/packages/mcp
 npm ci --ignore-scripts
 node src/index.js`;
 
-const MCP_TEXT = 'The same data is available to an MCP client (Claude Desktop, an IDE agent) through the server in `packages/mcp` of the repository: search providers, read one entry, check freshness, ask whether a provider is free, and get an OpenAI-client config. It is not published on npm; run it from a checkout:';
+const MCP_TEXT = 'The same data is available to an MCP client (Claude Desktop, an IDE agent) through the server in `packages/mcp` of the repository: search providers, read one entry, check freshness, ask whether a provider is free, and get an OpenAI-client config. It is published on npm as `free-llm-api-hub-mcp`; to run it from a checkout:';
 
 /** The examples section of docs/api.md, between the AUTOGEN:api-examples markers. */
 export function apiExamplesMarkdown() {

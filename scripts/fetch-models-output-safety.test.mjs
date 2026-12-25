@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
@@ -9,14 +9,11 @@ import { makeTmpDir } from './lib/tmp.mjs';
 const SCRIPT = fileURLToPath(new URL('./fetch-models.mjs', import.meta.url));
 const SYNTHETIC_KEY = 'sk-SYNTHETIC1234567890z';
 
-// A tree with only the script, the modules it imports and the dataset, so a run can write without touching the checkout.
+// A tree with the script, scripts/lib and the dataset, so a run can write without touching the checkout.
 function scriptCopy() {
   const root = makeTmpDir('flah-fetch-models-copy-');
-  mkdirSync(join(root, 'scripts', 'lib'), { recursive: true });
-  mkdirSync(join(root, 'data'));
-  for (const name of [
-    'scripts/fetch-models.mjs', 'scripts/_serialize.mjs', 'scripts/lib/key-hosts.mjs', 'scripts/lib/provider-output-safety.mjs', 'scripts/lib/bounded-read.mjs', 'data/providers.json',
-  ]) cpSync(new URL(`../${name}`, import.meta.url), join(root, name));
+  for (const name of ['scripts/fetch-models.mjs', 'scripts/_serialize.mjs', 'scripts/lib', 'data/providers.json'])
+    cpSync(new URL(`../${name}`, import.meta.url), join(root, name), { recursive: true });
   return { script: join(root, 'scripts', 'fetch-models.mjs'), dataFile: join(root, 'data', 'providers.json') };
 }
 
@@ -96,6 +93,28 @@ test('fetch-models --write changes only models_free: the release stamp stays', (
   const run = runWithResponse(['vendor/beta', 'vendor/alpha'], SYNTHETIC_KEY, null, [script, '--write']);
   assert.equal(run.status, 0, run.stderr);
   assert.deepEqual(JSON.parse(readFileSync(dataFile, 'utf8')), expected);
+});
+
+// A second --import that wraps the stub of runWithResponse: every request fails, or only those without a key.
+const DOWN = ['--import', 'data:text/javascript,globalThis.fetch=async()=>{throw new Error("down")}'];
+const PUBLIC_DOWN = ['--import', 'data:text/javascript,const f=globalThis.fetch;globalThis.fetch=async(u,o)=>{if(!o?.headers?.Authorization)throw new Error("down");return f(u,o)}'];
+
+test('fetch-models exits 1 and writes nothing when no catalogue could be read', () => {
+  const { script, dataFile } = scriptCopy();
+  const before = readFileSync(dataFile, 'utf8');
+  const run = runWithResponse(['vendor/alpha'], SYNTHETIC_KEY, null, [...DOWN, script, '--write']);
+  assert.equal(run.status, 1, run.stdout);
+  assert.match(run.stdout, /Could not read 6 of 6 catalogues: .*groq/);
+  assert.doesNotMatch(run.stdout, /No changes/);
+  assert.equal(readFileSync(dataFile, 'utf8'), before);
+});
+
+test('fetch-models writes what it could read and names the catalogues it could not', () => {
+  const { script, dataFile } = scriptCopy();
+  const run = runWithResponse(['vendor/alpha'], SYNTHETIC_KEY, null, [...PUBLIC_DOWN, script, '--write']);
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /Could not read 5 of 6 catalogues: openrouter, /);
+  assert.deepEqual(JSON.parse(readFileSync(dataFile, 'utf8')).providers.find((p) => p.slug === 'groq').models_free, ['vendor/alpha']);
 });
 
 test('fetch-models refuses a keyed extractor whose env var drifted from the dataset', () => {

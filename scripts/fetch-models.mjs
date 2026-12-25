@@ -256,6 +256,7 @@ async function main() {
   }
 
   let changed = 0;
+  const failed = [];
   for (const { slug, run } of jobs) {
     try {
       const safeIds = safeModelIds(await run(), credentials);
@@ -277,8 +278,10 @@ async function main() {
       if (e instanceof UnsafeProviderOutputError) throw e;
       const reason = e instanceof ProviderFetchError ? e.message : 'invalid response';
       logCredentialFree(`✗ ${slug}: fetch failed (${reason}), left unchanged`);
+      failed.push(slug);
     }
   }
+  const noneRead = failed.length > 0 && failed.length === jobs.length;
 
   if (write && changed) {
     const out = serialize(data);
@@ -287,9 +290,11 @@ async function main() {
     logCredentialFree(`\n→ wrote data/providers.json (${changed} provider(s) updated). Now run: npm run build`);
   } else if (changed) {
     logCredentialFree(`\n${changed} provider(s) would change. Re-run with --write to apply.`);
-  } else {
+  } else if (!noneRead) {
     logCredentialFree('\nNo changes.');
   }
+  if (failed.length) logCredentialFree(`\nCould not read ${failed.length} of ${jobs.length} catalogues: ${failed.join(', ')}.`);
+  if (noneRead) process.exitCode = 1;
 }
 
 // Importing this module in tests must not trigger network requests or mutate data.
