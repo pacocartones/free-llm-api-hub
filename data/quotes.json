@@ -101,10 +101,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "beyond published parameters, rate limits, or use limitations, including by registering multiple accounts or orchestrating usage between multiple organizations;",
    "source_url": "https://console.groq.com/docs/legal/ai-policy",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "cc30de0d6f6c389e017cc447f7ea52b3de9262a6073681d42b594c540a374964"
   },
   {
    "id": "groq.multi_account_forbidden.sentence",
@@ -113,10 +113,10 @@
    "field": "multi_account_forbidden",
    "text": "beyond published parameters, rate limits, or use limitations, including by registering multiple accounts or orchestrating usage between multiple organizations;",
    "source_url": "https://console.groq.com/docs/legal/ai-policy",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "cc30de0d6f6c389e017cc447f7ea52b3de9262a6073681d42b594c540a374964"
   },
   {
    "id": "groq.openai_compatible.sentence",
@@ -198,10 +198,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "create a false identity, misrepresent your identity, or create multiple accounts as a single user, for purposes of bypassing or circumventing use limits on the Site or Service or for any other reason;",
    "source_url": "https://openrouter.ai/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "47eeae05760a1b2776513f70c6d4ea58ace98405eef895f46ce90a162e44157f"
   },
   {
    "id": "openrouter.multi_account_forbidden.sentence",
@@ -210,10 +210,10 @@
    "field": "multi_account_forbidden",
    "text": "create a false identity, misrepresent your identity, or create multiple accounts as a single user, for purposes of bypassing or circumventing use limits on the Site or Service or for any other reason;",
    "source_url": "https://openrouter.ai/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "47eeae05760a1b2776513f70c6d4ea58ace98405eef895f46ce90a162e44157f"
   },
   {
    "id": "openrouter.openai_compatible.sentence",
@@ -908,10 +908,10 @@
    "field": "card_required",
    "text": "A credit card is needed for this plan, but you automatically get an initial $15 credit for your tests.",
    "source_url": "https://nlpcloud.com/",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "509133c1cdfd9f1751cc934828bcdba67bac0b8a88ca925b2ef36e238c788c17"
   },
   {
    "id": "nlpcloud.commercial_ok.sentence",
@@ -920,10 +920,10 @@
    "field": "commercial_ok",
    "text": "We grant you a personal, limited, non-exclusive, revocable, non-transferable license, without the right to sublicense, to electronically access and use the Service for your personal or commercial purposes.",
    "source_url": "https://nlpcloud.com/tos.html",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "f2c09a949138ee2f9dea1f2d09de69f6a08a2a6e2d8aed275102247ab06b968c"
   },
   {
    "id": "nlpcloud.multi_account_forbidden.sentence",
@@ -932,10 +932,10 @@
    "field": "multi_account_forbidden",
    "text": "Only one free plan is permitted per one application or website, and per one IP address.",
    "source_url": "https://nlpcloud.com/tos.html",
-   "read_on": "2026-11-27",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "f2c09a949138ee2f9dea1f2d09de69f6a08a2a6e2d8aed275102247ab06b968c"
   },
   {
    "id": "alibaba-model-studio.sentence",
@@ -967,10 +967,10 @@
    "field": "multi_account_forbidden",
    "text": "Re-registering a new account does not grant an additional new user free quota.",
    "source_url": "https://www.alibabacloud.com/help/en/model-studio/new-free-quota",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "451fa9ee056f734b46858bc4310976cb2d258823147fccb42c73e70ca713f59e"
   },
   {
    "id": "alibaba-model-studio.openai_compatible.sentence",
@@ -1480,10 +1480,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "share passwords or authentication credentials for our Services, or otherwise circumvent the measures we may use to restrict access to our Services or enforce limitations on use of our Services; or",
    "source_url": "https://deepgram.com/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "588fe455baa6086eba219bbca3077ae5e9f03409452a424dc5e0f5fcd0b39aff"
   },
   {
    "id": "assemblyai.sentence",
@@ -1538,10 +1538,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "Customer may not: (a) use any automated or programmatic method to extract data or Output or to circumvent limits on Output, including scraping, web harvesting, or web data extraction",
    "source_url": "https://www.assemblyai.com/legal/terms-of-service",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "79cabf1c8347c2049a6a18829091b815e0fd1559e71a5b27055bc08df486913e"
   },
   {
    "id": "assemblyai.openai_compatible.sentence",
@@ -1737,10 +1737,10 @@
    "field": "card_required",
    "text": "You can start without a credit card.",
    "source_url": "https://enter.pollinations.ai/help",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "5f6a5d87f84bb8e845637beb353afa01aa805577a11f712bfb55be2b99d6e7f7"
   },
   {
    "id": "pollinations.commercial_ok.sentence",
@@ -2392,10 +2392,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "（1）伪造点击、制造虚假请求、异常并发、绕过限流、拆分请求、利用漏洞或其他技术手段。",
    "source_url": "https://cloud.tencent.com/document/product/301/129852",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-25",
    "lang": "zh",
    "method": "html-text-v1: page requested with Accept-Language zh, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "1a642c1687d91280126f7ff29d7a7805b4c8ce480a70de1c16691d5a52416745"
   },
   {
    "id": "tencent-hunyuan.multi_account_forbidden.sentence",
@@ -2404,10 +2404,10 @@
    "field": "multi_account_forbidden",
    "text": "（2）注册大量账号、使用虚假主体身份证明注册账号或其他账号滥用手段。",
    "source_url": "https://cloud.tencent.com/document/product/301/129852",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-25",
    "lang": "zh",
    "method": "html-text-v1: page requested with Accept-Language zh, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "1a642c1687d91280126f7ff29d7a7805b4c8ce480a70de1c16691d5a52416745"
   },
   {
    "id": "tencent-hunyuan.openai_compatible.sentence",
@@ -2788,10 +2788,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "access or use any Product in a way intended to circumvent applicable fees or usage limits;",
    "source_url": "https://poolside.ai/legal/eula",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "e61bfb4ed61a5d4ffb954d7f42d9b8a30322dae299ad4fd317dd9ed0b1fe1aea"
   },
   {
    "id": "poolside.openai_compatible.sentence",
@@ -2904,10 +2904,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "You may not disable, tamper with, or otherwise attempt to circumvent any billing mechanism that meters use of the SaaS Service.",
    "source_url": "https://github.com/voicegain/platform/blob/master/TERMS-OF-SERVICE.md",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "81b36f0e7d2c6605ba2e1372d23df4fd1a6fa4d853bd12e3ce829fe8ae6cb62b"
   },
   {
    "id": "smallest-ai.sentence",
@@ -3008,10 +3008,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "(ix) access or use the Service in excess of the scope of the subscription, usage, seat, feature, or other limitations applicable to Customer’s selected Subscription Plan or applicable Order Form.",
    "source_url": "https://www.datalab.to/terms/end-user-terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "b6bd6eb690eb513f4ec31a00b0ac8dc2b9af798dd0d32633efcbdaf6c7f6eba3"
   },
   {
    "id": "wandb-inference.sentence",
@@ -3182,10 +3182,10 @@
    "field": "limit_circumvention_forbidden",
    "text": "in a manner intended to avoid incurring Fees (including creating multiple Customer Applications, Accounts, or Projects to simulate or act as a single Customer Application, Account, or Project (respectively)) or to circumvent Service-specific usage limits or quotas;",
    "source_url": "https://cloud.google.com/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "e6d805abcd7d97bf83727cada7cf3eabcc12d1480cb47e627318a4f19283468c"
   },
   {
    "id": "google-agent-platform-express.multi_account_forbidden.sentence",
@@ -3194,10 +3194,10 @@
    "field": "multi_account_forbidden",
    "text": "in a manner intended to avoid incurring Fees (including creating multiple Customer Applications, Accounts, or Projects to simulate or act as a single Customer Application, Account, or Project (respectively)) or to circumvent Service-specific usage limits or quotas;",
    "source_url": "https://cloud.google.com/terms",
-   "read_on": "2026-11-26",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": null
+   "page_sha256": "e6d805abcd7d97bf83727cada7cf3eabcc12d1480cb47e627318a4f19283468c"
   },
   {
    "id": "inception.sentence",
