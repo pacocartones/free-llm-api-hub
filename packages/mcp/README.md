@@ -39,8 +39,10 @@ update never changes the tools under you; the examples pin `0.2.1`.
 
 ```bash
 npx -y free-llm-api-hub-mcp@0.2.1
-npx -y free-llm-api-hub-mcp@0.2.1 --data ./providers.json --clients ./openai-clients.json --status ./status.json --models ./models.json
+npx -y free-llm-api-hub-mcp@0.2.1 --data ./providers.json --clients ./openai-clients.json --status ./status.json
 ```
+
+The `--models` option and `FLAH_MODELS` need 0.3.0 or later; the published 0.2.1 has no `search_models` tool.
 
 **Claude Desktop** (`claude_desktop_config.json`):
 
@@ -76,7 +78,7 @@ claude mcp add --transport stdio free-llm-api-hub -- npx -y free-llm-api-hub-mcp
 
 To read local files instead of the published API, add
 `"env": { "FLAH_DATA": "/absolute/path/to/providers.json", "FLAH_CLIENTS": "/absolute/path/to/openai-clients.json", "FLAH_STATUS": "/absolute/path/to/status.json", "FLAH_MODELS": "/absolute/path/to/models.json" }`
-next to `args`. The server needs no API key.
+next to `args`. `FLAH_MODELS` needs 0.3.0 or later; the published 0.2.1 does not read it. The server needs no API key.
 
 ### From a local checkout
 
@@ -110,7 +112,7 @@ Claude Desktop (`claude_desktop_config.json`), from a local checkout:
 }
 ```
 
-To use the published package, replace `command`/`args` with `"command": "npx", "args": ["-y", "free-llm-api-hub-mcp@0.2.1"]` (see [With npx](#with-npx)). To pin local files, add `"env": { "FLAH_DATA": "/absolute/path/to/providers.json", "FLAH_CLIENTS": "/absolute/path/to/openai-clients.json", "FLAH_STATUS": "/absolute/path/to/status.json", "FLAH_MODELS": "/absolute/path/to/models.json" }`.
+To use the published package, replace `command`/`args` with `"command": "npx", "args": ["-y", "free-llm-api-hub-mcp@0.2.1"]` (see [With npx](#with-npx)). To pin local files, add `"env": { "FLAH_DATA": "/absolute/path/to/providers.json", "FLAH_CLIENTS": "/absolute/path/to/openai-clients.json", "FLAH_STATUS": "/absolute/path/to/status.json", "FLAH_MODELS": "/absolute/path/to/models.json" }`; `FLAH_MODELS` needs 0.3.0 or later (the published 0.2.1 does not read it).
 
 Any other MCP host that launches stdio servers takes the same three things: the command (`node`), the arguments (the path to `src/index.js`, optionally `--data <path>`, `--clients <path>`, `--status <path>` and `--models <path>`), and optionally the `FLAH_DATA` / `FLAH_CLIENTS` / `FLAH_STATUS` / `FLAH_MODELS` environment variables.
 
@@ -181,7 +183,7 @@ fetches. Annotations describe capabilities; they do not grant permissions.
 | Tool | Arguments | Returns |
 |---|---|---|
 | `search_providers` | `query?`, `modality?` (`text`, `vision`, `image`, `audio`, `embeddings`, `rerank`, `ocr`), `category?` (`ongoing`, `trial`), `no_card?`, `no_phone?`, `commercial_ok?`, `openai_compatible?` | Compact list: `slug`, `name`, `category`, `free_tier`, `rate_limits`, `docs_url`, `last_verified`, `verified`, and `freshness` when `status.json` is available (with `freshness_source`: its `generated_at` and `sla`) |
-| `search_models` | `query?`, `provider?`, `category?` (`ongoing`, `trial`), `limit?` (1 to 200, default 50) | One row per (model, provider) from `models.json`: the model `key`, `name`, `page`, `indexable` and `provider_count`, and the provider row with the exact `model_id` to pass as `model`, `category`, `free_type`, `expires`, the tri-state flags, `openai_base_url`, `limits_scope` and, when recorded, `free_limits` and `provenance`. `total_rows` and `truncated` report rows left out by `limit`; `note` repeats the matrix caveat. An unknown provider is an error that suggests close matches. |
+| `search_models` | `query?`, `provider?`, `category?` (`ongoing`, `trial`), `limit?` (1 to 200, default 50) | One row per (model, provider) from `models.json`: the model `key`, `name`, `page`, `indexable` and `provider_count`, and the provider row with the exact `model_id` to pass as `model`, `category`, `free_type`, `expires`, the tri-state flags, `openai_base_url`, `limits_scope` and, when recorded, `free_limits` and `provenance`. `total_rows` and `truncated` report rows left out by `limit`; `note` repeats the matrix caveat. A `provider` with no row in `models.json` is an error that says either the slug is wrong or the provider has no free-model sample rows, and suggests close matches. |
 | `get_provider` | `slug` | The full entry, the tri-state flags spelled out (`yes` / `no` / `not confirmed`), the list of unconfirmed fields, and `freshness` when `status.json` is available. An unknown slug is an error that suggests close matches. |
 | `openai_client_config` | `slug`, `model?` | For a provider listed in `openai-clients.json` (verified, OpenAI-compatible, with a base URL): its `base_url`, the API-key variable name published there (`env_key`, returned as `env_var`), and Python and JavaScript snippets for the official `openai` SDK. For any other provider, `available: false` and the reason: not verified, not OpenAI-compatible (or not confirmed), or no base URL. If a provider qualifies but is missing from the list, the reply says the two files may come from different builds. |
 | `dataset_info` | none | Dataset `version` and `generated` date, counts, and freshness (oldest, median and newest `last_verified`, never-verified count, the oldest entries). |

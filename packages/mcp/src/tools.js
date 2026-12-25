@@ -165,7 +165,10 @@ export function searchModels(modelsData, args = {}) {
       .filter((s) => wantedProvider && (s.includes(wantedProvider) || wantedProvider.includes(s)))
       .slice(0, 5);
     const hint = near.length ? ` Did you mean: ${near.join(', ')}?` : ' Use search_providers to list slugs.';
-    throw new ToolError(`No provider "${provider}" appears in the free-model samples (models.json).${hint}`);
+    throw new ToolError(
+      `No provider "${provider}" appears in the free-model samples (models.json). ` +
+        `Either the slug is wrong, or the provider has no free-model sample rows.${hint}`,
+    );
   }
 
   const rows = [];

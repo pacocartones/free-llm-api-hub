@@ -109,11 +109,15 @@ test('provider keeps only that provider rows, case-insensitively', () => {
   assert.equal(searchModels(models, { provider: 'alpha-ai' }).rows[0].provider.model_id, 'alpha/qwen3.8-27b');
 });
 
-test('an unknown provider is an error with suggestions; a known one with no match is not', () => {
-  assert.throws(
-    () => searchModels(models, { provider: 'grok' }),
-    (err) => err instanceof ToolError && /No provider "grok" appears in the free-model samples/.test(err.message),
-  );
+test('a provider with no row is an error that allows a wrong slug or no sampled rows; a known one with no match is not', () => {
+  for (const provider of ['grok', 'huggingface']) {
+    assert.throws(
+      () => searchModels(models, { provider }),
+      (err) => err instanceof ToolError &&
+        err.message.includes(`No provider "${provider}" appears in the free-model samples (models.json).`) &&
+        /Either the slug is wrong, or the provider has no free-model sample rows/.test(err.message),
+    );
+  }
   assert.throws(() => searchModels(models, { provider: 'gro' }), /Did you mean: groq/);
   assert.throws(() => searchModels(models, { provider: '' }), /non-empty provider slug/);
   assert.equal(searchModels(models, { provider: 'image-lab', category: 'ongoing' }).total_rows, 0);

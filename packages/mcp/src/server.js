@@ -98,7 +98,7 @@ export function createServer(load, loadClients, loadStatus = null, { freshness =
         'free-model sample, with the model key, name and page, the exact model_id to pass as `model`, and the provider row ' +
         '(category, free_type, expires, tri-state flags, OpenAI base URL, limits_scope and, when recorded, free_limits and provenance). ' +
         'All filters are optional and combine with AND. `limit` bounds the rows returned; total_rows and truncated report what was left out. ' +
-        'An unknown provider is an error that suggests close matches. Model lists are a sample and change often, so confirm on the ' +
+        'A `provider` with no row in models.json is an error that says either the slug is wrong or the provider has no free-model sample rows, and suggests close matches. Model lists are a sample and change often, so confirm on the ' +
         "provider's catalogue. " +
         TERMS,
       inputSchema: {

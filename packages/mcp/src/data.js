@@ -2,6 +2,7 @@
 // Each file is read once per process and kept in memory.
 
 import { readFile } from 'node:fs/promises';
+import { LIMIT_UNITS } from './tools.js';
 
 export const API_BASE = 'https://freellmapihub.com/api/v1';
 export const DEFAULT_URL = `${API_BASE}/providers.json`;
@@ -129,10 +130,8 @@ export function normalizeStatus(raw, origin) {
   };
 }
 
-const LIMIT_FIELDS = [
-  'requests_per_second', 'requests_per_minute', 'requests_per_day', 'requests_per_month',
-  'tokens_per_minute', 'tokens_per_day', 'tokens_per_month',
-];
+// Built from tools.js so the normalizer and the provider limits share one list of fields.
+const LIMIT_FIELDS = LIMIT_UNITS.map(([field]) => field);
 const LIMITS_SCOPES = ['model', 'provider', 'none_published', 'not_recorded'];
 const SOURCE_KINDS = ['models_url', 'docs_url'];
 const strOrNull = (v) => (typeof v === 'string' ? v : null);
