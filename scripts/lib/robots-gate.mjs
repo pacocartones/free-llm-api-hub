@@ -42,7 +42,7 @@ export class RobotsUnreadableError extends Error {
 export const isRobotsUnreadable = (error) => error?.name === 'RobotsUnreadableError' && typeof error.detail === 'string';
 
 /**
- * The mode of verify-quotes and check-sources: strict unless the command line says --robots=rfc9309. Nothing else selects a mode: no
+ * The mode of check-sources and check-opencode-schema: strict unless the command line says --robots=rfc9309. Nothing else selects a mode: no
  * environment variable, no detection of CI. Any other --robots argument is an error.
  */
 export function robotsModeFromArgs(args) {

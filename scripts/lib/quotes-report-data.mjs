@@ -9,7 +9,6 @@
 
 import { judgeReading, readingText, absenceHits, sha256 } from './page-text.mjs';
 import { totalHits } from './quotes.mjs';
-import { STRICT } from './robots-gate.mjs';
 
 // person_only: robots.txt does not let this reader request the page (scripts/lib/robots-gate.mjs); a person reads it. Never a missing quote.
 export const RESULTS = ['ok', 'expired', 'unreachable', 'other_language', 'person_only'];
@@ -84,13 +83,12 @@ export function buildJsonReport({ report, results, entries }) {
   };
 }
 
-/** The lines printed by the default human-readable output.
- * @param {string} [robotsMode=STRICT] the robots.txt mode of the run (scripts/lib/robots-gate.mjs), said with the person-only count; STRICT when not given */
-export function humanReportLines(report, robotsMode = STRICT) {
+/** The lines printed by the default human-readable output. */
+export function humanReportLines(report) {
   const lines = report.results
     .filter((r) => r.result !== 'ok')
     .map((r) => `${r.result.toUpperCase().padEnd(15)} ${r.id}  ${r.source_url}${r.detail ? `  (${r.detail})` : ''}${r.runs_in_a_row > 1 ? `  (${r.runs_in_a_row} runs in a row)` : ''}`);
-  lines.push(`${report.summary.ok} of ${report.summary.total} found; expired ${report.summary.expired}, unreachable ${report.summary.unreachable}, other language ${report.summary.other_language}, person only ${report.summary.person_only} (robots.txt, ${robotsMode} mode: a person reads these pages)`);
+  lines.push(`${report.summary.ok} of ${report.summary.total} found; expired ${report.summary.expired}, unreachable ${report.summary.unreachable}, other language ${report.summary.other_language}, person only ${report.summary.person_only} (robots.txt, strict mode: a person reads these pages)`);
   const changed = report.results.filter((r) => r.page_changed).length;
   if (changed) lines.push(`${changed} page(s) have a different text from the one in the register (the hash changed): this is not an error, it only says the page moved`);
   return lines;
