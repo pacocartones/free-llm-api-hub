@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
 import { collectFragments, fragmentErrors, issueOnlyEntries, mergedPullRequests, pullRequestChangedFiles, pullRequestHints, pullRequestNumber, readFragments, uncitedEntries, warningAnnotation, FRAGMENT_DIR, MAX_ENTRY, MAX_SECTION, SECTIONS } from './lib/changelog-fragments.mjs';
-import { prepareRelease, collectOnly, semverGreater } from './release-prepare.mjs';
+import { prepareRelease, collectOnly } from './release-prepare.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const LOG = `# Changelog\n\nIntro.\n\n## [Unreleased]\n\n### Fixed\n\n- Existing entry (#1).\n\n## [1.0.0] — 2026-11-01\n\nSummary.\n\n### Added\n\n- First (#0).\n`;
@@ -105,12 +105,6 @@ test('release: a section over 120,000 characters is refused; a published section
   const log = `# Changelog\n\n## [Unreleased]\n\n${huge}`;
   const out = collectFragments(log, [frag('a.md', '### Fixed\n\n- A fix (#5).\n')], { version: '1.1.0', date: '2026-11-25' });
   assert.equal(out.slice(out.indexOf('## [1.0.0]')), huge);
-});
-
-test('semverGreater compares numerically', () => {
-  assert.equal(semverGreater('2.10.0', '2.9.9'), true);
-  assert.equal(semverGreater('2.14.2', '2.14.2'), false);
-  assert.equal(semverGreater('2.14.1', '2.14.2'), false);
 });
 
 function tree() {

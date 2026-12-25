@@ -4,12 +4,12 @@
 // Two modes, one implementation:
 //   rfc9309  the reader's own product token, as RFC 9309 says: a 2xx file gives its rules (an HTML page gives none), any 4xx gives none.
 //            Content-Signal is not a veto here.
-//            Used by source-watch, and by verify-quotes and check-sources only with --robots=rfc9309 (the monthly routine runs check-sources so).
+//            Used by source-watch, and by check-sources and check-opencode-schema only with --robots=rfc9309 (the monthly routine runs them so).
 //   strict   the same rules for the reader's own token, and besides: only 404 and 410 mean "no rules"; 401, 403, 429, any other 4xx,
 //            a challenge and a 2xx that is an HTML page mean "unknown", and the page is not requested; a group that NAMES one of
 //            VETO_TOKENS and disallows the path is a veto; a Content-Signal with ai-input=no for the path in the `*` group, the
-//            reader's own group or a group of one of VETO_TOKENS is a veto. Used by quotes:add and reverify always, and by
-//            verify-quotes and check-sources by default.
+//            reader's own group or a group of one of VETO_TOKENS is a veto. Used by quotes:add, reverify and verify-quotes
+//            always, and by check-sources and check-opencode-schema by default.
 // A page that may not be requested because of an answer or a rule is "person_only": a person reads it in their own browser. So is a
 // page whose robots.txt answer came and cannot be used (a body too large or with an unsupported Content-Encoding, a 3xx with no
 // location), in either mode.

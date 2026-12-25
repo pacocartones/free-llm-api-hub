@@ -5,12 +5,10 @@
 //   node scripts/verify-quotes.mjs                      read the pages and print the report
 //   node scripts/verify-quotes.mjs --write              also write data/quotes-report.json (a person commits it with a normal pull request)
 //   --only <slug>                                       one provider (the report is then partial and is not written)
-//   --robots=rfc9309                                    follow RFC 9309 under its own name (for an unattended run);
-//                                                       without it the reader is strict (scripts/lib/robots.mjs). No other value is accepted.
 //
 // It only READS and REPORTS: it never changes the data, the notes or the register. An "expired" passage is for a person to decide.
 // It is meant to run from the server, not from a GitHub runner (many sites answer a runner with a 403 from their CDN).
-// A page robots.txt does not let it request is not requested: it is reported as person_only, with the rule, and a person reads it.
+// A page robots.txt does not let it request (strict mode, scripts/lib/robots.mjs) is not requested: it is reported as person_only, with the rule, and a person reads it.
 // A page whose robots.txt did not answer or answered 5xx is not requested either: it is unreachable.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -19,14 +17,14 @@ import { quoteErrors } from './lib/quotes.mjs';
 import { READ_HEADERS } from './lib/page-text.mjs';
 import { verifyEntries, buildReport, buildJsonReport, humanReportLines, reportErrors } from './lib/quotes-report-data.mjs';
 import { fetchPublicUrl } from './lib/public-fetch.mjs';
-import { createRobotsGate, robotsModeFromArgs } from './lib/robots-gate.mjs';
+import { createRobotsGate, STRICT } from './lib/robots-gate.mjs';
 import { readPage, onlyFromArgs } from './lib/read-page.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
-let only, robotsMode;
-try { only = onlyFromArgs(args); robotsMode = robotsModeFromArgs(args); } catch (e) { console.error(e.message); process.exit(2); }
+let only;
+try { only = onlyFromArgs(args); } catch (e) { console.error(e.message); process.exit(2); }
 const data = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'));
 const registry = JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8'));
 
@@ -39,7 +37,7 @@ if (flag('--offline')) {
 if (flag('--json') && flag('--write') && only) { console.error('--write needs a run over every entry (no --only)'); process.exit(1); }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const robots = createRobotsGate({ userAgent: READ_HEADERS['User-Agent'], mode: robotsMode, fetchImpl: fetchPublicUrl });
+const robots = createRobotsGate({ userAgent: READ_HEADERS['User-Agent'], mode: STRICT, fetchImpl: fetchPublicUrl });
 // One request at a time, and not in a hurry: the shared readPage, with a 700 ms wait before each request.
 const readPageSlowly = async (url, lang) => { await sleep(700); return readPage(robots, url, lang); };
 const entries = registry.entries.filter((e) => !only || e.slug === only);
@@ -52,7 +50,7 @@ const report = buildReport({ ranAt: new Date().toISOString().replace(/\.\d+Z$/, 
 if (flag('--json')) {
   console.log(JSON.stringify(buildJsonReport({ report, results, entries })));
 } else {
-  for (const line of humanReportLines(report, robotsMode)) console.log(line);
+  for (const line of humanReportLines(report)) console.log(line);
 }
 
 if (flag('--write')) {
