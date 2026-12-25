@@ -4630,6 +4630,17 @@
    "page_sha256": "f34faa27cd3ee1362d75d9db4dafac704e390ad0a2714a2d91a4e8cb2e7cb3f7"
   },
   {
+   "id": "vlm-run.sentence",
+   "slug": "vlm-run",
+   "kind": "sentence",
+   "text": "No. The Models API does not store your inputs or outputs, and it does not train on them.",
+   "source_url": "https://docs.vlm.run/gateway/faq",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "3b6b4fa0a0215937209118b93345c0e21fc420d86229f7539562de37b988aeb3"
+  },
+  {
    "id": "vlm-run.card_required.sentence",
    "slug": "vlm-run",
    "kind": "field_sentence",
