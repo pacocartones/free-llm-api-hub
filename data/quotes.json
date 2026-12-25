@@ -1526,7 +1526,7 @@
    "field": "commercial_ok",
    "text": "AssemblyAI grants Customer a non-exclusive, limited, personal, non-sublicensable, non-transferable right and license to access and use the Services during the Term for the internal business purposes of Customer, only as provided herein and only in accordance with the Documentation.",
    "source_url": "https://www.assemblyai.com/legal/terms-of-service",
-   "read_on": "2026-12-23",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "79cabf1c8347c2049a6a18829091b815e0fd1559e71a5b27055bc08df486913e"
@@ -1599,6 +1599,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "9641dfbe9ab513f8594dd664e4b8296473c9410c610c5a51f318bcb3a92ee935"
+  },
+  {
+   "id": "mixedbread.commercial_ok.sentence",
+   "slug": "mixedbread",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "license to access and use the Services solely for your internal business purposes.",
+   "source_url": "https://www.mixedbread.com/pages/terms",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "bc9966d6bababa8eee6328bdfe17fdd3bbfed91c3381db7704865ab40f9ce05c"
   },
   {
    "id": "mixedbread.openai_compatible.sentence",
@@ -1830,10 +1842,10 @@
    "field": "commercial_ok",
    "text": "You may use the Services for lawful commercial purposes, including generating Outputs for commercial use, except you may not: (i) resell or provide the Services on a standalone basis (e.g. as a competing API/service) without Runware’s written permission, (ii) use the Services to violate any Model Licence,",
    "source_url": "https://runware.ai/terms",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "4c5ee4c48cb741d9ef1025b4ce33fa7d94023992d68fcd842d2157d973da730e"
+   "page_sha256": "c10936f9b00e5ed9c2d474b84696bb73f3854c2de8adcaffebc795f6c3c7a4e9"
   },
   {
    "id": "runware.limit_circumvention_forbidden.sentence",
@@ -1982,10 +1994,10 @@
    "field": "commercial_ok",
    "text": "Subject to these Terms, we grant you a non-exclusive, non-transferable, revocable right to access and use the Service for your internal business purposes and to build functionality powered by the Service into your own applications, in each case as permitted by the Service's features and documentation.",
    "source_url": "https://www.llamaindex.ai/terms-of-service",
-   "read_on": "2026-12-01",
+   "read_on": "2026-12-25",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "596a85bcc84d6f005d7259e71fb5f691d7a13c526c9dfc8d90eb92712900776b"
+   "page_sha256": "2db1998e8cac5a00c62a9d164c4f02fa555bb13301de4481b035268d8f972aa1"
   },
   {
    "id": "llamaparse.limit_circumvention_forbidden.sentence",
@@ -2066,6 +2078,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "f881da5f601fdbf94595fcb3b37cdb89ebe5c96f5abe24d8b8029dcd90ee40b8"
+  },
+  {
+   "id": "moondream.commercial_ok.sentence",
+   "slug": "moondream",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "to access and use the Service for your internal business or personal purposes.",
+   "source_url": "https://moondream.ai/terms",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "a7c151d622c571676ef6225174ff69e6e77e071a79c55c9c88dfec0f76f1976a"
   },
   {
    "id": "moondream.limit_circumvention_forbidden.sentence",
@@ -2662,6 +2686,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "826daed88a82549ba36f80d93b257524b36dabaf0f9e9312a95ddc014c380572"
+  },
+  {
+   "id": "unstructured.commercial_ok.sentence",
+   "slug": "unstructured",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "to access and use the Platform for Customer's internal business purposes and, subject to Section 2.5, as part of Customer Applications",
+   "source_url": "https://unstructured.io/platform-terms-of-service",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "3fd1bcd4e90867b1447ab0a4076484e86cc61e0df537fa080073356f73d0b250"
   },
   {
    "id": "unstructured.limit_circumvention_forbidden.sentence",
