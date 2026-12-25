@@ -340,13 +340,13 @@ test('a public redirect destroys the prior body and keeps one deadline for the f
 });
 
 test('a page with more than 16 KiB of response headers is read, and one with more than 64 KiB is not', async () => {
-  const server = createServer((req, res) => { res.setHeader('x-long', 'x'.repeat(Number(req.url.slice(1)))); res.end('ok'); });
+  const server = createServer((req, res) => { res.setHeader('x-long', req.url === '/long' ? 'x'.repeat(20000) : 'x'.repeat(70000)); res.end('ok'); });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   // The real client against a local server: only the address is swapped, the options are the ones public-fetch sends.
   const requestImpl = (url, { signal, maxHeaderSize }, callback) => httpRequest({ host: '127.0.0.1', port: server.address().port, path: url.pathname, signal, maxHeaderSize }, callback);
   const read = publicFetch.createPublicFetch({ requestImpl });
   try {
-    assert.equal(await (await read('https://docs.example.com/20000')).text(), 'ok');
-    await assert.rejects(read('https://docs.example.com/70000'), { code: 'HPE_HEADER_OVERFLOW' });
+    assert.equal(await (await read('https://docs.example.com/long')).text(), 'ok');
+    await assert.rejects(read('https://docs.example.com/too-long'), { code: 'HPE_HEADER_OVERFLOW' });
   } finally { server.closeAllConnections(); server.close(); }
 });
