@@ -1,0 +1,185 @@
+{
+  "dataset": "free-llm-api-hub",
+  "version": "9.9.9",
+  "generated": "2026-10-01",
+  "license": "MIT",
+  "homepage": "https://freellmapihub.com/",
+  "schema": "https://freellmapihub.com/api/v1/models.schema.json",
+  "page": "https://freellmapihub.com/models/",
+  "caveat": "Model lists are a sample and change often; confirm on the provider's catalogue before you build.",
+  "count": 3,
+  "pairs": 5,
+  "models": [
+    {
+      "key": "gpt-oss-120b",
+      "name": "gpt-oss-120b",
+      "page": "https://freellmapihub.com/models/gpt-oss-120b/",
+      "indexable": true,
+      "provider_count": 2,
+      "providers": [
+        {
+          "slug": "groq",
+          "name": "Groq",
+          "model_id": "openai/gpt-oss-120b",
+          "verified": true,
+          "last_verified": "2026-11-27",
+          "category": "ongoing",
+          "free_type": "renewing-quota",
+          "expires": null,
+          "card_required": null,
+          "phone_required": null,
+          "commercial_ok": null,
+          "commercial_ok_condition": null,
+          "openai_compatible": true,
+          "openai_base_url": "https://api.groq.com/openai/v1",
+          "data_policy": {
+            "trains_on_prompts": false,
+            "retention": "Inference: none by default",
+            "source": "https://console.groq.com/docs/your-data",
+            "checked": "2026-11-27"
+          },
+          "limits_scope": "provider",
+          "free_limits": {
+            "requests_per_minute": 30,
+            "requests_per_day": 1000,
+            "tokens_per_minute": 12000,
+            "tokens_per_day": 200000,
+            "scope": "free plan",
+            "source": "https://console.groq.com/docs/rate-limits",
+            "checked": "2026-11-27"
+          },
+          "provenance": {
+            "source": "https://console.groq.com/docs/models",
+            "source_kind": "models_url",
+            "checked": "2026-11-27"
+          }
+        },
+        {
+          "slug": "regolo",
+          "name": "Regolo.ai",
+          "model_id": "gpt-oss-120b",
+          "verified": true,
+          "last_verified": "2026-11-27",
+          "category": "trial",
+          "free_type": "trial-credit",
+          "expires": "30 days",
+          "card_required": false,
+          "phone_required": null,
+          "commercial_ok": "conditional",
+          "commercial_ok_condition": "Non-commercial use only.",
+          "openai_compatible": true,
+          "openai_base_url": "https://api.regolo.ai/v1",
+          "data_policy": null,
+          "limits_scope": "none_published",
+          "free_limits": null,
+          "provenance": {
+            "source": "https://regolo.ai/pricing/",
+            "source_kind": "docs_url",
+            "checked": "2026-11-27"
+          },
+          "added_later_in_v1": "ignored"
+        }
+      ]
+    },
+    {
+      "key": "qwen3.8-27b",
+      "name": "qwen3.8-27b",
+      "page": "https://freellmapihub.com/models/qwen3.8-27b/",
+      "indexable": true,
+      "provider_count": 2,
+      "providers": [
+        {
+          "slug": "groq",
+          "name": "Groq",
+          "model_id": "qwen/qwen3.8-27b",
+          "verified": true,
+          "last_verified": "2026-11-27",
+          "category": "ongoing",
+          "free_type": "renewing-quota",
+          "expires": null,
+          "card_required": null,
+          "phone_required": null,
+          "commercial_ok": null,
+          "commercial_ok_condition": null,
+          "openai_compatible": true,
+          "openai_base_url": "https://api.groq.com/openai/v1",
+          "data_policy": null,
+          "limits_scope": "provider",
+          "free_limits": {
+            "requests_per_minute": 30,
+            "scope": "free plan",
+            "source": "https://console.groq.com/docs/rate-limits",
+            "checked": "2026-11-27"
+          },
+          "provenance": {
+            "source": "https://console.groq.com/docs/models",
+            "source_kind": "models_url",
+            "checked": "2026-11-27"
+          }
+        },
+        {
+          "slug": "alpha-ai",
+          "name": "Alpha AI",
+          "model_id": "alpha/qwen3.8-27b",
+          "verified": true,
+          "last_verified": "2026-09-30",
+          "category": "ongoing",
+          "free_type": "perpetual",
+          "expires": null,
+          "card_required": false,
+          "phone_required": false,
+          "commercial_ok": true,
+          "commercial_ok_condition": null,
+          "openai_compatible": true,
+          "openai_base_url": "https://api.alpha.example/openai/v1",
+          "data_policy": null,
+          "limits_scope": "model",
+          "free_limits": {
+            "requests_per_day": 200,
+            "scope": "qwen3.8-27b",
+            "source": "https://alpha.example/docs/limits",
+            "checked": "2026-09-30"
+          },
+          "provenance": {
+            "source": "https://alpha.example/models",
+            "source_kind": "models_url",
+            "checked": "2026-09-30"
+          }
+        }
+      ]
+    },
+    {
+      "key": "flux-image",
+      "name": "flux-image",
+      "page": "https://freellmapihub.com/models/flux-image/",
+      "indexable": false,
+      "provider_count": 1,
+      "providers": [
+        {
+          "slug": "image-lab",
+          "name": "Image Lab",
+          "model_id": "flux-image-v1",
+          "verified": false,
+          "last_verified": null,
+          "category": null,
+          "free_type": null,
+          "expires": null,
+          "card_required": null,
+          "phone_required": null,
+          "commercial_ok": null,
+          "commercial_ok_condition": null,
+          "openai_compatible": null,
+          "openai_base_url": null,
+          "data_policy": null,
+          "limits_scope": "not_recorded",
+          "free_limits": null,
+          "provenance": {
+            "source": null,
+            "source_kind": null,
+            "checked": null
+          }
+        }
+      ]
+    }
+  ]
+}
