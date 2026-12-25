@@ -3237,7 +3237,7 @@
       "added": "2026-12-25",
       "last_probed": null,
       "probe_status": null,
-      "data_policy": {"trains_on_prompts":null,"retention":"Automatic deletion; the default period depends on the plan and is not published. Zero data retention on request","source":"https://docs.extend.ai/security/data-handling","checked":"2026-12-25","quote":"We maintain automatic data-retention policies that vary in default length by billing tier and can be configured to fit your policy.","note":"On training, the page speaks only of its AI subprocessors: «no storage of prompts or outputs) and no training on Customer Data». It does not say whether Extend trains its own models. The sentence does not name the free credit.","plan_named":false}
+      "data_policy": {"trains_on_prompts":null,"retention":"Automatic deletion; the default period depends on the plan and is not published. Zero data retention on request","source":"https://docs.extend.ai/security/data-handling","checked":"2026-12-25","quote":"We maintain automatic data-retention policies that vary in default length by billing tier and can be configured to fit your policy.","note":"On training, the page speaks only of its AI subprocessors: «no storage of prompts or outputs) and no training on Customer Data». It does not say whether Extend trains its own models. The sentence does not name the free credit."}
     }
   ]
 }
