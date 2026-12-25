@@ -94,6 +94,22 @@ test('an empty month says so, and a busy one is capped with a pointer to the ful
   assert.ok(busy.body.length < 65536, 'fits GitHub issue body limit');
 });
 
+test('a change past the shortened text is counted, not shown as a row with two equal values', () => {
+  const change = (from, to) => ({ date: '2026-11-02', slug: 's', name: 'S', field: 'notes', label: 'the catch', from, to });
+  const long = 'x'.repeat(200);
+  const render = (fieldChanges) => changesIssue({ month: '2026-11', added: [], removed: [], fieldChanges }, { sourceSha: SHA }).body;
+  const rows = (body) => body.split('\n').filter((l) => l.startsWith('| 2026-11-02'));
+  const hidden = Array.from({ length: MAX_ROWS }, () => change(`${long}a`, `${long}b`));
+  const mixed = render([...hidden, change('10 RPM', '20 RPM')]);
+  assert.deepEqual(rows(mixed), ['| 2026-11-02 | S | the catch | 10 RPM | 20 RPM |'], 'a hidden change does not use up a row');
+  assert.match(mixed, new RegExp(`\\*\\*0 providers added, 0 providers removed, ${MAX_ROWS + 1} field changes`));
+  assert.match(mixed, new RegExp(`and ${MAX_ROWS} more not shown here`));
+  const none = render([change(`${long}a`, `${long}b`)]);
+  assert.ok(!none.includes('| Date |'), 'no empty table');
+  assert.match(none, /_1 change not shown here/);
+  assert.ok(!render([change('a', 'b')]).includes('not shown here'));
+});
+
 test('non-text share and the room left under the 35% guardrail', () => {
   const ps = (text, other) => [...Array.from({ length: text }, (_, i) => prov(`t${i}`, 'T')), ...Array.from({ length: other }, (_, i) => prov(`n${i}`, 'N', ['audio']))];
   assert.deepEqual(nonTextShare(ps(46, 24)), { total: 70, nonText: 24, share: 24 / 70, room: 0 });
