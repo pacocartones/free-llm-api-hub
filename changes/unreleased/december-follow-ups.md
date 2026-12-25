@@ -8,4 +8,3 @@
 ### Fixed
 
 - Unstructured: the pick in `data/best.json` now says $150 in free credit, as the entry does, instead of 10,000 free pages. (#1530)
-- Mixedbread: the notes no longer contradict `openai_compatible`. (#1530)
