@@ -600,9 +600,9 @@ test('merge-train-kick.yml: no checkout, no repository code, only a dispatch of 
   assert.doesNotMatch(wf, /actions\/checkout|node scripts\/|npm /);
   assert.match(wf, /gh workflow run merge-train\.yml --ref main/);
   assert.doesNotMatch(wf, /\n  revoke:\n|gh api/, 'the revoke job is gone: GitHub itself disables auto-merge on a push by someone without write access');
-  // Each CI workflow the kick listens to exists under that name.
+  // Each workflow the kick listens to exists under that name (the regeneration bot's too: its commit moves main).
   const names = wf.match(/workflows: \[([^\]]+)\]/)[1].split(',').map((s) => s.trim().replace(/'/g, ''));
-  const all = ['verify.yml', 'commit-policy.yml', 'codeql.yml'].map((f) => workflow(f).match(/^name: (.+)$/m)[1].trim());
+  const all = ['verify.yml', 'commit-policy.yml', 'codeql.yml', 'regenerate.yml'].map((f) => workflow(f).match(/^name: (.+)$/m)[1].trim());
   assert.deepEqual(names, all);
 });
 
