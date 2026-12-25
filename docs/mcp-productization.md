@@ -27,8 +27,8 @@ checkout and dependencies must exist wherever the host launches the server.
 
 - Data is a dated reference, not a live quota or uptime guarantee. Sampled model IDs
   can expire. Null flags mean unconfirmed, never a confirmed negative.
-- The two data files load independently and cache successful results until restart.
-  Fully offline operation requires **both** local overrides. Use public files from
+- The three data files load independently and cache successful results until restart.
+  Fully offline operation requires **all three** local overrides. Use public files from
   the same build; a matching clients entry is trusted directly and not checked
   against every provider eligibility flag or snapshot version.
 - Normalization removes the provider's top-level `env_key`; it is not a general
