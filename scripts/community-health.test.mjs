@@ -1,15 +1,12 @@
 // The weekly community figures (scripts/community-health.mjs, its lib), against injected GitHub calls.
 
-import {
-  // ...purane naam jo pehle se likhe hain...
-  mergesByPerson,
-} from './lib/community-health.mjs';
+
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { run } from './community-health.mjs';
 import {
-  LOW_MARKER, MARKER, communityTotals, freeGoodFirst, issueBody, lowComment, lowSupply, wasLow,
+  LOW_MARKER, MARKER, communityTotals, freeGoodFirst, issueBody, lowComment, lowSupply, wasLow, mergesByPerson
 } from './lib/community-health.mjs';
 
 const REPO = 'test/repo';
