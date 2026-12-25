@@ -253,7 +253,7 @@ const MISSING_HEAD = '## Missing quotes, per provider';
 /**
  * The quote drift reported by the tracking issue, read back from its body.
  * @param {{number: number, state: string, body?: string, closed_at?: string} | null} issue the issue found by its exact title
- * @returns {{state: 'absent'} | {state: 'closed', number: number, ranOn: string|null}
+ * @returns {{state: 'absent'} | {state: 'unreadable'} | {state: 'closed', number: number, ranOn: string|null}
  *   | {state: 'open', number: number, ranOn: string|null, missing: Array<{slug: string, ids: string[]}>, flaggedTwoRuns: number, browserRead: number}}
  */
 export function driftSummary(issue) {
@@ -262,7 +262,8 @@ export function driftSummary(issue) {
   const body = typeof issue.body === 'string' ? issue.body.replace(/\r\n/g, '\n') : '';
   const ranOn = /run of (\d{4}-\d{2}-\d{2})/.exec(body)?.[1] || (/^\d{4}-\d{2}-\d{2}/.exec(String(issue.closed_at || ''))?.[0] ?? null);
   if (state === 'closed') return { state: 'closed', number: issue.number, ranOn };
-  if (state !== 'open' || !body) return { state: 'absent' };
+  if (state !== 'open') return { state: 'absent' };
+  if (!body) return { state: 'unreadable' }; // the job always writes a body
   const missing = new Map();
   const lines = body.split('\n');
   const start = lines.indexOf(MISSING_HEAD);

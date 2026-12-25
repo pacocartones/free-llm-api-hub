@@ -93,7 +93,7 @@ export function updateWorklistIssue(body, runGh) {
 
 /**
  * The source-watch issue, found by its exact title in one search call (open or closed), as driftSummary() reads it. Never throws: a
- * failed, odd or incomplete search is "unreadable", so the worklist is still published and says so.
+ * failed or odd search, or an incomplete one that did not find it, is "unreadable", so the worklist is still published and says so.
  */
 export function readQuoteDrift(runGh) {
   try {

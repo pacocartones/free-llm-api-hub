@@ -276,6 +276,7 @@ test('drift, absent issue or failed search: each says which, never a failed work
   ];
   const unreadable = [
     () => 'not JSON', () => 'null', () => '{"items":"x"}', () => '{"incomplete_results":true,"items":[]}',
+    () => search(watchIssue({ body: '' })),
     () => { throw new Error('HTTP 403 rate limited, token fake-secret'); },
   ];
   for (const [state, replies, text] of [
