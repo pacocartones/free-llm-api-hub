@@ -1017,6 +1017,7 @@
       "best_for": "Free document parsing for RAG (~10k pages/mo)",
       "modalities": ["ocr", "text"],
       "models_free": null,
+      "keys_url": "https://cloud.llamaindex.ai/api-key",
       "expires": null,
       "docs_url": "https://www.llamaindex.ai/pricing",
       "phone_required": null,
