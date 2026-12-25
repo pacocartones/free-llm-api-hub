@@ -6,7 +6,7 @@ Free LLM API tiers that permit production/commercial use — not restricted to e
 
 [← All collections](README.md) · [Interactive explorer ↗](https://freellmapihub.com/) · [Main list](../README.md)
 
-Free tiers that **allow commercial/production use** (`commercial_ok: true`). Evaluation-only tiers (`commercial_ok: false`) and tiers whose terms do not say are deliberately left out — read their rows in the main list for the restriction.
+Free tiers that **allow commercial/production use** (`commercial_ok: true`). Evaluation-only tiers (`commercial_ok: false`), tiers that allow it only under a condition (`"conditional"`) and tiers whose terms do not say are deliberately left out — read their rows in the main list for the restriction.
 
 **14 of 99 tracked providers** match.
 
