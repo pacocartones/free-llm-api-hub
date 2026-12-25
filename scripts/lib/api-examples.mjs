@@ -189,7 +189,7 @@ export function apiExamplesMarkdown() {
   return [
     '<!-- Generated from scripts/lib/api-examples.mjs by scripts/repo-docs.mjs; edit the snippets there. -->',
     '',
-    'Short, dependency-free recipes for the four files most clients start from. `scripts/api-examples.test.mjs` runs every one against the files `npm run dataset` writes, with no network, and checks that every language prints the same lines (one record per line, tab-separated fields). The JavaScript uses top-level `await`: save it as an ES module and run `node example.mjs` (Node 18 or later), or paste it into a browser console.',
+    'Short, dependency-free recipes for the four files most clients start from. `scripts/api-examples.test.mjs` runs those that read a file `npm run dataset` writes (all but `llms.txt`, a page of the website), with no network, and checks that the JavaScript and the Python print the same lines (one record per line, tab-separated fields). The JavaScript uses top-level `await`: save it as an ES module and run `node example.mjs` (Node 18 or later), or paste it into a browser console.',
     '',
     ...API_EXAMPLES.flatMap((ex) => [
       `### ${ex.title} ([\`${ex.file}\`](${url(ex.file)}))`,
