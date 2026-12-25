@@ -54,7 +54,7 @@ The sentence has to be about the free plan or credit, or about the whole service
 | Value | The provider's pages |
 |---|---|
 | `false` | forbid production or commercial use, or say the free access is not intended for production |
-| `"conditional"` | allow it with a limit, such as company size, attribution, licence or region; `commercial_ok_condition` says which |
+| `"conditional"` | allow it with a limit, such as internal use only, company size, attribution, licence or region; `commercial_ok_condition` says which |
 | `true` | allow it with no such limit. A ban on reselling the service itself is not a limit |
 | `null` | only describe who the plan is for (`source_silent`), or contradict each other (`sources_disagree`) |
 
