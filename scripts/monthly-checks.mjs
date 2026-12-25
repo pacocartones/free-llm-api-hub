@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // monthly-checks.mjs — the monthly maintenance routine, run by .github/workflows/monthly-checks.yml.
-// It runs the four checks that are outside npm test because they read the network or are slow:
-//   links (internal links, offline) · check-sources (provider and evidence URLs) · verify-quotes (quoted passages)
+// It runs three checks:
+//   links (internal links, offline) · check-sources (provider and evidence URLs)
 //   · check-opencode-schema (the generated opencode.json against OpenCode's published schema)
 // and prints one Markdown report. With --publish it opens a GitHub issue when something failed, comments on
 // the open routine issue if there is one, and closes that issue once a later run is clean.
+// The quoted passages are left to the weekly source watch (scripts/source-watch.mjs), which keeps its own issue.
 // It only reports: it never edits data. Output is our own URLs, ids and statuses, never page text.
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
@@ -17,14 +18,13 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const TITLE_PREFIX = 'Monthly source check';
 const MAX_LINES = 80;
 
-// The routine runs unattended, so the three readers of public pages read robots.txt as RFC 9309 says, under their own names
+// The routine runs unattended, so the two readers of public pages read robots.txt as RFC 9309 says, under their own names
 // (--robots=rfc9309). A page they may not request is person_only and does not make a check fail; a page whose robots.txt did not
 // answer or answered 5xx is not requested either, and counts as a page that could not be read.
 export const ROBOTS_RFC9309 = '--robots=rfc9309';
 export const CHECKS = [
   { name: 'Internal links', script: 'scripts/check-links.mjs', args: [] },
   { name: 'Source URLs (check-sources)', script: 'scripts/check-sources.mjs', args: [ROBOTS_RFC9309] },
-  { name: 'Quoted passages (verify-quotes)', script: 'scripts/verify-quotes.mjs', args: [ROBOTS_RFC9309] },
   { name: 'OpenCode schema (check-opencode-schema)', script: 'scripts/check-opencode-schema.mjs', args: [ROBOTS_RFC9309] },
 ];
 
@@ -67,7 +67,7 @@ const gh = (args, input) => {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const results = CHECKS.map(({ name, script, args }) => {
-    const r = spawnSync(process.execPath, [script, ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, VERIFY_RUNNER: 'github-actions' } });
+    const r = spawnSync(process.execPath, [script, ...args], { cwd: ROOT, encoding: 'utf8' });
     const output = `${r.stdout || ''}${r.stderr || ''}`;
     return { name, ok: r.status === 0, output, note: noteOf(output) };
   });

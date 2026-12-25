@@ -4,7 +4,7 @@
 // Two modes, one implementation:
 //   rfc9309  the reader's own product token, as RFC 9309 says: a 2xx file gives its rules (an HTML page gives none), any 4xx gives none.
 //            Content-Signal is not a veto here.
-//            Used by source-watch, and by verify-quotes and check-sources only with --robots=rfc9309 (the unattended monthly routine).
+//            Used by source-watch, and by verify-quotes and check-sources only with --robots=rfc9309 (the monthly routine runs check-sources so).
 //   strict   the same rules for the reader's own token, and besides: only 404 and 410 mean "no rules"; 401, 403, 429, any other 4xx,
 //            a challenge and a 2xx that is an HTML page mean "unknown", and the page is not requested; a group that NAMES one of
 //            VETO_TOKENS and disallows the path is a veto; a Content-Signal with ai-input=no for the path in the `*` group, the

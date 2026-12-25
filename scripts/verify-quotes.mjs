@@ -5,7 +5,7 @@
 //   node scripts/verify-quotes.mjs                      read the pages and print the report
 //   node scripts/verify-quotes.mjs --write              also write data/quotes-report.json (a person commits it with a normal pull request)
 //   --only <slug>                                       one provider (the report is then partial and is not written)
-//   --robots=rfc9309                                    follow RFC 9309 under its own name (what the unattended monthly routine asks for);
+//   --robots=rfc9309                                    follow RFC 9309 under its own name (for an unattended run);
 //                                                       without it the reader is strict (scripts/lib/robots.mjs). No other value is accepted.
 //
 // It only READS and REPORTS: it never changes the data, the notes or the register. An "expired" passage is for a person to decide.
@@ -47,7 +47,7 @@ if (!entries.length) { console.error(`no entry for ${only}`); process.exit(1); }
 const results = await verifyEntries(entries, readPageSlowly);
 const reportFile = join(ROOT, 'data/quotes-report.json');
 const previous = existsSync(reportFile) ? JSON.parse(readFileSync(reportFile, 'utf8')) : null;
-const report = buildReport({ ranAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), runner: process.env.VERIFY_RUNNER || 'server', results, entries, previous });
+const report = buildReport({ ranAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), results, entries, previous });
 
 if (flag('--json')) {
   console.log(JSON.stringify(buildJsonReport({ report, results, entries })));

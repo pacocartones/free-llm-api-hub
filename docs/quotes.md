@@ -74,7 +74,7 @@ layer) cannot be read and is reported as such.
 
 Before a page is requested, the scripts read the site's `robots.txt` (once per site and run, through the same transport and with the same
 user-agent as the page) under their own name, and a redirect is followed only if the next page is allowed too. There are two modes, one
-implementation (`scripts/lib/robots.mjs`). `source-watch` and the unattended monthly routine (which runs `verify-quotes` and
+implementation (`scripts/lib/robots.mjs`). `source-watch` and the unattended monthly routine (which runs
 `check-sources` with `--robots=rfc9309`) follow RFC 9309 under their own names: they pass no page text to a model, so the rules for
 their own user-agent, or for `*`, are what applies. The same scripts run by a person or an agent (`quotes:add` and `reverify` always,
 `verify-quotes` and `check-sources` without the option) are stricter: a `robots.txt` that answers 401, 403, 429 or any other 4xx but 404
