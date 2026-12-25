@@ -497,6 +497,18 @@
    "page_sha256": "29746207b11f2ae8f00ccf0fe0dd8b5c7bbbb918d8846e08c88fe0c81f9467fd"
   },
   {
+   "id": "siliconflow.commercial_ok.sentence",
+   "slug": "siliconflow",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "仅用于您个人使用或您代表的企业或其他实体内部业务目的",
+   "source_url": "https://docs.siliconflow.cn/docs/legals/terms-of-service",
+   "read_on": "2026-12-25",
+   "lang": "cn",
+   "method": "html-text-v1: page requested with Accept-Language cn, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "b59171cd8a0af2064336f151fb6556c5649dcb4e5b4edd8a43772328a444be0a"
+  },
+  {
    "id": "siliconflow.limit_circumvention_forbidden.sentence",
    "slug": "siliconflow",
    "kind": "field_sentence",
@@ -2024,6 +2036,18 @@
    "page_sha256": "ab2586c8b4bebbf891fe70047306a9da09e80b5d094dca2f49f1c6eae522054c"
   },
   {
+   "id": "nanonets.commercial_ok.sentence",
+   "slug": "nanonets",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "authorized solely for Customer's internal business",
+   "source_url": "https://legal.nanonets.com/terms",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "0b447d12af729b54e82837de3a427cba7822ecb849eb89982e16dc02a21c096c"
+  },
+  {
    "id": "nanonets.no_expiry.sentence",
    "slug": "nanonets",
    "kind": "no_expiry_sentence",
@@ -3001,6 +3025,18 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "a76d3ae916fe01d49e6db8865e34722d68328cd3fe445a6cdbd621a9dee8a922"
+  },
+  {
+   "id": "retell-ai.commercial_ok.sentence",
+   "slug": "retell-ai",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "for your personal or internal business purposes.",
+   "source_url": "https://www.retellai.com/legal/terms-of-service",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "c036468e50a0c4333b9c770d08ca09a31f1a0447d1f24ddbc6de6cd543176618"
   },
   {
    "id": "retell-ai.limit_circumvention_forbidden.sentence",

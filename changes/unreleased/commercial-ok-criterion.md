@@ -1,6 +1,8 @@
 ### Changed
 
-- `commercial_ok` now follows one written criterion, and five entries change. AssemblyAI, Mixedbread and Moondream are `"conditional"`: their terms license internal business use only. Runware is `"conditional"`: each model's licence applies. Unstructured is `true`: its terms allow business use and use inside your own applications (#1630).
+- `commercial_ok` now follows one written criterion, and eight entries change. AssemblyAI, Mixedbread, Moondream, Nanonets, Retell AI and SiliconFlow are `"conditional"`: their terms license internal business use (#1630).
+- Runware: `commercial_ok` is now `"conditional"`, because each model's licence applies (#1630).
+- Unstructured: `commercial_ok` is now `true`. Its terms allow business use and use inside your own applications (#1630).
 
 ### Fixed
 
