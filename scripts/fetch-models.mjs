@@ -90,17 +90,17 @@ export async function getJson(url, headers, { fetchImpl = fetch } = {}) {
 
 // Model IDs verified on 2026-12-25 (nvidia-nim: the model page on build.nvidia.com says "Free Endpoint: Available") and, in the
 // provider's public API catalogue, on 2026-11-14 (modelscope).
-// Preferences remain advisory: sample() ignores IDs absent from a live response.
+// sample() ignores IDs absent from a live response. For nvidia-nim the list is also a filter: see PUBLIC.
 export const PREFERRED_MODELS = {
   'nvidia-nim': [
     'minimaxai/minimax-m3.1-flash',
-    'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+    'moonshotai/kimi-k3.1-pro',
     'nvidia/nemotron-3-ultra-550b-a55b',
-    'nvidia/nemotron-3.5-lightning-30b-a3b',
     'nvidia/nemotron-3.5-super-vl-120b-a12b',
     'poolside/laguna-xs-2.1',
     'stepfun-ai/step-5-preview',
     'thinkingmachines/inkling-2-small',
+    'z-ai/glm-5.3-flash',
   ],
   modelscope: [
     'deepseek-ai/DeepSeek-V4-Flash-0731',

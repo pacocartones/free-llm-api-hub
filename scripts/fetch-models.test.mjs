@@ -7,13 +7,13 @@ import { openaiPublic, PREFERRED_MODELS, sample } from './fetch-models.mjs';
 test('preferred model configuration contains only IDs verified in the public catalogues', () => {
   assert.deepEqual(PREFERRED_MODELS['nvidia-nim'], [
     'minimaxai/minimax-m3.1-flash',
-    'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+    'moonshotai/kimi-k3.1-pro',
     'nvidia/nemotron-3-ultra-550b-a55b',
-    'nvidia/nemotron-3.5-lightning-30b-a3b',
     'nvidia/nemotron-3.5-super-vl-120b-a12b',
     'poolside/laguna-xs-2.1',
     'stepfun-ai/step-5-preview',
     'thinkingmachines/inkling-2-small',
+    'z-ai/glm-5.3-flash',
   ]);
   assert.deepEqual(PREFERRED_MODELS.modelscope, [
     'deepseek-ai/DeepSeek-V4-Flash-0731',
