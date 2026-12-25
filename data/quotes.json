@@ -4639,6 +4639,18 @@
    "page_sha256": "f34faa27cd3ee1362d75d9db4dafac704e390ad0a2714a2d91a4e8cb2e7cb3f7"
   },
   {
+   "id": "vaaya.commercial_ok.sentence",
+   "slug": "vaaya",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "For prototypes, internal tools and small apps, yes.",
+   "source_url": "https://vaaya.ai/free-llm-api",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "0780df47465c1b4db314fe57ca39936a76c5624a08c9f8677cb3f58f24e62e31"
+  },
+  {
    "id": "vaaya.limit_circumvention_forbidden.sentence",
    "slug": "vaaya",
    "kind": "field_sentence",
