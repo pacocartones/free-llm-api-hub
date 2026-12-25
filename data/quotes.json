@@ -1022,6 +1022,17 @@
    "id": "modal.note_passage.2",
    "slug": "modal",
    "kind": "note_passage",
+   "text": "Up to 7 days, then deleted",
+   "source_url": "https://modal.com/docs/guide/security",
+   "read_on": "2026-12-25",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "dbb22a9ccc761ab3d56b037b796de41bc9dccfa7a0d4a89334a96b39229bd110"
+  },
+  {
+   "id": "modal.note_passage.3",
+   "slug": "modal",
+   "kind": "note_passage",
    "text": "1 day on Starter",
    "source_url": "https://modal.com/docs/guide/security",
    "read_on": "2026-12-25",

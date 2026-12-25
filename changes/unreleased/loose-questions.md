@@ -8,4 +8,4 @@
 ### Fixed
 
 - Smallest.ai: the entry no longer promises $10 of free credit. The plans docs say $1, the terms say $10 and the pricing page gives no amount (#1591).
-- Nanonets and Veryfi: the reasons for two *not stated* flags now cite pages that can be read today (#1591).
+- Nanonets: the reason for a *not stated* flag no longer cites a page that answers 404. Veryfi: the reason now says what the terms allow (#1591).
