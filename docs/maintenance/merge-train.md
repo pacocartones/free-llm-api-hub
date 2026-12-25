@@ -97,7 +97,7 @@ If the App is in a ruleset bypass list, GitHub does not re-check the required ch
 | Someone merges by hand during the train | `main` moved: the train is abandoned and rebuilt |
 | A check is flaky | a multi-member train goes solo; a solo train that fails parks the pull request for a human to re-run |
 | CI never reports | the train is abandoned after 4 hours and rebuilt |
-| The regeneration bot is slow, fails or is off | see [Interplay with the regeneration bot](#interplay-with-the-regeneration-bot): only a run in progress holds anything, for one hour at most |
+| The regeneration bot is slow, fails or is off | see [Interplay with the regeneration bot](#interplay-with-the-regeneration-bot): only an unfinished run holds anything, for one hour at most |
 | GitHub refuses to close a train, or to list the fork runs to approve | the run fails with the reason and the next one tries again |
 | The App key leaks | delete it on the App page, generate a new one, update the secret; the key lives only in a main-only environment |
 | The manager misbehaves | set the mode variable to `off` (stops at the next run), or disable the workflow; GitHub keeps merging pull requests with auto-merge enabled, so disable auto-merge on them too |
@@ -177,6 +177,8 @@ The manager merges with the regeneration App, so `main`'s new commits are pushed
 `main` moving under a train is tolerated only for commits by the bot with the `chore(generated):` subject that touch generated files only.
 
 **No train starts while the bot is working.** Between a data merge and the bot's commit, `main` holds stale derived files, and *Dataset integrity* blames them on any pull request that edits a partly generated file such as `README.md` (it parked #1579 that way). So, right before building a train or merging `main` into a branch, the manager reads the runs of `regenerate.yml` on `main`; with one unfinished it does nothing and leaves it to the next run. A finished run holds nothing, whatever its result: with the bot failed or off the queue goes on, and a failed one opens its own issue. Nor does a run started more than an hour ago (`REGEN_WAIT_MS`), or a list that cannot be read (the log warns). Merging a green train, or a single pull request that is up to date, does not wait.
+
+**What waiting does not cover.** `main` stays stale after a failed run, and also after one that succeeded without pushing: if `main` moved during the build, the bot pushes nothing and opens no issue, and when that move changed no input of `regenerate.yml` (documentation, for example) nothing regenerates until the next merge that does or the nightly run. Until then a pull request that edits a partly generated file can still be parked without fault.
 
 ### What the maintainer clicks
 

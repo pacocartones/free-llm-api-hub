@@ -306,9 +306,9 @@ export function mergeMainInto(branch, main = 'refs/remotes/origin/main') {
  * files main is missing on any pull request that edits a partly generated file (README.md), so nothing is built on
  * such a main. When the runs cannot be read the work goes on, with a warning, instead of stopping the queue. */
 async function heldByRegeneration(what) {
-  const res = await gh('GET', '/actions/workflows/regenerate.yml/runs?branch=main&per_page=20');
+  const res = await gh('GET', '/actions/workflows/regenerate.yml/runs?branch=main&per_page=20').catch((e) => ({ ok: false, status: e.message }));
   if (!res.ok) {
-    console.log(`::warning title=Merge manager::could not read the regeneration runs (HTTP ${res.status}); ${what} goes on without waiting`);
+    console.log(`::warning title=Merge manager::could not read the regeneration runs (${res.status}); ${what} goes on without waiting`);
     return false;
   }
   const run = regenerationRunning(res.data?.workflow_runs, Date.now());

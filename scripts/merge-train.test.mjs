@@ -670,14 +670,16 @@ test('regenerationRunning: only an unfinished, recent run holds a train', () => 
 });
 
 /** Run `merge-train.mjs act` on `plan` in the clone `dir`. `answer(method, path)` gives [status, body] for a call the
- * test cares about; everything else is a 200. Returns the exit code, the log and the calls that write. */
+ * test cares about ('drop': the connection breaks); everything else is a 200. Returns the exit code, the log and the calls that write. */
 async function runAct(dir, plan, answer) {
   const writes = [];
   const server = createServer((req, res) => {
     req.resume();
     const path = req.url.replace('/repos/o/r', '');
     if (req.method !== 'GET') writes.push(`${req.method} ${path}`);
-    const [status, body] = answer(req.method, path) ?? [200, { id: 1, number: 60 }];
+    const reply = answer(req.method, path) ?? [200, { id: 1, number: 60 }];
+    if (reply === 'drop') { req.socket.destroy(); return; }
+    const [status, body] = reply;
     res.writeHead(status, { 'content-type': 'application/json', connection: 'close' }).end(JSON.stringify(body));
   }).listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -728,8 +730,12 @@ test('act: no train starts and no branch is synced while the regeneration bot wo
   assert.deepEqual(failed.writes, ['POST /pulls'], 'the bot failed: the queue goes on');
   const unread = await runAct(dir, [sync], runs(503, []));
   assert.equal(unread.code, 0, unread.log);
-  assert.match(unread.log, /::warning [^\n]*could not read the regeneration runs \(HTTP 503\)/);
+  assert.match(unread.log, /::warning [^\n]*could not read the regeneration runs \(503\)/);
   assert.match(unread.log, /#5: merged main/);
+  const offline = await runAct(dir, [build], (method, path) => (path.startsWith('/actions/workflows/') ? 'drop' : undefined));
+  assert.equal(offline.code, 0, offline.log);
+  assert.match(offline.log, /::warning [^\n]*could not read the regeneration runs \(fetch failed\)/);
+  assert.deepEqual(offline.writes, ['POST /pulls'], 'a network error is a warning too');
 });
 
 test('act: a refused read of the waiting fork runs, or a refused close of a train, fails the run instead of passing for done', async () => {
