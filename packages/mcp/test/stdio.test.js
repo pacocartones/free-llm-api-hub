@@ -105,9 +105,11 @@ test('stdio server reads a local status.json for get_provider_status and the fre
   assert.equal(sampled.total_rows, 2);
   assert.equal(sampled.dataset.version, '9.9.9');
   assert.deepEqual(sampled.rows.map((r) => r.provider.model_id).sort(), ['gpt-oss-120b', 'openai/gpt-oss-120b']);
+  assert.equal(sampled.rows.find((r) => r.provider.slug === 'groq').provider.data_policy.trains_on_prompts, false);
 
   const oneProvider = JSON.parse((await client.callTool({ name: 'search_models', arguments: { provider: 'image-lab' } })).content[0].text);
   assert.equal(oneProvider.rows[0].provider.card_required, null);
+  assert.equal(oneProvider.rows[0].provider.data_policy, null);
 
   const badProvider = await client.callTool({ name: 'search_models', arguments: { provider: 'gro' } });
   assert.equal(badProvider.isError, true);
