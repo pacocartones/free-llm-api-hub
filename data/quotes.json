@@ -1485,6 +1485,17 @@
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "588fe455baa6086eba219bbca3077ae5e9f03409452a424dc5e0f5fcd0b39aff"
   },
+   {
+    "id": "deepgram.no_expiry.sentence",
+    "slug": "deepgram",
+    "kind": "no_expiry_sentence",
+    "text": "It does not expire, so you can prototype without a clock running.",
+    "source_url": "https://deepgram.com/pricing",
+    "read_on": "2026-12-25",
+    "lang": "en",
+    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+    "page_sha256": "eb6b1686ea85547c3a90b7ebc4928d05463b275f8412c6c30fcbb88be7f5f473"
+   },
   {
    "id": "assemblyai.sentence",
    "slug": "assemblyai",
@@ -4732,18 +4743,6 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "b4d19c2033ed9a4eedab884e4625f86dd2fb7ee3175fec6ebd21c994d9828380"
-  },
-  {
-      "id": "deepgram.no_expiry.sentence",
-      "slug": "deepgram",
-      "kind": "field_sentence",
-      "field": "no_expiry",
-      "text": "It does not expire, so you can prototype without a clock running.",
-      "source_url": "https://deepgram.com/pricing",
-      "read_on": "2026-12-25",
-      "lang": "en",
-      "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-      "page_sha256": null
-    }
+  }
  ]
 }
