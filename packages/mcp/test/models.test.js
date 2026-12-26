@@ -18,6 +18,13 @@ test('models loader keeps version, caveat and the recorded row fields', () => {
   assert.equal(models.pairs, 5);
   assert.match(models.caveat, /sample/);
   assert.equal(models.models[0].provider_count, 2);
+  assert.deepEqual(models.models[0].providers[0].data_policy, {
+    trains_on_prompts: false,
+    retention: 'Inference: none by default',
+    source: 'https://console.groq.com/docs/your-data',
+    checked: '2026-11-27',
+  });
+  assert.equal(models.models[0].providers[1].data_policy, null);
   assert.deepEqual(models.models[0].providers[0].free_limits, {
     requests_per_minute: 30,
     requests_per_day: 1000,
@@ -43,18 +50,34 @@ test('normalizeModels drops unknown fields and never turns an unknown tri-state 
           key: 'k',
           name: 'K',
           provider_count: 9,
-          providers: [{
-            slug: 's',
-            name: 'S',
-            model_id: 'm',
-            verified: 'yes',
-            commercial_ok: 'conditional',
-            commercial_ok_condition: 'Non-commercial only.',
-            limits_scope: 'soon',
-            free_limits: { requests_per_day: 0, tokens_per_minute: 6000, tokens_per_day: 10, unknown_unit: 4, source: 'https://s.example/limits', checked: '2026-01-02' },
-            provenance: { source_kind: 'blog' },
-            added_later_in_v1: 'ignored',
-          }],
+          providers: [
+            {
+              slug: 's',
+              name: 'S',
+              model_id: 'm',
+              verified: 'yes',
+              commercial_ok: 'conditional',
+              commercial_ok_condition: 'Non-commercial only.',
+              data_policy: {
+                trains_on_prompts: 'yes',
+                retention: '30 days',
+                source: 42,
+                checked: '2026-1-2',
+                quote: 'Not part of models.json',
+                plan_named: true,
+                added_later_in_v1: 'ignored',
+              },
+              limits_scope: 'soon',
+              free_limits: { requests_per_day: 0, tokens_per_minute: 6000, tokens_per_day: 10, unknown_unit: 4, source: 'https://s.example/limits', checked: '2026-01-02' },
+              provenance: { source_kind: 'blog' },
+              added_later_in_v1: 'ignored',
+            },
+            {
+              slug: 's2',
+              name: 'S2',
+              model_id: 'm2',
+            },
+          ],
           added_later_in_v1: 'ignored',
         },
       ],
@@ -62,15 +85,31 @@ test('normalizeModels drops unknown fields and never turns an unknown tri-state 
     'inline',
   );
   const row = normalized.models[0].providers[0];
-  assert.equal(normalized.models[0].provider_count, 1);
+  assert.equal(normalized.models[0].provider_count, 2);
   assert.equal(row.verified, false);
   assert.equal(row.commercial_ok, null);
   assert.equal(row.commercial_ok_condition, 'Non-commercial only.');
+  assert.deepEqual(row.data_policy, { trains_on_prompts: null, retention: '30 days', source: null, checked: null });
+  assert.equal('quote' in row.data_policy, false);
+  assert.equal('plan_named' in row.data_policy, false);
+  assert.equal(normalized.models[0].providers[1].data_policy, null);
   assert.equal(row.limits_scope, null);
   assert.deepEqual(row.free_limits, { tokens_per_minute: 6000, tokens_per_day: 10, scope: null, source: 'https://s.example/limits', checked: '2026-01-02' });
   assert.deepEqual(row.provenance, { source: null, source_kind: null, checked: null });
   assert.equal('added_later_in_v1' in row, false);
   assert.equal('added_later_in_v1' in normalized.models[0], false);
+});
+
+test('search_models returns recorded data_policy rows and keeps null as not recorded', () => {
+  const groq = searchModels(models, { provider: 'groq' }).rows;
+  assert.deepEqual(groq[0].provider.data_policy, {
+    trains_on_prompts: false,
+    retention: 'Inference: none by default',
+    source: 'https://console.groq.com/docs/your-data',
+    checked: '2026-11-27',
+  });
+  assert.equal(groq[1].provider.data_policy, null);
+  assert.equal(searchModels(models, { provider: 'regolo' }).rows[0].provider.data_policy, null);
 });
 
 test('normalizeModels rejects a file without models or with an incomplete entry', () => {

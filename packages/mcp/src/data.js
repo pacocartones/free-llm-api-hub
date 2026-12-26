@@ -159,6 +159,17 @@ function normalizeProvenance(v) {
   };
 }
 
+/** The recorded prompt-policy fields, or null. Unknown keys are ignored, as contract v1 allows. */
+function normalizeDataPolicy(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  return {
+    trains_on_prompts: triOrNull(v.trains_on_prompts),
+    retention: strOrNull(v.retention),
+    source: strOrNull(v.source),
+    checked: isoOrNull(v.checked),
+  };
+}
+
 /**
  * Shape check for models.json (contract v1): { version, generated, caveat, models: [...] }.
  * Only the fields the tool returns are kept, so fields added later within v1 are ignored.
@@ -192,6 +203,7 @@ export function normalizeModels(raw, origin) {
         commercial_ok_condition: strOrNull(r.commercial_ok_condition),
         openai_compatible: triOrNull(r.openai_compatible),
         openai_base_url: strOrNull(r.openai_base_url),
+        data_policy: normalizeDataPolicy(r.data_policy),
         limits_scope: LIMITS_SCOPES.includes(r.limits_scope) ? r.limits_scope : null,
         free_limits: normalizeFreeLimits(r.free_limits),
         provenance: normalizeProvenance(r.provenance),

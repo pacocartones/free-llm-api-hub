@@ -96,7 +96,7 @@ export function createServer(load, loadClients, loadStatus = null, { freshness =
       description:
         'Search the free-model matrix from /api/v1/models.json: one row per (model, provider) that lists the model in its ' +
         'free-model sample, with the model key, name and page, the exact model_id to pass as `model`, and the provider row ' +
-        '(category, free_type, expires, tri-state flags, OpenAI base URL, limits_scope and, when recorded, free_limits and provenance). ' +
+        '(category, free_type, expires, tri-state flags, OpenAI base URL, data_policy, limits_scope and, when recorded, free_limits and provenance). ' +
         'All filters are optional and combine with AND. `limit` bounds the rows returned; total_rows and truncated report what was left out. ' +
         'A `provider` with no row in models.json is an error that says either the slug is wrong or the provider has no free-model sample rows, and suggests close matches. Model lists are a sample and change often, so confirm on the ' +
         "provider's catalogue. " +
