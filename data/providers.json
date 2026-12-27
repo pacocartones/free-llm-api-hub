@@ -693,7 +693,7 @@
       "last_verified": "2026-11-27",
       "data_policy": {"trains_on_prompts":false,"retention":null,"source":"https://jina.ai/embeddings/","checked":"2026-11-27","quote":"We never use your API requests, inputs, or outputs to train our embedding, reranker, or any other models.","note":"The answer sits in the embeddings FAQ; the next FAQ lists Free, Paid and Premium rate limits, but the answer does not name a plan.","plan_named":false},
       "playground_url": "https://jina.ai/reader/",
-      "keys_url": "https://jina.ai/api-dashboard/key-manager",
+      "keys_url": "https://jina.ai/api-key/",
       "keys_url_source": "https://docs.jina.ai/"
     },
     {
