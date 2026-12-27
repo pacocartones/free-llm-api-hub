@@ -12,7 +12,6 @@
 // scripts/lib/robots.mjs): a page robots.txt does not let it request is not requested, and is listed as person_only. A page whose
 // robots.txt did not answer or answered 5xx is not requested either, and is a fetch error with that reason.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { quoteErrors } from './lib/quotes.mjs';
@@ -20,6 +19,7 @@ import { READ_HEADERS } from './lib/page-text.mjs';
 import { fetchPublicUrl } from './lib/public-fetch.mjs';
 import { createRobotsGate, RFC9309 } from './lib/robots-gate.mjs';
 import { readPage, onlyFromArgs } from './lib/read-page.mjs';
+import { gh } from './lib/open-issue.mjs';
 import { ISSUE_TITLE, DEFAULT_CONCURRENCY, readAll, judge, parseState, buildReport, renderIssue, publishIssue } from './lib/source-watch.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -38,13 +38,6 @@ const errors = quoteErrors(data, registry);
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const robots = createRobotsGate({ userAgent: READ_HEADERS['User-Agent'], mode: RFC9309, fetchImpl: fetchPublicUrl });
-
-
-const gh = (ghArgs, input) => {
-  const r = spawnSync('gh', ghArgs, { encoding: 'utf8', input });
-  if (r.status !== 0) throw new Error(`gh ${ghArgs.slice(0, 2).join(' ')} failed: ${(r.stderr || '').trim()}`);
-  return r.stdout.trim();
-};
 
 function findIssue() {
   const list = JSON.parse(gh(['issue', 'list', '--state', 'all', '--search', `in:title "${ISSUE_TITLE}"`, '--json', 'number,title,state,body', '--limit', '20']));

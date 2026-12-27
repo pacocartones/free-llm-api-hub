@@ -122,12 +122,12 @@ export const sitemapLocs = (xml) => [...String(xml ?? '').matchAll(/<loc>\s*([^<
  * the text of robots.txt. Returns { problems, urls, stateLocs }: urls counts the <loc> of every sitemap, stateLocs
  * are the reports sitemap-state.xml lists (each must then answer 200).
  */
-export function liveSitemapProblems(responses, { robots = '', names = SITEMAPS, min = MIN_SITEMAP_URLS, canonical = CANONICAL } = {}) {
+export function liveSitemapProblems(responses, { robots = '' } = {}) {
   const problems = [];
-  const prefix = `${canonical}/`;
+  const prefix = `${CANONICAL}/`;
   let urls = 0;
   let stateLocs = [];
-  for (const name of names) {
+  for (const name of SITEMAPS) {
     const r = responses[name] ?? { status: 0, err: 'not requested' };
     if (r.status !== 200) { problems.push(`${name} → ${r.err || `HTTP ${r.status}`}`); continue; }
     const bad = xmlProblem(r.text);
@@ -137,12 +137,12 @@ export function liveSitemapProblems(responses, { robots = '', names = SITEMAPS, 
     const foreign = locs.filter((u) => !u.startsWith(prefix));
     if (foreign.length) problems.push(`${name}: ${foreign.length} <loc> not under ${prefix} (first: ${foreign[0]})`);
     if (name === STATE_SITEMAP) {
-      const r2 = stateSitemapProblems(r.text, robots, canonical);
+      const r2 = stateSitemapProblems(r.text, robots, CANONICAL);
       problems.push(...r2.problems.map((p) => `${name}: ${p}`));
       if (!r2.problems.length) stateLocs = r2.locs;
     }
   }
-  if (urls < min) problems.push(`the sitemaps list ${urls} URL${urls === 1 ? '' : 's'} together, fewer than ${min}`);
+  if (urls < MIN_SITEMAP_URLS) problems.push(`the sitemaps list ${urls} URL${urls === 1 ? '' : 's'} together, fewer than ${MIN_SITEMAP_URLS}`);
   return { problems, urls, stateLocs };
 }
 

@@ -1,7 +1,7 @@
 // Hugging Face card + Kaggle metadata for the release mirrors, and the workflow that uploads them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
@@ -91,6 +91,10 @@ test('the CLI writes both files into a new directory and refuses an existing one
   assert.throws(() => writeMirrorFiles(snap, out), /EEXIST/);
   writeFileSync(join(snap, 'snapshot.json'), JSON.stringify({ version: '0.0.1' }));
   assert.throws(() => writeMirrorFiles(snap, join(snap, 'y')), /disagree/);
+  writeFileSync(join(snap, 'snapshot.json'), '{"tag":');
+  assert.throws(() => writeMirrorFiles(snap, join(snap, 'y')), SyntaxError, 'a corrupt manifest is not a missing one');
+  rmSync(join(snap, 'snapshot.json'));
+  writeMirrorFiles(snap, join(snap, 'y'));
 });
 
 test('the mirror workflow: pinned actions, least privilege, secrets only from the secrets context, clean skips', () => {

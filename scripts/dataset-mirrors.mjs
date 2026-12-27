@@ -203,13 +203,13 @@ ${bibtex(cit, data)}
   return { 'README.md': readme, 'dataset-metadata.json': JSON.stringify(kaggle, null, 2) + '\n' };
 }
 
-export function writeMirrorFiles(snapshotDir, outDir, { kaggleId = DEFAULT_KAGGLE_ID, hfRepo = '', root = ROOT } = {}) {
+export function writeMirrorFiles(snapshotDir, outDir, { kaggleId = DEFAULT_KAGGLE_ID, hfRepo = '' } = {}) {
   if (!snapshotDir || !outDir) throw new Error('Usage: node scripts/dataset-mirrors.mjs <snapshot-dir> <new-output-dir>');
   const data = JSON.parse(readFileSync(join(snapshotDir, 'providers.json'), 'utf8'));
   let snapshot = {};
-  try { snapshot = JSON.parse(readFileSync(join(snapshotDir, 'snapshot.json'), 'utf8')); } catch { /* optional */ }
+  try { snapshot = JSON.parse(readFileSync(join(snapshotDir, 'snapshot.json'), 'utf8')); } catch (error) { if (error.code !== 'ENOENT') throw error; } // only a missing manifest is optional
   if (snapshot.version && snapshot.version !== data.version) throw new Error('snapshot.json and providers.json disagree on the version.');
-  const citation = parseCitation(readFileSync(join(root, 'CITATION.cff'), 'utf8'));
+  const citation = parseCitation(readFileSync(join(ROOT, 'CITATION.cff'), 'utf8'));
   const files = mirrorFiles({ data, citation, snapshot, kaggleId, hfRepo });
   mkdirSync(outDir);
   for (const name of ['README.md', 'dataset-metadata.json']) writeFileSync(join(outDir, name), files[name], { flag: 'wx' });

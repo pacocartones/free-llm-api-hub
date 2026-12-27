@@ -61,7 +61,7 @@ export function freshnessHistogram(providers, from, { weeks = HISTOGRAM_WEEKS, l
 }
 
 /** The histogram as a Markdown table for the weekly worklist issue. */
-export function histogramMarkdown(h, { limit = CLUSTER_LIMIT } = {}) {
+export function histogramMarkdown(h) {
   const out = [
     '| Week of (Mon, UTC) | Become due (day 61) | Become overdue (day 91) |',
     '|---|---:|---:|',
@@ -70,7 +70,7 @@ export function histogramMarkdown(h, { limit = CLUSTER_LIMIT } = {}) {
   const notes = [];
   if (h.dueBefore || h.staleBefore) notes.push(`Already due when the window opens: ${h.dueBefore} (of which ${h.staleBefore} overdue).`);
   notes.push(h.clustered
-    ? `⛰️ marks a week where more than ${limit} entries become due. The weekly batch pulls those entries forward, oldest first, until no week is over ${limit}.`
-    : `No week has more than ${limit} entries becoming due.`);
+    ? `⛰️ marks a week where more than ${CLUSTER_LIMIT} entries become due. The weekly batch pulls those entries forward, oldest first, until no week is over ${CLUSTER_LIMIT}.`
+    : `No week has more than ${CLUSTER_LIMIT} entries becoming due.`);
   return [...out, '', `_${notes.join(' ')}_`].join('\n');
 }

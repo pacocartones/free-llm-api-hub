@@ -31,10 +31,10 @@ export function parseSitemap(xml) {
 }
 
 /** Only https URLs on the site's own host can be announced with its key. */
-export const ownUrl = (url, site = SITE) => {
+export const ownUrl = (url) => {
   try {
     const u = new URL(url);
-    return u.protocol === 'https:' && u.host === new URL(site).host;
+    return u.protocol === 'https:' && u.host === new URL(SITE).host;
   } catch { return false; }
 };
 
@@ -43,10 +43,10 @@ export const ownUrl = (url, site = SITE) => {
  * Newest lastmod first, then by URL, so a capped list keeps the most recent changes. Removed URLs are not sent:
  * the engines learn about a removal from the 404 when they next fetch it.
  */
-export function changedUrls(prev, next, { cap = URL_CAP, site = SITE } = {}) {
+export function changedUrls(prev, next, { cap = URL_CAP } = {}) {
   const changed = [];
   for (const [loc, lastmod] of next) {
-    if (!ownUrl(loc, site)) continue;
+    if (!ownUrl(loc)) continue;
     if (!prev.has(loc) || prev.get(loc) !== lastmod) changed.push([loc, lastmod]);
   }
   changed.sort((a, b) => (a[1] === b[1] ? (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0) : (a[1] < b[1] ? 1 : -1)));
@@ -54,8 +54,8 @@ export function changedUrls(prev, next, { cap = URL_CAP, site = SITE } = {}) {
 }
 
 /** The JSON body of an IndexNow submission. */
-export function indexNowBody(urls, { key = INDEXNOW_KEY, site = SITE } = {}) {
-  return { host: new URL(site).host, key, keyLocation: `${site}/${key}.txt`, urlList: urls.filter((u) => ownUrl(u, site)) };
+export function indexNowBody(urls) {
+  return { host: new URL(SITE).host, key: INDEXNOW_KEY, keyLocation: `${SITE}/${INDEXNOW_KEY}.txt`, urlList: urls.filter((u) => ownUrl(u)) };
 }
 
 /** What an IndexNow response status means, for the log (https://www.indexnow.org/documentation). */
