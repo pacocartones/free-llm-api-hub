@@ -10,7 +10,7 @@
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openIssue } from './lib/open-issue.mjs';
+import { gh, openIssue } from './lib/open-issue.mjs';
 
 export { openIssue };
 
@@ -58,12 +58,6 @@ export function renderReport(results, { month, runUrl } = {}) {
   }
   return out.join('\n');
 }
-
-const gh = (args, input) => {
-  const r = spawnSync('gh', args, { encoding: 'utf8', input });
-  if (r.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(' ')} failed: ${(r.stderr || '').trim()}`);
-  return r.stdout.trim();
-};
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const results = CHECKS.map(({ name, script, args }) => {

@@ -1,5 +1,13 @@
 // Opens a GitHub issue with an issue type. Shared by the routines that publish an issue
 // (scripts/monthly-checks.mjs, scripts/monthly-issues.mjs, scripts/source-watch.mjs).
+import { spawnSync } from 'node:child_process';
+
+/** Runs gh with `input` on stdin and returns its output, trimmed; a non-zero exit throws with what gh printed. */
+export const gh = (args, input) => {
+  const r = spawnSync('gh', args, { encoding: 'utf8', input });
+  if (r.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(' ')} failed: ${(r.stderr || '').trim()}`);
+  return r.stdout.trim();
+};
 
 /**
  * Opens the issue with its type (Task by default) and labels. `gh issue create` cannot set a type, so this goes through the

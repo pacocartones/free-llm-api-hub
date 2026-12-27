@@ -2,6 +2,7 @@
 // and, as totals only, how stars and returning contributors move. The runner, scripts/community-health.mjs, reads the
 // pull requests, issues and stargazers and keeps one tracker issue up to date (.github/workflows/community-health.yml).
 // No function here returns a list of people: only counts and shares.
+import { openGoodFirst } from './thank-past-contributors.mjs';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const LOW_SUPPLY = 10;
@@ -11,17 +12,14 @@ export const MARKER = '<!-- community-health:v1 -->';
 export const LOW_MARKER = '<!-- community-health:low-supply -->';
 
 const lower = (s) => String(s ?? '').toLowerCase();
-const labelNames = (issue) => (issue?.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name)).filter(Boolean);
 
 /**
  * The open good first issues anyone can start, as counts: not a pull request, unassigned, not blocked or a tracker.
  * `task`: the ones that are claimed with /take (each is done once); `data`: type Data (one provider at a time, never used up).
  */
 export function freeGoodFirst(issues) {
-  const free = (Array.isArray(issues) ? issues : [])
-    .filter((i) => i && !i.pull_request && i.state === 'open' && !(i.assignees ?? []).length)
-    .filter((i) => labelNames(i).includes('good first issue') && !labelNames(i).some((l) => l === 'blocked' || l === 'tracker'));
-  const data = free.filter((i) => i.type?.name === 'Data').length;
+  const free = openGoodFirst(issues);
+  const data = free.filter((i) => i.data).length;
   return { task: free.length - data, data };
 }
 

@@ -21,7 +21,7 @@ import { CLUSTER_LIMIT } from './freshness-histogram.mjs';
 export const WEEKLY_CAP = 11;
 export const MIN_AGE_DAYS = 28;
 
-function keepsSla(ages, slaDays, size, minAge, pull) {
+function keepsSla(ages, slaDays, size, pull) {
   const a = [...ages];
   const weeks = Math.ceil((2 * slaDays) / 7);
   for (let w = 0; w < weeks; w++) {
@@ -30,7 +30,7 @@ function keepsSla(ages, slaDays, size, minAge, pull) {
     const order = a.map((age, i) => ({ age, i })).sort((x, y) => y.age - x.age);
     const forced = order.filter((e) => e.age + 7 > slaDays);
     if (forced.length > size) return false;
-    const min = pull ? Math.min(minAge, clusterPullAge(a)) : minAge;
+    const min = pull ? Math.min(MIN_AGE_DAYS, clusterPullAge(a)) : MIN_AGE_DAYS;
     const rest = order.filter((e) => e.age + 7 <= slaDays && e.age >= min);
     for (const e of [...forced, ...rest].slice(0, size)) a[e.i] = 0;
     for (let i = 0; i < a.length; i++) a[i] += 7;
@@ -42,15 +42,15 @@ function keepsSla(ages, slaDays, size, minAge, pull) {
 /**
  * @param {number[]} ages days since last_verified, one per verified entry
  * @param {number} slaDays freshness SLA in days
- * @param {{ cap?: number, minAge?: number, pull?: boolean }} [opts] pull: simulate the
+ * @param {{ cap?: number, pull?: boolean }} [opts] pull: simulate the
  *   cluster pull-forward of weeklyPlan (entries due in a clustered week may go early)
  * @returns {{ steady: number, size: number, capped: boolean }}
  */
-export function weeklyPacing(ages, slaDays, { cap = WEEKLY_CAP, minAge = MIN_AGE_DAYS, pull = false } = {}) {
+export function weeklyPacing(ages, slaDays, { cap = WEEKLY_CAP, pull = false } = {}) {
   if (!ages.length) return { steady: 0, size: 0, capped: false };
   const steady = Math.min(cap, Math.ceil(ages.length / (slaDays / 7)));
   for (let size = steady; size <= cap; size++) {
-    if (keepsSla(ages, slaDays, size, minAge, pull)) return { steady, size, capped: false };
+    if (keepsSla(ages, slaDays, size, pull)) return { steady, size, capped: false };
   }
   return { steady, size: cap, capped: true };
 }
@@ -85,7 +85,7 @@ export const MIN_PULL_AGE = 7;
  * Infinity when no coming week is over the limit. Weeks are 7-day windows from
  * today (the worklist runs on Mondays, so they match ISO weeks there).
  */
-export function clusterPullAge(ages, { limit = CLUSTER_LIMIT, minPullAge = MIN_PULL_AGE } = {}) {
+export function clusterPullAge(ages) {
   const dueAt = DUE_SOON_DAYS + 1;
   const counts = new Map();
   for (const age of ages) {
@@ -94,10 +94,10 @@ export function clusterPullAge(ages, { limit = CLUSTER_LIMIT, minPullAge = MIN_P
     counts.set(k, (counts.get(k) || 0) + 1);
   }
   let last = -1;
-  for (const [k, n] of counts) if (n > limit && k > last) last = k;
+  for (const [k, n] of counts) if (n > CLUSTER_LIMIT && k > last) last = k;
   if (last < 0) return Infinity;
   // Due within the last clustered window: dueAt - age < 7 * (last + 1).
-  return Math.max(minPullAge, dueAt - 7 * (last + 1) + 1);
+  return Math.max(MIN_PULL_AGE, dueAt - 7 * (last + 1) + 1);
 }
 
 /**
