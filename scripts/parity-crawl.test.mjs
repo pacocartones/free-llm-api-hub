@@ -11,8 +11,21 @@ import { fileURLToPath } from 'node:url';
 import { makeTmpDir } from './lib/tmp.mjs';
 import {
   FIXED_PATHS, GOOGLE_VERIFICATION, allowedBy, crawl, dataPaths, diffSitemaps, fetchChain, htmlFacts, loadAllow, makeLimiter,
-  mapHost, origin, parseArgs, parseSitemap, pathSet, renderMarkdown, stripStamps,
+  mapHost, origin, parseArgs, parseSitemap, pathSet, renderMarkdown, stripStamps, diffRecords,
 } from './parity-crawl.mjs';
+
+test('diffRecords reports changed fields, ignores identical records, and uses strict equality', () => {
+  const a = { status: 200, final_url: 'https://a/', canonical: 'https://a/' };
+  const b = { status: 200, final_url: 'https://b/', canonical: 'https://a/' };
+
+  assert.deepEqual(diffRecords(a, b), [
+    { field: 'final_url', a: 'https://a/', b: 'https://b/' },
+  ]);
+  assert.deepEqual(diffRecords(a, { ...a }), []);
+  assert.deepEqual(diffRecords({ status: 200 }, { status: '200' }), [
+    { field: 'status', a: 200, b: '200' },
+  ]);
+});
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT = join(ROOT, 'scripts/parity-crawl.mjs');
