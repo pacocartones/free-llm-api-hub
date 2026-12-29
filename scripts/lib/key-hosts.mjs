@@ -18,6 +18,7 @@ export const KEY_HOSTS = Object.freeze({
   MODELSCOPE_API_KEY: 'api-inference.modelscope.cn',
   MOONDREAM_API_KEY: 'api.moondream.ai',
   NVIDIA_API_KEY: 'integrate.api.nvidia.com',
+  OPENCSG_API_KEY: 'opencsg.com',
   OPENROUTER_API_KEY: 'openrouter.ai',
   OVHCLOUD_API_KEY: 'oai.endpoints.kepler.ai.cloud.ovh.net',
   POOLSIDE_API_KEY: 'inference.poolside.ai',
