@@ -1736,6 +1736,8 @@
       "models_free": null,
       "expires": null,
       "docs_url": "https://smallest.ai/pricing",
+      "keys_url": "https://app.smallest.ai/dashboard/api-keys",
+      "keys_url_source": "https://docs.smallest.ai/api-reference/authentication",
       "phone_required": null,
       "card_required": null,
       "commercial_ok": false,
