@@ -4900,6 +4900,18 @@
    "page_sha256": "15f978c95bb9821de9c2351622d13d5ae88b263045faff4e37a3494b4c9fc9fb"
   },
   {
+   "id": "nexroute.phone_required.sentence",
+   "slug": "nexroute",
+   "kind": "field_sentence",
+   "field": "phone_required",
+   "text": "Sign-up is by email only — no phone verification and no KYC; the balance is in dollars, top-ups are in crypto.",
+   "source_url": "https://nexroute.run/",
+   "read_on": "2026-12-30",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "70b8ced90d0df0f2eea5d75f2e2604a01f47e4a2035f7285202d2b4eedc7631b"
+  },
+  {
    "id": "nexroute.no_expiry.sentence",
    "slug": "nexroute",
    "kind": "no_expiry_sentence",
