@@ -4816,6 +4816,99 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "b4d19c2033ed9a4eedab884e4625f86dd2fb7ee3175fec6ebd21c994d9828380"
+  },
+  {
+   "id": "nexroute.sentence",
+   "slug": "nexroute",
+   "kind": "sentence",
+   "text": "Your requests are not used to train models and are shared with no one except the provider they are addressed to.",
+   "source_url": "https://nexroute.run/",
+   "read_on": "2026-12-30",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "c0f655f4f823880b3302a2082bc117c854db3fcbcd17b7a264ef89f69d27f80c"
+  },
+  {
+   "id": "nexroute.note_passage.1",
+   "slug": "nexroute",
+   "kind": "note_passage",
+   "text": "Prompts are not stored",
+   "source_url": "https://nexroute.run/",
+   "read_on": "2026-12-30",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "c0f655f4f823880b3302a2082bc117c854db3fcbcd17b7a264ef89f69d27f80c"
+  },
+  {
+   "id": "nexroute.card_required.sentence",
+   "slug": "nexroute",
+   "kind": "field_sentence",
+   "field": "card_required",
+   "text": "No cards and no subscriptions.",
+   "source_url": "https://nexroute.run/",
+   "read_on": "2026-12-30",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "c0f655f4f823880b3302a2082bc117c854db3fcbcd17b7a264ef89f69d27f80c"
+  },
+  {
+   "id": "nexroute.commercial_ok.sentence",
+   "slug": "nexroute",
+   "kind": "field_sentence",
+   "field": "commercial_ok",
+   "text": "Yes. Your server calls the API, and your product works with it as with any OpenAI-compatible service: several keys per account, a separate spend limit on each, no daily quotas.",
+   "source_url": "https://nexroute.run/",
+   "read_on": "2026-12-30",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "c0f655f4f823880b3302a2082bc117c854db3fcbcd17b7a264ef89f69d27f80c"
+  },
+  {
+   "id": "nexroute.limit_circumvention_forbidden.sentence",
+   "slug": "nexroute",
+   "kind": "field_sentence",
+   "field": "limit_circumvention_forbidden",
+   "text": "circumventing limits, attacking the Service, overloading the infrastructure, reverse-engineering other people's keys, and sharing a key with third parties without approval;",
+   "source_url": "https://nexroute.run/terms",
+   "read_on": "2026-12-30",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "fedce2c883648f11e657165480887ea66a878289d1070e385ce5eacce5bf4711"
+  },
+  {
+   "id": "nexroute.multi_account_forbidden.sentence",
+   "slug": "nexroute",
+   "kind": "field_sentence",
+   "field": "multi_account_forbidden",
+   "text": "To prevent abuse, the Service checks email domains, limits the number of registrations from one IP address, and may ask for Telegram verification. If multiple accounts, spam or other violations are detected, the Administration may restrict access or block keys or an account without prior notice.",
+   "source_url": "https://nexroute.run/terms",
+   "read_on": "2026-12-30",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "fedce2c883648f11e657165480887ea66a878289d1070e385ce5eacce5bf4711"
+  },
+  {
+   "id": "nexroute.openai_compatible.sentence",
+   "slug": "nexroute",
+   "kind": "field_sentence",
+   "field": "openai_compatible",
+   "text": "NexRoute speaks the OpenAI API: the same endpoints, the same request and response formats, the same errors.",
+   "source_url": "https://nexroute.run/docs",
+   "read_on": "2026-12-30",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "15f978c95bb9821de9c2351622d13d5ae88b263045faff4e37a3494b4c9fc9fb"
+  },
+  {
+   "id": "nexroute.no_expiry.sentence",
+   "slug": "nexroute",
+   "kind": "no_expiry_sentence",
+   "text": "An unused balance does not expire.",
+   "source_url": "https://nexroute.run/",
+   "read_on": "2026-12-30",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "c0f655f4f823880b3302a2082bc117c854db3fcbcd17b7a264ef89f69d27f80c"
   }
  ]
 }

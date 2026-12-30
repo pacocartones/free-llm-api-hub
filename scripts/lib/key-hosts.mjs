@@ -17,6 +17,7 @@ export const KEY_HOSTS = Object.freeze({
   JINA_API_KEY: 'api.jina.ai',
   MODELSCOPE_API_KEY: 'api-inference.modelscope.cn',
   MOONDREAM_API_KEY: 'api.moondream.ai',
+  NEXROUTE_API_KEY: 'nexroute.run',
   NVIDIA_API_KEY: 'integrate.api.nvidia.com',
   OPENROUTER_API_KEY: 'openrouter.ai',
   OVHCLOUD_API_KEY: 'oai.endpoints.kepler.ai.cloud.ovh.net',
