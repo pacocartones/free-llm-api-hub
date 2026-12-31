@@ -198,7 +198,7 @@ export const apiOpenaiClients = (inputs) => json({ ...apiBase(inputs), descripti
 export const apiOpenaiClientsSchema = ({ root }) => copy(root, 'data/openai-clients.schema.json');
 /** api/v1/litellm.yaml. */
 export const apiLitellm = ({ clientConfigs }) => clientConfigs.yaml;
-// OpenCode fragment for the same providers (published only once publishableClientConfigs accepted their hosts).
+// OpenCode fragment for the providers of litellm.yaml (published only once publishableClientConfigs accepted their hosts).
 const opencode = ({ data, asOf, providers }) => opencodeFiles({ version: data.version, generated: asOf, providers });
 /** api/v1/opencode.json. */
 export const apiOpencode = (inputs) => opencode(inputs).config;

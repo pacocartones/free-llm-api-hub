@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { run } from './take-reminder.mjs';
-import { marker, maintainers, parseMode, reminderText, remindersFor } from './lib/take-reminder.mjs';
+import { marker, maintainers, parseMode, reminderText, remindersFor, worthReading } from './lib/take-reminder.mjs';
 
 const REPO = 'test/repo';
 const NOW = Date.parse('2026-12-05T12:00:00Z');
@@ -141,4 +141,32 @@ test('remindersFor ignores a closed issue or a pull request', () => {
   assert.equal(remindersFor(issue(7, ['ana']), tl, { now: NOW, team: TEAM }).length, 1);
   assert.deepEqual(remindersFor({ ...issue(7, ['ana']), state: 'closed' }, tl, { now: NOW, team: TEAM }), []);
   assert.deepEqual(remindersFor({ ...issue(7, ['ana']), pull_request: {} }, tl, { now: NOW, team: TEAM }), []);
+});
+
+test('worthReading selects only open issues with at least one non-maintainer assignee', () => {
+  const I = (over) => ({
+    state: 'open',
+    labels: [],
+    assignees: [{ login: 'someone' }],
+    ...over,
+  });
+
+  assert.equal(worthReading(I(), TEAM), true);
+
+  assert.equal(worthReading(I({ state: 'closed' }), TEAM), false);
+  assert.equal(worthReading(I({ pull_request: {} }), TEAM), false);
+  assert.equal(worthReading(I({ labels: ['blocked'] }), TEAM), false);
+  assert.equal(worthReading(I({ labels: [{ name: 'tracker' }] }), TEAM), false);
+
+  assert.equal(worthReading(I({ assignees: [{ login: TEAM[0] }] }), TEAM), false);
+  assert.equal(worthReading(I({ assignees: [{ login: TEAM[0].toUpperCase() }] }), TEAM), false);
+
+  assert.equal(
+    worthReading(I({ assignees: [{ login: TEAM[0] }, { login: 'someone' }] }), TEAM),
+    true,
+  );
+
+  assert.equal(worthReading(I({ assignees: [] }), TEAM), false);
+  assert.equal(worthReading({ state: 'open', labels: [] }, TEAM), false);
+  assert.equal(worthReading(null, TEAM), false);
 });

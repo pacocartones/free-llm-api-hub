@@ -1,6 +1,6 @@
 // Source-link checking with the network injected, so tests never need a connection.
 
-import { readBoundedText } from './bounded-read.mjs';
+import { discardBody, readBoundedText } from './bounded-read.mjs';
 import { fetchPublicUrl } from './public-fetch.mjs';
 import { createRobotsGate, isRobotsBlocked, PERSON_ONLY, STRICT } from './robots-gate.mjs';
 
@@ -56,13 +56,6 @@ const throwIfAborted = (signal) => {
   if (signal?.aborted) throw signal.reason || new DOMException('source sweep aborted', 'AbortError');
 };
 
-const cancelBody = (body, reason) => {
-  try {
-    const cancellation = body?.cancel(reason);
-    cancellation?.catch(() => {});
-  } catch { /* the response is already being abandoned */ }
-};
-
 async function fetchOnce(fetchImpl, url, { timeoutMs, maxBytes, pace, signal, accept, beforeHop }) {
   throwIfAborted(signal);
   await pace();
@@ -111,7 +104,7 @@ export async function checkOne(url, {
       signal,
       accept: 'text/html,application/xhtml+xml,text/plain,*/*;q=0.8',
     });
-    cancelBody(response.body);
+    discardBody(response);
     if (response.ok) return { url, ok: true, status: response.status || 0 };
     return { url, ok: false, status: response.status || 0, error: `HTTP ${response.status || 0}` };
   } catch (error) {
@@ -141,7 +134,7 @@ export async function waybackSnapshot(url, {
       accept: 'application/json',
     });
     if (!response.ok) {
-      cancelBody(response.body);
+      discardBody(response);
       return null;
     }
     const data = JSON.parse(await readBoundedText(response, maxBytes, { requireBody: true }));

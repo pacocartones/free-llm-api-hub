@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
+import { compileSchema } from './lib/test-schemas.mjs';
 import { makeTmpDir } from './lib/tmp.mjs';
 import { LIMIT_KEYS, limitsForModel, perModelLimitErrors } from './lib/free-limits.mjs';
 import { modelsApiBody, modelRow, rowProvenance } from './lib/models-api.mjs';
@@ -29,11 +30,6 @@ const CHANGES_SCHEMA = read('data/changes.schema.json');
 const SITE = 'https://example.test';
 const VALIDATE = join(ROOT, 'scripts/validate.mjs');
 
-const compile = (schema) => {
-  const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, validateFormats: true });
-  addFormats(ajv, ['date', 'uri']);
-  return ajv.compile(schema);
-};
 const assertValid = (validate, value, what) => assert.ok(validate(value), `${what}: ${JSON.stringify(validate.errors, null, 1)}`);
 
 const envelope = { dataset: 'free-llm-api-hub', version: '2.16.0', generated: '2026-11-25', license: 'MIT', homepage: `${SITE}/`, docs: `${SITE}/api/` };
@@ -152,7 +148,7 @@ test('models.json rows carry only recorded values, the v1 projection and per-row
   assert.equal(body.count, body.models.length);
   assert.equal(body.pairs, 3);
   assert.deepEqual(body.models.map((m) => m.key), [...body.models.map((m) => m.key)].sort());
-  assertValid(compile(MODELS_SCHEMA), { ...envelope, ...body }, 'fixture models.json');
+  assertValid(compileSchema(MODELS_SCHEMA), { ...envelope, ...body }, 'fixture models.json');
   assert.equal(modelRow({ id: 'beta-70b', p: prov('n', { free_limits: null }) }).limits_scope, 'not_recorded', 'a null free_limits is not recorded');
   const silent = { free_limits: null, field_checks: { free_limits: { status: 'source_silent', checked: '2026-11-24', sources: ['https://n.test/limits'] } } };
   assert.equal(modelRow({ id: 'beta-70b', p: prov('n', silent) }).limits_scope, 'none_published');
@@ -160,7 +156,7 @@ test('models.json rows carry only recorded values, the v1 projection and per-row
 
 test('models.json from the real dataset validates and matches providers.json pair for pair', () => {
   const body = modelsApiBody(groupModels(DATA.providers), { site: SITE });
-  assertValid(compile(MODELS_SCHEMA), { ...envelope, ...body }, 'dataset models.json');
+  assertValid(compileSchema(MODELS_SCHEMA), { ...envelope, ...body }, 'dataset models.json');
   const inFile = new Set(body.models.flatMap((m) => m.providers.map((r) => `${m.key} ${r.slug}`)));
   const fromData = new Set();
   for (const p of DATA.providers) for (const id of p.models_free || []) { const k = modelKey(id); if (k) fromData.add(`${k} ${p.slug}`); }
@@ -174,7 +170,7 @@ test('models.json from the real dataset validates and matches providers.json pai
 
 test('the built models.json is the published contract and is in the manifest', () => {
   const built = dist('api/v1/models.json');
-  assertValid(compile(MODELS_SCHEMA), built, 'dist/dataset/api/v1/models.json');
+  assertValid(compileSchema(MODELS_SCHEMA), built, 'dist/dataset/api/v1/models.json');
   assert.equal(built.schema, 'https://freellmapihub.com/api/v1/models.schema.json');
   assert.deepEqual(dist('api/v1/models.schema.json'), MODELS_SCHEMA);
   const index = dist('api/v1/index.json');
@@ -227,7 +223,7 @@ test('changes.json keeps its original shape first and adds labels, commits and t
   const feedWeeks = groupChangesByWeek(flat);
   const apiWeeks = groupChangesByWeek(projectApiV1Changes(flat));
   const body = changesApiBody(apiWeeks, { site: SITE });
-  assertValid(compile(CHANGES_SCHEMA), { ...envelope, ...body }, 'fixture changes.json');
+  assertValid(compileSchema(CHANGES_SCHEMA), { ...envelope, ...body }, 'fixture changes.json');
   assert.equal(body.schema, `${SITE}/api/v1/changes.schema.json`);
   assert.equal(body.feed, `${SITE}/changes.xml`);
   assert.equal(body.window_weeks, 12);
@@ -256,7 +252,7 @@ test('changes.json keeps its original shape first and adds labels, commits and t
 
 test('the built changes.json is the published contract and every week is an item of changes.xml', () => {
   const built = dist('api/v1/changes.json');
-  assertValid(compile(CHANGES_SCHEMA), built, 'dist/dataset/api/v1/changes.json');
+  assertValid(compileSchema(CHANGES_SCHEMA), built, 'dist/dataset/api/v1/changes.json');
   assert.deepEqual(dist('api/v1/changes.schema.json'), CHANGES_SCHEMA);
   const xml = readFileSync(join(builtDataset(ROOT), 'changes.xml'), 'utf8');
   const items = (xml.match(/<item>[\s\S]*?<\/item>/g) || []).map((it) => ({

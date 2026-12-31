@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { stalenessWorklist } from './staleness.mjs';
 import { ISSUE_TITLE as SOURCE_WATCH_TITLE, driftSummary } from './lib/source-watch.mjs';
 import { fieldCheckStatus, hasReceipt, NULL_REASONS } from './lib/field-checks.mjs';
+import { plural } from './lib/text.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = 'pacocartones/free-llm-api-hub';
@@ -30,11 +31,13 @@ export const TRACKERS = Object.freeze([
   Object.freeze({ number: 455, kind: 'models_free' }),
 ]);
 
-const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
 /** The "Quote drift" section of issue #4, from driftSummary() (scripts/lib/source-watch.mjs). Pure. */
 export function quoteDriftSection(drift) {
   const out = ['### 🔎 Quote drift'];
+  if (drift?.state === 'unreadable') {
+    out.push('_The source watch issue could not be read in this refresh._');
+    return out.join('\n');
+  }
   if (!drift || drift.state === 'absent' || !Number.isInteger(drift.number)) {
     out.push('_Source watch has not reported yet._');
     return out.join('\n');
@@ -90,19 +93,19 @@ export function updateWorklistIssue(body, runGh) {
 
 /**
  * The source-watch issue, found by its exact title in one search call (open or closed), as driftSummary() reads it. Never throws: a
- * failed or odd search is "not reported yet", so the worklist is still published.
+ * failed or odd search, or an incomplete one that did not find it, is "unreadable", so the worklist is still published and says so.
  */
 export function readQuoteDrift(runGh) {
   try {
     const q = `repo:${REPO} is:issue in:title "${SOURCE_WATCH_TITLE}"`;
     const found = JSON.parse(runGh(['api', '--method', 'GET', 'search/issues', '-f', `q=${q}`, '-f', 'per_page=20']));
-    const items = Array.isArray(found?.items) ? found.items : [];
-    const issue = items
+    const issue = found.items
       .filter((i) => i && i.title === SOURCE_WATCH_TITLE && !Object.hasOwn(i, 'pull_request') && Number.isInteger(i.number))
       .sort((a, b) => a.number - b.number)[0];
+    if (!issue && found.incomplete_results) return { state: 'unreadable' };
     return driftSummary(issue || null);
   } catch {
-    return { state: 'absent' };
+    return { state: 'unreadable' };
   }
 }
 

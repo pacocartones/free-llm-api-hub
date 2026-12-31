@@ -27,15 +27,17 @@ checkout and dependencies must exist wherever the host launches the server.
 
 - Data is a dated reference, not a live quota or uptime guarantee. Sampled model IDs
   can expire. Null flags mean unconfirmed, never a confirmed negative.
-- The two data files load independently and cache successful results until restart.
-  Fully offline operation requires **both** local overrides. Use public files from
-  the same build; a matching clients entry is trusted directly and not checked
-  against every provider eligibility flag or snapshot version.
+- The data files load independently and cache successful results until restart.
+  Fully offline operation requires a local override for each file those tools read.
+  Use public files from the same build; a matching clients entry is trusted directly
+  and not checked against every provider eligibility flag or snapshot version.
 - Normalization removes the provider's top-level `env_key`; it is not a general
   secret scrubber. Unknown fields survive. Review returned prose and snippets before
   execution. The server needs no provider key and never executes inference.
-- Search has no pagination or response size bound. Exclusion counts stop at the first
-  failing flag per entry, rather than independently counting every active filter.
+- `search_providers` has no pagination or response size bound. Exclusion counts stop at
+  the first failing flag per entry, rather than independently counting every active
+  filter. `search_models` bounds its rows with `limit` (default 50, max 200) and reports
+  `total_rows` and `truncated`.
 - Tool annotations are hints, not access controls. `openWorldHint: true` reflects
   default HTTPS dataset loading; it does not imply inference or write capabilities.
 

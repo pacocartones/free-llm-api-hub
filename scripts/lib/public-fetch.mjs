@@ -4,22 +4,19 @@
 import { lookup as dnsLookup } from 'node:dns';
 import { Agent as HttpsAgent, request as httpsRequest } from 'node:https';
 import { isIP } from 'node:net';
+import { pipeline } from 'node:stream';
+import { createGunzip } from 'node:zlib';
+import { ResponseTooLargeError } from './bounded-read.mjs';
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 const MAX_REDIRECTS = 5;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 30000;
+const MAX_HEADER_BYTES = 64 * 1024; // Node stops at 16 KiB; featherless.ai sends more (2026-12-25)
 const SENSITIVE_HEADERS = new Set(['authorization', 'cookie', 'host', 'proxy-authorization']);
 
 export class UnsafeUrlError extends Error {
   constructor(message) { super(message); this.name = 'UnsafeUrlError'; }
-}
-
-export class ResponseTooLargeError extends Error {
-  constructor(maxBytes) {
-    super(`response exceeds ${maxBytes}-byte limit`);
-    this.name = 'ResponseTooLargeError';
-  }
 }
 
 export class UnsupportedContentEncodingError extends Error {
@@ -190,8 +187,8 @@ function checkedHeaders(headers) {
     }
     clean[name] = value;
   }
-  // Native fetch decoded compressed bodies; request identity so this small
-  // fetch-like wrapper keeps returning readable text without a codec stack.
+  // Request identity. A server may answer gzip all the same (cloud.tencent.com
+  // does): sendHop decodes that one coding and refuses any other.
   if (!acceptsEncoding) clean['accept-encoding'] = 'identity';
   return clean;
 }
@@ -260,6 +257,7 @@ function sendHop(url, { headers, maxBytes, beforeHop }, redirects, transport, li
       headers,
       lookup: transport.lookup,
       agent: transport.agent,
+      maxHeaderSize: MAX_HEADER_BYTES,
       signal: lifecycle.signal,
     }, (response) => {
       const location = response.headers.location;
@@ -273,7 +271,8 @@ function sendHop(url, { headers, maxBytes, beforeHop }, redirects, transport, li
         return;
       }
       const encoding = responseHeaders(response.headers).get('content-encoding')?.trim() || '';
-      if (encoding && encoding.toLowerCase() !== 'identity') {
+      const gzip = encoding.toLowerCase() === 'gzip';
+      if (encoding && !gzip && encoding.toLowerCase() !== 'identity') {
         const error = new UnsupportedContentEncodingError(encoding);
         error.status = response.statusCode || 0; // the server answered; callers that only need reachability can use it
         response.destroy();
@@ -288,7 +287,12 @@ function sendHop(url, { headers, maxBytes, beforeHop }, redirects, transport, li
         reject(error);
         return;
       }
-      const bodyResponse = new Response(boundedBody(response, maxBytes, lifecycle));
+      // maxBytes counts decoded bytes, so a small gzip body cannot expand past it, and received bytes, so one that decodes to nothing
+      // is cut too. pipeline destroys both streams when either fails or is destroyed; the reader of the body gets the error.
+      let received = 0;
+      if (gzip) response.on('data', (chunk) => { received += chunk.byteLength; if (received > maxBytes) response.destroy(new ResponseTooLargeError(maxBytes)); });
+      const decoded = gzip ? pipeline(response, createGunzip(), () => {}) : response;
+      const bodyResponse = new Response(boundedBody(decoded, maxBytes, lifecycle));
       resolve({
         status: response.statusCode || 0,
         ok: response.statusCode >= 200 && response.statusCode < 300,

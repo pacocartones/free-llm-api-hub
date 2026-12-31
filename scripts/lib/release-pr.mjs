@@ -6,8 +6,8 @@
 // the one exception that takes runners, and those are injected as plain functions (`git(args)`, `gh(args)`), never a
 // fake `gh` on PATH.
 //
-// The rules themselves are in RELEASING.md (rules 2, 5, 6, 9 and "What a release looks like"); the steps are P1–P8 of
-// docs/releases/v2.15.0-checklist.md.
+// The rules themselves are in RELEASING.md (rules 2, 5, 6, 9 and "What a release looks like"); the steps are in
+// its "Release with the scripts" and "Prepare the release pull request".
 import { BREAKING_PREFIX, SECTIONS, fragmentErrors, issueOnlyEntries, uncitedEntries } from './changelog-fragments.mjs';
 import { DEFAULT_EXCLUDE, isBotLogin, knownPrAuthors, newThisCycle } from './contributors.mjs';
 
@@ -16,7 +16,7 @@ export const SEMVER_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export const ORIGIN_TAGS = 'refs/remotes/origin/tags/';
 export const ORIGIN_MAIN = 'refs/remotes/origin/main';
-/** The fetch of docs/release-preparation.md and the checklist: main and a pruned copy of origin's tags. */
+/** The fetch of docs/release-preparation.md: main and a pruned copy of origin's tags. */
 export const FETCH_ARGS = ['fetch', '--no-tags', '--prune', 'origin',
   '+refs/heads/main:refs/remotes/origin/main', '+refs/tags/*:refs/remotes/origin/tags/*'];
 /** GitHub's limit for a release body is 125000 characters; keep a margin. */
@@ -119,8 +119,7 @@ export const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - 
  * compare), counted in whole UTC days:
  * - never before the previous release;
  * - never two releases on the same day, except under (a);
- * - at most one minor (or major) release a week: 7 days from the previous one that was not a patch;
- * - (c) needs at least 14 days since the last release.
+ * - (c) needs at least 30 days since the last release.
  */
 export function rule9({ version, date, reason, releases }) {
   const previous = [...releases].filter((r) => compareVersions(r.version, version) < 0)
@@ -131,16 +130,8 @@ export function rule9({ version, date, reason, releases }) {
   const since = `${days} day(s) after v${last.version} (${last.date})`;
   if (days < 0) return { ok: false, detail: `${date} is before the previous release v${last.version} (${last.date})` };
   if (days === 0 && reason !== 'a') return { ok: false, detail: `${date} is the day of v${last.version}: a second release the same day needs reason (a)` };
-  const kind = bumpKind(last.version, version);
-  if (kind !== 'patch') {
-    const lastMinor = previous.find((r) => semverParts(r.version)[2] === 0);
-    if (lastMinor) {
-      const d = daysBetween(lastMinor.date, date);
-      if (d < 7) return { ok: false, detail: `a ${kind} release ${d} day(s) after the previous minor or major release v${lastMinor.version} (${lastMinor.date}): at most one minor release a week` };
-    }
-  }
-  if (reason === 'c' && days < 14) return { ok: false, detail: `reason (c) needs 14 days since the last release; ${since}` };
-  return { ok: true, detail: `${date}: ${since}, ${kind} release, reason (${reason})` };
+  if (reason === 'c' && days < 30) return { ok: false, detail: `reason (c) needs 30 days since the last release; ${since}` };
+  return { ok: true, detail: `${date}: ${since}, ${bumpKind(last.version, version)} release, reason (${reason})` };
 }
 
 /**
@@ -388,15 +379,20 @@ const joinAnd = (list) => (list.length < 2 ? list.join('') : `${list.slice(0, -1
  *   contributors  data/contributors.json's list (maintainers and bots are already left out there)
  *   cyclePrs      the pull requests merged since the previous release (prNumbersFromSubjects of changelog-fragments.mjs)
  *   body          the version's CHANGELOG section: a handle an entry thanks is credited with the pull requests the
- *                 entry cites, also when data/contributors.json does not know it (then it counts as returning)
- * First-time means every pull request of theirs is in `cyclePrs` (newThisCycle), whatever the dates say.
+ *                 entry cites, also when data/contributors.json does not know it
+ *   thankedBefore the handles that earlier sections of the changelog thank
+ * First-time means every pull request of theirs is in `cyclePrs` (newThisCycle), whatever the dates say. For a handle the
+ * file does not know, only the pull requests its entries cite can be checked, so one in `thankedBefore` is returning.
+ * Limit: when an entry cites pull requests of this cycle and of an earlier one, only those of this cycle are credited, so
+ * the earlier one does not make an unknown handle returning.
  * Each sentence is sorted by first contribution, then handle, and left out when empty; '' when nobody is credited.
  */
-export function creditSentences({ contributors, cyclePrs, body = '', exclude = DEFAULT_EXCLUDE }) {
+export function creditSentences({ contributors, cyclePrs, body = '', thankedBefore = [], exclude = DEFAULT_EXCLUDE }) {
   const key = (login) => String(login).toLowerCase();
   const excluded = new Set(exclude.map(key));
   const known = new Map((contributors || []).map((c) => [key(c.login), c]));
   const isNew = new Set(newThisCycle(contributors || [], cyclePrs).map((c) => key(c.login)));
+  const before = new Set([...thankedBefore].map(key));
   const people = new Map();
   const credit = (login, prs) => {
     const k = key(login);
@@ -424,7 +420,8 @@ export function creditSentences({ contributors, cyclePrs, body = '', exclude = D
     return prs.length ? `@${p.login} (${prs.map((n) => `#${n}`).join(', ')})` : `@${p.login}`;
   };
   const all = [...people.values()].sort(order);
-  const firstTime = all.filter((p) => isNew.has(key(p.login)));
+  const firstTime = all.filter((p) => (known.has(key(p.login)) ? isNew.has(key(p.login))
+    : !before.has(key(p.login)) && [...p.prs].every((n) => cyclePrs.has(n))));
   const returning = all.filter((p) => !firstTime.includes(p));
   return [
     firstTime.length ? `First-time contributors: ${joinAnd(firstTime.map(show))}.` : '',
@@ -437,6 +434,11 @@ export const STAR_LINE = 'Thank you all. If the project is useful to you, a ⭐ 
 
 /** The credits followed by STAR_LINE, or '' when nobody is credited (then the notes ask for nothing). */
 export const creditsWithStar = (credits) => (credits ? `${credits} ${STAR_LINE}` : '');
+
+/** The credits `release:pr` writes: `thankedBefore` comes from CHANGELOG.md on origin/main, which has only the earlier releases. */
+export const releaseCredits = ({ git, contributors, cyclePrs, body }) => creditsWithStar(creditSentences({
+  contributors, cyclePrs, body, thankedBefore: thankedHandles(git(['show', `${ORIGIN_MAIN}:CHANGELOG.md`])),
+}));
 
 /**
  * The fragment entries that cite a pull request by an outside contributor and do not thank its author (RELEASING.md

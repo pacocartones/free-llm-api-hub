@@ -10,7 +10,7 @@ import { linkDir } from './lib/private-tree.mjs';
 import { registrableDomain } from './lib/provider-summaries-data.mjs';
 import { tmpFile } from './lib/tmp.mjs';
 import { tierForRating, nearBoundary, MODEL_TIER_THRESHOLDS, MODEL_TIER_MIN_VOTES, MODEL_TIER_BOUNDARY_MARGIN } from './lib/model-tier.mjs';
-import { providerFigures, expandFigures, injectInlineFigures, figureErrors } from './lib/figures.mjs';
+import { providerFigures, injectInlineFigures, figureErrors } from './lib/figures.mjs';
 import { toApiV1Provider } from './lib/api-v1.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -1061,7 +1061,7 @@ test('active providers retain models_url from their official catalogues', () => 
     ['experiential-labs', 'https://platform.experientiallabs.ai/models'],
     ['google-cloud-tts', 'https://docs.cloud.google.com/text-to-speech/docs/list-voices-and-types'],
     ['google-cloud-vision', 'https://docs.cloud.google.com/vision/docs/features-list'],
-    ['amazon-bedrock', 'https://docs.aws.amazon.com/bedrock/latest/userguide/models-supported.html'],
+    ['amazon-bedrock', 'https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html'],
     ['oci-generative-ai', 'https://docs.oracle.com/en-us/iaas/Content/generative-ai/pretrained-models.htm'],
     ['nscale', 'https://docs.nscale.com/docs/ai-services/models'],
     ['gonka-broker', 'https://gonkabroker.com/models/'],
@@ -1162,10 +1162,9 @@ test('validate rejects free_limits on a trial credit or without a source', () =>
   assert.equal(validateAfter((d) => { const p = d.providers.find((x) => x.free_limits); p.free_limits.requests_per_day = 1.5; }), false);
 });
 
-test('figures: tokens and FIG markers take the number from the data', () => {
+test('figures: FIG markers take the number from the data', () => {
   const figs = providerFigures([{ verified: true }, { verified: true }, { verified: false }]);
   assert.deepEqual(figs, { providers: 3, verified: 2 });
-  assert.equal(expandFigures('{verified} of {providers}', figs), '2 of 3');
   assert.equal(injectInlineFigures('all <!-- FIG:providers -->99<!-- /FIG --> providers', figs), 'all <!-- FIG:providers -->3<!-- /FIG --> providers');
 });
 
@@ -1277,7 +1276,7 @@ test('data_policy lot 4: the 13 providers that say they do not train were read f
   for (const p of data.providers.filter((q) => q.data_policy && q.data_policy.trains_on_prompts !== false)) {
     // rows that say it may train were read for the plan later (lots 2, 3, 5 and the correction of the absence claims): true where the
     // clause names the free users or free usage (AssemblyAI, Voyage AI, Cohere), false where it does not
-    const READ = { assemblyai: true, 'voyage-ai': true, elevenlabs: false, cartesia: false, 'retell-ai': false, deepgram: false, 'arli-ai': false, 'sarvam-ai': false, poolside: false, typhoon: false, openrouter: false, nlpcloud: false, 'nvidia-nim': false, veryfi: false, voicegain: false, cohere: true, inception: false, 'azure-speech': false, lemonfox: false, gladia: true, 'liquid-ai': false, 'stability-ai': false, plamo: true, 'netlify-ai-gateway': false, 'rev-ai': false, 'ocr-space': false, requesty: true, 'kilo-gateway': true, 'experiential-labs': true, 'amazon-bedrock': false, 'oci-generative-ai': false, 'public-ai': false, 'fish-audio': false };
+    const READ = { assemblyai: true, 'voyage-ai': true, elevenlabs: false, cartesia: false, 'retell-ai': false, deepgram: false, 'arli-ai': false, 'sarvam-ai': false, poolside: false, typhoon: false, openrouter: false, nlpcloud: false, 'nvidia-nim': false, veryfi: false, voicegain: false, cohere: true, inception: false, 'azure-speech': false, lemonfox: false, gladia: true, 'liquid-ai': false, 'stability-ai': false, plamo: true, 'netlify-ai-gateway': false, 'rev-ai': false, 'ocr-space': false, requesty: true, 'kilo-gateway': true, 'experiential-labs': true, 'amazon-bedrock': false, 'oci-generative-ai': false, 'public-ai': false, 'fish-audio': false, reducto: true, 'gonka-broker': false };
     if (p.slug in READ) assert.equal(p.data_policy.plan_named, READ[p.slug], `${p.slug}: plan_named as read`);
     else assert.equal(p.data_policy.plan_named, undefined, `${p.slug}: not read for the plan yet, so no value is written`);
   }

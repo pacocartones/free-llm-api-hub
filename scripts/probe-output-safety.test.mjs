@@ -8,11 +8,11 @@ import { makeTmpDir } from './lib/tmp.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./probe.mjs', import.meta.url));
 
-function runProbe(key, remaining) {
+function runProbe(key, remaining, ids = []) {
   const root = makeTmpDir('flah-probe-output-');
   const divert = join(root, 'divert.mjs');
   writeFileSync(divert, `
-globalThis.fetch = async () => new Response(JSON.stringify({ data: [] }), {
+globalThis.fetch = async () => new Response(${JSON.stringify(JSON.stringify({ data: ids.map((id) => ({ id })) }))}, {
   status: 200,
   headers: {
     'content-type': 'application/json',
@@ -39,6 +39,12 @@ test('probe still reports an ordinary allowlisted rate-limit value', () => {
   const run = runProbe('sk-SYNTHETIC1234567890z', '30');
   assert.equal(run.status, 0);
   assert.match(run.stdout, /remaining-requests=30/);
+});
+
+test('probe does not count the aliases that only redirect to another listed model', () => {
+  const run = runProbe('sk-SYNTHETIC1234567890z', '30', ['~vendor/latest', 'vendor/alpha']);
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, / models=1 /);
 });
 
 test('probe validates the complete final summary before stdout', () => {

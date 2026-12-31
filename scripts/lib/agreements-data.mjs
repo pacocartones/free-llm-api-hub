@@ -5,12 +5,11 @@
 //  - Nothing paid is in the dataset. A provider record cannot carry the retired `partner` / `partner_note` (the schema
 //    allows no extra property), and this repository reads the file only to validate it (validate.mjs): not for the
 //    score, the API files (/api/v1/) or the ranking.
-//  - A row is in force only inside its dates (inForce).
 //  - A relationship without money is a "disclosure" (`disclosures`), with a kind of its own (DISCLOSURE_KINDS).
 //  - Copy that sells (featured, partner, recommended) does not appear in the text of a block or a row.
 //
-// This module holds the rules of the file: the types and kinds a row may have, the words a row may not use, the checks
-// of the file and the rows in force on a day. validate.mjs runs these checks.
+// This module holds the rules of the file: the types and kinds a row may have, the words a row may not use, and the
+// checks of the file. validate.mjs runs these checks.
 
 import { SLUG_RE } from './slug.mjs';
 
@@ -70,6 +69,3 @@ export function agreementsErrors(file, { slugs = [], today } = {}) {
   }
   return errors;
 }
-
-/** The rows in force on `day`: started, and not ended. */
-export const inForce = (file, day) => (file?.agreements ?? []).filter((a) => a.since <= day && (a.until == null || a.until >= day));

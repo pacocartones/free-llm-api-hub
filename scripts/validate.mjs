@@ -6,8 +6,8 @@
 // node scripts/validate.mjs [path-to-providers.json] [path-to-probe-report.json]
 // (the optional paths are used by the test suite to validate fixtures)
 
-import { utcToday } from './lib/dates.mjs';
-import { readFileSync, existsSync } from 'node:fs';
+import { DATE_RE, utcToday } from './lib/dates.mjs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
@@ -17,7 +17,6 @@ import { agreementsErrors } from './lib/agreements-data.mjs';
 import { providerFigures, figureErrors } from './lib/figures.mjs';
 import { tierForRating, nearBoundary, MODEL_TIER_MIN_VOTES } from './lib/model-tier.mjs';
 import { editorialErrors } from './lib/score.mjs';
-import { readdirSync } from 'node:fs';
 import { gpuComputeErrors } from './lib/gpu-compute.mjs';
 import { codingToolsErrors } from './lib/coding-tools.mjs';
 import { hasHiddenChars } from './lib/hidden-chars.mjs';
@@ -37,6 +36,7 @@ import { selectComparePairs } from './lib/compare-pairs.mjs';
 import { publishableClientConfigs } from './lib/client-config.mjs';
 import { pullRequestChangedFiles, pullRequestHints, pullRequestNumber, readFragments, uncitedEntries, warningAnnotation } from './lib/changelog-fragments.mjs';
 import { isGeneratedOutput } from './generated-targets.mjs';
+import { SLUG_RE } from './lib/slug.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FILE = process.argv[2] ? resolve(process.argv[2]) : join(ROOT, 'data/providers.json');
@@ -44,6 +44,8 @@ const FILE = process.argv[2] ? resolve(process.argv[2]) : join(ROOT, 'data/provi
 // marks its temporary path as a proposal so it receives every production check
 // before it can replace the canonical dataset.
 const FIXTURE_MODE = Boolean(process.argv[2]) && process.env.VALIDATE_PROPOSAL !== '1';
+// A proposal that quotes the provider comes with its own register, checked in place of data/quotes.json.
+const QUOTES_FILE = (process.env.VALIDATE_PROPOSAL === '1' && process.env.VALIDATE_QUOTES_FILE) || join(ROOT, 'data/quotes.json');
 const data = JSON.parse(readFileSync(FILE, 'utf8'));
 const schema = JSON.parse(readFileSync(join(ROOT, 'data/schema.json'), 'utf8'));
 
@@ -51,8 +53,6 @@ const CATEGORIES = ['ongoing', 'trial'];
 const FREE_TYPES = ['perpetual', 'renewing-quota', 'recurring-credit', 'trial-credit'];
 const MODALITIES = ['text', 'vision', 'image', 'audio', 'embeddings', 'rerank', 'ocr'];
 const TRISTATE = [true, false, null];
-const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const URL_RE = /^https?:\/\/.+/;
 const NOTE_URL_RE = /https?:\/\/[^\s<>"'`]+/gi;
 
@@ -439,12 +439,12 @@ errors.push(...unsourcedAllowlistErrors(data.providers ?? []));
 // Consistency only, offline: the sentence of each row, each phrase of a note between guillemets and each claim about a whole page
 // have an entry. It does not say the page says that today (npm run verify-quotes reads the pages). Skipped for fixture runs (argv[2]).
 if (!FIXTURE_MODE) {
-  try { errors.push(...quoteErrors(data, JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8')), { today: todayUtc })); }
+  try { errors.push(...quoteErrors(data, JSON.parse(readFileSync(QUOTES_FILE, 'utf8')), { today: todayUtc })); }
   catch (e) { errors.push('quotes.json: ' + e.message); }
   // the weekly report of verify-quotes is optional; when it is there it has to agree with the register
   try {
     const reportFile = join(ROOT, 'data/quotes-report.json');
-    if (existsSync(reportFile)) errors.push(...reportErrors(JSON.parse(readFileSync(reportFile, 'utf8')), JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8'))));
+    if (existsSync(reportFile)) errors.push(...reportErrors(JSON.parse(readFileSync(reportFile, 'utf8')), JSON.parse(readFileSync(QUOTES_FILE, 'utf8'))));
   } catch (e) { errors.push('quotes-report.json: ' + e.message); }
 }
 
@@ -522,9 +522,9 @@ try {
 // unreadable (quotes.json, best.json, not-free.json) waits: that file is reported once, by its own check.
 if (!FIXTURE_MODE) {
   const providers = data.providers ?? [];
-  const readData = (file) => JSON.parse(readFileSync(join(ROOT, 'data', file), 'utf8'));
+  const readData = (file) => JSON.parse(readFileSync(resolve(ROOT, 'data', file), 'utf8'));
   const readOrNull = (file) => { try { return readData(file); } catch { return null; } };
-  const quotes = readOrNull('quotes.json')?.entries ?? null;
+  const quotes = readOrNull(QUOTES_FILE)?.entries ?? null;
   // "Notably NOT free" (data/not-free.json): the README section and the /not-free/ page.
   let notFree = null;
   try { notFree = readData('not-free.json'); } catch (e) { errors.push('data/not-free.json: ' + e.message); }
@@ -559,7 +559,7 @@ if (notesWarnings.length) {
 
 // Citations outside the provider's own site: advisory, after the notes warnings. Fixture runs (argv[2]) do not read quotes.json.
 let citationQuoteEntries = [];
-if (!FIXTURE_MODE) { try { citationQuoteEntries = JSON.parse(readFileSync(join(ROOT, 'data/quotes.json'), 'utf8')).entries ?? []; } catch { /* reported by the quotes.json check */ } }
+if (!FIXTURE_MODE) { try { citationQuoteEntries = JSON.parse(readFileSync(QUOTES_FILE, 'utf8')).entries ?? []; } catch { /* reported by the quotes.json check */ } }
 const citationWarnings = citationSourceHostWarnings(data.providers ?? [], citationQuoteEntries);
 if (citationWarnings.length) {
   const providerCount = new Set(citationWarnings.map(({ provider }) => provider)).size;

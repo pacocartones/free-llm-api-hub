@@ -8,7 +8,7 @@ its page, the day it was read and how the page text was made. It holds these kin
 | `sentence` | the `quote` of a row: the provider's own sentence |
 | `note_passage` | a phrase that a `note` puts between « » |
 | `absence_check` | a note that says something about the **whole** page ("the page has no mention of ..."): a count, on the page as it was read, of the four words `free`, `trial`, `paid`, `plan` |
-| `field_sentence` | the `quote` of a stated `field_checks` entry (id `<slug>.<field>.sentence`, with a `field` key), read on the first of its `sources`. Written with `npm run quotes:add -- <slug> --field <flag>`, which replaces only that entry, or removes it, without reading any page, when the flag is no longer `stated`. A `stated` `field_checks.free_limits` (dataset 2.17.0) has one too, `<slug>.free_limits.sentence`, read on `free_limits.source`; `quotes:add --field` takes flags only, so that entry is written by hand with `page_sha256: null` for now. `data_policy` has no field sentence: its quote stays the `sentence` of the row |
+| `field_sentence` | the `quote` of a stated `field_checks` entry (id `<slug>.<field>.sentence`, with a `field` key), read on the first of its `sources`. Written with `npm run quotes:add -- <slug> --field <field>` (a flag or `free_limits`), which replaces only that entry, or removes it, without reading any page, when the field is no longer `stated`. The one of `free_limits` is read on `free_limits.source`. `data_policy` has no field sentence, so `--field data_policy` is refused: its quote stays the `sentence` of the row |
 | `speed_quote` | the `quote` of a `published_speed` entry (id `<slug>.speed.<model>.<metric>`, with `model` and `metric` keys), read on its `source`. Written with `npm run quotes:add -- <slug> --speed`, which replaces the speed quotes of that provider only |
 | `no_expiry_sentence` | the `quote` of a provider's `no_expiry` (id `<slug>.no_expiry.sentence`), read on its `source`. Written with `npm run quotes:add -- <slug> --no-expiry`, which replaces that entry only |
 
@@ -28,10 +28,10 @@ CI (`npm test`, `npm run check`) checks **consistency, offline**:
 - a `no_expiry_sentence` entry, when there is one, is byte for byte the `quote` of its provider's `no_expiry`, with the same source. A
   `no_expiry` quote with no entry yet is allowed;
 - dates, https addresses, hashes and hidden characters are in order.
-- the receipts rule: every `card_required`, `phone_required`, `commercial_ok` and `openai_compatible` that holds a value (true, false or
+- the receipts rule: every `card_required`, `phone_required`, `commercial_ok`, `openai_compatible`, `multi_account_forbidden` and `limit_circumvention_forbidden` that holds a value (true, false or
   `"conditional"`) has a `stated` `field_checks` entry with its `quote`, and that quote has its `field_sentence`. A value that no official
   sentence supports goes back to `null` with the reason (`source_silent`, `needs_account` or `sources_disagree`). The few official pages
-  that `quotes:add` cannot read (scripts only, or HTTP 403 to non-browser clients) are listed in `UNSOURCED_ALLOWLIST` in
+  that `quotes:add` cannot read (scripts only, or HTTP 403 to non-browser clients) may be listed in `UNSOURCED_ALLOWLIST` in
   `scripts/lib/field-checks.mjs`, each with its reason and an `until` day; an entry fails once its day has passed, or once the flag is
   sourced or null, so the list only shrinks.
 
@@ -74,10 +74,10 @@ layer) cannot be read and is reported as such.
 
 Before a page is requested, the scripts read the site's `robots.txt` (once per site and run, through the same transport and with the same
 user-agent as the page) under their own name, and a redirect is followed only if the next page is allowed too. There are two modes, one
-implementation (`scripts/lib/robots.mjs`). `source-watch` and the unattended monthly routine (which runs `verify-quotes` and
+implementation (`scripts/lib/robots.mjs`). `source-watch` and the unattended monthly routine (which runs
 `check-sources` with `--robots=rfc9309`) follow RFC 9309 under their own names: they pass no page text to a model, so the rules for
-their own user-agent, or for `*`, are what applies. The same scripts run by a person or an agent (`quotes:add` and `reverify` always,
-`verify-quotes` and `check-sources` without the option) are stricter: a `robots.txt` that answers 401, 403, 429 or any other 4xx but 404
+their own user-agent, or for `*`, are what applies. The same scripts run by a person or an agent (`quotes:add`, `reverify` and
+`verify-quotes` always, `check-sources` without the option) are stricter: a `robots.txt` that answers 401, 403, 429 or any other 4xx but 404
 and 410, a challenge or an HTML page instead of rules, a group that names an AI assistant's or a generic client's user-agent and disallows
 the page, or a `Content-Signal` with `ai-input=no` for it, means the page is not requested. In either mode, so does a `robots.txt` that
 came and cannot be used (a body too large or with an unsupported encoding, a redirect with no location). Such a page is `person_only`:
@@ -90,6 +90,8 @@ again on its next run. `source-watch` counts it as a fetch error, `verify-quotes
 the page and writes nothing, `check-sources` counts it as unreachable and fails, and `reverify` writes a fetch error in its dossier.
 
 ## Adding or changing a row: `npm run quotes:add`
+
+A new provider needs none of this for the quotes of its draft: `npm run add-provider` registers them, reading the pages the same way.
 
 Write the `data_policy` of the provider in `data/providers.json` (its `quote`, `source`, `checked` and, if you have one, a `note`), then run
 
@@ -105,7 +107,8 @@ npm run quotes:add -- <slug> --lang zh
 
 The command reads the source page in that language and writes the entries of that provider in `data/quotes.json`: the sentence, each phrase of the note
 between « », and the absence check if the note says something about the whole page. It writes the day, the hash and the method itself; you never
-type them. Then run `npm test`.
+type them. If you changed several providers, run it for each one, one after another, in any order: only the errors of that provider stop it. Then run `npm test`,
+which checks the whole register.
 
 - If the quote or a phrase is **not literally on the page**, it says which one and writes nothing: fix the text, or copy it as the page spells it
   (curly quotes and apostrophes included).
@@ -119,9 +122,11 @@ type them. Then run `npm test`.
   other. A run for one provider keeps the entries of every other provider as they are, `read_on` included, and writes the whole register in
   one order: the dataset order of the providers, then sentence, passages, absence check, field sentences, speed quotes and no_expiry
   sentence, then the id. The committed register is kept in that order, so a run never moves another provider's entries.
-- When a `field_checks` flag is no longer `stated` (it went back to `source_silent`, `needs_account` or `sources_disagree`, or its entry
-  was removed), run `npm run quotes:add -- <slug> --field <flag>`: it reads no page and removes `<slug>.<flag>.sentence`. A `stated`
-  flag with no `quote` is still refused.
+- When a `field_checks` flag or `free_limits` is no longer `stated` (it went back to `source_silent`, `needs_account` or `sources_disagree`, or its entry
+  was removed), run `npm run quotes:add -- <slug> --field <field>`: it reads no page and removes `<slug>.<field>.sentence`. A `stated`
+  field with no `quote` is still refused.
+- When a provider's `data_policy`, `published_speed` or `no_expiry` is removed or set to `null`, run its command again (`npm run quotes:add -- <slug>`,
+  with `--speed` or with `--no-expiry`): it reads no page and removes the entries of that field only.
 - For a `no_expiry` statement, run `npm run quotes:add -- <slug> --no-expiry`: it reads the `source` and writes the
   `no_expiry_sentence` entry of that provider only.
 

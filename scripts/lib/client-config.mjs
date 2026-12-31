@@ -7,6 +7,8 @@
 // Only providers that are verified, OpenAI-compatible and carry both an
 // `openai_base_url` and an `env_key` are included: a config that points at an
 // unconfirmed endpoint would look more trustworthy than the data behind it.
+// litellm.yaml and opencode.json are for chat, so they also need is_text_llm;
+// openai-clients.json does not.
 //
 // `env_key` is the NAME of the environment variable a user stores their own key
 // in (e.g. GROQ_API_KEY), never a key value. The provider data feeds stay
@@ -30,6 +32,9 @@ export function clientConfigProviders(providers) {
       p.env_key !== '',
   );
 }
+
+/** The ones that give text-LLM access: the providers of litellm.yaml and opencode.json. */
+export const chatConfigProviders = (providers) => clientConfigProviders(providers).filter((p) => p.is_text_llm === true);
 
 /** One machine-readable record per eligible provider. */
 export function openaiClients(providers) {
@@ -64,7 +69,7 @@ const commentText = (value) =>
  *   https://docs.litellm.ai/docs/providers/openai_compatible (`openai/` model prefix + api_base)
  */
 export function litellmYaml({ version, generated, providers }) {
-  const list = clientConfigProviders(providers);
+  const list = chatConfigProviders(providers);
   const out = [
     '# LiteLLM proxy config for the free tiers listed in free-llm-api-hub.',
     `# Dataset version ${commentText(version)}, generated ${commentText(generated)}.`,
@@ -72,10 +77,10 @@ export function litellmYaml({ version, generated, providers }) {
     '# Free-tier terms change without notice. Confirm each provider\'s current',
     '# limits in its own docs (linked above each block) before relying on them.',
     '#',
-    '# Included: providers with verified: true, openai_compatible: true, an',
-    '# openai_base_url and an env_key. Model ids are the dataset\'s sampled',
-    '# models_free (not every one is a chat model); a provider without a sample',
-    '# gets one entry with a placeholder model id you must replace.',
+    '# Included: providers with verified: true, openai_compatible: true,',
+    '# is_text_llm: true, an openai_base_url and an env_key. Model ids are the',
+    '# dataset\'s sampled models_free (not every one is a chat model); a provider',
+    '# without a sample gets one entry with a placeholder model id to replace.',
     '#',
     '# Usage: export the API keys you have under the env var names below, then',
     '#   litellm --config litellm.yaml',

@@ -67,12 +67,6 @@ export function releasesInMonth(changelog, month) {
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.version < b.version ? -1 : 1));
 }
 
-/** The not-free.json entry that explains why a removed provider left, matched by slug, id or name. */
-export function removalReason(p, notFree) {
-  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  return ((notFree && notFree.entries) || []).find((e) => e.slug === p.slug || e.id === p.slug || p.slug.startsWith(`${e.id}-`) || norm(e.name) === norm(p.name)) || null;
-}
-
 /**
  * Everything the report computes for `month`.
  * before / after: month-end snapshots { date, providers, hash?, revisions? } (after is the month's own);
@@ -104,11 +98,6 @@ export function monthlyChangesReport({ month, before, after, changes, notFree, c
   // Where every "commercial use allowed" of the month before went: to false, to conditional, or out of the dataset.
   const commercialTrueTo = (want) => A.filter((p) => p.commercial_ok === want && bySlugB.get(p.slug) && bySlugB.get(p.slug).commercial_ok === true).sort(byName);
   const commercialTrueRemoved = removed.filter((p) => p.commercial_ok === true);
-
-  // Checks dated in the month whose reason is that two pages disagree or that only an account would tell.
-  const openChecks = A.flatMap((p) => FIELD_CHECK_FIELDS.map((f) => ({ p, field: f, c: fieldCheck(p, f) })))
-    .filter(({ c }) => c && (c.status === 'sources_disagree' || c.status === 'needs_account') && String(c.checked || '').startsWith(month + '-'))
-    .sort((a, b) => byName(a.p, b.p));
 
   // Data policies that are new this month or whose training answer changed.
   const policyChanged = A.filter((p) => {
@@ -162,7 +151,7 @@ export function monthlyChangesReport({ month, before, after, changes, notFree, c
   figures.speed_count_after = fa.speed.length;
   figures.playground_count_after = fa.playground.length;
 
-  return { month, before, after, fb, fa, added, removed, underReview, toUnknown, openChecks, policyChanged, releases, figures, notFree, changes };
+  return { month, before, after, fb, fa, added, removed, underReview, toUnknown, policyChanged, releases, figures, notFree, changes };
 }
 
 /** Parses content/state/YYYY-MM.md: a front matter block (key: "value" lines) and the markdown body. */

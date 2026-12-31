@@ -32,7 +32,7 @@ export const outsideAllowlist = (paths) => paths.filter((p) => !isRegenerationTa
 
 // Whether this run should rebuild at all. `event` is github.event_name, `actor` github.actor, `botLogin` the App's
 // login (`<slug>[bot]`, may be empty while no App is configured), `headMessage` the full message of main's tip.
-// The actor and message rules apply to pushes only: a scheduled or manual run is idempotent and always welcome.
+// The actor and message rules apply to pushes only: a scheduled, manual or requested run is idempotent and always welcome.
 // The merge manager (docs/maintenance/merge-train.md) merges approved pull requests with the same App, so a push by
 // the App whose tip is a pull-request merge is a merge like any other: it is regenerated. Only the App's
 // own `chore(generated):` commits (and any other direct push by it) are skipped.
@@ -65,8 +65,6 @@ export const loopGuard = ({ mode, event, actor = '', botLogin = '', headMessage 
 //   bot-would-regenerate   only derived files the pull request did not touch are stale: driftGate lets it pass in
 //                          push mode, because the bot regenerates them after the merge
 // `outside` lists drift paths the bot could never write (a build that writes outside the allowlist is a bug).
-export const PREVIEW_VERDICTS = Object.freeze(['in-sync', 'would-block-release', 'would-block-hand-edit', 'bot-would-regenerate']);
-
 export const previewVerdict = ({ release = false, touched = [], drift = [] }) => {
   const outside = outsideAllowlist(drift);
   const touchedSet = new Set(touched.filter(isRegenerationTarget));

@@ -63,9 +63,9 @@ publication process (rule 4).
    (c) 30 days since the last release, with changes users would notice merged and not yet released:
    the version that rule 1 gives (a minor version if it adds providers or fields), in the milestone of
    that version (one named after it, if it is a patch); then a release goes out.
-   At most one minor or major release a week, and never two releases on the same day except under (a). The
-   release pull request is in the milestone it releases and has a line `Release reason: (a)`, `(b)`
-   or `(c)`; the *Release reason* check fails without both. The owner's OK names the same reason.
+   Never two releases on the same day except under (a). The release pull request is in the milestone it
+   releases and has a line `Release reason: (a)`, `(b)` or `(c)`; the *Release reason* check fails
+   without both. The owner's OK names the same reason.
    **Not a reason to release:** documentation, tests, CI, refactors with no visible effect, metadata,
    or crediting a contributor. Those merge without a version bump; the thanks go in the notes of the
    next real release.
@@ -82,7 +82,7 @@ publication process (rule 4).
 
 **Title:** `vX.Y.Z — <one-line summary>`
 
-**Notes:** the text under the `## [X.Y.Z] — <date>` heading of `CHANGELOG.md` at the tag, without that heading and with no other change, followed by a `### Verify` section that the `draft` job of `Tag release` fills at the tag (*Release with the scripts*, step 3). That CHANGELOG text is a summary paragraph, then the groups of Keep a Changelog that apply. The summary says what changes for people who use the data and whether they need to do anything, and ends with "No breaking changes." when there are none; a thank-you that does not fit an entry goes in it. `npm run release:pr` appends the credits of the cycle to the summary from data/contributors.json and the entries' `Thanks @user` ("First-time contributors: @a (#1, #2). Returning contributors: @c (#4).", every outside author of a pull request merged since the previous release; first-time when all their pull requests are in it), then one optional star line ("Thank you all. If the project is useful to you, a ⭐ on the repository helps other people find it.") when anyone is credited. The credits go before "No breaking changes.", which ends the summary: it is moved there if the summary file has it elsewhere, and added when no entry is breaking.
+**Notes:** the text under the `## [X.Y.Z] — <date>` heading of `CHANGELOG.md` at the tag, without that heading and with no other change, followed by a `### Verify` section that the `draft` job of `Tag release` fills at the tag (*Release with the scripts*, step 3). That CHANGELOG text is a summary paragraph, then the groups of Keep a Changelog that apply. The summary says what changes for people who use the data and whether they need to do anything, and ends with "No breaking changes." when there are none; a thank-you that does not fit an entry goes in it. `npm run release:pr` appends the credits of the cycle to the summary from data/contributors.json and the entries' `Thanks @user` ("First-time contributors: @a (#1, #2). Returning contributors: @c (#4).", every outside author of a pull request merged since the previous release; first-time when all their pull requests are in it; someone `data/contributors.json` does not know is returning if an earlier section thanks them), then one optional star line ("Thank you all. If the project is useful to you, a ⭐ on the repository helps other people find it.") when anyone is credited. The credits go before "No breaking changes.", which ends the summary: it is moved there if the summary file has it elsewhere, and added when no entry is breaking.
 
 An entry is at most 600 characters, with its pull request number and its `Thanks @user`; the rest belongs in the pull request. `npm run release:prepare` refuses a longer entry, and a section over 120,000 characters (GitHub accepts about 125,000 in a release): then related entries are joined or shortened.
 
@@ -99,10 +99,10 @@ fallback, step for step.
 
 | Step | Who and where | What happens |
 |---|---|---|
-| 1. `npm run release:pr -- X.Y.Z --reason <a\|b\|c> --ok-file <file> --title-file <file> --summary-file <file> [--date YYYY-MM-DD]` | the maintainer or an agent, in a full clone where npm may run (Node 24) | Preconditions, then steps P2–P4 of the [v2.15.0 checklist](docs/releases/v2.15.0-checklist.md) on `chore/release-x-y-z` from `refs/remotes/origin/main`; it pushes the branch and opens the pull request `chore(release): vX.Y.Z` (the subject of the release commit), ready for review, with the OK quoted, the checklist and the notes. `--dry-run` does the same locally and prints the body; `--dry-run --keep-going` also carries on past a STOP to show the whole body. It never merges, labels, enables auto-merge or comments. |
+| 1. `npm run release:pr -- X.Y.Z --reason <a\|b\|c> --ok-file <file> --title-file <file> --summary-file <file> [--date YYYY-MM-DD]` | the maintainer or an agent, in a full clone where npm may run (Node 24) | Preconditions, then the steps of [*Prepare the release pull request*](#prepare-the-release-pull-request) on `chore/release-x-y-z` from `refs/remotes/origin/main`; it pushes the branch and opens the pull request `chore(release): vX.Y.Z` (the subject of the release commit), ready for review, with the OK quoted, the checklist and the notes. `--dry-run` does the same locally and prints the body; `--dry-run --keep-going` also carries on past a STOP to show the whole body. It never merges, labels, enables auto-merge or comments. |
 | 2. Merge | the maintainer, with the merge queue held until the tag exists | rule 3; CI on the pull request as for any release |
 | 3. `Tag release` | CI, on the push to `main` | `tag` creates the tag (rule 2); in the same run, only for a new tag, `snapshot` checks out the tagged commit, runs `npm run check -- --strict`, the tests and `release-snapshot`, and `draft` creates a **draft** release on the tag (`--verify-tag`, not a pre-release) with the title and notes of the pull request, `### Verify` filled and the six assets. A draft is not public. |
-| 4. `scripts/release-publish.sh vX.Y.Z check`, then `publish`, then `reread` | the maintainer: bash with `gh`, `git`, `sha256sum` and `curl`, no npm (Git Bash works) | `check` compares the draft with the pull request, the tag and its blobs and ends in `GO` or `NO-GO`, writing nothing; `publish` runs the same check and, on `GO`, makes one change: published, not a pre-release, latest. `reread` reads the published release, downloads its assets and lists the last *Mirror dataset* runs. |
+| 4. `scripts/release-publish.sh vX.Y.Z check`, then `publish`, then `reread` | the maintainer: bash with `gh`, `git`, `sha256sum` and `curl`, no npm (Git Bash works) | `check` compares the draft with the pull request, the tag and its blobs and ends in `GO` or `NO-GO`, writing nothing; `publish` runs the same check and, on `GO`, makes one change: published, not a pre-release, latest. `reread` reads the published release, downloads its assets and lists the last *Mirror dataset* runs. Then close the milestone. |
 
 **When script 1 stops.** Each precondition prints `OK` or `STOP`; the first `STOP` ends the run with nothing
 pushed.
@@ -111,7 +111,7 @@ pushed.
 |---|---|
 | full clone, clean checkout | a shallow clone (`git fetch --unshallow origin`) or local changes; move the OK, title and summary files out of the clone |
 | version, tag, branch and release are new | not greater than the current version, or `vX.Y.Z`, `chore/release-x-y-z` or a release already exists: pick the next version, or finish the release in flight |
-| release date (rule 9) | same day as the last release without (a), a second minor release within 7 days, (c) before 14 days, or a date after today: wait, or ask the owner for the reason that applies |
+| release date (rule 9) | same day as the last release without (a), (c) before 30 days, or a date after today: wait, or ask the owner for the reason that applies |
 | checks of the latest non-bot commit of main | a check of that commit failed or still runs (the regeneration bot's own commits are skipped): wait, or fix `main` first |
 | merge queue idle | a `ci/merge-train-*` branch, or an open pull request with auto-merge enabled: hold the queue |
 | changelog fragments | nothing under `changes/unreleased/` to release |
@@ -128,11 +128,21 @@ draft's title or notes differ from it; `### Verify` wrong; an asset missing, of 
 break rule 6 or keep a placeholder; or the date breaks rule 9. Fix the cause and run `check` again. If `publish` gets
 an unclear answer from GitHub, do not run it again: run `reread`.
 
-**Rollback.** As in the [checklist](docs/releases/v2.15.0-checklist.md#rollback): a failed `snapshot` or `draft` job
-is fixed with **Re-run failed jobs** on the same `Tag release` run (the workflow has no manual trigger on purpose); if
-a failed `draft` job left a partial draft, delete that draft (it was never public) before re-running. If `tag` failed
-after pushing the tag, the re-run finds the tag and builds no draft: prepare the assets and the release by hand with
-the manual procedure below. The tag is never moved.
+### Rollback
+
+Tags are never moved or deleted and `main` is never force-pushed: a mistake that reached `main` is fixed forward. Do
+not revert the version bump there: `Tag release` would find the previous tag at another commit and fail.
+
+| What went wrong | Do this |
+|---|---|
+| anything before the merge, another pull request merged meanwhile included | close the release pull request, delete its branch and run script 1 again |
+| `tag` failed before it pushed the tag | fix the cause, then **Re-run failed jobs** on that `Tag release` run (the workflow has no manual trigger on purpose); never tag by hand |
+| `tag` failed after it pushed the tag | the re-run finds the tag and builds no draft: prepare the assets and the release by hand with the manual procedure below |
+| `snapshot` or `draft` failed | delete the partial draft if `draft` left one (it was never public), then **Re-run failed jobs** on the same run |
+| wrong data or notes at the tag, release not published | do not publish; release the next patch under rule 9 (a) |
+| wrong text in the published notes | edit the text of the GitHub release; the tag and the assets stay |
+| wrong assets in the published release | delete them, build them again in a new directory (`npm run release-snapshot`), upload them and run *Mirror dataset* by hand with the tag |
+| wrong data in the published release or a mirror | release the next patch the same day under rule 9 (a), and say in its notes what was wrong; mirrors get a new version, the old ones are not deleted |
 
 ## Prepare the release pull request
 
@@ -162,7 +172,7 @@ Point the pinned-snapshot example in `README.md` (the `raw.githubusercontent.com
 and its "was the latest on" date) at the new tag: `release:prepare` does not touch it, and the tag exists
 as soon as the release pull request merges.
 Then `npm run build` (the dataset and the repository docs),
-`npm test`, commit and open the pull request. When it merges, `Tag release` tags that commit
+`npm test`, delete `docs/releases/vX.Y.Z-draft.md` if there is one, commit, run `npm run check` (CI's drift gate) and open the pull request. When it merges, `Tag release` tags that commit
 (rule 2) and creates the draft release (*Release with the scripts*). `npm run changelog:collect` moves the fragments under `## [Unreleased]` without a
 release, for a preview.
 

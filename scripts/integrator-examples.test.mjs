@@ -13,8 +13,7 @@ import { readFileSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import Ajv2020 from 'ajv/dist/2020.js';
-import addFormats from 'ajv-formats';
+import { compileSchema } from './lib/test-schemas.mjs';
 import { makeTmpDir } from './lib/tmp.mjs';
 import { statusPayload } from './lib/status.mjs';
 
@@ -100,9 +99,7 @@ async function runTwice(cmd, args, files) {
 }
 
 test('the local status.json is what the real generator makes, and is valid against data/status.schema.json', () => {
-  const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, validateFormats: true });
-  addFormats(ajv, ['date', 'uri']);
-  const validate = ajv.compile(JSON.parse(readFileSync(join(ROOT, 'data/status.schema.json'), 'utf8')));
+  const validate = compileSchema(JSON.parse(readFileSync(join(ROOT, 'data/status.schema.json'), 'utf8')));
   const status = JSON.parse(FILES['status.json']);
   assert.ok(validate(status), JSON.stringify(validate.errors));
   assert.deepEqual(Object.entries(status.providers).map(([slug, s]) => [slug, s.free_now]), [['alpha', true], ['beta', true], ['delta', null], ['gamma', false]]);

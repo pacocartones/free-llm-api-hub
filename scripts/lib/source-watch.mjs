@@ -1,16 +1,19 @@
 // The weekly source-watch: read again every page that data/quotes.json cites and say, per quote, whether the quoted text is still there.
 //
-// It reads pages exactly the way `npm run quotes:add` and `npm run verify-quotes` do (same headers, same html-text-v1 / pdf-text-v1
-// normalisation, same judgement in page-text.mjs), so "present" here means what "ok" means there. It only REPORTS: it never edits the
+// It reads pages exactly the way `npm run verify-quotes` does, and the way `npm run quotes:add` does (same headers, same html-text-v1 /
+// pdf-text-v1 normalisation, same judgement in page-text.mjs), so "present" here means what "ok" means there. One difference with
+// quotes:add: a page with almost no text is asked for once more, as Markdown (read-page.mjs). It only REPORTS: it never edits the
 // register or the data, and it never copies page text into its output — only our own ids, URLs, dates and HTTP statuses.
 //
 // Six statuses per quote:
 //   present      the quoted text is on the page and the page text hashes to the recorded page_sha256;
 //   changed      the quoted text is still on the page, but the page text changed (the hash differs): low priority, nothing to fix;
 //   missing      a page came, in the recorded language, and the quoted text is no longer in it: a person re-checks the quote;
-//   browser_read the quoted text was not found, but the quote was read in a browser (page_sha256: null) because the page renders it only
-//                with scripts: a plain fetch can never find it, so this job cannot check it. Counted apart, never "missing".
-//   fetch_error  no usable page came (HTTP error, timeout, a page that needs scripts, another language, or robots.txt did not answer or
+//   browser_read the quoted text was not found, or the page came as a script shell with almost no text, but the quote was read in a
+//                browser (page_sha256: null) because the page renders it only with scripts: a plain fetch can never find it, so this
+//                job cannot check it. Counted apart, never "missing". Not for a PDF quote (pdf-text-v1) or a page read as Markdown:
+//                that text needs no scripts, so a quote not found is missing.
+//   fetch_error  no usable page came (HTTP error, timeout, too little text and not browser_read, another language, or robots.txt did not answer or
 //                answered 5xx, so the page was not requested: scripts/lib/robots-gate.mjs). From a GitHub runner many CDNs
 //                answer 403, so a fetch error is a lead, not a verdict: it is only flagged after FLAG_AFTER_RUNS runs in a row
 //                (404 and 410 are flagged at once: the page is gone).
@@ -20,6 +23,7 @@
 //                apart (state.person_only), so it is not counted as a fetch error of this run.
 //
 // The run-to-run memory (how many runs in a row each URL has failed) lives in a hidden comment of the tracking issue, never in the repo.
+import { PDF_METHOD } from './page-text.mjs';
 import { verifyEntries } from './quotes-report-data.mjs';
 import { openIssue } from './open-issue.mjs';
 
@@ -93,8 +97,14 @@ export async function judge(entries, pages) {
     if (r.result === 'person_only') return { ...row, status: 'person_only', reason: r.detail };
     if (r.result === 'ok') return { ...row, status: r.page_changed && !VOLATILE_PAGES.has(e.source_url) ? 'changed' : 'present' };
     // A quote read in a browser has no page hash (page_sha256: null): its text is not in the fetched page, which says nothing about drift.
-    if (r.result === 'expired') return { ...row, status: e.page_sha256 === null ? 'browser_read' : 'missing' };
+    // A PDF has its whole text in the file, and a Markdown answer needs no scripts either, so there the same result is drift.
     const reading = pages.get(`${e.lang}\0${e.source_url}`);
+    const browserRead = e.page_sha256 === null && e.method !== PDF_METHOD && typeof reading?.markdown !== 'string';
+    if (r.result === 'expired') return { ...row, status: browserRead ? 'browser_read' : 'missing' };
+    // Too little text: only a page with scripts can need them, so any other near-empty page is still an error. (readPage gives no html
+    // for an HTTP error.) shortcut: a block page, an emptied page or a soft 404 that answers 200 with a script looks the same and is not
+    // flagged for a quote with no page_sha256; record the hash wherever a plain fetch finds the quote.
+    if (browserRead && r.result === 'unreachable' && /<script\b/i.test(reading?.html || '')) return { ...row, status: 'browser_read' };
     return { ...row, status: 'fetch_error', ...(Number.isInteger(reading?.status) ? { http: reading.status } : {}), reason: fetchReason(reading, r.result) };
   });
 }
@@ -249,7 +259,7 @@ const MISSING_HEAD = '## Missing quotes, per provider';
 /**
  * The quote drift reported by the tracking issue, read back from its body.
  * @param {{number: number, state: string, body?: string, closed_at?: string} | null} issue the issue found by its exact title
- * @returns {{state: 'absent'} | {state: 'closed', number: number, ranOn: string|null}
+ * @returns {{state: 'absent'} | {state: 'unreadable'} | {state: 'closed', number: number, ranOn: string|null}
  *   | {state: 'open', number: number, ranOn: string|null, missing: Array<{slug: string, ids: string[]}>, flaggedTwoRuns: number, browserRead: number}}
  */
 export function driftSummary(issue) {
@@ -258,7 +268,8 @@ export function driftSummary(issue) {
   const body = typeof issue.body === 'string' ? issue.body.replace(/\r\n/g, '\n') : '';
   const ranOn = /run of (\d{4}-\d{2}-\d{2})/.exec(body)?.[1] || (/^\d{4}-\d{2}-\d{2}/.exec(String(issue.closed_at || ''))?.[0] ?? null);
   if (state === 'closed') return { state: 'closed', number: issue.number, ranOn };
-  if (state !== 'open' || !body) return { state: 'absent' };
+  if (state !== 'open') return { state: 'absent' };
+  if (!body) return { state: 'unreadable' }; // the job always writes a body
   const missing = new Map();
   const lines = body.split('\n');
   const start = lines.indexOf(MISSING_HEAD);

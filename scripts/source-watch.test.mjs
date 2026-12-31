@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { htmlToText, sha256 } from './lib/page-text.mjs';
+import { htmlToText, sha256, METHOD, PDF_METHOD } from './lib/page-text.mjs';
 import { ISSUE_TITLE, FLAG_AFTER_RUNS, VOLATILE_PAGES, readAll, judge, parseState, buildReport, renderIssue, plan, publishIssue, fetchReason, driftSummary } from './lib/source-watch.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -160,6 +160,36 @@ test('a quote read in a browser (page_sha256: null) is never "missing": it is it
   assert.match(body, /<details><summary>1 quote read in a browser, not checkable by this job<\/summary>[\s\S]*- horde: `horde\.commercial_ok\.sentence`\n/);
   const onlyBrowser = buildReport(rows.slice(0, 2), null, { ranAt: '2026-12-07T06:41:00Z' });
   assert.equal(onlyBrowser.clean, true, 'a browser-read quote alone does not keep the issue open');
+});
+
+test('a script shell with almost no text is browser_read only for a quote read in a browser; any other unreadable page is a fetch error', async () => {
+  const url = 'https://s.example/terms';
+  const shell = { status: 200, html: '<html lang="en"><head><title>Terms</title><SCRIPT src="/app.js"></SCRIPT></head><body><div id="root"></div></body></html>' };
+  const judged = async (reading, extra = {}) => (await run([entry('s.sentence', url, 'No resale.', null, { method: METHOD, page_sha256: null, ...extra })], { [url]: reading })).rows;
+  const rows = await judged(shell);
+  assert.equal(rows[0].status, 'browser_read');
+  const again = buildReport(rows, { fetch_errors: { [url]: 7 } }, { ranAt: '2026-12-28T06:41:00Z' });
+  assert.equal(again.clean, true, 'it no longer keeps the issue open');
+  assert.deepEqual(again.state.fetch_errors, {});
+  for (const [why, reading, extra] of [
+    ['a page hash was recorded', shell, { page_sha256: 'a'.repeat(64) }],
+    ['a PDF quote', shell, { method: PDF_METHOD }],
+    ['no scripts', { status: 200, html: '<html lang="en"><body>Access denied</body></html>' }],
+    ['an empty body', { status: 200, html: '' }],
+    ['read as Markdown', { ...shell, markdown: 'Terms' }],
+    ['another language', { status: 200, html: page('Bonjour.', 'fr') }],
+    ['an HTTP error', { status: 503 }],
+    ['a network error', { error: 'connect ETIMEDOUT' }],
+  ]) assert.equal((await judged(reading, extra))[0].status, 'fetch_error', why);
+});
+
+test('a PDF quote with no page hash that is no longer found is missing: a PDF needs no browser, an HTML page may', async () => {
+  const url = 'https://p.example/terms';
+  const judged = async (method, text, reading) => (await run([entry('p.sentence', url, text, null, { method, page_sha256: null })], { [url]: reading })).rows[0].status;
+  const pdf = { status: 200, pdfText: `The terms.${FILLER}` };
+  assert.equal(await judged(PDF_METHOD, 'Gone.', pdf), 'missing');
+  assert.equal(await judged(PDF_METHOD, 'The terms.', pdf), 'present');
+  assert.equal(await judged(METHOD, 'Gone.', { status: 200, html: page('The terms.') }), 'browser_read');
 });
 
 test('the "more rows" overflow line has as many cells as its table, for 4 and 5 columns', () => {

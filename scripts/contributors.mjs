@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Writes data/contributors.json and CONTRIBUTORS.md from the git history of main. The build renders /contributors/ from
-// the committed JSON only (no git history, no network); run this at release time, or whenever you want the page current.
+// Writes data/contributors.json and CONTRIBUTORS.md from the git history of main. The website build renders
+// /contributors/ from the committed JSON only (no git history, no network); run this at release time, or whenever you want
+// the page current.
 //
 //   npm run contributors              # reads git (needs the full history: git fetch --unshallow), writes both files
 //   npm run contributors -- --gh      # also asks `gh` (read only) who opened each merged pull request

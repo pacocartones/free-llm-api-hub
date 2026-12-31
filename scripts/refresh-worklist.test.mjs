@@ -168,9 +168,9 @@ test('weekly workflow publishes only trusted main with narrowly scoped permissio
   assert.match(workflow, /if: \$\{\{ github\.repository == 'pacocartones\/free-llm-api-hub' && github\.ref == 'refs\/heads\/main' \}\}/);
   assert.match(workflow, /timeout-minutes: 5/);
   assert.match(workflow, /\n    permissions:\s*\n      contents: read\s*\n      issues: write/);
-  assert.match(workflow, /actions\/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1/);
+  assert.match(workflow, /uses: actions\/checkout@[0-9a-f]{40} #/);
   assert.match(workflow, /with:\s*\n          ref: main\s*\n          persist-credentials: false/);
-  assert.match(workflow, /actions\/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1/);
+  assert.match(workflow, /uses: actions\/setup-node@[0-9a-f]{40} #/);
   assert.match(workflow, /node-version-file: \.nvmrc/);
   const focused = 'run: node --test scripts/refresh-worklist.test.mjs scripts/staleness.test.mjs';
   const publish = 'run: node scripts/refresh-worklist.mjs --write';
@@ -269,17 +269,26 @@ test('drift, closed issue: no quote drift in the last source watch, with its dat
   assert.equal(quoteDriftSection(drift), '### 🔎 Quote drift\nNo quote drift in the last source watch (2026-12-07).');
 });
 
-test('drift, absent or unreadable issue: "Source watch has not reported yet", never a failed worklist', () => {
-  const replies = [
+test('drift, absent issue or failed search: each says which, never a failed worklist', () => {
+  const absent = [
     () => search(), () => search({ ...watchIssue({ body: 'x' }), title: `${ISSUE_TITLE} (old)` }),
-    () => search({ ...watchIssue({ body: 'x' }), pull_request: {} }), () => 'not JSON', () => 'null', () => '{"items":"x"}',
+    () => search({ ...watchIssue({ body: 'x' }), pull_request: {} }),
+  ];
+  const unreadable = [
+    () => 'not JSON', () => 'null', () => '{"items":"x"}', () => '{"incomplete_results":true,"items":[]}',
+    () => search(watchIssue({ body: '' })),
     () => { throw new Error('HTTP 403 rate limited, token fake-secret'); },
   ];
-  for (const reply of replies) {
+  for (const [state, replies, text] of [
+    ['absent', absent, 'Source watch has not reported yet.'],
+    ['unreadable', unreadable, 'The source watch issue could not be read in this refresh.'],
+  ]) for (const reply of replies) {
     const drift = readQuoteDrift(reply);
-    assert.deepEqual(drift, { state: 'absent' });
-    assert.equal(quoteDriftSection(drift), '### 🔎 Quote drift\n_Source watch has not reported yet._');
+    assert.deepEqual(drift, { state });
+    assert.equal(quoteDriftSection(drift), `### 🔎 Quote drift\n_${text}_`);
   }
+  const partial = readQuoteDrift(() => JSON.stringify({ ...JSON.parse(search(watchIssue({ state: 'closed', body: 'run of 2026-12-07' }))), incomplete_results: true }));
+  assert.equal(partial.state, 'closed', 'an incomplete search that found the issue is used');
   assert.match(worklistIssueBody([], NOW, SHA), /Source watch has not reported yet/, 'the default when no drift is passed');
 });
 

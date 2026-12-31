@@ -6,8 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import Ajv2020 from 'ajv/dist/2020.js';
-import addFormats from 'ajv-formats';
+import { compileSchema } from './lib/test-schemas.mjs';
 import { builtDataset } from './lib/private-tree.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -15,13 +14,6 @@ const read = (rel) => JSON.parse(readFileSync(join(ROOT, rel), 'utf8'));
 const dist = (rel) => readFileSync(join(builtDataset(ROOT), rel), 'utf8');
 const PROGRAMS = read('data/programs.json');
 
-/** Compiles `schema`; `extra` are schemas it refers to by URL (best.json's picks refer to the provider of schema.json). */
-const compile = (schema, extra = []) => {
-  const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, validateFormats: true });
-  addFormats(ajv, ['date', 'uri']);
-  for (const s of extra) ajv.addSchema(s);
-  return ajv.compile(schema);
-};
 const assertValid = (validate, value, what) => assert.ok(validate(value), `${what}: ${JSON.stringify(validate.errors, null, 1)}`);
 
 /** The built file names the schema, the published schema is the source file, and index.json lists both. */
@@ -42,7 +34,7 @@ function assertPublished(name) {
 test('the programs schema validates the built programs.json, which carries the programs of data/programs.json', () => {
   const SCHEMA = read('data/programs.schema.json');
   const built = assertPublished('programs');
-  const validate = compile(SCHEMA);
+  const validate = compileSchema(SCHEMA);
   assertValid(validate, built, 'dist/dataset/api/v1/programs.json');
   assert.deepEqual(built.startups, PROGRAMS.startups);
   assert.deepEqual(built.research, PROGRAMS.research);
@@ -63,7 +55,7 @@ test('the programs schema validates the built programs.json, which carries the p
 test('the history schema validates the built history.json and names every field of its events', () => {
   const SCHEMA = read('data/history.schema.json');
   const built = assertPublished('history');
-  const validate = compile(SCHEMA);
+  const validate = compileSchema(SCHEMA);
   assertValid(validate, built, 'dist/dataset/api/v1/history.json');
   const events = Object.values(built.history).flat();
   assert.ok(events.some((e) => e.kind === 'added') && events.some((e) => e.kind === 'changed'), 'the built history has both kinds of event');
@@ -83,7 +75,7 @@ test('the best schema validates the built best.json, each pick against the provi
   const built = assertPublished('best');
   const providerSchema = JSON.parse(dist('api/v1/schema.json'));
   assert.equal(SCHEMA.properties.picks.items.$ref, providerSchema.$id + '#/$defs/provider', 'a pick refers to the published provider schema');
-  const validate = compile(SCHEMA, [providerSchema]);
+  const validate = compileSchema(SCHEMA, [providerSchema]);
   assertValid(validate, built, 'dist/dataset/api/v1/best.json');
   assert.ok(built.picks.length > 0, 'best.json lists picks');
   for (const pick of built.picks) assert.ok(!('env_key' in pick), `${pick.slug}: a pick never carries env_key, which providers.json does not serve`);

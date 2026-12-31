@@ -7,6 +7,63 @@ Notable changes to the dataset and the project. Format based on [Keep a Changelo
 
 ## [Unreleased]
 
+## [2.17.0] — 2026-12-22
+
+This release lets the dataset say why a provider's free limits or data policy are missing: field_checks now cover free_limits and data_policy, an absent free_limits now reads as not recorded, and /api/v1/models.json marks it with limits_scope not_recorded (13 providers with free models now read as not_recorded). Providers gain optional external_ids for the models.dev and LiteLLM catalogs, checked against dated snapshots (litellm on 20 text providers so far), and limits accept tokens_per_minute. A new /api/v1/compat/awesome-free-llm-apis.json serves the text providers in the shape of that list's data.json, and openai-clients, programs, history and best now name their own JSON Schema; best.json picks no longer carry env_key. First-time contributors: @AlexCFrost (#1341), @CodeLikeJatin (#1392), @Daronely (#1359), @flaviomartil (#1409, #1410), @RiyanshJaiswal (#1342), @Beehtrix (#1442), @AngeloMafilas (#1451), @arpitpatel460606 (#1467), @Devatharani23 (#1454), @kgaries-hue (#1463, #1464), @Prince404bit (#1476) and @Sumitcodes9 (#1458). Returning contributors: @mananbharti (#1362), @BloosomNet (#1332, #1333, #1334), @aaas72 (#1450), @mndoumghar (#1440) and @srikishore5727 (#1346, #1360, #1370, #1378). Thank you all. If the project is useful to you, a ⭐ on the repository helps other people find it. No breaking changes.
+
+### Added
+
+- `/api/v1/programs.schema.json`, `/api/v1/history.schema.json` and `/api/v1/best.schema.json`: JSON Schemas for `programs.json`, `history.json` and `best.json`, which now name them in a `schema` field. They describe the files as they already were; each pick of `best.json` refers to the provider of `/api/v1/schema.json` (#1402).
+- `/api/v1/compat/awesome-free-llm-apis.json`: the text LLM providers of the client configs (verified, OpenAI-compatible, with an API-key variable pinned to their base URL's host, as in `openai-clients.json`) in the shape of the `data.json` of mnfst/awesome-free-llm-apis, so tools that read that file can switch by changing one URL. A lossy projection with its own JSON Schema; `models.json` stays the full record (#1383).
+- `/api/v1/openai-clients.schema.json`: a JSON Schema for `openai-clients.json`, which now names it in a `schema` field (#1383).
+- Add a Try it link to the ElevenLabs text-to-speech playground (#1342). Thanks @RiyanshJaiswal.
+- `external_ids` on providers (dataset 2.17.0): an optional object with `models_dev` and `litellm`, the provider's id in the models.dev and LiteLLM catalogs, so API routers and gateways can join the dataset with them. A key is written only for the same provider and checked against a dated snapshot in `data/external-catalogs/` (no network in CI; `node scripts/external-catalogs.mjs` refreshes them by hand). First values: `litellm` on 20 text providers; no `models_dev` yet (#1393).
+- `field_checks` takes `free_limits` and `data_policy` (dataset 2.17.0): an absent object can now record why it is absent (`source_silent`, `needs_account` or `sources_disagree`), with the pages read and the day. A reason goes only with an absent or `null` object; `data_policy` is never `stated` there, since its own `quote` is the receipt; a stated `free_limits` check carries the sentence of its main figure and shares the object's `source` and `checked` (#1391).
+- `free_limits` accepts an optional `tokens_per_minute`, which the code already read but the schema refused (#1391).
+- `tokens_per_minute` in every list of limit units: `free_limits.per_model` entries, the `free_limits` of `/api/v1/models.json` and the compatibility file, and the short limit figures of pages and the MCP server (`TPM`) (#1395).
+- `npm run quotes:add -- <slug> --no-expiry` registers the quote of a provider's `no_expiry` as a `no_expiry_sentence` entry of `data/quotes.json`, and CI checks that such an entry is byte for byte the quote and the source of its `no_expiry` (#1390).
+- Upstage: the official model catalogue link (`models_url`, https://console.upstage.ai/docs/models) (#1359). Thanks @Daronely.
+
+### Changed
+
+- Cohere (`cohere`): the data policy note now quotes the privacy policy's
+  retention sentence, which covers Enterprise Users only ("generally 30
+  days"). No retention period is stated for Trial Users, the free access,
+  so `retention` stays empty (#1332, #1063). Checked 2026-11-30. Thanks @BloosomNet.
+- An absent or `null` `free_limits` now reads "not recorded", no longer "the provider publishes no numeric free limits"; `field_checks.free_limits` says why when someone read the pages (#1391).
+- Fish Audio (`fish-audio`): prompt data policy recorded (#1333, #744). Its terms
+  say Usage Data and Content may be used to develop, train, or enhance AI
+  or machine learning models; no retention period for prompts is stated.
+  The enterprise Customer Agreement offers an opt-in Zero Data Retention
+  setting. Checked 2026-12-01. Thanks @BloosomNet.
+- `/api/v1/models.json`: `limits_scope` is `not_recorded` when a provider's `free_limits` is absent or `null`, and `none_published` only when `field_checks.free_limits` is `source_silent` (the official pages were read and give no number). An absent or `null` `free_limits` means "not recorded" since dataset 2.17.0; 11 providers move from `none_published` to `not_recorded` (#1395).
+- The changelog uses the groups of Keep a Changelog (Added, Changed, Deprecated, Removed, Fixed, Security) from the next release on; a breaking change is an entry of Changed that starts with **BREAKING:**, and each entry is at most 600 characters (#1368).
+- Entrim: `models_free` now samples five model IDs from its own model pages, each read on 2026-12-10 and each carrying "Test this model with $10 free credit" beside the ID in its request example (#1360). Thanks @srikishore5727.
+- Kilo Gateway: `models_free` now samples six free model IDs from the gateway's public model catalog, read on 2026-12-22. The docs say the free models are available at no cost, subject to rate limits (#1378). Thanks @srikishore5727.
+- Netlify AI Gateway: `models_free` now samples eight model IDs from Netlify's own model list, read on 2026-12-10. They are paid models that the Free plan can call with its 300 monthly credits, not models priced at zero (#1370). Thanks @srikishore5727.
+- `/not-free/`: Perplexity API now shows the sentence from its Projects & Billing page about credits being purchased in advance, with the source and date it was read (#1341). Thanks @AlexCFrost.
+- Requesty (`requesty`): `data_policy.retention` now records the terms'
+  logging rule, "up to 30 days, then deleted", because prompt and output
+  logging is on by default on self-serve plans (terms read 2026-12-10, #1362, #1063). Thanks @mananbharti.
+- Sarvam AI: record that it trains on prompts by default, from its privacy policy, with the opt-out and the retention source in the note (#1346). Thanks @srikishore5727.
+- SECURITY.md records that the `web-deploy` environment accepts deployments only from `main`, that the web watch reports only from `main`, and no longer lists the removed one-time MCP bootstrap workflow; GOVERNANCE.md adopts the shared community governance text, with this project's own rules (neutrality, continuity, maintainer scope, how decisions get made) kept after it (#1382).
+- Voyage AI (`voyage-ai`): the data policy note now quotes the terms'
+  deletion sentence ("immediately deleted by Voyage AI after it is
+  processed for you"), which applies only after opting out of training
+  use, and opting out may void the free credits. By default no retention
+  period is stated, so `retention` stays empty (#1334, #1063). Checked
+  2026-12-02. Thanks @BloosomNet.
+
+### Fixed
+
+- `/api/v1/best.json`: a pick no longer carries `env_key`, the name of the provider's API-key variable. It was never part of the file's documented fields or its schema: a pick carries the provider as `providers.json` serves it, and `env_key` is kept out of every public file except the client configurations (#1403).
+- A directory in `changes/unreleased/` now stops `npm run validate` and
+  `npm run release:prepare` with an error that names it, instead of
+  "EISDIR: illegal operation on a directory" (#1375).
+- `npm run quotes:add -- <slug> --field <flag>` removes the flag's sentence from `data/quotes.json`, without reading any page, when the flag is no longer stated, instead of refusing; the register is committed in the order the command writes, so a run for one provider no longer moves other entries (#1390).
+- Release pull requests get a title the commit policy accepts, and the changelog summary credits every outside author of the release (#1377).
+- `/take` on an issue of type Data labelled `help wanted` (a "pick one provider" issue) no longer assigns the whole issue to one person: it answers, as for a Data `good first issue`, that no claim is needed and the first correct, sourced pull request is merged. The reply about an issue already assigned now says that any other open issue without an assignee is free, without naming a label, and `npm run validate` reports a redirect to a listed provider as "the website builds its page" (#1376).
+
 ## [2.16.0] — 2026-12-11
 
 This release adds `/api/v1/models.json`, a matrix of the 183 models in the providers' free-model samples with one row for each of the 221 provider–model pairs, and two terms flags for people who route requests across accounts: `multi_account_forbidden` (with `multi_account_condition`) and `limit_circumvention_forbidden`. `/api/v1/changes.json` gains fields, and the dataset schema gains an optional `free_limits.per_model`. The dataset still lists 95 providers (94 verified); 47 were re-read on their own pages on 2026-12-01. Every change to the data and the API is additive, and no action is needed. `providers.csv` gains three columns after `commercial_ok_condition`, so read it by column name.

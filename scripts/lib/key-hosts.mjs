@@ -27,6 +27,7 @@ export const KEY_HOSTS = Object.freeze({
   SILICONFLOW_API_KEY: 'api.siliconflow.cn',
   TYPHOON_API_KEY: 'api.opentyphoon.ai',
   UPSTAGE_API_KEY: 'api.upstage.ai',
+  VAAYA_API_KEY: 'vaaya.ai',
   VERCEL_AI_GATEWAY_KEY: 'ai-gateway.vercel.sh',
   WANDB_API_KEY: 'api.inference.wandb.ai',
   WATSONX_API_KEY: 'us-south.ml.cloud.ibm.com',

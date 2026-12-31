@@ -2,7 +2,7 @@
 // every model record repeats, which model pages may be indexed, and the order of a group's providers. The free-model
 // matrix of the API (lib/models-api.mjs) reads them from here.
 
-import { comparator } from './sort.mjs';
+import { recommendedCmp } from './rules.mjs';
 
 /** The fixed sample caveat. Every model page carries it, word for word (the tests look for it). */
 export const MODEL_SAMPLE_CAVEAT = "Model lists are a sample and change often; confirm on the provider's catalogue before you build.";
@@ -27,5 +27,5 @@ export function isIndexable(group, rule = MODEL_PAGE_INDEX_RULE) {
   return rule === 'quickstart' && verified.some((e) => hasQuickstart(e.p));
 }
 
-/** Entries in the explorer's "recommended" order (the same comparator the explorer runs). */
-export const sortedEntries = (group) => [...group.entries].sort((a, b) => comparator('recommended', 1, a.p, b.p));
+/** Entries in the "Recommended" order (rules.mjs). */
+export const sortedEntries = (group) => [...group.entries].sort((a, b) => recommendedCmp(a.p, b.p));

@@ -40,14 +40,6 @@ resp = client.chat.completions.create(
 print(resp.choices[0].message.content)`;
 }
 
-export function pythonEmbeddingsQuickstart(baseUrl, model) {
-  return `from openai import OpenAI
-
-client = OpenAI(base_url=${pythonStringLiteral(baseUrl)}, api_key="<YOUR_FREE_API_KEY>")
-resp = client.embeddings.create(model=${pythonStringLiteral(model)}, input="Hello world")
-print(len(resp.data[0].embedding))`;
-}
-
 export function curlChatQuickstart(baseUrl, model, { apiKeyVariable = 'API_KEY', spacedJson = false } = {}) {
   if (!ENV_NAME.test(apiKeyVariable)) throw new TypeError('apiKeyVariable must be an uppercase environment variable name');
   const endpoint = posixShellQuote(`${String(baseUrl)}/chat/completions`);

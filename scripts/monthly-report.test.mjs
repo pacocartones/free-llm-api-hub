@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { changesRss, changesAtom } from './lib/changes.mjs';
 import { monthlyReport, reportMonths, fillMonths } from './lib/state.mjs';
 import { monthEndDate } from './lib/dates.mjs';
-import { monthChanges } from './monthly-issues.mjs';
 import {
-  monthlyChangesReport, fillTokens, parseReportFile, releasesInMonth, removalReason, reportFeedItem, dayLabel,
+  monthlyChangesReport, fillTokens, parseReportFile, releasesInMonth,
+  reportFeedItem, dayLabel, andList,
 } from './lib/monthly-report-data.mjs';
 
 const SITE = 'https://freellmapihub.com';
@@ -72,13 +72,20 @@ describe('figures come from the two snapshots', () => {
     assert.deepEqual(r.policyChanged.map((p) => p.slug), ['new']);
   });
 
-  test('helpers: release headings, removal reasons and day labels', () => {
+  test('helpers: release headings and day labels', () => {
     assert.deepEqual(releasesInMonth(CHANGELOG, '2026-10'), [{ version: 'v2.11.0', date: '2026-10-13' }]);
     assert.deepEqual(releasesInMonth(CHANGELOG, '2026-12'), []);
-    assert.equal(removalReason({ slug: 'gone', name: 'GONE' }, NOT_FREE).id, 'gone');
-    assert.equal(removalReason({ slug: 'hume-ai', name: 'Hume AI' }, { entries: [{ id: 'hume', name: 'Hume' }] }).id, 'hume');
-    assert.equal(removalReason({ slug: 'x', name: 'X' }, NOT_FREE), null);
     assert.equal(dayLabel('2026-12-01'), '1 Dec 2026');
+
+    assert.equal(andList([]), '');
+    assert.equal(andList(['a']), 'a');
+    assert.equal(andList(['a', 'b']), 'a and b');
+    assert.equal(andList(['a', 'b', 'c']), 'a, b and c');
+
+    assert.equal(dayLabel(''), '');
+    assert.equal(dayLabel(null), '');
+    assert.equal(dayLabel('soon'), 'soon');
+    assert.equal(dayLabel('2026-1-5'), '2026-1-5');
   });
 });
 

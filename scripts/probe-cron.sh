@@ -45,7 +45,7 @@ infisical run \
   -- node scripts/probe.mjs --write
 
 # Also refresh the public model catalogs, then validate + build. Unsafe provider
-# metadata is fatal: do not prepare a partial publication candidate around it.
+# metadata, or no catalog that could be read, is fatal: do not prepare a partial publication candidate around it.
 node scripts/fetch-models.mjs --write
 node scripts/validate.mjs
 node scripts/dataset.mjs

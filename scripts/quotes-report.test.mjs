@@ -2,12 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { verifyEntries, buildReport, buildJsonReport, humanReportLines, reportErrors, reportCoverage, reportAge, AMBER_DAYS, RED_DAYS, PERSISTENT_RUNS, RESULTS } from './lib/quotes-report-data.mjs';
+import { verifyEntries, buildReport, buildJsonReport, humanReportLines, reportErrors, RESULTS } from './lib/quotes-report-data.mjs';
 import * as pageText from './lib/page-text.mjs';
-import { STRICT } from './lib/robots-gate.mjs';
 
 const { METHOD, READ_HEADERS, methodFor, readHeaders, htmlToText, sha256 } = pageText;
 
@@ -143,17 +141,11 @@ test('humanReportLines preserves the default text output', () => {
       { id: 'b.sentence', source_url: 'https://b.example/x', result: 'ok', runs_in_a_row: 0, page_changed: false },
     ],
   };
-  assert.deepEqual(humanReportLines(report, 'strict'), [
+  assert.deepEqual(humanReportLines(report), [
     'EXPIRED         a.sentence  https://a.example/x  (2 runs in a row)',
     '1 of 2 found; expired 1, unreachable 0, other language 0, person only 0 (robots.txt, strict mode: a person reads these pages)',
     '1 page(s) have a different text from the one in the register (the hash changed): this is not an error, it only says the page moved',
   ]);
-});
-test('humanReportLines without a mode says the same summary line as with strict', () => {
-  const report = { summary: { ok: 1, total: 1, expired: 0, unreachable: 0, other_language: 0, person_only: 0 }, results: [{ id: 'a.sentence', source_url: 'https://a.example/x', result: 'ok', runs_in_a_row: 0, page_changed: false }] };
-  const summary = (lines) => lines.find((l) => l.includes(' found; '));
-  assert.equal(summary(humanReportLines(report)), summary(humanReportLines(report, STRICT)));
-  assert.doesNotMatch(summary(humanReportLines(report)), /undefined/);
 });
 const registry = { entries: [E('a.sentence', 'a'), E('b.sentence', 'b')] };
 const goodReport = () => buildReport({ ranAt: '2026-10-19T12:00:00Z', results: [{ id: 'a.sentence', result: 'ok', page_changed: false }, { id: 'b.sentence', result: 'expired', page_changed: null }], entries: registry.entries });
@@ -175,23 +167,9 @@ test('reportErrors: a good report passes and every broken one is caught', () => 
   assert.match(reportErrors(null, registry).join(), /version 1/);
   assert.deepEqual(RESULTS, ['ok', 'expired', 'unreachable', 'other_language', 'person_only']);
 });
-test('age of the report: ok until 7 days, amber from 8, red from 15, "none" without a report', () => {
-  const at = (d) => reportAge({ ran_at: '2026-10-01T12:00:00Z' }, Date.parse('2026-10-01T12:00:00Z') + d * 86400000 + 3600000);
-  assert.deepEqual([at(0), at(7), at(8), at(14), at(15), at(40)].map((x) => x.level), ['ok', 'ok', 'amber', 'amber', 'red', 'red']);
-  assert.equal(at(8).days, 8); assert.equal(reportAge(null, 0).level, 'none'); assert.equal(reportAge({ ran_at: 'x' }, 0).level, 'none');
-  assert.deepEqual([AMBER_DAYS, RED_DAYS, PERSISTENT_RUNS], [8, 15, 3]);
-});
 test('the command: --offline reads no page and agrees with the data', () => {
   const out = execFileSync('node', [join(ROOT, 'scripts/verify-quotes.mjs'), '--offline'], { encoding: 'utf8' });
   assert.match(out, /consistent with the data/); assert.match(out, /this does not read any page/);
-});
-test('coverage: what the register gained or lost since the run is said, not rejected', () => {
-  const full = goodReport();
-  const grown = { entries: [...registry.entries, E('c.sentence', 'c')] };
-  assert.deepEqual(reportCoverage(full, grown), { notRead: ['c.sentence'], stale: [] });
-  assert.deepEqual(reportCoverage(full, { entries: [registry.entries[0]] }), { notRead: [], stale: ['b.sentence'] });
-  assert.deepEqual(reportCoverage(full, registry), { notRead: [], stale: [] });
-  assert.deepEqual(reportErrors(full, grown), [], 'a new row does not make the committed report fail CI');
 });
 
 test('person_only: verifyEntries reports a page robots.txt does not let it read, and the report and its checks accept it', async () => {

@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-10",
+  "generated": "2026-12-22",
   "source": "The git history of main: commit authors and Co-authored-by trailers, credited by public GitHub handle. Written by `npm run contributors`; never edit by hand.",
   "contributors": [
     {
@@ -64,7 +64,7 @@
     },
     {
       "login": "mananbharti",
-      "contributions": 13,
+      "contributions": 14,
       "prs": [
         201,
         242,
@@ -78,10 +78,11 @@
         870,
         1100,
         1101,
-        1213
+        1213,
+        1362
       ],
       "first": "2026-10-08",
-      "last": "2026-12-04",
+      "last": "2026-12-11",
       "kinds": [
         "data",
         "site",
@@ -473,7 +474,7 @@
     },
     {
       "login": "BloosomNet",
-      "contributions": 14,
+      "contributions": 17,
       "prs": [
         647,
         675,
@@ -488,10 +489,13 @@
         776,
         1102,
         1103,
-        1104
+        1104,
+        1332,
+        1333,
+        1334
       ],
       "first": "2026-11-19",
-      "last": "2026-11-29",
+      "last": "2026-12-11",
       "kinds": [
         "data",
         "site",
@@ -542,17 +546,18 @@
     },
     {
       "login": "aaas72",
-      "contributions": 6,
+      "contributions": 7,
       "prs": [
         768,
         769,
         1085,
         1092,
         1094,
-        1106
+        1106,
+        1450
       ],
       "first": "2026-11-25",
-      "last": "2026-11-29",
+      "last": "2026-12-13",
       "kinds": [
         "site",
         "docs",
@@ -950,13 +955,14 @@
     },
     {
       "login": "mndoumghar",
-      "contributions": 2,
+      "contributions": 3,
       "prs": [
         1322,
-        1327
+        1327,
+        1440
       ],
       "first": "2026-12-07",
-      "last": "2026-12-07",
+      "last": "2026-12-12",
       "kinds": [
         "tests"
       ]
@@ -1036,14 +1042,20 @@
     },
     {
       "login": "srikishore5727",
-      "contributions": 2,
+      "contributions": 6,
       "prs": [
         1335,
-        1336
+        1336,
+        1346,
+        1360,
+        1370,
+        1378
       ],
       "first": "2026-12-09",
-      "last": "2026-12-09",
+      "last": "2026-12-22",
       "kinds": [
+        "data",
+        "docs",
         "tests"
       ]
     },
@@ -1056,6 +1068,155 @@
       ],
       "first": "2026-12-09",
       "last": "2026-12-09",
+      "kinds": [
+        "tests"
+      ]
+    },
+    {
+      "login": "AlexCFrost",
+      "contributions": 1,
+      "prs": [
+        1341
+      ],
+      "first": "2026-12-11",
+      "last": "2026-12-11",
+      "kinds": [
+        "data",
+        "docs"
+      ]
+    },
+    {
+      "login": "CodeLikeJatin",
+      "contributions": 1,
+      "prs": [
+        1392
+      ],
+      "first": "2026-12-11",
+      "last": "2026-12-11",
+      "kinds": [
+        "tests"
+      ]
+    },
+    {
+      "login": "Daronely",
+      "contributions": 1,
+      "prs": [
+        1359
+      ],
+      "first": "2026-12-11",
+      "last": "2026-12-11",
+      "kinds": [
+        "data"
+      ]
+    },
+    {
+      "login": "flaviomartil",
+      "contributions": 2,
+      "prs": [
+        1409,
+        1410
+      ],
+      "first": "2026-12-11",
+      "last": "2026-12-12",
+      "kinds": [
+        "site"
+      ]
+    },
+    {
+      "login": "RiyanshJaiswal",
+      "contributions": 1,
+      "prs": [
+        1342
+      ],
+      "first": "2026-12-11",
+      "last": "2026-12-11",
+      "kinds": [
+        "data",
+        "docs"
+      ]
+    },
+    {
+      "login": "Beehtrix",
+      "contributions": 1,
+      "prs": [
+        1442
+      ],
+      "first": "2026-12-12",
+      "last": "2026-12-12",
+      "kinds": [
+        "docs",
+        "tests"
+      ]
+    },
+    {
+      "login": "AngeloMafilas",
+      "contributions": 1,
+      "prs": [
+        1451
+      ],
+      "first": "2026-12-22",
+      "last": "2026-12-22",
+      "kinds": [
+        "tests"
+      ]
+    },
+    {
+      "login": "arpitpatel460606",
+      "contributions": 1,
+      "prs": [
+        1467
+      ],
+      "first": "2026-12-22",
+      "last": "2026-12-22",
+      "kinds": [
+        "tests"
+      ]
+    },
+    {
+      "login": "Devatharani23",
+      "contributions": 1,
+      "prs": [
+        1454
+      ],
+      "first": "2026-12-22",
+      "last": "2026-12-22",
+      "kinds": [
+        "tests"
+      ]
+    },
+    {
+      "login": "kgaries-hue",
+      "contributions": 2,
+      "prs": [
+        1463,
+        1464
+      ],
+      "first": "2026-12-22",
+      "last": "2026-12-22",
+      "kinds": [
+        "tests"
+      ]
+    },
+    {
+      "login": "Prince404bit",
+      "contributions": 1,
+      "prs": [
+        1476
+      ],
+      "first": "2026-12-22",
+      "last": "2026-12-22",
+      "kinds": [
+        "tests"
+      ]
+    },
+    {
+      "login": "Sumitcodes9",
+      "contributions": 1,
+      "prs": [
+        1458
+      ],
+      "first": "2026-12-22",
+      "last": "2026-12-22",
       "kinds": [
         "tests"
       ]

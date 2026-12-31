@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
   noreplyLogin, coAuthors, parseMergeSubject, squashPr, pathKind, parseGitLog, GIT_LOG_FORMAT, collectContributors,
-  knownPrAuthors, initials, latestRelease, newThisCycle, contributorsMarkdown, isBotLogin,
+  knownPrAuthors, newThisCycle, contributorsMarkdown, isBotLogin,
 } from './lib/contributors.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -40,7 +40,6 @@ test('contributors: malformed and adversarial trailer and subject lines are igno
   const t0 = Date.now();
   assert.deepEqual(coAuthors(long), []);
   assert.equal(squashPr('(#' + '1'.repeat(50000)), null);
-  assert.equal(latestRelease('## [1.0.0]' + ' '.repeat(50000)), null);
   assert.ok(Date.now() - t0 < 500, 'linear time on long lines');
   assert.equal(squashPr('fix: x (#12)  '), 12);
   assert.equal(squashPr('fix: x (#12a)'), null);
@@ -140,11 +139,9 @@ test('contributors: ordered by first contribution, ties by handle, case-insensit
   assert.deepEqual(collectContributors({ commits }).contributors.map((c) => c.login), ['zoe', 'bob', 'Carol']);
 });
 
-// ---------- the cycle, initials, Markdown ----------
+// ---------- the cycle, Markdown ----------
 
-test('contributors: the latest release in the changelog, and who is new in the cycle by pull request, not by date', () => {
-  const rel = latestRelease('# Changelog\n\n## [Unreleased]\n\n## [2.14.2] — 2026-11-20\n\n## [2.14.1] — 2026-11-19\n');
-  assert.deepEqual(rel, { version: '2.14.2', date: '2026-11-20' });
+test('contributors: who is new in the cycle, by pull request, not by date', () => {
   const list = [
     { login: 'old', prs: [5, 30], first: '2026-11-20' }, // an older pull request, merged on the release day before the tag
     { login: 'same-day', prs: [31], first: '2026-11-20' }, // merged on the release day, after the tag
@@ -155,13 +152,6 @@ test('contributors: the latest release in the changelog, and who is new in the c
   assert.deepEqual(newThisCycle(list, null), []);
 });
 
-test('contributors: initials stand in for avatars', () => {
-  assert.equal(initials('alvaroalonsoparrondo-a11y'), 'AA');
-  assert.equal(initials('BloosomNet'), 'BL');
-  assert.equal(initials('Aadithya-kl'), 'AK');
-  assert.equal(initials('aaas72'), 'AA');
-});
-
 test('contributors: CONTRIBUTORS.md lists every person with links to their pull requests', () => {
   const md = contributorsMarkdown({ contributors: [
     { login: 'alice', contributions: 8, prs: [1, 2, 3, 4, 5, 6, 7, 8], first: '2026-01-01', last: '2026-02-01', kinds: ['data', 'docs'] },
@@ -169,18 +159,6 @@ test('contributors: CONTRIBUTORS.md lists every person with links to their pull 
   assert.match(md, /\| \[@alice\]\(https:\/\/github\.com\/alice\) \| 8: \[#1\]\(https:\/\/github\.com\/owner\/repo\/pull\/1\), .*, and 2 more \| 2026-01-01 \| data, docs \|/);
   assert.match(md, /\[example\.org\/contributors\/\]\(https:\/\/example\.org\/contributors\/\)/);
 });
-
-// ---------- the page ----------
-
-const DATA = {
-  generated: '2026-11-27',
-  contributors: [
-    { login: 'alice', contributions: 3, prs: [1, 2, 3], first: '2026-10-01', last: '2026-11-01', kinds: ['data', 'tests'] },
-    { login: 'newbie', contributions: 1, prs: [9], first: '2026-11-25', last: '2026-11-25', kinds: ['docs'] },
-    { login: '<script>', contributions: 1, prs: [], first: '2026-11-25', last: '2026-11-25', kinds: [] },
-  ],
-};
-const RELEASE = { version: '2.14.2', date: '2026-11-20' };
 
 // ---------- the committed data ----------
 

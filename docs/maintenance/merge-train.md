@@ -2,10 +2,8 @@
 
 The merge manager merges the pull requests a maintainer approved, after the required checks have passed **on the combination** of `main` and every approved pull request. It runs in GitHub Actions on events, costs nothing on a public repository, and spends no personal API quota.
 
-It replaces the local loop (`queue.sh` + `train.sh` + `heal.sh`) that ran on the maintainer's PC and polled GitHub every 150 s with a personal token shared by about ten agent sessions.
-
 - Part 1 is the **general pattern**: it applies to any repository without GitHub's native merge queue (personal accounts, free plans) and is meant to be copied into a playbook.
-- Part 2 is **how this repository runs it**: files, variables, settings, rollout.
+- Part 2 is **how this repository runs it**: files, variables, settings.
 
 ---
 
@@ -97,12 +95,15 @@ If the App is in a ruleset bypass list, GitHub does not re-check the required ch
 | Someone merges by hand during the train | `main` moved: the train is abandoned and rebuilt |
 | A check is flaky | a multi-member train goes solo; a solo train that fails parks the pull request for a human to re-run |
 | CI never reports | the train is abandoned after 4 hours and rebuilt |
+| The regeneration bot is slow, fails or is off | see [Interplay with the regeneration bot](#interplay-with-the-regeneration-bot): only an unfinished run holds anything, for one hour at most |
+| GitHub refuses to close a train, or to list the fork runs to approve | the run fails with the reason and the next one tries again |
+| GitHub refuses the label or the comment of a park | the rest of the plan goes on and the run ends red, naming the pull request and the reason: add them by hand, since with auto-merge off no later run looks at it |
 | The App key leaks | delete it on the App page, generate a new one, update the secret; the key lives only in a main-only environment |
 | The manager misbehaves | set the mode variable to `off` (stops at the next run), or disable the workflow; GitHub keeps merging pull requests with auto-merge enabled, so disable auto-merge on them too |
 
 ### Cost
 
-Free on a public repository (Actions minutes are free). Per run: two GraphQL queries (a few points), plus one REST call per write. No personal token is used at all. Conditional requests (ETag) do not apply to GraphQL; the one optional REST read (runs waiting for approval) is made only when an approved fork pull request has no check at all yet.
+Free on a public repository (Actions minutes are free). Per run: two GraphQL queries (a few points), plus one REST call per write. No personal token is used at all. Conditional requests (ETag) do not apply to GraphQL; there are two optional REST reads: the runs waiting for approval, only when an approved fork pull request has no check at all yet, and the regeneration runs, only before building a train or syncing a branch.
 
 ---
 
@@ -112,7 +113,7 @@ Free on a public repository (Actions minutes are free). Per run: two GraphQL que
 
 | File | Role |
 |---|---|
-| `.github/workflows/merge-train-kick.yml` | `pull_request_target` (`auto_merge_enabled`, `auto_merge_disabled`, and `labeled` with `blocked` or `needs-coordinator` on a pull request with auto-merge enabled) and `workflow_run` (Verify, Commit policy, CodeQL completed): dispatches `merge-train.yml` on `main`. No checkout, no repository code. |
+| `.github/workflows/merge-train-kick.yml` | `pull_request_target` (`auto_merge_enabled`, `auto_merge_disabled`, and `labeled` with `blocked` or `needs-coordinator` on a pull request with auto-merge enabled) and `workflow_run` (Verify, Commit policy, CodeQL, Regenerate derived files completed): dispatches `merge-train.yml` on `main`. No checkout, no repository code. |
 | `.github/workflows/merge-train.yml` | `workflow_dispatch` + `schedule` (`7,37 * * * *`). Job `plan` (read-only) decides; job `act` (mode `on` only, environment `regenerate`) acts. |
 | `scripts/merge-train.mjs` | the CLI: `plan` and `act`. Node built-ins only, nothing installed. |
 | `scripts/lib/merge-train.mjs` | every decision, as pure functions |
@@ -141,8 +142,6 @@ The `not-blocked / Not blocked` check (`.github/workflows/not-blocked.yml`) fail
 | `MERGE_TRAIN_REQUIRED_CHECKS` | Dataset integrity, Windows tests, commit-policy / Commit policy, analyze / Analyze (javascript-typescript) | comma- or newline-separated check names |
 | `MERGE_TRAIN_METHOD` | `merge` | `merge`, `squash` or `rebase` |
 
-`MERGE_TRAIN_SIGNAL` was retired and is no longer read: native auto-merge is the only approval, so a leftover repository variable of that name does nothing.
-
 It reuses `REGEN_APP_CLIENT_ID`, `REGEN_APP_SLUG` and the `regenerate` environment's `REGEN_APP_PRIVATE_KEY` (see [regeneration-bot.md](../regeneration-bot.md)). The token is requested with `contents: write` and `pull-requests: write` only.
 
 ### The auto-merge signal
@@ -157,15 +156,6 @@ Each approved pull request then follows the [state machine](#state-machine-of-on
 
 **GitHub merges too.** An approved pull request that is up to date and green can be merged by GitHub itself, outside a train. A train member found already merged counts as merged, not as a failure: the train is closed without parking or marking anyone solo, and the members after it go in the next train.
 
-**What the maintainer clicks.** On the pull request: *Enable auto-merge*, merge method **Create a merge commit**, *Confirm auto-merge*. To take a pull request out: *Disable auto-merge*.
-
-- Before clicking *Enable auto-merge* on a pull request from a fork, reload the page and check that its head commit is the one you reviewed: GitHub only disables auto-merge for pushes made **after** it was enabled.
-- A push by someone without write access disables auto-merge on GitHub's side; enable it again after reading the new commits.
-- Adding `blocked` does not stop GitHub by itself: the manager turns auto-merge off when it sees the label (the kick wakes it at once), so after unblocking the maintainer enables auto-merge again.
-- `MERGE_TRAIN_MODE=off` stops the manager only: GitHub keeps merging pull requests that have auto-merge enabled. To stop everything, also disable auto-merge on each of them.
-
-**Settings needed.** *Settings → General → Pull Requests*: "Allow auto-merge" (`allow_auto_merge`); the ruleset's "Require branches to be up to date before merging", so GitHub never merges a branch that does not contain `main` on its own.
-
 **Cost.** The first query lists the newest 100 open pull requests (`number headRefName isCrossRepository author autoMergeRequest { enabledAt }`) and the 30 most recently updated closed ones (the same without auto-merge). When some pull request has auto-merge enabled or a train is open, a second query reads up to 50 of them in detail, the open trains with their body and, with no train open, the body of the last closed train (its solo record). The re-read before each merge is one small query.
 
 ### Interplay with the regeneration bot
@@ -174,32 +164,24 @@ The manager merges with the regeneration App, so `main`'s new commits are pushed
 
 `main` moving under a train is tolerated only for commits by the bot with the `chore(generated):` subject that touch generated files only.
 
-### What the maintainer clicks
+**No train starts while the bot is working.** Between a data merge and the bot's commit, `main` holds stale derived files, and *Dataset integrity* blames them on any pull request that edits a partly generated file such as `README.md` (it parked #1579 that way). So, right before building a train or merging `main` into a branch, the manager reads the runs of `regenerate.yml` on `main`; with one unfinished it does nothing and leaves it to the next run. A finished run holds nothing, whatever its result: with the bot failed or off the queue goes on, and a failed one opens its own issue. Nor does a run started more than an hour ago (`REGEN_WAIT_MS`), or a list that cannot be read (the log warns). Merging a green train, or a single pull request that is up to date, does not wait.
 
-1. **Environment.** Nothing to change: `merge-train.yml` only starts from `workflow_dispatch` (dispatched with `--ref main`) and `schedule`, so its ref is always `main`, which the `regenerate` environment's deployment-branch rule (`main` only) allows. Check under *Settings → Environments → regenerate* that the rule is still "Selected branches and tags: `main`" and that there is no required reviewer (a reviewer would hold every acting run).
-2. **App permissions.** Nothing to change: Contents and Pull requests (read and write) are enough for pushing, opening the train and merging. They are not enough for GitHub to close the issues a merged pull request links (that needs Issues), so the manager closes those itself with `GITHUB_TOKEN` (rule 6); do not add Issues to the token request, since the installation does not have it and minting would fail. Pull requests that change `.github/workflows/` are parked and merged by hand (the App has no `workflows` permission, on purpose).
-3. **Who approves.** GitHub lets anyone with write access enable auto-merge; the manager also checks that the account that enabled it is in `MERGE_TRAIN_LABELERS`. Agents that act through the maintainer's account count as the maintainer. Add a co-maintainer with `MERGE_TRAIN_LABELERS=pacocartones,LeonMAG`.
-4. **Actions → General → Fork pull request workflows.** Keep "Require approval for first-time contributors". The manager approves the waiting runs only of fork pull requests a maintainer approved (auto-merge enabled), and only on the head it read.
-5. **Stop the local loop** (`queue.sh`, `train.sh`, `heal.sh`) before step 2 of the rollout, so the two never act at once.
+**What waiting does not cover.** `main` stays stale after a failed run (which opens an issue) until the next merge that changes an input of `regenerate.yml` or the nightly run. Until then a pull request that edits a partly generated file can still be parked without fault.
 
-### Rollout
+### Settings it relies on
 
-1. **Shadow.** Merge this. Set `MERGE_TRAIN_MODE=shadow`. Enable auto-merge on a few pull requests. Each run's summary (*Actions → Merge train*) lists every decision and the actions it would take; nothing is changed. Compare with what the local loop does. Exit: a few days with no decision you disagree with.
-2. **On.** Stop the local loop. Set `MERGE_TRAIN_MODE=on`. Watch the first trains: the train pull request opens, its checks run, the members merge, the train closes, and one `chore(generated):` commit follows per merge window.
-3. **Tune.** `MERGE_TRAIN_MAX`, `MERGE_TRAIN_LABELERS`.
+- **Pull requests** (*Settings → General*): "Allow auto-merge".
+- **Ruleset:** "Require branches to be up to date before merging", so GitHub never merges a branch that does not contain `main` on its own.
+- **Environment `regenerate`:** deployments from `main` only, and no required reviewer (one would hold every acting run).
+- **App permissions:** Contents and Pull requests (read and write), nothing else. Do not add Issues to the token request: the installation does not have it and minting would fail (rule 6). Without the `workflows` permission, on purpose, pull requests that change `.github/workflows/` are parked and merged by hand.
+- **Who approves:** agents that act through the maintainer's account count as the maintainer. Add a co-maintainer with `MERGE_TRAIN_LABELERS=pacocartones,LeonMAG`.
+- **Fork pull request workflows** (*Settings → Actions → General*): keep "Require approval for first-time contributors". The manager approves the waiting runs only of fork pull requests a maintainer approved (auto-merge enabled), and only on the head it read.
 
 ### Everyday use
 
-- **Add a pull request:** enable auto-merge (*Enable auto-merge*, merge method **Create a merge commit**, *Confirm auto-merge*). Before enabling it on a pull request from a fork, reload the page and check that its head commit is the one you reviewed: GitHub only disables auto-merge for pushes made **after** it was enabled.
+- **Add a pull request:** enable auto-merge (*Enable auto-merge*, merge method **Create a merge commit**, *Confirm auto-merge*). Before enabling it on a pull request from a fork, reload the page and check that its head commit is the one you reviewed: GitHub only disables auto-merge for pushes made **after** it was enabled, by someone without write access. After such a push, read the new commits and enable it again.
 - **Remove a pull request:** disable auto-merge. If it is in a train, the train is abandoned at the next run and rebuilt without it.
 - **Put a parked pull request back:** fix it, remove `needs-coordinator` and enable auto-merge again.
 - **Put a blocked pull request back:** remove `blocked` and enable auto-merge again (the manager turned it off when it saw the label).
 - **Run now:** *Actions → Merge train → Run workflow* (on `main`).
 - **Stop:** set `MERGE_TRAIN_MODE` to `off` (or delete it). A run already merging finishes its train; no new run acts. GitHub still merges every pull request with auto-merge enabled: disable auto-merge on each of them too. For an immediate stop: *Actions → Merge train → ⋯ → Disable workflow*, and close any open train pull request (branch `ci/merge-train-…`).
-
-### Differences from the local loop
-
-- Generated files take `main`'s side only when they are real generated outputs (`isGeneratedOutput()`): any other file that conflicts is parked instead of silently losing the branch's change.
-- "Update once per head" needs no memory: a red pull request is updated only when its head is behind `main`, and the update itself makes the head contain `main`.
-- A failed multi-pull-request train is retried one pull request at a time instead of rebuilding the same train.
-- An approved fork pull request loses its approval when it receives new commits (GitHub disables auto-merge on a push by someone without write access).

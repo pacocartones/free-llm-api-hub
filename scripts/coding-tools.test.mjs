@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
+import { compileSchema, schemaFields } from './lib/test-schemas.mjs';
 import { privateTree } from './lib/private-tree.mjs';
 import { codingToolsErrors, CLAIM_FIELDS, KINDS } from './lib/coding-tools.mjs';
 import { hasHiddenChars } from './lib/hidden-chars.mjs';
@@ -30,15 +31,6 @@ const entry = (over = {}) => ({
   slug: 'example-tool', name: 'Example', url: 'https://example.com/', kind: 'cli',
   claims: Object.fromEntries(CLAIM_FIELDS.map((f) => [f, claim('not_stated')])), ...over,
 });
-// Our own words only: the title, the description, the hero and the main text, without a tool's quoted sentences, which are shown as written.
-const BANNED = /\b(safe|secure|private|guarantee[sd]?|best|worst|better|worse|recommended|featured|winner|top)\b/i;
-const ourWords = (html) => {
-  const title = (html.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
-  const desc = (html.match(/<meta name="description" content="([^"]*)"/) || [])[1] || '';
-  const hero = (html.match(/<section class="page-hero[\s\S]*?<\/section>/) || [''])[0];
-  const main = html.slice(html.indexOf('<main id="main"'), html.indexOf('</main>'));
-  return [title, desc, hero, main].join(' ').replace(/<blockquote[\s\S]*?<\/blockquote>/g, ' ').replace(/<[^>]*>/g, ' ');
-};
 
 test('the section exists, passes its own rules and its JSON Schema', () => {
   assert.ok(existsSync(join(ROOT, 'data/coding-tools.json')), 'data/coding-tools.json is missing');
@@ -62,6 +54,11 @@ test('the rules reject what must not be written', () => {
   assert.ok(bad((e) => { delete e.claims.trains_on_code; }).some((m) => /trains_on_code/.test(m)));
   assert.ok(bad((e) => { e.claims.price = claim('not_stated'); }).some((m) => /unknown claim "price"/.test(m)));
   assert.ok(codingToolsErrors({ entries: [entry(), entry()] }, slugs).some((m) => /duplicate slug/.test(m)));
+  assert.ok(bad((e) => { e.claims.limits = claim('stated', [quote({ text: ' ' })]); }).some((m) => /needs its text/.test(m)));
+  assert.ok(bad((e) => { e.slug = 'Example Tool'; }).some((m) => /slug must be lower-case/.test(m)));
+  assert.ok(bad((e) => { e.name = ''; }).some((m) => /name is required/.test(m)));
+  assert.ok(bad((e) => { e.url = 'example.com'; }).some((m) => /url must be the tool's page/.test(m)));
+  assert.ok(codingToolsErrors({ entries: [], notes: [{ subject: 'S' }] }, slugs).some((m) => /subject and text are required/.test(m)));
   assert.deepEqual(KINDS, ['ide-extension', 'editor', 'cli']);
 });
 
@@ -75,9 +72,7 @@ test('coding-tools.json carries the data file as it is and validates against its
   assert.deepEqual(file.entries, s.entries);
   assert.deepEqual(file.notes, s.notes || []);
   assert.equal(file.count, s.entries.length);
-  const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, validateFormats: true });
-  addFormats(ajv, ['date', 'uri']);
-  const validate = ajv.compile(apiSchema());
+  const validate = compileSchema(apiSchema());
   assert.equal(validate(file), true, JSON.stringify(validate.errors));
   const broken = (mutate) => { const c = structuredClone(file); mutate(c); return validate(c); };
   assert.equal(broken((c) => { delete c.entries; }), false, 'a file without entries fails');
@@ -109,15 +104,7 @@ test('coding-tools.json enters no count of providers, and its schema is publishe
 });
 
 test('every field of the coding-tools schema is mentioned in docs/api.md', () => {
-  const names = new Set();
-  const walk = (o) => {
-    if (Array.isArray(o)) return o.forEach(walk);
-    if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) {
-      if (k === 'properties' && v && typeof v === 'object') Object.keys(v).forEach((n) => names.add(n));
-      walk(v);
-    }
-  };
-  walk(apiSchema());
+  const names = schemaFields(apiSchema());
   const docs = readFileSync(join(ROOT, 'docs/api.md'), 'utf8');
   const section = docs.slice(docs.indexOf('### Free AI coding tools'), docs.indexOf('### Generated client configs'));
   for (const n of names) assert.ok(section.includes('`' + n + '`') || ['dataset', 'version', 'generated', 'license', 'homepage', 'docs', 'description'].includes(n), `${n} is not documented`);
@@ -148,9 +135,7 @@ test('own-key endpoint: carries the data file as it is, validates against its ow
   assert.equal(file.count, o.entries.length);
   assert.equal(file.schema, ownKeyApiSchema().$id);
   assert.equal(file.schema, 'https://freellmapihub.com/api/v1/coding-tools-own-key.schema.json');
-  const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, validateFormats: true });
-  addFormats(ajv, ['date', 'uri']);
-  const validate = ajv.compile(ownKeyApiSchema());
+  const validate = compileSchema(ownKeyApiSchema());
   assert.equal(validate(file), true, JSON.stringify(validate.errors));
   assert.equal(validate({ ...structuredClone(file), entries: [{ ...file.entries[0], kind: 'plugin' }] }), false, 'a kind outside the three fails');
   const main = apiFile();
@@ -211,12 +196,9 @@ test('hidden characters: every class is rejected in a sentence, a name and a not
 
 test('hidden characters: the two validators use the shared file and neither defines its own pattern', () => {
   const validate = readFileSync(join(ROOT, 'scripts/validate.mjs'), 'utf8');
-  const tools = readFileSync(join(ROOT, 'scripts/lib/coding-tools.mjs'), 'utf8');
-  for (const [name, src] of [['validate.mjs', validate], ['coding-tools.mjs', tools]]) {
+  const section = readFileSync(join(ROOT, 'scripts/lib/claim-section.mjs'), 'utf8');
+  for (const [name, src] of [['validate.mjs', validate], ['claim-section.mjs', section]]) {
     assert.match(src, /from '\.\/(lib\/)?hidden-chars\.mjs'/, `${name} does not import the shared definition`);
     assert.doesNotMatch(src, /HIDDEN_CHARS_RE\s*=/, `${name} defines its own pattern`);
   }
 });
-
-// ---- one page per tool (/coding-tools/<slug>/) ----
-const ownKeySection = () => JSON.parse(readFileSync(join(ROOT, 'data/coding-tools-own-key.json'), 'utf8'));

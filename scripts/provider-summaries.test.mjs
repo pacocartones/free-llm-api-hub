@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { summaryErrors, registrableDomain, ownDomains, SUMMARY_FIELDS } from './lib/provider-summaries-data.mjs';
+import { summaryErrors, registrableDomain, ownDomains, SUMMARY_FIELDS, hostOf } from './lib/provider-summaries-data.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const providers = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8')).providers;
@@ -98,4 +98,13 @@ test('the real exceptions each name a host that a source uses, and every source 
   }
   assert.ok(used.size > 0 && used.size === Object.values(doc.exceptions).reduce((n, h) => n + Object.keys(h).length, 0), 'every exception is used by a source, and no host lacks one');
   assert.ok(Object.keys(doc.exceptions).length > 0);
+});
+
+test('hostOf normalizes hosts and strips leading www.', () => {
+  assert.equal(hostOf('https://WWW.Acme.AI/x'), 'acme.ai');
+  assert.equal(hostOf('https://docs.acme.ai:8443/p?q'), 'docs.acme.ai');
+  assert.equal(hostOf('http://www2.acme.ai'), 'www2.acme.ai');
+  assert.equal(hostOf('not a url'), null);
+  assert.equal(hostOf(''), null);
+  assert.equal(hostOf(null), null);
 });

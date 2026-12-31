@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import {
   NEEDS_COORDINATOR, TRAIN_PREFIX, autoMergeApproved, checksState, closedByMergeComment, conflictStrategy,
   formatTrainState, infoAttributes, isTrainPr, issuesToClose, mergeTrainMembers, normalizeContexts, parkComment, parseConfig, planRun,
-  recheckBeforeMerge, runsToApprove, safeBranch, trainBranch,
+  recheckBeforeMerge, regenerationRunning, runsToApprove, safeBranch, trainBranch,
 } from './lib/merge-train.mjs';
 
 const env = process.env;
@@ -27,6 +27,7 @@ const API = env.GITHUB_API_URL || 'https://api.github.com';
 const config = parseConfig(env);
 let calls = 0;
 let closeFailures = 0; // linked issues the manager could not close after a merge (logged; the run goes on)
+let parkFailures = 0; // labels or comments of a park GitHub refused (logged; the run goes on and ends red)
 
 const summary = (text) => { if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `${text}\n`); };
 const output = (key, value) => {
@@ -193,6 +194,7 @@ async function plan() {
   if (pendingForks.length) {
     // One call, and only when an approved fork pull request has no required check at all yet.
     const res = await api(env.GH_TOKEN, 'GET', '/repos/' + REPO + '/actions/runs?status=action_required&per_page=100');
+    if (!res.ok) notes.push(`could not read the fork runs waiting for approval (HTTP ${res.status}); next run`);
     const waiting = new Set((res.data?.workflow_runs ?? []).map((r) => r.head_sha));
     for (const p of pendingForks) p.actionRequired = waiting.has(p.headOid);
   }
@@ -243,25 +245,36 @@ const DISABLE_AUTO_MERGE = `mutation($id: ID!) { disablePullRequestAutoMerge(inp
 /** Turn auto-merge off with the App token (never enabled again by the manager). A refusal is logged and written to
  * the run summary; it never stops the run. */
 async function disableAutoMerge(number, id, reason) {
-  const res = id ? await api(env.APP_TOKEN, 'POST', '/graphql', { query: DISABLE_AUTO_MERGE, variables: { id } }) : { ok: false, data: { message: 'no pull request id' } };
+  const res = id ? await api(env.APP_TOKEN, 'POST', '/graphql', { query: DISABLE_AUTO_MERGE, variables: { id } }).catch((e) => ({ ok: false, data: { message: e.message } })) : { ok: false, data: { message: 'no pull request id' } };
   if (res.ok && !res.data?.errors) {
     console.log(`#${number}: auto-merge turned off (${reason})`);
     summary(`- #${number}: auto-merge turned off (${reason})`);
     return true;
   }
   const why = JSON.stringify(res.data?.errors ?? res.data?.message ?? res.status).slice(0, 300);
-  console.log(`::warning title=Merge manager::#${number}: GitHub refused to turn auto-merge off: ${why}`);
-  summary(`- #${number}: GitHub refused to turn auto-merge off (${why}); disable it by hand or GitHub may merge it`);
+  console.log(`::warning title=Merge manager::#${number}: could not turn auto-merge off: ${why}`);
+  summary(`- #${number}: could not turn auto-merge off (${why}); disable it by hand or GitHub may merge it`);
   return false;
 }
 
 /** Park: `needs-coordinator` and one comment. With `autoMergeId` (an auto-merge approved pull request), auto-merge is
- * turned off first, since GitHub merges it whatever its labels, and the comment says so. */
+ * turned off first, since GitHub merges it whatever its labels, and the comment says so. A refused label or comment
+ * makes the run fail at its end: with auto-merge off, later runs no longer look at the pull request. */
 async function park(number, reason, autoMergeId) {
   console.log(`park #${number}: ${reason}`);
   const off = autoMergeId ? ((await disableAutoMerge(number, autoMergeId, 'parked')) ? 'off' : 'failed') : undefined;
-  await addNeedsCoordinator(number);
-  await comment(number, parkComment(reason, off));
+  let labelled = false;
+  for (const [what, send] of [
+    [`label ${NEEDS_COORDINATOR}`, () => addNeedsCoordinator(number)],
+    ['comment', () => comment(number, parkComment(reason, off, labelled))],
+  ]) {
+    const res = await send().catch((e) => ({ ok: false, status: e.message }));
+    if (res.ok) { labelled = true; continue; }
+    parkFailures++;
+    const line = `#${number}: parked without its ${what} (${res.status} ${res.data?.message ?? ''}); add it by hand. Reason: ${reason}`;
+    console.log(`::error title=Merge manager::${line}`);
+    summary(`- ${line}`);
+  }
 }
 
 let identity = null;
@@ -301,10 +314,28 @@ export function mergeMainInto(branch, main = 'refs/remotes/origin/main') {
   return { ok: true, resolved: conflicted };
 }
 
+/** True while the regeneration bot is still working on main. Until it commits, Dataset integrity blames the derived
+ * files main is missing on any pull request that edits a partly generated file (README.md), so nothing is built on
+ * such a main. When the runs cannot be read the work goes on, with a warning, instead of stopping the queue. */
+async function heldByRegeneration(what) {
+  const res = await gh('GET', '/actions/workflows/regenerate.yml/runs?branch=main&per_page=20').catch((e) => ({ ok: false, status: e.message }));
+  if (!res.ok) {
+    console.log(`::warning title=Merge manager::could not read the regeneration runs (${res.status}); ${what} goes on without waiting`);
+    return false;
+  }
+  const run = regenerationRunning(res.data?.workflow_runs, Date.now());
+  if (!run) return false;
+  const line = `${what} waits: the regeneration bot is still working on main (run ${run.id}); next run`;
+  console.log(line);
+  summary(`- ${line}`);
+  return true;
+}
+
 async function doSync(a) {
   if (!safeBranch(a.branch)) return park(a.number, `the branch name ${JSON.stringify(a.branch)} is not one the merge manager handles`, a.autoMergeId);
   fetchRefs([a.number]);
   if (revOf(`refs/remotes/pr/${a.number}`) !== a.head) return console.log(`#${a.number}: head moved since the plan; next run`);
+  if (await heldByRegeneration(`merging main into #${a.number}`)) return;
   await useBotIdentity();
   git(['checkout', '--quiet', '--detach', a.head]);
   const res = mergeMainInto(a.branch);
@@ -386,14 +417,18 @@ export async function readPrNow(number) {
 /** Close a train with one comment. `body` (optional): the train's body with the solo record in its state block, written
  * in the same call, so a later run with no open train can read it. */
 async function closeTrain(train, reason, body) {
-  await gh('POST', `/issues/${train.number}/comments`, { body: `Closed by the merge manager: ${reason}.` });
-  await gh('PATCH', `/pulls/${train.number}`, { state: 'closed', ...(body ? { body } : {}) });
+  const res = await gh('PATCH', `/pulls/${train.number}`, { state: 'closed', ...(body ? { body } : {}) });
+  // Its branch stays: deleting it would close the pull request without the solo record. The next run tries again.
+  if (!res.ok) throw new Error(`closing train #${train.number}: ${res.status} ${res.data?.message ?? ''}`);
+  const c = await comment(train.number, `Closed by the merge manager: ${reason}.`);
+  if (!c.ok) console.log(`::warning title=Merge manager::train #${train.number} is closed (${reason}), but the comment failed: ${c.status}`);
   if (safeBranch(train.branch) && train.branch.startsWith(TRAIN_PREFIX)) gitTry(['push', '--quiet', remoteWithToken(env.APP_TOKEN), '--delete', `refs/heads/${train.branch}`]);
 }
 
 async function doBuildTrain(a) {
   fetchRefs(a.candidates.map((c) => c.number));
   if (revOf('refs/remotes/origin/main') !== a.main) return console.log('main moved since the plan; next run');
+  if (await heldByRegeneration('the train')) return;
   await useBotIdentity();
   git(['checkout', '--quiet', '--detach', a.main]);
   const members = []; const skipped = [];
@@ -441,6 +476,7 @@ async function doMerge(a) {
 
 async function doApprove(a) {
   const res = await gh('GET', `/actions/runs?status=action_required&head_sha=${a.head}&per_page=20`);
+  if (!res.ok) throw new Error(`reading its waiting workflow runs: ${res.status} ${res.data?.message ?? ''}`);
   const runs = runsToApprove(res.data?.workflow_runs, a.head);
   for (const run of runs) {
     const r = await gh('POST', `/actions/runs/${run.id}/approve`);
@@ -461,8 +497,8 @@ async function act() {
           if (a.branch.startsWith(TRAIN_PREFIX) && safeBranch(a.branch)) gitTry(['push', '--quiet', remoteWithToken(env.APP_TOKEN), '--delete', `refs/heads/${a.branch}`]);
           break;
         case 'close-train':
-          await closeTrain(a.train, a.reason, a.body);
           for (const p of a.park) await park(p.number, p.reason, p.autoMergeId);
+          await closeTrain(a.train, a.reason, a.body);
           break;
         case 'park': await park(a.number, a.reason, a.autoMergeId); break;
         case 'disable-automerge': await disableAutoMerge(a.number, a.id, a.reason); break;
@@ -481,9 +517,9 @@ async function act() {
       gitTry(['checkout', '--quiet', '--detach', 'refs/remotes/origin/main']);
     }
   }
-  console.log(`${actions.length} action(s), ${failed} failed, ${closeFailures} linked-issue close(s) failed, ${calls} API call(s)`);
+  console.log(`${actions.length} action(s), ${failed} failed, ${parkFailures} park label(s) or comment(s) refused, ${closeFailures} linked-issue close(s) failed, ${calls} API call(s)`);
   if (closeFailures) summary(`Linked issues not closed after a merge: ${closeFailures} pull request(s); see the log and close them by hand.`);
-  if (failed) process.exit(1);
+  if (failed || parkFailures) process.exit(1);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

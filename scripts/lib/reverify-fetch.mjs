@@ -1,5 +1,5 @@
 import { fetchPublicUrl } from './public-fetch.mjs';
-import { readBoundedText } from './bounded-read.mjs';
+import { discardBody, readBoundedText } from './bounded-read.mjs';
 import { sharedGate, isRobotsBlocked, STRICT } from './robots-gate.mjs';
 
 /** The user-agent of reverify; its product name is the token it matches in robots.txt. */
@@ -10,13 +10,6 @@ export const robotsGateFor = (fetchImpl = fetchPublicUrl) => sharedGate(GATES, f
 
 const REQUEST_TIMEOUT_MS = 20000;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
-
-const cancelBody = (body) => {
-  try {
-    const cancellation = body?.cancel();
-    cancellation?.catch(() => {});
-  } catch { /* the response is already being abandoned */ }
-};
 
 // Single-pass entity decode: one regex + callback, so entities are never
 // double-unescaped (e.g. &amp;amp; -> &amp;, not &).
@@ -52,11 +45,11 @@ export const fetchDocs = async (p, {
     });
     const ct = res.headers.get('content-type') || '';
     if (!res.ok) {
-      cancelBody(res.body);
+      discardBody(res);
       return { status: `HTTP ${res.status}`, text: '' };
     }
     if (!/html|text|markdown/.test(ct)) {
-      cancelBody(res.body);
+      discardBody(res);
       return { status: String(res.status), text: '(non-text body — review manually)' };
     }
     const body = await readBoundedText(res, maxBytes);

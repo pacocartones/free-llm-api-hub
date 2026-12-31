@@ -1,7 +1,7 @@
-// The cut-over of the regeneration bot to direct push (docs/regeneration-bot.md, step C): the relaxed drift gate in
-// verify.yml. The decisions live in
-// scripts/lib/regenerate.mjs and are tested here; the workflow tests check that each file calls them as described and
-// that every mode other than `push` keeps the gate as it was.
+// The cut-over of the regeneration bot to direct push (docs/regeneration-bot.md, "What push mode changes"): the
+// relaxed drift gate in verify.yml. The decisions live in scripts/lib/regenerate.mjs and are tested here;
+// the workflow tests check that each file calls them as described and that every mode other than `push` keeps the
+// gate as it was.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

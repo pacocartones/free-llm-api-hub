@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { compareDiscovery, freeModelIds } from './lib/discover-comparison.mjs';
 
 test('the live catalogue keeps only unique, sorted free model IDs', () => {
-  const data = ['beta/b:free', 'alpha/a:paid', 'alpha/a:free', 'beta/b:free', 1]
+  const data = ['beta/b:free', 'alpha/a:paid', 'alpha/a:free', '~alpha/latest:free', 'beta/b:free', 1]
     .map((id) => ({ id }));
   assert.deepEqual(freeModelIds({ data }), ['alpha/a:free', 'beta/b:free']);
   assert.deepEqual(freeModelIds({}), []);

@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { parseRobots, decide, patternMatches, classifyAnswer, verdict, tokenOf, pathOf, VETO_TOKENS, RFC9309, STRICT } from './lib/robots.mjs';
@@ -239,6 +240,21 @@ function fakeTransport(routes) {
   return { requested, fetchImpl };
 }
 
+test('a robots.txt sent as gzip is read, and its rules apply; one that cannot be decoded is not read', async () => {
+  const headers = { 'content-type': 'text/plain', 'content-encoding': 'gzip' };
+  const gateFor = (body) => {
+    const t = fakeTransport({ 'https://a.example/robots.txt': { status: 200, headers, body }, 'https://a.example/docs': { status: 200, body: 'page' }, 'https://a.example/private': { status: 200, body: 'secret' } });
+    return { t, gate: createRobotsGate({ userAgent: READ_HEADERS['User-Agent'], mode: RFC9309, fetchImpl: t.fetchImpl }) };
+  };
+  const good = gateFor(gzipSync('User-agent: *\nDisallow: /private\n'));
+  assert.equal((await good.gate.fetch('https://a.example/docs')).status, 200);
+  await assert.rejects(good.gate.fetch('https://a.example/private'), isRobotsBlocked);
+  assert.deepEqual(good.t.requested, ['https://a.example/robots.txt', 'https://a.example/docs']);
+  const broken = gateFor('not gzip');
+  await assert.rejects(broken.gate.fetch('https://a.example/docs'), isRobotsUnreadable);
+  assert.deepEqual(broken.t.requested, ['https://a.example/robots.txt']);
+});
+
 test('a redirect into a disallowed path is not followed', async () => {
   const t = fakeTransport({
     'https://a.example/robots.txt': { status: 200, headers: { 'content-type': 'text/plain' }, body: 'User-agent: *\nDisallow: /private\n' },
@@ -288,7 +304,7 @@ test('public-fetch without the hook follows redirects as before; with it, the ho
   await assert.rejects(hooked.fetchImpl('https://a.example/start', { beforeHop: 'yes' }), /beforeHop must be a function/);
 });
 
-// ---- the option: --robots=rfc9309 on verify-quotes and check-sources, and nothing else ----
+// ---- the option: --robots=rfc9309 on check-sources and check-opencode-schema, and nothing else ----
 
 test('the mode: strict without the option, rfc9309 only with --robots=rfc9309, any other value refused', () => {
   assert.equal(robotsModeFromArgs([]), STRICT);
@@ -306,9 +322,8 @@ test('neither CI nor GITHUB_ACTIONS selects a mode: the readers are strict witho
     const src = readFileSync(join(ROOT, file), 'utf8');
     assert.doesNotMatch(src, /process\.env\.(CI|GITHUB_ACTIONS)|env\.CI\b/, `${file} reads no CI variable`);
   }
-  for (const file of ['scripts/verify-quotes.mjs', 'scripts/check-sources.mjs']) {
-    assert.match(readFileSync(join(ROOT, file), 'utf8'), /robotsModeFromArgs\(/, `${file} takes its mode from the command line`);
-  }
+  assert.match(readFileSync(join(ROOT, 'scripts/check-sources.mjs'), 'utf8'), /robotsModeFromArgs\(/, 'check-sources takes its mode from the command line');
+  assert.match(readFileSync(join(ROOT, 'scripts/verify-quotes.mjs'), 'utf8'), /mode: STRICT/, 'verify-quotes is strict');
   assert.match(readFileSync(join(ROOT, 'scripts/source-watch.mjs'), 'utf8'), /mode: RFC9309/, 'source-watch follows RFC 9309');
   assert.match(readFileSync(join(ROOT, 'scripts/lib/quotes-add.mjs'), 'utf8'), /READ_HEADERS\['User-Agent'\], STRICT\)/, 'quotes:add is strict');
   assert.match(readFileSync(join(ROOT, 'scripts/lib/reverify-fetch.mjs'), 'utf8'), /USER_AGENT, STRICT\)/, 'reverify is strict');
@@ -316,12 +331,10 @@ test('neither CI nor GITHUB_ACTIONS selects a mode: the readers are strict witho
 
 test('the commands: an unknown value is refused before any page is read; quotes:add and reverify do not take the option', () => {
   const run = (script, args) => spawnSync(process.execPath, [script, ...args], { cwd: ROOT, encoding: 'utf8', timeout: 20000, env: PLAIN_ENV });
-  for (const script of ['scripts/verify-quotes.mjs', 'scripts/check-sources.mjs']) {
-    for (const bad of ['--robots=strict', '--robots']) {
-      const r = run(script, [bad]);
-      assert.equal(r.status, 2, `${script} ${bad}: ${r.stdout}${r.stderr}`);
-      assert.match(r.stderr, /only accepted value is --robots=rfc9309/);
-    }
+  for (const bad of ['--robots=strict', '--robots']) {
+    const r = run('scripts/check-sources.mjs', [bad]);
+    assert.equal(r.status, 2, `${bad}: ${r.stdout}${r.stderr}`);
+    assert.match(r.stderr, /only accepted value is --robots=rfc9309/);
   }
   const q = run('scripts/quotes-add.mjs', ['some-slug', '--robots=rfc9309']);
   assert.equal(q.status, 2); assert.match(q.stderr, /usage/);
@@ -492,7 +505,7 @@ test('the gate: an answer that came and cannot be used stays person_only, unless
   const cases = [
     [{ status: 200, headers: { 'content-length': String(MAX + 1) } }, 'blocked', 'robots.txt answered HTTP 200 with a body that is too large'],
     [{ status: 200, headers: { 'content-type': 'text/plain' }, body: 'x'.repeat(MAX + 1) }, 'blocked', 'robots.txt answered HTTP 200 with a body that is too large'],
-    [{ status: 200, headers: { 'content-encoding': 'gzip' } }, 'blocked', 'robots.txt answered HTTP 200 with a body that has an unsupported Content-Encoding'],
+    [{ status: 200, headers: { 'content-encoding': 'br' } }, 'blocked', 'robots.txt answered HTTP 200 with a body that has an unsupported Content-Encoding'],
     [{ status: 404, headers: { 'content-encoding': 'br' } }, 'blocked', 'robots.txt answered HTTP 404 with a body that has an unsupported Content-Encoding'],
     [{ status: 503, headers: { 'content-encoding': 'gzip' } }, 'unread', 'robots.txt answered HTTP 503'],
     [{ status: 502, headers: { 'content-length': String(MAX + 1) } }, 'unread', 'robots.txt answered HTTP 502'],

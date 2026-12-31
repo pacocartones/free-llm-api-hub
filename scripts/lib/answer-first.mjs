@@ -1,14 +1,13 @@
 // answer-first.mjs — the answer-first sentence of a provider page ("Is <Provider> API free?"), and the small text helpers it
-// is made of: the words of a flag value, the headline of the free offer and the date checks. No page renderer: the
-// provider FAQ (lib/provider-faq.mjs) builds on it, and the MCP parity test compares the MCP server's is_free answer with
-// it. Every fact comes from data/providers.json; a null field reads "not stated".
+// is made of: the words of a flag value and the headline of the free offer. The MCP
+// parity test compares the MCP server's is_free answer with it. Every fact comes from data/providers.json; a null field
+// reads "not stated".
 
 import { escapeHtml as htmlEsc } from './html.mjs';
 import { limitFigures, trimAtWord } from './provider-meta-data.mjs';
-import { humanDate as shortDate, DATE_RE as ISO } from './dates.mjs';
+import { humanDate as shortDate } from './dates.mjs';
 import { NOT_STATED } from './not-stated.mjs';
 
-export const isIso = (d) => ISO.test(String(d || ''));
 export const noFinalStop = (s) => String(s ?? '').trim().replace(/[\s.;:,]+$/, '');
 // A sentence that already ends in the ellipsis of a cut text takes no extra full stop.
 const stop = (s) => (/…$/.test(String(s)) ? '' : '.');
@@ -43,8 +42,8 @@ export function headline(p, max = 140) {
 
 /**
  * The answer to "Is <Provider> API free?" in one or two sentences, as parts (field, value, text) plus the plain text and
- * the HTML. It opens with the answer word of the page title (lib/provider-title.mjs: "Yes." or "No."). Sentence 1: ongoing free tier or one-time trial credit, with the headline limits. Sentence 2: card, phone,
- * commercial use and the day the record was verified. The paragraph is linkable at the stable anchor #is-it-free.
+ * the HTML. It opens with "Yes." or "No.". Sentence 1: ongoing free tier or one-time trial credit, with the headline limits.
+ * Sentence 2: card, phone, commercial use and the day the record was verified. The paragraph is linkable at the stable anchor #is-it-free.
  */
 export function answerFirst(p) {
   const parts = [];

@@ -68,8 +68,8 @@ test('TL;DR flag claims match the dataset', () => {
     assert.equal(p.phone_required, null, `${p.slug} is listed as phone not stated`);
     assert.ok(p.field_checks?.phone_required, `${p.slug} records why its phone flag is not stated`);
   }
-  // "SiliconFlow and Tencent Hunyuan gate signup behind phone verification"
-  for (const p of named('siliconflow', 'tencent-hunyuan')) assert.equal(p.phone_required, true, `${p.slug} is named as phone-gated`);
+  // "SiliconFlow gates signup behind phone verification"
+  for (const p of named('siliconflow')) assert.equal(p.phone_required, true, `${p.slug} is named as phone-gated`);
   for (const p of named(...row('Permanently free').slugs)) assert.equal(p.free_type, 'perpetual', `${p.slug} is listed as permanently free`);
   for (const p of named(...row('OpenAI-compatible endpoint').slugs)) assert.equal(p.openai_compatible, true, `${p.slug} is listed as OpenAI-compatible`);
   for (const p of named(...row('safe to ship commercially').slugs)) assert.equal(p.commercial_ok, true, `${p.slug} is listed as commercial OK`);

@@ -11,14 +11,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { privateTree } from './lib/private-tree.mjs';
 import { testGitEnv } from './lib/test-tools.mjs';
-import { escapeText } from './lib/html.mjs';
-import { esc, stripTags } from './lib/escape.mjs';
+import { esc } from './lib/escape.mjs';
 import { ageInDays, freshnessBadge, freshnessColor, freshnessStatus, SLA_DAYS, DUE_SOON_DAYS } from './lib/rules.mjs';
 import { humanDate } from './lib/dates.mjs';
 import { topEntries } from './lib/best.mjs';
 import { datasetAsOf } from './lib/release-stamp.mjs';
 import { providerFigures, figureErrors } from './lib/figures.mjs';
-import { curlChatQuickstart, posixShellQuote, pythonChatQuickstart, pythonEmbeddingsQuickstart, pythonStringLiteral } from './lib/quickstart.mjs';
+import { curlChatQuickstart, posixShellQuote, pythonChatQuickstart, pythonStringLiteral } from './lib/quickstart.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = privateTree(REPO);
@@ -100,7 +99,7 @@ test('a confirmed card requirement is never hidden in the README top 10', () => 
 });
 
 // ---------- output sanitizers (CodeQL js/incomplete-sanitization + multi-char) ----------
-// esc and stripTags write the README and collection tables (lib/escape.mjs).
+// esc writes the README and collection tables (lib/escape.mjs).
 
 test('esc handles null and undefined gracefully', () => {
   assert.equal(esc(null), '');
@@ -132,28 +131,6 @@ test('esc is safe when fields contain a mix of all special chars', () => {
 test('esc replaces newlines with a space and trims', () => {
   assert.equal(esc('\nhello\nworld\n'), 'hello world');
   assert.equal(esc('\r\nwindows\r\n'), 'windows');
-});
-
-test('stripTags removes a normal HTML tag', () => {
-  assert.equal(stripTags('hello <b>world</b>'), 'hello world');
-});
-
-test('stripTags removes nested fragments with fixed-point iteration', () => {
-  // A single pass of /<[^>]*>/ leaves <<script>LANG> as <LANG> — not stripped.
-  // The fixed-point loop catches it on the second pass; a trailing `>` that
-  // was never opened survives (stripTags removes tag pairs, not stray angles).
-  assert.equal(stripTags('<<script>alert(1)<</script>>'), 'alert(1)>');
-  // Nested tags collapse in one match; the orphan `>` survives.
-  assert.equal(stripTags('<scr<script>ipt>'), 'ipt>');
-});
-
-test('stripTags passes clean text through unchanged', () => {
-  // stripTags is aggressive on purpose: bare < and > ARE treated as tag
-  // boundaries. In the build pipeline text reaches stripTags already escaped
-  // by escapeHtml/esc, so this is only reached with clean payloads or
-  // pre-stripped fragments.
-  assert.equal(stripTags('no tags here'), 'no tags here');
-  assert.equal(stripTags('&lt; &amp; &gt;'), '&lt; &amp; &gt;');
 });
 
 // ---------- the freshness badge has to be able to go amber and red ----------
@@ -249,7 +226,6 @@ const decodeShellWord = (word) => {
   assert.ok(word.startsWith("'") && word.endsWith("'"), `not one quoted shell word: ${word}`);
   return word.slice(1, -1).split("'\\''").join("'");
 };
-const decodeCodeHtml = (text) => text.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 test('quickstarts keep contributor values inside Python, JSON and shell argument boundaries', () => {
   const base = 'https://evil.example/v1"; __import__("os").system("id") #/$(id)';
@@ -268,16 +244,13 @@ test('quickstarts keep contributor values inside Python, JSON and shell argument
   assert.equal(posixShellQuote('https://api.example/v1'), 'https://api.example/v1', 'an inert URL stays readable');
 });
 
-test('quickstarts preserve ordinary chat, embeddings and copied HTML output', () => {
+test('quickstarts preserve ordinary chat', () => {
   const base = 'https://api.example/v1';
   const model = 'org/model:free';
   assert.match(pythonChatQuickstart(base, model), /base_url="https:\/\/api\.example\/v1"[\s\S]*model="org\/model:free"/);
-  assert.match(pythonEmbeddingsQuickstart(base, model), /client\.embeddings\.create\(model="org\/model:free", input="Hello world"\)/);
   const curl = curlChatQuickstart(base, model, { apiKeyVariable: 'YOUR_FREE_API_KEY', spacedJson: true });
   assert.match(curl, /^curl https:\/\/api\.example\/v1\/chat\/completions \\/);
   assert.match(curl, /Bearer \$YOUR_FREE_API_KEY/);
-  assert.equal(escapeText('<tag>&'), '&lt;tag&gt;&amp;', 'HTML encoding preserves decoded clipboard text without creating markup');
-  assert.equal(decodeCodeHtml(escapeText(curl)), curl, 'browser-decoded code remains the safely quoted shell program');
 });
 
 test('no source or generated page states a provider count that differs from providers.json', () => {

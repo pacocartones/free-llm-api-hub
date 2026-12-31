@@ -41,7 +41,7 @@ export function readEvent(text) {
 }
 
 /** Every page of a list endpoint (100 per page). */
-async function all(api, path) {
+export async function all(api, path) {
   const out = [];
   for (let page = 1; ; page++) {
     const sep = path.includes('?') ? '&' : '?';
@@ -58,7 +58,8 @@ async function openAssigned(api, repo, login) {
   return items.filter((i) => !i.pull_request).map((i) => i.number);
 }
 
-const describe = (err) => (err?.status ? `HTTP ${err.status}` : 'no answer');
+/** A failed call in the words of the log: its HTTP status, never the answer. */
+export const describe = (err) => (err?.status ? `HTTP ${err.status}` : 'no answer');
 
 /**
  * Runs the bot once. Returns the exit code.

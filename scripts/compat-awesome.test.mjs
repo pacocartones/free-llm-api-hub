@@ -6,8 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import Ajv2020 from 'ajv/dist/2020.js';
-import addFormats from 'ajv-formats';
+import { compileSchema } from './lib/test-schemas.mjs';
 import { compatBody, compatProviders, limitsText, UNKNOWN, COMPAT_ATTRIBUTION } from './lib/compat-awesome.mjs';
 import { apiCompatAwesome } from './lib/dataset-outputs.mjs';
 import { openaiClients, publishableClientConfigs, clientConfigProviders } from './lib/client-config.mjs';
@@ -23,11 +22,6 @@ const DATA = read('data/providers.json');
 const SITE = 'https://example.test';
 const AS_OF = '2026-11-25';
 
-const compile = (schema) => {
-  const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, validateFormats: true });
-  addFormats(ajv, ['date', 'uri']);
-  return ajv.compile(schema);
-};
 const assertValid = (validate, value, what) => assert.ok(validate(value), `${what}: ${JSON.stringify(validate.errors, null, 1)}`);
 
 // ---------- the reference shape, derived from the fixture ----------
@@ -107,7 +101,7 @@ test('the fixture is the reference shape the task names: lastUpdated and provide
 
 test('the export validates against its schema and keeps every key of the reference objects with the same type', () => {
   const out = file();
-  assertValid(compile(SCHEMA), out, 'compat export of the fixed dataset');
+  assertValid(compileSchema(SCHEMA), out, 'compat export of the fixed dataset');
   assertReferenceShape(out, 'compat export of the fixed dataset');
   assert.equal(out.lastUpdated, AS_OF, 'lastUpdated is the dataset date, the same as generated');
   assert.equal(out.generated, AS_OF);
@@ -191,7 +185,7 @@ test('the export is byte-stable for a fixed dataset', () => {
 
 test('the built export matches its schema, the reference shape and the dataset, and is listed in index.json', () => {
   const built = JSON.parse(dist('api/v1/compat/awesome-free-llm-apis.json'));
-  assertValid(compile(SCHEMA), built, 'dist/dataset/api/v1/compat/awesome-free-llm-apis.json');
+  assertValid(compileSchema(SCHEMA), built, 'dist/dataset/api/v1/compat/awesome-free-llm-apis.json');
   assertReferenceShape(built, 'built compat export');
   assert.equal(built.schema, SCHEMA.$id);
   assert.equal(built.lastUpdated, built.generated);
@@ -215,7 +209,7 @@ test('the openai-clients schema describes exactly the records of openaiClients()
   assert.deepEqual(Object.keys(item.properties).sort(), Object.keys(first).sort(), 'one property per field of a client record');
   assert.deepEqual([...item.required].sort(), Object.keys(first).sort(), 'every field of a client record is required');
   const built = JSON.parse(dist('api/v1/openai-clients.json'));
-  assertValid(compile(CLIENTS_SCHEMA), built, 'dist/dataset/api/v1/openai-clients.json');
+  assertValid(compileSchema(CLIENTS_SCHEMA), built, 'dist/dataset/api/v1/openai-clients.json');
   assert.deepEqual(built.clients, openaiClients(DATA.providers));
   assert.equal(built.schema, CLIENTS_SCHEMA.$id);
   assert.equal(dist('api/v1/openai-clients.schema.json'), readFileSync(join(ROOT, 'data/openai-clients.schema.json'), 'utf8'), 'the published schema is the source file');
@@ -223,5 +217,5 @@ test('the openai-clients schema describes exactly the records of openaiClients()
   assert.equal(index.endpoints['openai-clients-schema'], 'v1/openai-clients.schema.json');
   const broken = structuredClone(built);
   broken.clients[0].env_key = 'sk-not-a-name';
-  assert.equal(compile(CLIENTS_SCHEMA)(broken), false, 'a key value in env_key is rejected');
+  assert.equal(compileSchema(CLIENTS_SCHEMA)(broken), false, 'a key value in env_key is rejected');
 });

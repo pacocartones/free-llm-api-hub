@@ -4,7 +4,7 @@
 // phrase a note puts between « » and each claim that a page says nothing about plans is backed by an entry of the register, with its
 // source page, the day it was read and how the page text was made. It does NOT prove that the page says that today, or ever did:
 // that needs a reading with the network (npm run verify-quotes). Nothing here may be described as "verified by CI".
-import { utcToday } from './dates.mjs';
+import { DATE_RE, utcToday } from './dates.mjs';
 import { hasHiddenChars } from './hidden-chars.mjs';
 import { ABSENCE_TERMS, methodFor, sameLanguage, PDF_METHOD } from './page-text.mjs';
 import { publicHttpsUrlError } from './public-fetch.mjs';
@@ -14,7 +14,6 @@ export const KINDS = ['sentence', 'note_passage', 'absence_check', 'field_senten
 
 /** The id of the no_expiry_sentence entry of a provider. */
 export const noExpiryQuoteId = (slug) => `${slug}.no_expiry.sentence`;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SHA_RE = /^[0-9a-f]{64}$/;
 const SPAN_RE = /«([^»]*)»/g;
 

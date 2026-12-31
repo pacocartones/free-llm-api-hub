@@ -5,7 +5,7 @@
 // For each example the languages must print the same lines, so a snippet that silently filters differently fails.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -17,9 +17,12 @@ import { API_EXAMPLES, API_EXAMPLES_SITE, apiExamplesMarkdown } from './lib/api-
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 // The files of the dataset, as `npm run dataset` writes them, at the paths the site serves them.
 const SITE_DIR = builtDataset(ROOT);
-// An example whose file is not a file of the dataset (llms.txt is a page of the website) is not run here.
-const inDataset = (ex) => existsSync(join(SITE_DIR, ex.file === 'providers.json' || ex.file === 'status.json' ? `api/v1/${ex.file}` : ex.file));
-const notInDataset = (ex) => (inDataset(ex) ? false : `${ex.file} is served by the website, not built in this repository`);
+// The website builds llms.txt, not this repository: a short file in its format, with one Markdown link outside "## Providers".
+writeFileSync(join(SITE_DIR, 'llms.txt'), `## Guides
+- [Guide](${API_EXAMPLES_SITE}/guide.md)
+## Providers
+- [Acme](${API_EXAMPLES_SITE}/p/acme): 20 RPM ([Markdown](${API_EXAMPLES_SITE}/p/acme.md))
+`);
 
 const tmp = makeTmpDir('flah-api-examples-');
 const lines = (out) => out.replace(/\r\n/g, '\n').split('\n').filter(Boolean);
@@ -82,16 +85,17 @@ const ok = (r, what) => {
 };
 
 for (const ex of API_EXAMPLES) {
-  test(`API example "${ex.id}" runs in JavaScript`, { skip: notInDataset(ex) }, () => {
+  test(`API example "${ex.id}" runs in JavaScript`, () => {
     const out = ok(runJs(ex), 'JavaScript');
+    if (ex.file === 'llms.txt') assert.deepEqual(out, [`${API_EXAMPLES_SITE}/p/acme.md`]);
     for (const line of out) assert.ok(!/undefined|NaN|\[object Object\]/.test(line), `suspicious output line: ${line}`);
   });
 
-  test(`API example "${ex.id}" runs in Python and prints what JavaScript prints`, { skip: notInDataset(ex) || pySkip }, () => {
+  test(`API example "${ex.id}" runs in Python and prints what JavaScript prints`, { skip: pySkip }, () => {
     assert.deepEqual(ok(runPy(ex), 'Python'), lines(runJs(ex).stdout));
   });
 
-  test(`API example "${ex.id}" runs with curl${ex.sameOutput ? ' and prints what JavaScript prints' : ''}`, { skip: notInDataset(ex) || curlSkip }, () => {
+  test(`API example "${ex.id}" runs with curl${ex.sameOutput ? ' and prints what JavaScript prints' : ''}`, { skip: curlSkip }, () => {
     const out = ok(runCurl(ex), 'curl');
     if (ex.sameOutput) assert.deepEqual(out, lines(runJs(ex).stdout));
   });

@@ -14,18 +14,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { serialize, roundTripError } from './_serialize.mjs';
 import { collectFragments, issueOnlyEntries, mergedPullRequests, readFragments, uncitedEntries, FRAGMENT_DIR } from './lib/changelog-fragments.mjs';
+import { compareVersions, SEMVER_RE } from './lib/release-pr.mjs';
 import { newestProviderDate, utcToday, DATE_RE } from './lib/release-stamp.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
-
-const semverParts = (v) => SEMVER_RE.exec(v || '')?.slice(1).map(Number) ?? null;
-export function semverGreater(a, b) {
-  const x = semverParts(a); const y = semverParts(b);
-  if (!x || !y) return false;
-  for (let i = 0; i < 3; i += 1) if (x[i] !== y[i]) return x[i] > y[i];
-  return false;
-}
 
 /** Collect the fragments under ## [Unreleased]; returns the names moved. */
 export function collectOnly(root = ROOT) {
@@ -45,7 +37,7 @@ export function prepareRelease(version, { root = ROOT, date = utcToday(process.e
   const data = JSON.parse(raw);
   const today = utcToday(process.env.VALIDATE_TODAY);
   if (!SEMVER_RE.test(version || '')) throw new Error('Usage: npm run release:prepare -- X.Y.Z [--date YYYY-MM-DD]');
-  if (!semverGreater(version, data.version)) throw new Error(`version ${version} must be greater than the current ${data.version}`);
+  if (compareVersions(version, data.version) <= 0) throw new Error(`version ${version} must be greater than the current ${data.version}`);
   if (!DATE_RE.test(date)) throw new Error('--date must be YYYY-MM-DD');
   if (date > today) throw new Error(`release date ${date} is after today in UTC (${today})`);
   const newest = newestProviderDate(data);

@@ -7,8 +7,7 @@ import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import Ajv2020 from 'ajv/dist/2020.js';
-import addFormats from 'ajv-formats';
+import { compileSchema, schemaFields } from './lib/test-schemas.mjs';
 import { privateTree } from './lib/private-tree.mjs';
 import { datasetAsOf } from './lib/release-stamp.mjs';
 import { SLA_DAYS, DUE_SOON_DAYS } from './lib/rules.mjs';
@@ -26,11 +25,6 @@ const statusApi = () => {
     built = JSON.parse(readFileSync(join(ROOT, 'dist/dataset/api/v1/status.json'), 'utf8'));
   }
   return structuredClone(built);
-};
-const compile = () => {
-  const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false, validateFormats: true });
-  addFormats(ajv, ['date', 'uri']);
-  return ajv.compile(SCHEMA());
 };
 
 test('oldestFieldCheck returns the earliest checked day, or null without field checks', () => {
@@ -96,7 +90,7 @@ test('statusPayload is keyed by slug in slug order and does not depend on the in
 
 test('status.json validates against its schema, and a deliberately broken copy fails', () => {
   const status = statusApi();
-  const validate = compile();
+  const validate = compileSchema(SCHEMA());
   assert.equal(validate(status), true, JSON.stringify(validate.errors));
   const slug = Object.keys(status.providers)[0];
   const broken = (mutate) => { const c = structuredClone(status); mutate(c); return validate(c); };
@@ -142,17 +136,7 @@ test('status.json and its schema are listed in index.json, and the published sch
 });
 
 test('every field of the status schema is mentioned in docs/api.md', () => {
-  const names = new Set();
-  const walk = (o) => {
-    if (Array.isArray(o)) return o.forEach(walk);
-    if (o && typeof o === 'object') {
-      for (const [k, v] of Object.entries(o)) {
-        if (k === 'properties' && v && typeof v === 'object') Object.keys(v).forEach((n) => names.add(n));
-        walk(v);
-      }
-    }
-  };
-  walk(SCHEMA());
+  const names = schemaFields(SCHEMA());
   assert.ok(names.size > 15, 'the walk found the fields');
   const doc = readFileSync(join(ROOT, 'docs/api.md'), 'utf8');
   const missing = [...names].filter((n) => !doc.includes('`' + n + '`'));

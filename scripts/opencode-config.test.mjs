@@ -6,7 +6,7 @@ import {
   opencodeConfig, opencodeMeta, opencodeFiles, OPENCODE_SCHEMA, OPENCODE_PACKAGE, OPENCODE_FORMAT_READ, OPENCODE_URL_PLACEHOLDERS,
 } from './lib/opencode-config.mjs';
 
-const ccBase = { verified: true, last_verified: '2026-10-01', openai_compatible: true, docs_url: 'https://example.com/docs' };
+const ccBase = { verified: true, last_verified: '2026-10-01', openai_compatible: true, is_text_llm: true, docs_url: 'https://example.com/docs' };
 const fixture = [
   { ...ccBase, slug: 'alpha', name: 'Alpha', openai_base_url: 'https://api.alpha.test/v1', env_key: 'ALPHA_API_KEY', models_free: ['a-small', 'org/a-large:free'] },
   { ...ccBase, slug: 'beta', name: 'Beta', openai_base_url: 'https://api.beta.test/v1', env_key: 'BETA_API_KEY', models_free: null },
@@ -16,6 +16,8 @@ const fixture = [
   { ...ccBase, slug: 'unknown-compat', name: 'Unknown', openai_compatible: null, openai_base_url: 'https://x.test/v1', env_key: 'X_KEY', models_free: ['m'] },
   { ...ccBase, slug: 'no-base', name: 'No base', openai_base_url: null, env_key: 'NB_KEY', models_free: ['m'] },
   { ...ccBase, slug: 'no-env', name: 'No env', openai_base_url: 'https://ne.test/v1', models_free: ['m'] },
+  { ...ccBase, slug: 'embeddings', name: 'Embeddings', is_text_llm: false, openai_base_url: 'https://e.test/v1', env_key: 'E_KEY', models_free: ['m'] },
+  { ...ccBase, slug: 'unstated', name: 'Unstated', is_text_llm: undefined, openai_base_url: 'https://s.test/v1', env_key: 'S_KEY', models_free: ['m'] },
 ];
 const input = { version: '9.8.7', generated: '2026-01-02', providers: fixture };
 
@@ -78,9 +80,9 @@ test('opencode.meta.json carries version, docs_url and the format source', () =>
   assert.deepEqual(Object.keys(meta.providers), Object.keys(opencodeConfig(input).providers));
 });
 
-test('the real dataset yields one OpenCode provider per eligible provider', () => {
+test('the real dataset yields one OpenCode provider per eligible text-LLM provider', () => {
   const data = JSON.parse(readFileSync(new URL('../data/providers.json', import.meta.url), 'utf8'));
-  const eligible = clientConfigProviders(data.providers);
+  const eligible = clientConfigProviders(data.providers).filter((p) => p.is_text_llm === true);
   assert.ok(eligible.length > 0);
   const { providers } = opencodeConfig(data);
   assert.deepEqual(Object.keys(providers), eligible.map((p) => `fllmh-${p.slug}`));

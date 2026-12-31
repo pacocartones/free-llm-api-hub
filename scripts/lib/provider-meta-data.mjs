@@ -1,6 +1,6 @@
 // provider-meta-data.mjs — the figures of a provider's free limits as short text ("30 RPM", "200K TPD"), and the word-boundary
-// cut every short text of the site uses. No page markup: the meta description of a provider page (lib/provider-meta.mjs)
-// and the answer-first paragraph (lib/answer-first.mjs) both read it, and so does the MCP parity test.
+// cut of the short texts. No page markup: the answer-first paragraph (lib/answer-first.mjs) reads it, and so does the MCP
+// parity test.
 
 export const META_MAX = 160;
 

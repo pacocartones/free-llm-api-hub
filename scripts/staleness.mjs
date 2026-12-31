@@ -108,9 +108,6 @@ export function stalenessWorklist(providers, now = new Date()) {
   return out.join('\n');
 }
 
-export { stalenessWorklist as stalenessReport };
-export default stalenessWorklist;
-
 if (process.argv[1] && (process.argv[1] === fileURLToPath(import.meta.url) || resolve(process.argv[1]) === fileURLToPath(import.meta.url))) {
   const { providers } = JSON.parse(readFileSync(join(ROOT, 'data/providers.json'), 'utf8'));
   console.log(stalenessWorklist(providers));
