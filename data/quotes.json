@@ -4910,17 +4910,6 @@
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "70b8ced90d0df0f2eea5d75f2e2604a01f47e4a2035f7285202d2b4eedc7631b"
-  },
-  {
-   "id": "nexroute.no_expiry.sentence",
-   "slug": "nexroute",
-   "kind": "no_expiry_sentence",
-   "text": "An unused balance does not expire.",
-   "source_url": "https://nexroute.run/",
-   "read_on": "2026-12-30",
-   "lang": "en",
-   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "c0f655f4f823880b3302a2082bc117c854db3fcbcd17b7a264ef89f69d27f80c"
   }
  ]
 }
