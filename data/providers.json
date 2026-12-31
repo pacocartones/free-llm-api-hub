@@ -1078,6 +1078,7 @@
       "best_for": "Tiny vision model, OpenAI-compatible, monthly free credit",
       "modalities": ["vision"],
       "models_free": null,
+      "models_url": "https://docs.moondream.ai/api/#model-selection",
       "expires": null,
       "docs_url": "https://moondream.ai/pricing",
       "phone_required": null,
