@@ -1438,6 +1438,7 @@
       "best_for": "Free multilingual TTS with voice cloning for personal projects",
       "modalities": ["audio"],
       "models_free": null,
+      "models_url": "https://docs.fish.audio/developer-guide/models-pricing/models-overview",
       "expires": null,
       "docs_url": "https://fish.audio/plan/",
       "phone_required": null,
