@@ -1291,6 +1291,7 @@
       "best_for": "Low-latency conversational TTS to prototype",
       "modalities": ["audio"],
       "models_free": null,
+      "models_url": "https://docs.rime.ai/docs/models",
       "expires": null,
       "docs_url": "https://rime.ai/pricing",
       "phone_required": null,
