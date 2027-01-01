@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  NO_BREAKING, PRECONDITIONS, buildNotes, changelogSection, checkOk, checkSummary, checkTitle, checksGreen, compareVersions,
+  NO_BREAKING, PRECONDITIONS, buildNotes, bumpKind, changelogSection, checkOk, checkSummary, checkTitle, checksGreen, compareVersions,
   contributorsStep, creditSentences, creditsWithStar, STAR_LINE, daysBetween, editSection, fillPlaceholders, findReleasePr, hasBreaking, insertSummary,
   latestNonBotCommit, missingThanks, missingThanksWarning, notesProblems, parseArgs, parsePrBody, prBody, proseOnly, queueState, releaseBranch, releaseCredits, releasePrTitle,
   removeAgentAssisted, repoFromUrl, rule9, runPreconditions, sectionProblems, splitSection, splitVerify, summaryWithCredits,
@@ -63,6 +63,12 @@ test('versions, days and the branch name', () => {
   assert.equal(repoFromUrl('https://github.com/pacocartones/free-llm-api-hub'), 'pacocartones/free-llm-api-hub');
   assert.equal(repoFromUrl('git@github.com:pacocartones/free-llm-api-hub.git'), 'pacocartones/free-llm-api-hub');
   assert.equal(repoFromUrl('https://example.com/x/y'), null);
+});
+
+test('bumpKind classifies major, minor and patch version bumps', () => {
+  assert.equal(bumpKind('2.15.1', '3.0.0'), 'major');
+  assert.equal(bumpKind('2.15.1', '2.16.0'), 'minor');
+  assert.equal(bumpKind('2.15.1', '2.15.2'), 'patch');
 });
 
 const RELEASES = [
