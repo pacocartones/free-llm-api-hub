@@ -2602,6 +2602,7 @@
       "best_for": "A permanent hour of speech to text a month from a major cloud",
       "modalities": ["audio"],
       "models_free": null,
+      "models_url": "https://docs.cloud.google.com/speech-to-text/docs/transcription-model",
       "expires": null,
       "docs_url": "https://cloud.google.com/speech-to-text/pricing",
       "phone_required": null,
