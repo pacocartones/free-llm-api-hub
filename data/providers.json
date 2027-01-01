@@ -2795,6 +2795,7 @@
       "best_for": "A permanent monthly allowance of OCR and document parsing from a major cloud",
       "modalities": ["ocr"],
       "models_free": null,
+      "models_url": "https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview?view=doc-intel-4.0.0",
       "expires": null,
       "docs_url": "https://azure.microsoft.com/en-us/pricing/details/ai-document-intelligence/",
       "phone_required": true,
