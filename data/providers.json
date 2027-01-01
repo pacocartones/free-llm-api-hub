@@ -2686,7 +2686,7 @@
       "added": "2026-11-27",
       "last_probed": null,
       "probe_status": null,
-      "data_policy": {"trains_on_prompts":false,"retention":null,"source":"https://aws.amazon.com/bedrock/faqs/","checked":"2026-12-23","quote":"No, AWS and the third-party model providers will not use any inputs to or outputs from Amazon Bedrock to train Amazon Nova, Amazon Titan, or any third-party models.","note":"The sentence names no plan.","plan_named":false},
+      "data_policy": {"trains_on_prompts":false,"retention":null,"source":"https://aws.amazon.com/bedrock/faqs/","checked":"2027-01-01","quote":"No, AWS and the third-party model providers will not use any inputs to or outputs from Amazon Bedrock to train Amazon Nova, Amazon Titan, or any third-party models.","note":"The sentence names no plan. OpenAI flagged traffic (except GPT OSS Safeguard 120B/20B, gpt-oss-120b/20b); all traffic for Claude Fable 5/5.1/5.2, Claude Opus 5.6 and CVP: «for up to 30 days for automated offline abuse detection». ZDR if eligible; GPT-6 Cyber requires 30 days.","plan_named":false},
       "keys_url": "https://console.aws.amazon.com/bedrock",
       "keys_url_source": "https://docs.aws.amazon.com/bedrock/latest/userguide/api-keys-generate.html"
     },

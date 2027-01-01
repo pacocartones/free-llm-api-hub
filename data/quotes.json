@@ -4206,10 +4206,21 @@
    "kind": "sentence",
    "text": "No, AWS and the third-party model providers will not use any inputs to or outputs from Amazon Bedrock to train Amazon Nova, Amazon Titan, or any third-party models.",
    "source_url": "https://aws.amazon.com/bedrock/faqs/",
-   "read_on": "2026-12-23",
+   "read_on": "2027-01-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
    "page_sha256": "ad18e6cfac208ab96bd66d150fc8fd568602e331fdaa3e528d726a3303a61737"
+  },
+  {
+   "id": "amazon-bedrock.note_passage.1",
+   "slug": "amazon-bedrock",
+   "kind": "note_passage",
+   "text": "for up to 30 days for automated offline abuse detection",
+   "source_url": "https://docs.aws.amazon.com/bedrock/latest/userguide/abuse-detection.html",
+   "read_on": "2027-01-01",
+   "lang": "en",
+   "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
+   "page_sha256": "1f7a1a191fc50b17e5c841e1cb1471ac27dc9e42f8d88510745ca559712354ab"
   },
   {
    "id": "amazon-bedrock.card_required.sentence",
