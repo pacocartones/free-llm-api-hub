@@ -3886,12 +3886,12 @@
    "id": "netlify-ai-gateway.sentence",
    "slug": "netlify-ai-gateway",
    "kind": "sentence",
-   "text": "The AI Gateway does not store your prompts or model outputs.",
-   "source_url": "https://docs.netlify.com/build/ai-gateway/overview/",
-   "read_on": "2026-12-24",
+   "text": "Netlify’s AI features exclusively use third-party providers for inference. These providers are not permitted to train their models on inputs received through Netlify.",
+   "source_url": "https://docs.netlify.com/build/build-with-ai/security-and-privacy-for-ai-features",
+   "read_on": "2027-01-01",
    "lang": "en",
    "method": "html-text-v1: page requested in English, tags removed, character references decoded, white space collapsed",
-   "page_sha256": "ea4bac763679c4675b590702f876a1e2f177cd3671f86621e57c1512ddb96166"
+   "page_sha256": "0d9063cb9444cf6cdee005fbf6a694920ad70e5756545f5665bfa9333e00fd69"
   },
   {
    "id": "netlify-ai-gateway.openai_compatible.sentence",

@@ -2449,7 +2449,7 @@
       "added": "2026-11-26",
       "last_probed": null,
       "probe_status": null,
-      "data_policy": {"trains_on_prompts":null,"retention":"not stored by the gateway","source":"https://docs.netlify.com/build/ai-gateway/overview/","checked":"2026-12-24","quote":"The AI Gateway does not store your prompts or model outputs.","note":"The sentence names no plan. Requests routed through OpenRouter go only to providers with a Zero Data Retention policy, per the same page.","plan_named":false}
+      "data_policy": {"trains_on_prompts":false,"retention":"not stored by the gateway","source":"https://docs.netlify.com/build/build-with-ai/security-and-privacy-for-ai-features","checked":"2027-01-01","quote":"Netlify’s AI features exclusively use third-party providers for inference. These providers are not permitted to train their models on inputs received through Netlify.","note":"The Security and privacy for AI features page lists AI Gateway as one of Netlify's AI features and adds that AI Gateway does not store inputs or outputs (except request metadata). The sentence names no plan; requests routed through OpenRouter go only to providers with a Zero Data Retention policy.","plan_named":false}
     },
     {
       "slug": "requesty",
