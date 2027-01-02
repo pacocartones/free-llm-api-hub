@@ -3091,6 +3091,8 @@
       "models_free": ["deepseek/deepseek-v4.1-flash:free", "openai/gpt-oss-120b:free", "google/gemma-4-26b-a4b-it:free", "openai/gpt-oss-20b:free"],
       "expires": null,
       "docs_url": "https://vaaya.ai/free-llm-api",
+      "keys_url": "https://vaaya.ai/api-keys",
+"keys_url_source": "https://vaaya.ai/api-docs/reference/authentication",
       "phone_required": null,
       "card_required": false,
       "commercial_ok": "conditional",
