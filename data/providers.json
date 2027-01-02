@@ -3092,7 +3092,7 @@
       "expires": null,
       "docs_url": "https://vaaya.ai/free-llm-api",
       "keys_url": "https://vaaya.ai/api-keys",
-"keys_url_source": "https://vaaya.ai/api-docs/reference/authentication",
+      "keys_url_source": "https://vaaya.ai/api-docs/reference/authentication",
       "phone_required": null,
       "card_required": false,
       "commercial_ok": "conditional",
