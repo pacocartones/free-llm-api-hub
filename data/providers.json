@@ -3089,6 +3089,7 @@
       "best_for": "Open-weight chat, embeddings and speech on one key without a card",
       "modalities": ["text", "vision", "audio", "embeddings"],
       "models_free": ["deepseek/deepseek-v4.1-flash:free", "openai/gpt-oss-120b:free", "google/gemma-4-26b-a4b-it:free", "openai/gpt-oss-20b:free"],
+      "models_url": "https://vaaya.ai/catalog/llms",
       "expires": null,
       "docs_url": "https://vaaya.ai/free-llm-api",
       "phone_required": null,
