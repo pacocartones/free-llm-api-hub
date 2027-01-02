@@ -282,6 +282,7 @@
       "best_for": "Free Flash models with no trial clock",
       "modalities": ["text", "vision"],
       "models_free": ["glm-4.7-flash", "glm-4.5-flash", "glm-4.6v-flash"],
+      "models_url": "https://docs.z.ai/guides/overview/overview",
       "expires": null,
       "docs_url": "https://docs.z.ai/guides/overview/pricing",
       "phone_required": null,
